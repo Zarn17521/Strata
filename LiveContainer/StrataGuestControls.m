@@ -2353,8 +2353,15 @@ static void StrataNxRootDidLayout(id root, SEL sel) {
     StrataNxFitGameToImportedArt((UIViewController *)root);
 }
 static UIViewController *StrataNxFindGameController(UIViewController *controller, NSUInteger depth) {
-    if (!controller || depth > 6) return nil;
-    if ([NSStringFromClass(controller.class) isEqualToString:@"DmRootVC"]) return controller;
+    if (!controller || depth > 12) return nil;
+    for (Class cls = controller.class; cls; cls = class_getSuperclass(cls)) {
+        if ([NSStringFromClass(cls) isEqualToString:@"DmRootVC"]) return controller;
+    }
+    UIViewController *presented = controller.presentedViewController;
+    if (presented && !presented.isBeingDismissed) {
+        UIViewController *game = StrataNxFindGameController(presented, depth+1);
+        if (game) return game;
+    }
     for (UIViewController *child in controller.childViewControllers) {
         UIViewController *game = StrataNxFindGameController(child,depth+1);
         if (game) return game;
@@ -2451,8 +2458,6 @@ static void StrataInstallNxSkin(UIWindow *window, NSString *group) {
 // LCAppInfo.plist (NSUserDefaults.guestAppInfo), not from a global preference.
 // Values: 0 = Disabled / system default, 1 = Landscape, 2 = Portrait.
 // Do not rotate the launcher or interfere with another game's preference.
-static char StrataNxOrientationRequestKey;
-
 static void StrataApplyNxGameOrientation(UIWindow *window, NSString *group) {
     if (!window || !window.windowScene || !group.length) return;
     if (![NSUserDefaults.lcGuestAppId.lowercaseString hasPrefix:@"org.nxnative"]) return;
@@ -2501,27 +2506,22 @@ static void StrataApplyNxGameOrientation(UIWindow *window, NSString *group) {
     UIWindowScene *scene = window.windowScene;
     BOOL satisfied = landscape ? UIInterfaceOrientationIsLandscape(scene.interfaceOrientation)
                                : (scene.interfaceOrientation == UIInterfaceOrientationPortrait);
-    if (satisfied) return;
+    // Invalidate UIKit's cached mask even when the scene is already in the
+    // requested orientation. The scheduled launch retries are bounded; do
+    // not permanently suppress a later request if UIKit did not rotate.
     NSString *requested = landscape ? @"landscape" : @"portrait";
-    if ([objc_getAssociatedObject(window, &StrataNxOrientationRequestKey) isEqual:requested]) return;
-
-    objc_setAssociatedObject(window, &StrataNxOrientationRequestKey,
-                            requested, OBJC_ASSOCIATION_COPY_NONATOMIC);
     if (@available(iOS 16.0, *)) {
-        UIInterfaceOrientationMask mask = landscape ? UIInterfaceOrientationMaskLandscapeRight
+        UIInterfaceOrientationMask mask = landscape ? UIInterfaceOrientationMaskLandscape
                                                    : UIInterfaceOrientationMaskPortrait;
         [root setNeedsUpdateOfSupportedInterfaceOrientations];
         if (window.rootViewController != root) {
             [window.rootViewController setNeedsUpdateOfSupportedInterfaceOrientations];
         }
+        if (satisfied) return;
         UIWindowSceneGeometryPreferencesIOS *geometry =
             [[UIWindowSceneGeometryPreferencesIOS alloc] initWithInterfaceOrientations:mask];
-        __weak UIWindow *weakWindow = window;
         [scene requestGeometryUpdateWithPreferences:geometry errorHandler:^(NSError *error) {
             NSLog(@"[Strata] NxNative guest orientation %@ rejected: %@", requested, error.localizedDescription);
-            UIWindow *liveWindow = weakWindow;
-            if (liveWindow) objc_setAssociatedObject(liveWindow, &StrataNxOrientationRequestKey,
-                                                    nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
         }];
     } else {
         [UIViewController attemptRotationToDeviceOrientation];

@@ -40,7 +40,7 @@ import UIKit
     @objc class func apply(_ landscape: NSNumber) {
         LiveBoardOrientation.handoffGeneration &+= 1
         LiveBoardOrientation.owner = nil
-        LiveBoardOrientation.mask = landscape.boolValue ? .landscapeRight : .portrait
+        LiveBoardOrientation.mask = landscape.boolValue ? .landscape : .portrait
     }
 
     @objc class func applyAuto() {
