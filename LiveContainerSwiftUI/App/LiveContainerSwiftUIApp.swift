@@ -107,6 +107,8 @@ struct LiveContainerSwiftUIApp : SwiftUI.App {
         DataManager.shared.model.registryLoading = false
     }
     
+    @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
+
     var body: some Scene {
         WindowGroup(id: "Main") {
             StrataLibraryLoadingView()
@@ -114,6 +116,7 @@ struct LiveContainerSwiftUIApp : SwiftUI.App {
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .environmentObject(DataManager.shared.model)
                 .environmentObject(LCAppSortManager.shared)
+                .environment(\.locale, Locale(identifier: strataLanguage == "my" ? "my" : "en"))
         }
         
         if UIApplication.shared.supportsMultipleScenes, #available(iOS 16.1, *) {
