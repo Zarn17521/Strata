@@ -452,7 +452,7 @@ struct StrataNxPortraitSkinSettings: View {
             if themeID.isEmpty {
                 themeID = style
             }
-            // Migrate old Edge-to-Edge selections to the supported Full Screen mode.
+            // Migrate any legacy unsupported display value to Full Screen.
             if displayLayout == "edge" { displayLayout = "full" }
         }
     }
