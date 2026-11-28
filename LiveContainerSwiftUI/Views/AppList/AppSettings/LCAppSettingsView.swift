@@ -216,6 +216,7 @@ struct LCAppSettingsView: View {
                 }
             } footer: {
                     if #available(iOS 26.0, *), model.uiIsJITNeeded {
+                        // Keep localized strings separately typed to reduce SwiftUI type-check complexity.
                         let launchDescription = "lc.appSettings.launchWithJitDesc".loc
                         let scriptDescription = "lc.appSettings.jit26.scriptDesc".loc
                         Text(launchDescription + "\n" + scriptDescription)
