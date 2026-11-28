@@ -356,12 +356,13 @@ static void StrataNxPaintDisplaySurround(CGRect aperture, CGRect display, BOOL d
 // so circular buttons stay circular and the centre can be much wider.
 static char StrataNxWideSkinKey;
 static char StrataNxFullScreenRootKey;
+static char ZNNxEdgeToEdgeRootKey;
 static BOOL StrataNxIsWideSkin(UIView *skin) {
     return [objc_getAssociatedObject(skin,&StrataNxWideSkinKey) boolValue];
 }
 static NSString *StrataNxDisplayMode(NSUserDefaults *prefs) {
     NSString *mode=[prefs stringForKey:@"StrataNxDisplayLayout"];
-    return [@[@"classic",@"wide",@"full"] containsObject:mode ?: @""] ? mode : @"wide";
+    return [@[@"classic",@"wide",@"full",@"edge"] containsObject:mode ?: @""] ? mode : @"wide";
 }
 typedef struct {
     CGRect display;
@@ -2373,8 +2374,9 @@ static void StrataNxFitGameToImportedArt(UIViewController *root) {
     if (!StrataNxSkinIsEnabled(group)) { [[root.view viewWithTag:877146] removeFromSuperview]; return; }
     UIView *host = root.view;
     if ([objc_getAssociatedObject(root,&StrataNxFullScreenRootKey) boolValue]) {
-        // Full Screen uses the entire available 16:9 viewport, with the
-        // native NxNative pad above it. No photographic skin or custom hits.
+        // Full Screen preserves the original 16:9 viewport. Edge-to-Edge
+        // instead fills the actual root bounds (including the safe-area margins).
+        // Both keep native controls and avoid loading photographic skin artwork.
         UIView *game=StrataNxChildOfClass(host,@"DmGameView");
         UIView *pad=StrataNxChildOfClass(host,@"DmGamepad");
         if (!game || !pad || game.superview!=host) return;
@@ -2384,17 +2386,24 @@ static void StrataNxFitGameToImportedArt(UIViewController *root) {
                 [feedback znBindGear:(UIControl *)child]; break;
             }
         }
-        CGRect picture=StrataNxFullGameRect(host.bounds);
+        BOOL edgeToEdge=[objc_getAssociatedObject(root,&ZNNxEdgeToEdgeRootKey) boolValue];
+        CGRect picture=edgeToEdge ? host.bounds : StrataNxFullGameRect(host.bounds);
         if (!CGRectIsNull(picture) && !CGRectIsEmpty(picture)) {
             game.clipsToBounds=YES;
+            if (edgeToEdge) host.clipsToBounds=YES;
+            // Only change the presentation view geometry. Do not reparent the
+            // Metal view, touch the render scale or allocate another framebuffer.
             if (!CGRectEqualToRect(game.frame,picture)) game.frame=picture;
             @try {
                 id controls=[pad valueForKey:@"controls"];
                 if ([controls isKindOfClass:CALayer.class])
                     ((CALayer *)controls).opacity=[objc_getAssociatedObject(pad,&ZNRealControllerHiddenKey) boolValue] ? 0 : .65;
                 UILabel *fps=[root valueForKey:@"fps"];
-                if ([fps isKindOfClass:UILabel.class] && !fps.hidden)
-                    fps.frame=CGRectMake(CGRectGetMinX(picture)+5,CGRectGetMinY(picture)+5,64,22);
+                if ([fps isKindOfClass:UILabel.class] && !fps.hidden) {
+                    CGRect readable=edgeToEdge ? CGRectIntersection(picture,UIEdgeInsetsInsetRect(host.bounds,host.safeAreaInsets)) : picture;
+                    if (!CGRectIsNull(readable) && !CGRectIsEmpty(readable))
+                        fps.frame=CGRectMake(CGRectGetMinX(readable)+5,CGRectGetMinY(readable)+5,64,22);
+                }
             } @catch (__unused NSException *e) {}
             ZNLayoutCompactPerformanceHUD(root, feedback, nil, picture);
         }
@@ -2494,9 +2503,12 @@ static void StrataInstallNxSkin(UIWindow *window, NSString *group) {
     NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:group];
     NSString *mode=StrataNxDisplayMode(prefs);
     UIViewController *gameRoot=StrataNxFindGameController(window.rootViewController,0);
-    if ([mode isEqualToString:@"full"]) {
+    BOOL edgeToEdge=[mode isEqualToString:@"edge"];
+    if ([mode isEqualToString:@"full"] || edgeToEdge) {
         if (!gameRoot || [objc_getAssociatedObject(gameRoot,&StrataNxFullScreenRootKey) boolValue]) return;
         objc_setAssociatedObject(gameRoot,&StrataNxFullScreenRootKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(gameRoot,&ZNNxEdgeToEdgeRootKey,@(edgeToEdge),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (edgeToEdge) NSLog(@"[ZN][NxSkin] Edge-to-Edge enabled; native pad, full display bounds");
         StrataNxSkinView *feedback = [[StrataNxSkinView alloc] initWithFrame:host.bounds];
         feedback.fullScreenMode = YES;
         feedback.mappedPad = pad;

@@ -359,12 +359,15 @@ struct StrataNxPortraitSkinSettings: View {
             }
 
             Section {
-                skinChoices([("Classic", "classic"), ("Wide", "wide"), ("Full Screen", "full")], selection: $displayLayout)
+                VStack(spacing: 6) {
+                    skinChoices([("Classic", "classic"), ("Wide", "wide")], selection: $displayLayout)
+                    skinChoices([("Full Screen", "full"), ("Edge-to-Edge", "edge")], selection: $displayLayout)
+                }
                 .accessibilityIdentifier("settings.nxnative.displayLayout")
             } header: {
                 Text("Game Display")
             } footer: {
-                Text("All Landscape themes have square-edge, full-bleed shells. Wide keeps the larger 16:9 picture with full-height controller panels and a continuous footer. Classic retains its reference proportions. Portrait and Full Screen are unchanged. Restart NxNative to apply. Render scale is unchanged.")
+                Text("Classic and Wide use themed shells. Full Screen fits the original 16:9 picture. Edge-to-Edge fills the entire game window with no layout bars or shell, including the safe-area margins. The picture may stretch to match the display shape; landscape is recommended. The physical camera cutout remains. Enable NxNative Skin and relaunch the game to apply. Render scale is unchanged.")
             }
 
             Section {
@@ -384,8 +387,8 @@ struct StrataNxPortraitSkinSettings: View {
             }
             Section("Portrait & Landscape") {
                 Group {
-                if displayLayout == "full" {
-                    Label("Full Screen keeps NxNative's native control positions and touch mapping. The selected theme still colors press feedback; shell artwork stays hidden so it cannot cover the game.", systemImage: "arrow.up.left.and.arrow.down.right")
+                if displayLayout == "full" || displayLayout == "edge" {
+                    Label(displayLayout == "edge" ? "Edge-to-Edge uses the entire game window, with native touch controls over the picture and no shell artwork. A physical controller can hide touch controls." : "Full Screen keeps the original picture ratio, native control positions and touch mapping. The selected theme still colors press feedback; shell artwork stays hidden.", systemImage: "arrow.up.left.and.arrow.down.right")
                         .font(.footnote).foregroundStyle(.secondary)
                 } else {
                 HStack(alignment: .center, spacing: 16) {
@@ -431,14 +434,14 @@ struct StrataNxPortraitSkinSettings: View {
                     }
                 }
 
-                Label("Touch mapping and press effects are shared by all built-in skins. Full Screen keeps native touch mapping and themed press feedback.",
+                Label("Touch mapping and press effects are shared by all built-in skins. Full Screen and Edge-to-Edge keep native touch mapping and themed press feedback.",
                       systemImage: "gamecontroller.fill")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } header: {
                 Text("Built-in Skin")
             } footer: {
-                Text("Button Style applies to all built-in skins without changing their artwork. Choose a picture to change the shell independently. Restart NxNative to apply. Full Screen retains native controls.")
+                Text("Button Style applies to all built-in skins without changing their artwork. Choose a picture to change the shell independently. Restart NxNative to apply. Full Screen and Edge-to-Edge retain native controls.")
             }
         }
         .navigationTitle("NxNative Controller Skins")
