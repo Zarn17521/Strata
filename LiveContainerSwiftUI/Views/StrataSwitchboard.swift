@@ -48,6 +48,7 @@ struct StrataSwitchboard: View {
     @AppStorage("StrataSwitchboardAMOLEDDark", store: LCUtils.appGroupUserDefault) private var darkMode = false
     @AppStorage("ZNLibraryHomeLandscape", store: LCUtils.appGroupUserDefault) private var homeLandscape = false
     @AppStorage("StrataNxSkinEnabled", store: LCUtils.appGroupUserDefault) private var nxSkinEnabled = true
+    @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
     @AppStorage("ZNCompactPerformanceHUD", store: LCUtils.appGroupUserDefault) private var compactHUD = true
     @AppStorage("ZNAutoBuiltInJIT", store: LCUtils.appGroupUserDefault) private var autoBuiltInJIT = false
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var jitProvider = JITEnablerType.BuiltIn.rawValue
@@ -168,6 +169,7 @@ struct StrataSwitchboard: View {
                 // not a guest input overlay: drawing it here hid every app and action.
             }
         }.foregroundStyle(foreground)
+        .environment(\.locale, Locale(identifier: strataLanguage))
         .preferredColorScheme(darkMode ? .dark : .light)
         .background(LiveBoardOrientationLock(mask: homeLandscape ? .landscape : .portrait,
                                              active: visible && !busy))
