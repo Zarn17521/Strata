@@ -99,6 +99,12 @@
             "state": "translated",
             "value": "加至主畫面"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပင်မမျက်နှာပြင်သို့ ထည့်ရန်"
+          }
         }
       }
     },
@@ -201,6 +207,12 @@
             "state": "translated",
             "value": "尚有應用程式在多任務模式執行。執行此App將停止那些應用程式。要繼續嗎？"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်အချို့သည် Multitask မုဒ်ဖြင့် လည်ပတ်နေသည်။ ဤအက်ပ်ကို ဖွင့်ပါက ၎င်းတို့ ပိတ်သွားမည်။ ဆက်လုပ်မလား။"
+          }
         }
       }
     },
@@ -301,6 +313,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "解除安裝%@？"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ကို ဖယ်ရှားမှာ သေချာပါသလား။"
           }
         }
       }
@@ -403,6 +421,12 @@
             "state": "translated",
             "value": "確認解除安裝"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖယ်ရှားမှု အတည်ပြုရန်"
+          }
         }
       }
     },
@@ -503,6 +527,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "複製啟動網址"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖွင့်ရန် URL ကို ကူးယူရန်"
           }
         }
       }
@@ -605,6 +635,12 @@
             "state": "translated",
             "value": "建立AppClip"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Clip ဖန်တီးရန်"
+          }
         }
       }
     },
@@ -705,6 +741,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "您也想刪除%@的資料資料夾嗎？ 你可以保留它以備將來使用。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ၏ Data Folder ကိုပါ ဖျက်လိုပါသလား။ နောင်တွင် အသုံးပြုရန် သိမ်းထားနိုင်သည်။"
           }
         }
       }
@@ -807,6 +849,12 @@
             "state": "translated",
             "value": "刪除資料夾"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data Folder ဖျက်ရန်"
+          }
         }
       }
     },
@@ -907,6 +955,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "在沒有JIT的情況下執行"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT မပါဘဲ ဖွင့်ရန်"
           }
         }
       }
@@ -1009,6 +1063,12 @@
             "state": "translated",
             "value": "多任務"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multitask"
+          }
         }
       }
     },
@@ -1109,6 +1169,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未建立資料資料夾"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data Folder မဖန်တီးရသေးပါ"
           }
         }
       }
@@ -1211,6 +1277,12 @@
             "state": "translated",
             "value": "打開資料夾"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data Folder ဖွင့်ရန်"
+          }
         }
       }
     },
@@ -1311,6 +1383,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "執行"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖွင့်ရန်"
           }
         }
       }
@@ -1413,6 +1491,12 @@
             "state": "translated",
             "value": "儲存應用程式圖像"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်အိုင်ကွန် သိမ်းရန်"
+          }
         }
       }
     },
@@ -1513,6 +1597,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "解除安裝"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖယ်ရှားရန်"
           }
         }
       }
@@ -1615,6 +1705,12 @@
             "state": "translated",
             "value": "請選用喜愛的方式啟用JIT。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်ရှိ LiveContainer အတွက် JIT ဖွင့်ရန် သင်နှစ်သက်ရာနည်းလမ်းကို အသုံးပြုပါ။"
+          }
         }
       }
     },
@@ -1716,6 +1812,12 @@
             "state": "translated",
             "value": "正在等待JIT"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT ကို စောင့်နေသည်"
+          }
         }
       }
     },
@@ -1816,6 +1918,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "終止安裝"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တပ်ဆင်မှု ရပ်ရန်"
           }
         }
       }
@@ -2229,6 +2337,12 @@
             "state": "translated",
             "value": "初始化AppInfo失敗！"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppInfo စတင်ပြင်ဆင်မှု မအောင်မြင်ပါ။"
+          }
         }
       }
     },
@@ -2330,6 +2444,12 @@
             "state": "translated",
             "value": "未找到應用程式。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်ကို ရှာမတွေ့ပါ။"
+          }
         }
       }
     },
@@ -2430,6 +2550,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "未找到應用程式捆綁包。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Bundle ကို ရှာမတွေ့ပါ။"
           }
         }
       }
@@ -2633,6 +2759,12 @@
             "state": "translated",
             "value": "輸入網址或網址方案"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL သို့မဟုတ် URL Scheme ထည့်ပါ"
+          }
         }
       }
     },
@@ -2715,6 +2847,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "深色"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမှောင်"
           }
         }
       }
@@ -2799,6 +2937,12 @@
             "state": "translated",
             "value": "淺色"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အလင်း"
+          }
         }
       }
     },
@@ -2882,6 +3026,12 @@
             "state": "translated",
             "value": "原版"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူရင်း"
+          }
         }
       }
     },
@@ -2964,6 +3114,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "請選取一個圖示樣式"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အိုင်ကွန်ပုံစံကို ရွေးချယ်ပါ"
           }
         }
       }
@@ -3066,6 +3222,12 @@
             "state": "translated",
             "value": "隱藏的應用程式"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖျောက်ထားသော အက်ပ်များ"
+          }
         }
       }
     },
@@ -3166,6 +3328,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "從設定隱藏應用程式。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်ဆက်တင်များတွင် အက်ပ်ကို ဖျောက်ထားပါ။"
           }
         }
       }
@@ -3268,6 +3436,12 @@
             "state": "translated",
             "value": "讀取應用程式的Info.plist失敗。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်၏ Info.plist ကို ဖတ်မရပါ။"
+          }
         }
       }
     },
@@ -3368,6 +3542,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "安裝為新的App"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသစ်အဖြစ် တပ်ဆင်ရန်"
           }
         }
       }
@@ -3470,6 +3650,12 @@
             "state": "translated",
             "value": "安裝"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တပ်ဆင်ခြင်း"
+          }
         }
       }
     },
@@ -3570,6 +3756,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "安裝IPA檔"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPA ဖိုင် တပ်ဆင်ရန်"
           }
         }
       }
@@ -3672,6 +3864,12 @@
             "state": "translated",
             "value": "從網址安裝"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL မှ တပ်ဆင်ရန်"
+          }
         }
       }
     },
@@ -3772,6 +3970,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "有一個具有相同捆綁識別符號的現有應用程式。 更換一個或安裝為新的。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တူညီသော Bundle Identifier ဖြင့် အက်ပ်တစ်ခု ရှိပြီးဖြစ်သည်။ အစားထိုးမလား၊ အသစ်အဖြစ် တပ်ဆင်မလား ရွေးပါ။"
           }
         }
       }
@@ -3874,6 +4078,12 @@
             "state": "translated",
             "value": "按下+安裝應用程式。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်များ တပ်ဆင်ရန် Plus ခလုတ်ကို နှိပ်ပါ။"
+          }
         }
       }
     },
@@ -3974,6 +4184,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "請輸入安裝網址"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တပ်ဆင်ရန် URL ထည့်ပါ"
           }
         }
       }
@@ -4076,6 +4292,12 @@
             "state": "translated",
             "value": "訪問IPA失敗"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPA ဖိုင်ကို အသုံးပြု၍ မရပါ။"
+          }
         }
       }
     },
@@ -4176,6 +4398,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "在主LiveContainer中管理應用程式"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အဓိက LiveContainer တွင် အက်ပ်များကို စီမံပါ"
           }
         }
       }
@@ -4278,6 +4506,12 @@
             "state": "translated",
             "value": "我的應用程式"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ကျွန်ုပ်၏ အက်ပ်များ"
+          }
         }
       }
     },
@@ -4378,6 +4612,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "開啟連結"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လင့်ခ် ဖွင့်ရန်"
           }
         }
       }
@@ -4925,6 +5165,12 @@
             "state": "translated",
             "value": "名稱 (A-Z)"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမည် (က–အ)"
+          }
         }
       }
     },
@@ -5019,6 +5265,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "自訂"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စိတ်ကြိုက်"
           }
         }
       }
@@ -5116,6 +5368,12 @@
             "state": "translated",
             "value": "重新排列"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အစီအစဉ် ပြောင်းရန်"
+          }
         }
       }
     },
@@ -5210,6 +5468,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "這將重設排列順序為升序。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စိတ်ကြိုက်စီစဉ်မှုကို အက္ခရာစဉ်အတိုင်း ပြန်ထားမည်။"
           }
         }
       }
@@ -5306,6 +5570,12 @@
             "state": "translated",
             "value": "安裝日期"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တပ်ဆင်သည့် ရက်စွဲ"
+          }
         }
       }
     },
@@ -5400,6 +5670,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "上次開啟"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "နောက်ဆုံး ဖွင့်ခဲ့သည့်အချိန်"
           }
         }
       }
@@ -5496,6 +5772,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "名字 (Z-A)"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမည် (အ–က)"
           }
         }
       }
@@ -5598,6 +5880,12 @@
             "state": "translated",
             "value": "請提供一個IPA檔案進行安裝。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တပ်ဆင်ရန် IPA ဖိုင်ကို ရွေးပေးပါ။"
+          }
         }
       }
     },
@@ -5698,6 +5986,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "輸入網址無效。 請檢查並重試"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ထည့်ထားသော URL မမှန်ပါ။ စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။"
           }
         }
       }
@@ -5800,6 +6094,12 @@
             "state": "translated",
             "value": "方向鎖定"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မျက်နှာပြင်လှည့်ခြင်းကို လော့ခ်ချရန်"
+          }
         }
       }
     },
@@ -5901,6 +6201,12 @@
             "state": "translated",
             "value": "橫向螢幕"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အလျားလိုက်"
+          }
         }
       }
     },
@@ -6001,6 +6307,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "垂直螢幕"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဒေါင်လိုက်"
           }
         }
       }
@@ -6370,6 +6682,12 @@
             "state": "translated",
             "value": "Bundle資料夾"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundle Folder"
+          }
         }
       }
     },
@@ -6393,6 +6711,12 @@
             "state": "needs_review",
             "value": "相容模式"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(စမ်းသပ်ဆဲ) လိုက်ဖက်ညီမှုမုဒ်"
+          }
         }
       }
     },
@@ -6403,6 +6727,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "(Experimental) Guides the system to display the app at the appropriate resolution. On iPad OS, the app will be displayed in iPhone mode if it does not natively support iPad."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်ကို သင့်လျော်သော Resolution ဖြင့် ပြသရန် စနစ်ကို ညွှန်ကြားသည်။ iPadOS တွင် iPad ကို မူလမထောက်ပံ့သော အက်ပ်များကို iPhone မုဒ်ဖြင့် ပြသမည်။"
           }
         }
       }
@@ -6505,6 +6835,12 @@
             "state": "translated",
             "value": "不要加載補丁"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TweakLoader မထည့်သွင်းရန်"
+          }
         }
       }
     },
@@ -6606,6 +6942,12 @@
             "state": "translated",
             "value": "不要載入TweakLoader"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TweakLoader မဖွင့်ရန်"
+          }
         }
       }
     },
@@ -6628,6 +6970,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "修復后台處理任務"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "နောက်ခံလုပ်ဆောင်မှု Task များကို ပြင်ဆင်ရန်"
           }
         }
       }
@@ -6730,6 +7078,12 @@
             "state": "translated",
             "value": "修復"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပြင်ဆင်မှုများ"
+          }
         }
       }
     },
@@ -6830,6 +7184,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "（過棄）修復檔案選擇器"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(အဟောင်း) File Picker ပြင်ဆင်ရန်"
           }
         }
       }
@@ -6932,6 +7292,12 @@
             "state": "translated",
             "value": "透過強制此應用程式將選定的檔案複製到其收件箱，修復檔案選擇器在點選「開啟」時沒有響應的問題。 您可以在應用程式資料資料夾中的「Inbox」資料夾中檢視匯入的檔案。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open နှိပ်သည့်အခါ File Picker တုံ့ပြန်မှုမရှိသည့် ပြဿနာကို ဖြေရှင်းရန် ရွေးထားသောဖိုင်များကို Inbox ထဲသို့ ကူးယူပေးသည်။ ထည့်သွင်းထားသောဖိုင်များကို အက်ပ်၏ Data Folder ရှိ Inbox တွင် ကြည့်နိုင်သည်။"
+          }
         }
       }
     },
@@ -7028,6 +7394,12 @@
             "state": "translated",
             "value": "修復檔案匯入"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Picker ပြင်ဆင်ရန်"
+          }
         }
       }
     },
@@ -7122,6 +7494,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "修復本地通知"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local Notification များ ပြင်ဆင်ရန်"
           }
         }
       }
@@ -7224,6 +7602,12 @@
             "state": "translated",
             "value": "強制簽名"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်မှတ်ထိုးရန် အတင်းလုပ်ဆောင်မည်"
+          }
         }
       }
     },
@@ -7324,6 +7708,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "如果此應用程式無法啟動並出現「簽名無效」等錯誤，請再次嘗試簽名。 如果這仍然不起作用，請續訂JIT-Less證書。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid Signature ကဲ့သို့သော အမှားကြောင့် အက်ပ်မဖွင့်နိုင်ပါက ထပ်မံလက်မှတ်ထိုးရန် ကြိုးစားသည်။ မအောင်မြင်ပါက JIT-Less Certificate ကို အသစ်ပြန်လုပ်ပါ။"
           }
         }
       }
@@ -7449,6 +7839,12 @@
             "state": "needs_review",
             "value": "啟用 App 輔助處理程序"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အကူ Process များကို ပံ့ပိုးရန်"
+          }
         }
       }
     },
@@ -7550,6 +7946,12 @@
             "state": "translated",
             "value": "隱藏應用程式"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်ကို ဖျောက်ရန်"
+          }
         }
       }
     },
@@ -7650,6 +8052,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "要完全隱藏應用程式，請在設定中啟用嚴格隱藏模式。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်များကို အပြည့်အဝဖျောက်ရန် ဆက်တင်များတွင် Strict Hiding Mode ကို ဖွင့်ပါ။"
           }
         }
       }
@@ -8240,6 +8648,12 @@
             "state": "translated",
             "value": "以JIT啟動"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT ဖြင့် ဖွင့်ရန်"
+          }
         }
       }
     },
@@ -8340,6 +8754,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "在啟動應用程式之前，LiveContainer將嘗試獲取JIT許可權。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်မဖွင့်မီ LiveContainer သည် JIT ခွင့်ပြုချက် ရယူရန် ကြိုးစားမည်။"
           }
         }
       }
@@ -8442,6 +8862,12 @@
             "state": "translated",
             "value": "鎖定 App"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်ကို လော့ခ်ချရန်"
+          }
         }
       }
     },
@@ -8543,6 +8969,12 @@
             "state": "translated",
             "value": "新資料資料夾"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data Folder အသစ်"
+          }
         }
       }
     },
@@ -8625,6 +9057,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "備註"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မှတ်ချက်"
           }
         }
       }
@@ -8709,6 +9147,12 @@
             "state": "translated",
             "value": "輸入備註..."
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မှတ်ချက် ထည့်ပါ..."
+          }
         }
       }
     },
@@ -8719,6 +9163,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "32-bit emulator"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "32-bit Emulator"
           }
         }
       }
@@ -8803,6 +9253,12 @@
             "state": "translated",
             "value": "選取外部資料夾"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပြင်ပ Data Folder ရွေးရန်"
+          }
         }
       }
     },
@@ -8849,6 +9305,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "签名工具"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်မှတ်ထိုးစနစ်"
           }
         }
       }
@@ -9052,6 +9514,12 @@
             "state": "translated",
             "value": "偽裝SDK版本"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SDK Version အယောင်ဆောင်ရန်"
+          }
         }
       }
     },
@@ -9152,6 +9620,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "轉換為私人應用程式"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private App အဖြစ် ပြောင်းရန်"
           }
         }
       }
@@ -9355,6 +9829,12 @@
             "state": "translated",
             "value": "轉換為共享應用程式"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared App အဖြစ် ပြောင်းရန်"
+          }
         }
       }
     },
@@ -9556,6 +10036,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "補丁資料夾"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tweak Folder"
           }
         }
       }
@@ -9955,6 +10441,12 @@
             "state": "translated",
             "value": "自動"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အလိုအလျောက်"
+          }
         }
       }
     },
@@ -10055,6 +10547,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မလုပ်တော့ပါ"
           }
         }
       }
@@ -10157,6 +10655,12 @@
             "state": "translated",
             "value": "關閉"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပိတ်ရန်"
+          }
         }
       }
     },
@@ -10257,6 +10761,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "容器"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container များ"
           }
         }
       }
@@ -10359,6 +10869,12 @@
             "state": "translated",
             "value": "繼續"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဆက်လုပ်ရန်"
+          }
         }
       }
     },
@@ -10459,6 +10975,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "複製"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ကူးယူရန်"
           }
         }
       }
@@ -10561,6 +11083,12 @@
             "state": "translated",
             "value": "正確"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မှန်ကန်သည်"
+          }
         }
       }
     },
@@ -10662,6 +11190,12 @@
             "state": "translated",
             "value": "資料"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဒေတာ"
+          }
         }
       }
     },
@@ -10756,6 +11290,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "預設"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူလ"
           }
         }
       }
@@ -10858,6 +11398,12 @@
             "state": "translated",
             "value": "刪除"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖျက်ရန်"
+          }
         }
       }
     },
@@ -10958,6 +11504,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "已禁用"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပိတ်ထားသည်"
           }
         }
       }
@@ -11060,6 +11612,12 @@
             "state": "translated",
             "value": "完成"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပြီးပါပြီ"
+          }
         }
       }
     },
@@ -11160,6 +11718,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "輸入新資料夾的名稱"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder အသစ်၏ အမည်ကို ထည့်ပါ"
           }
         }
       }
@@ -11262,6 +11826,12 @@
             "state": "translated",
             "value": "輸入新名稱"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမည်အသစ် ထည့်ပါ"
+          }
         }
       }
     },
@@ -11363,6 +11933,12 @@
             "state": "translated",
             "value": "錯誤"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမှား"
+          }
         }
       }
     },
@@ -11458,6 +12034,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "安裝"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တပ်ဆင်ရန်"
           }
         }
       }
@@ -11661,6 +12243,12 @@
             "state": "translated",
             "value": "正在載入…"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖွင့်နေသည်…"
+          }
         }
       }
     },
@@ -11761,6 +12349,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "雜項"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အထွေထွေ"
           }
         }
       }
@@ -11863,6 +12457,12 @@
             "state": "translated",
             "value": "移動"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရွှေ့ရန်"
+          }
         }
       }
     },
@@ -11964,6 +12564,12 @@
             "state": "translated",
             "value": "否"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မဟုတ်ပါ"
+          }
         }
       }
     },
@@ -12058,6 +12664,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "未選取檔案"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖိုင် မရွေးရသေးပါ"
           }
         }
       }
@@ -12160,6 +12772,12 @@
             "state": "translated",
             "value": "無"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မရှိပါ"
+          }
         }
       }
     },
@@ -12261,6 +12879,12 @@
             "state": "translated",
             "value": "OK"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အိုကေ"
+          }
         }
       }
     },
@@ -12356,6 +12980,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖယ်ရှားရန်"
           }
         }
       }
@@ -12458,6 +13088,12 @@
             "state": "translated",
             "value": "重新命名"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမည်ပြောင်းရန်"
+          }
         }
       }
     },
@@ -12552,6 +13188,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "重設"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူလအတိုင်း ပြန်ထားရန်"
           }
         }
       }
@@ -12648,6 +13290,12 @@
             "state": "translated",
             "value": "選擇"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရွေးချယ်ရန်"
+          }
         }
       }
     },
@@ -12742,6 +13390,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "統計資料"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စာရင်းအင်း"
           }
         }
       }
@@ -12844,6 +13498,12 @@
             "state": "translated",
             "value": "成功"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အောင်မြင်ပါသည်"
+          }
         }
       }
     },
@@ -12896,6 +13556,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "推荐"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အကြံပြုထားသည်"
           }
         }
       }
@@ -12998,6 +13664,12 @@
             "state": "translated",
             "value": "未知"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မသိရှိပါ"
+          }
         }
       }
     },
@@ -13098,6 +13770,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "確認"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဟုတ်ကဲ့"
           }
         }
       }
@@ -13384,6 +14062,12 @@
             "state": "translated",
             "value": "容器資料夾名稱"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container Folder အမည်"
+          }
         }
       }
     },
@@ -13484,6 +14168,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "容器名稱"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container အမည်"
           }
         }
       }
@@ -13586,6 +14276,12 @@
             "state": "translated",
             "value": "當沒有指定時，LiveContainer將使用預設容器。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သတ်မှတ်မထားပါက LiveContainer သည် မူလ Container ကို အသုံးပြုမည်။"
+          }
         }
       }
     },
@@ -13686,6 +14382,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "刪除資料"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဒေတာ ဖျက်ရန်"
           }
         }
       }
@@ -13788,6 +14490,12 @@
             "state": "translated",
             "value": "你想刪除這個容器的所有資料嗎？"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤ Container ၏ ဒေတာအားလုံးကို ဖျက်လိုပါသလား။"
+          }
         }
       }
     },
@@ -13870,6 +14578,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "此容器當前不可用"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤ Container ကို ယခုအချိန်တွင် အသုံးပြု၍ မရပါ။"
           }
         }
       }
@@ -13971,6 +14685,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "這個容器目前正在使用中"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤ Container ကို လက်ရှိ အသုံးပြုနေသည်။"
           }
         }
       }
@@ -14139,6 +14859,12 @@
             "state": "translated",
             "value": "无效的 IDFV"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IDFV မမှန်ပါ"
+          }
         }
       }
     },
@@ -14239,6 +14965,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "隔離應用程式組"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Group ကို သီးခြားခွဲထားရန်"
           }
         }
       }
@@ -14442,6 +15174,12 @@
             "state": "translated",
             "value": "容器偏好"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container ဦးစားပေးဆက်တင်များ"
+          }
         }
       }
     },
@@ -14543,6 +15281,12 @@
             "state": "translated",
             "value": "移除容器"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container ဖယ်ရှားရန်"
+          }
         }
       }
     },
@@ -14643,6 +15387,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "你想把這個容器移除嗎？"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤ Container ကို ဖယ်ရှားလိုပါသလား။"
           }
         }
       }
@@ -14846,6 +15596,12 @@
             "state": "translated",
             "value": "選擇未使用的容器"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသုံးမပြုသော Container များ ရွေးရန်"
+          }
         }
       }
     },
@@ -14946,6 +15702,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "無未使用的數據資料夾。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသုံးမပြုသော Data Folder မရှိပါ။"
           }
         }
       }
@@ -15048,6 +15810,12 @@
             "state": "translated",
             "value": "不明的程式"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မသိသော အက်ပ်"
+          }
         }
       }
     },
@@ -15149,6 +15917,12 @@
             "state": "translated",
             "value": "設定為預設容器"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူလ Container အဖြစ် သတ်မှတ်ရန်"
+          }
         }
       }
     },
@@ -15243,6 +16017,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "偽裝identifierForVendor"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "identifierForVendor အယောင်ဆောင်ရန်"
           }
         }
       }
@@ -15446,6 +16226,12 @@
             "state": "translated",
             "value": "與App解除綁定"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်မှ ချိတ်ဆက်မှု ဖြုတ်ရန်"
+          }
         }
       }
     },
@@ -15546,6 +16332,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "下載中"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဒေါင်းလုဒ် လုပ်နေသည်"
           }
         }
       }
@@ -15850,6 +16642,12 @@
             "state": "translated",
             "value": "在目前的App上打開"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်ရှိအက်ပ်"
+          }
         }
       }
     },
@@ -16152,6 +16950,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "請重新啟動LiveContainer 來安裝App。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်များ တပ်ဆင်ရန် LiveContainer ကို ပြန်ဖွင့်ပါ။"
           }
         }
       }
@@ -16456,6 +17260,12 @@
             "state": "translated",
             "value": "LiveContainer 協助"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer အကူအညီ"
+          }
         }
       }
     },
@@ -16658,6 +17468,12 @@
             "state": "translated",
             "value": "App Group可訪問"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Group အသုံးပြုနိုင်မှု"
+          }
         }
       }
     },
@@ -16758,6 +17574,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "App Group名"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Group ID"
           }
         }
       }
@@ -16860,6 +17682,12 @@
             "state": "translated",
             "value": "包名"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundle Identifier"
+          }
         }
       }
     },
@@ -16960,6 +17788,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "期望包名"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မျှော်မှန်းထားသော Bundle Identifier"
           }
         }
       }
@@ -17062,6 +17896,12 @@
             "state": "translated",
             "value": "收到的證書數據"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate ဒေတာ တွေ့ရှိသည်"
+          }
         }
       }
     },
@@ -17162,6 +18002,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "已撤銷"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပယ်ဖျက်ထားသည်"
           }
         }
       }
@@ -17264,6 +18110,12 @@
             "state": "translated",
             "value": "證書狀態"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate အခြေအနေ"
+          }
         }
       }
     },
@@ -17364,6 +18216,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "有效"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသုံးပြုနိုင်သည်"
           }
         }
       }
@@ -17467,6 +18325,12 @@
             "state": "translated",
             "value": "證書無效時間"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate သက်တမ်းကုန်ဆုံးမည့်ရက်"
+          }
         }
       }
     },
@@ -17567,6 +18431,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "證書上次更新時間"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate နောက်ဆုံးပြင်ဆင်သည့်ရက်"
           }
         }
       }
@@ -17669,6 +18539,12 @@
             "state": "translated",
             "value": "檢測到證書密碼"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate စကားဝှက် တွေ့ရှိသည်"
+          }
         }
       }
     },
@@ -17745,6 +18621,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "证书团队名"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate Team ID"
           }
         }
       }
@@ -17847,6 +18729,12 @@
             "state": "translated",
             "value": "檢查中"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စစ်ဆေးနေသည်"
+          }
         }
       }
     },
@@ -17923,6 +18811,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "预期团队ID"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မျှော်မှန်းထားသော Team ID"
           }
         }
       }
@@ -18025,6 +18919,12 @@
             "state": "translated",
             "value": "尋求幫助"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အကူအညီ ရယူရန်"
+          }
         }
       }
     },
@@ -18126,6 +19026,12 @@
             "state": "translated",
             "value": "安裝方式"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Store"
+          }
         }
       }
     },
@@ -18226,6 +19132,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "團隊編號"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team ID"
           }
         }
       }
@@ -18393,6 +19305,12 @@
             "state": "translated",
             "value": "免JIT模式測試通過"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT-Less Mode စမ်းသပ်မှု အောင်မြင်သည်"
+          }
         }
       }
     },
@@ -18494,6 +19412,12 @@
             "state": "translated",
             "value": "複製進程ID"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID ကူးယူရန်"
+          }
         }
       }
     },
@@ -18594,6 +19518,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "啟用畫中畫"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PiP ဖွင့်ရန်"
           }
         }
       }
@@ -18697,6 +19627,12 @@
             "state": "translated",
             "value": "縮放"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အရွယ်အစား"
+          }
         }
       }
     },
@@ -18797,6 +19733,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "此應用程式已被停止。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤအက်ပ်ကို ပိတ်လိုက်ပါပြီ။"
           }
         }
       }
@@ -18899,6 +19841,12 @@
             "state": "translated",
             "value": "關於"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ကျွန်ုပ်အကြောင်း"
+          }
         }
       }
     },
@@ -18999,6 +19947,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "移動完成。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရွှေ့ပြောင်းမှု အောင်မြင်ပါသည်။"
           }
         }
       }
@@ -19499,6 +20453,12 @@
             "state": "translated",
             "value": "自動離開 PiP 模式"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PiP မုဒ်ကို အလိုအလျောက် ပိတ်ရန်"
+          }
         }
       }
     },
@@ -19600,6 +20560,12 @@
             "state": "translated",
             "value": "默認以多任務模式啟動"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multitask မုဒ်ဖြင့် အလိုအလျောက် ဖွင့်ရန်"
+          }
         }
       }
     },
@@ -19694,6 +20660,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "底部視窗列"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Window အောက်ခြေဘား"
           }
         }
       }
@@ -19862,6 +20834,12 @@
             "state": "translated",
             "value": "缓存清理完成"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache များ ရှင်းလင်းပြီးပါပြီ။"
+          }
         }
       }
     },
@@ -19927,6 +20905,12 @@
             "state": "translated",
             "value": "确认清除缓存？"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache များကို ရှင်းလင်းလိုပါသလား။"
+          }
         }
       }
     },
@@ -19991,6 +20975,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "清理缓存"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache ရှင်းရန်"
           }
         }
       }
@@ -20092,6 +21082,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "清理未使用的數據資料夾"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသုံးမပြုသော Data Folder များ ရှင်းရန်"
           }
         }
       }
@@ -20505,6 +21501,12 @@
             "state": "translated",
             "value": "清理鑰匙圈"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain ရှင်းလင်းရန်"
+          }
         }
       }
     },
@@ -20672,6 +21674,12 @@
             "state": "translated",
             "value": "清理 tmp 内容"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ယာယီဖိုင်များ ရှင်းရန်"
+          }
         }
       }
     },
@@ -20738,6 +21746,12 @@
             "state": "translated",
             "value": "已清理 tmp 内容。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ယာယီဖိုင်များ ဖယ်ရှားပြီးပါပြီ။"
+          }
         }
       }
     },
@@ -20803,6 +21817,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "要删除 tmp 内容吗？"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ယာယီဖိုင်များကို ဖျက်လိုပါသလား။"
           }
         }
       }
@@ -20887,6 +21907,12 @@
             "state": "translated",
             "value": "清除圖示快取"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အိုင်ကွန် Cache ရှင်းရန်"
+          }
         }
       }
     },
@@ -20952,6 +21978,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "清除通知"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification များ ရှင်းရန်"
           }
         }
       }
@@ -21035,6 +22067,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "深色模式圖示"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark Mode အိုင်ကွန်"
           }
         }
       }
@@ -21137,6 +22175,12 @@
             "state": "translated",
             "value": "資料管理"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဒေတာ စီမံခန့်ခွဲမှု"
+          }
         }
       }
     },
@@ -21195,6 +22239,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "預設簽署工具"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူလ လက်မှတ်ထိုးစနစ်"
           }
         }
       }
@@ -21290,6 +22340,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dock欄寬度"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock အကျယ်"
           }
         }
       }
@@ -21392,6 +22448,12 @@
             "state": "translated",
             "value": "不簽署新的App"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်အသစ်များကို လက်မှတ်မထိုးရန်"
+          }
         }
       }
     },
@@ -21492,6 +22554,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "打開此選項時LiveContainer不會簽署新App。啟用此選項期間安裝的App會保持未簽署狀態。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤရွေးချယ်မှုကို ဖွင့်ထားပါက LiveContainer သည် အက်ပ်အသစ်များကို လက်မှတ်ထိုးမည်မဟုတ်ပါ။ တပ်ဆင်ထားသောအက်ပ်သည် လက်မှတ်မထိုးထားသည့်အခြေအနေဖြင့် ကျန်ရှိမည်။"
           }
         }
       }
@@ -21594,6 +22662,12 @@
             "state": "translated",
             "value": "動態顏色"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အရောင်များကို အလိုက်သင့် ပြောင်းလဲရန်"
+          }
         }
       }
     },
@@ -21694,6 +22768,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "App橫幅的顏色隨著圖標變化"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်ကတ်များအတွက် Dynamic Colors ကို ဖွင့်ရန်"
           }
         }
       }
@@ -21796,6 +22876,12 @@
             "state": "translated",
             "value": "在測試免JIT模式前，你需要先匯入開發者證書。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT-Less Mode ကို စမ်းသပ်မီ ADP Certificate ကို ထည့်သွင်းရပါမည်။"
+          }
         }
       }
     },
@@ -21896,6 +22982,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "在App圖示加上邊框"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame Shortcut အိုင်ကွန်"
           }
         }
       }
@@ -21998,6 +23090,12 @@
             "state": "translated",
             "value": "在App圖示外加上LiveContainer圖示邊框。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut အိုင်ကွန်များကို LiveContainer အိုင်ကွန်ဘောင်ဖြင့် ပြသရန်"
+          }
         }
       }
     },
@@ -22057,6 +23155,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "隐藏折叠 Dock"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ခေါက်သိမ်းထားသော Dock ကို ဖျောက်ရန်"
           }
         }
       }
@@ -22444,6 +23548,12 @@
             "state": "translated",
             "value": "匯入證書"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate ထည့်သွင်းရန်"
+          }
         }
       }
     },
@@ -22544,6 +23654,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "若不透過SideStore/AltStore使用免JIT模式，你需要匯入用於簽署LiveContainer的證書。要繼續嗎？"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AltStore/SideStore မပါဘဲ JIT-Less Mode အသုံးပြုရန် LiveContainer ကို လက်မှတ်ထိုးထားသော Certificate ကို ထည့်သွင်းရပါမည်။ ဆက်လုပ်မလား။"
           }
         }
       }
@@ -22746,6 +23862,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "請輸入證書的密碼"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate ၏ စကားဝှက်ကို ထည့်ပါ"
           }
         }
       }
@@ -22972,6 +24094,12 @@
             "state": "translated",
             "value": "外觀"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသွင်အပြင်နှင့် အသုံးပြုပုံ"
+          }
         }
       }
     },
@@ -23174,6 +24302,12 @@
             "state": "translated",
             "value": "地址"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လိပ်စာ"
+          }
         }
       }
     },
@@ -23274,6 +24408,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定JIT啟動器。可能需要本地網絡權限。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT ဖွင့်ပေးမည့်စနစ်ကို သတ်မှတ်ပါ။ Local Network ခွင့်ပြုချက် လိုအပ်နိုင်သည်။"
           }
         }
       }
@@ -23376,6 +24516,12 @@
             "state": "translated",
             "value": "JIT啟動器"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT ဖွင့်ပေးသည့်စနစ်"
+          }
         }
       }
     },
@@ -23476,6 +24622,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "免JIT"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT-Less"
           }
         }
       }
@@ -23578,6 +24730,12 @@
             "state": "translated",
             "value": "免JIT模式能讓您在沒有JIT的情況下使用LiveContainer。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT-Less သည် JIT ကို ကိုယ်တိုင်ဖွင့်ရန် မလိုဘဲ LiveContainer ကို အသုံးပြုနိုင်စေသည်။"
+          }
         }
       }
     },
@@ -23679,6 +24837,12 @@
             "state": "translated",
             "value": "免JIT模式診斷"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT-Less Mode စစ်ဆေးရန်"
+          }
         }
       }
     },
@@ -23776,6 +24940,12 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UDID"
+          }
+        },
+        "my": {
           "stringUnit": {
             "state": "translated",
             "value": "UDID"
@@ -24886,6 +26056,12 @@
             "state": "translated",
             "value": "多個LiveContainer"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer အများအပြား"
+          }
         }
       }
     },
@@ -25087,6 +26263,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "透過安裝多個LiveContainer，並將App變成共享App，你可以在這些LiveContainer間共享安裝的App和其數據，並同時執行多個App。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer အများအပြား တပ်ဆင်ပြီး အက်ပ်များကို Shared Apps အဖြစ် ပြောင်းခြင်းဖြင့် Data နှင့် Settings အများစုကို ထိန်းသိမ်းကာ LiveContainer များအကြား အက်ပ်တစ်ခုတည်းကို ဖွင့်နိုင်သည်။"
           }
         }
       }
@@ -25676,6 +26858,12 @@
             "state": "translated",
             "value": "這是第二個LiveContainer"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤသည် ဒုတိယ LiveContainer ဖြစ်သည်"
+          }
         }
       }
     },
@@ -25998,6 +27186,12 @@
             "state": "translated",
             "value": "多任務模式允許你同時使用多個應用程式。將應用程式轉換為共享應用程式以在多任務模式中使用。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multitask Mode သည် အက်ပ်များစွာကို တစ်ပြိုင်နက် ဖွင့်နိုင်စေသည်။ ဤမုဒ်တွင် အသုံးပြုရန် အက်ပ်များကို Shared Apps အဖြစ် ပြောင်းပါ။"
+          }
         }
       }
     },
@@ -26098,6 +27292,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "多任務模式"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multitasking မုဒ်"
           }
         }
       }
@@ -26200,6 +27400,12 @@
             "state": "translated",
             "value": "原生視窗"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူရင်း Window"
+          }
         }
       }
     },
@@ -26301,6 +27507,12 @@
             "state": "translated",
             "value": "虛擬視窗"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virtual Window"
+          }
         }
       }
     },
@@ -26366,6 +27578,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有可清理的缓存。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရှင်းလင်းရန် Cache မရှိပါ။"
           }
         }
       }
@@ -26467,6 +27685,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "無可刪除的資料夾。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖယ်ရှားရန် Data Folder မရှိပါ။ Data Folder အားလုံးကို အသုံးပြုနေသည်။"
           }
         }
       }
@@ -26628,6 +27852,12 @@
             "state": "translated",
             "value": "没有可清理的 tmp 内容。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖယ်ရှားရန် ယာယီဖိုင် မရှိပါ။"
+          }
         }
       }
     },
@@ -26711,6 +27941,12 @@
             "state": "translated",
             "value": "單視窗模式"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Window တစ်ခုတည်း မုဒ်"
+          }
         }
       }
     },
@@ -26793,6 +28029,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "重導向網址到LiveContainer"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL Scheme များကို Host LiveContainer သို့ လွှဲရန်"
           }
         }
       }
@@ -26996,6 +28238,12 @@
             "state": "translated",
             "value": "移除證書"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate ဖယ်ရှားရန်"
+          }
         }
       }
     },
@@ -27097,6 +28345,12 @@
             "state": "translated",
             "value": "移除證書後不能安裝應用程式。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate ကို ဖယ်ရှားပါက အက်ပ်များ ထပ်မံတပ်ဆင်နိုင်တော့မည် မဟုတ်ပါ။ ဆက်လုပ်မလား။"
+          }
         }
       }
     },
@@ -27180,6 +28434,12 @@
             "state": "translated",
             "value": "終結後自動重啟"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပိတ်သွားသော အက်ပ်ကို အလိုအလျောက် ပြန်ဖွင့်ရန်"
+          }
         }
       }
     },
@@ -27190,6 +28450,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Default 32-bit emulator"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူလ 32-bit Emulator"
           }
         }
       }
@@ -27345,6 +28611,12 @@
             "state": "translated",
             "value": "總是在目前的App上打開鏈接"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL ကို လက်ရှိအက်ပ်တွင်သာ အမြဲဖွင့်ရန်"
+          }
         }
       }
     },
@@ -27445,6 +28717,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "LiveContainer 默認詢問如何打開連結。開啟後會自動在當前app開啟連結。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူလအားဖြင့် URL ဖွင့်မည့်နည်းလမ်းကို LiveContainer က မေးမြန်းသည်။ ဖွင့်ထားပါက လက်ရှိအက်ပ်တွင် အလိုအလျောက် ဖွင့်မည်။"
           }
         }
       }
@@ -27547,6 +28825,12 @@
             "state": "translated",
             "value": "直接切換App"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မမေးမြန်းဘဲ အက်ပ်ပြောင်းရန်"
+          }
         }
       }
     },
@@ -27647,6 +28931,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "LiveContainer在切換App時預設會向你確認。啟用此選項來直接切換，所有未儲存的資料將會遺失。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူလအားဖြင့် အက်ပ်မပြောင်းမီ LiveContainer က အတည်ပြုမေးမြန်းသည်။ ဖွင့်ထားပါက ချက်ချင်းပြောင်းမည်။ မသိမ်းရသေးသော ဒေတာများ ဆုံးရှုံးနိုင်သည်။"
           }
         }
       }
@@ -27796,6 +29086,12 @@
             "state": "translated",
             "value": "存储管理"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သိုလှောင်မှု စီမံခန့်ခွဲမှု"
+          }
         }
       }
     },
@@ -27896,6 +29192,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "嚴格隱藏模式"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တင်းကျပ်စွာ ဖျောက်ထားသည့်မုဒ်"
           }
         }
       }
@@ -27998,6 +29300,12 @@
             "state": "translated",
             "value": "啟用後，將只能從App選擇介面啟動App。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤမုဒ်ကို ဖွင့်ထားပါက တပ်ဆင်ထားသော အက်ပ်အရေအတွက်ကို သုံးကြိမ်နှိပ်မှသာ ဖျောက်ထားသော အက်ပ်များကို ဖွင့်နိုင်မည်။"
+          }
         }
       }
     },
@@ -28098,6 +29406,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "測試免JIT模式"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT-Less Mode စမ်းသပ်ရန်"
           }
         }
       }
@@ -28752,6 +30066,12 @@
             "state": "translated",
             "value": "新增來源"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရင်းမြစ် ထည့်ရန်"
+          }
         }
       }
     },
@@ -29025,6 +30345,12 @@
             "state": "translated",
             "value": "新增一個來源以瀏覽應用程式。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်များကို ကြည့်ရှုရန် ရင်းမြစ်တစ်ခု ထည့်ပါ။"
+          }
         }
       }
     },
@@ -29119,6 +30445,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "此源頭已被添加。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤရင်းမြစ်ကို ထည့်ပြီးဖြစ်သည်။"
           }
         }
       }
@@ -29215,6 +30547,12 @@
             "state": "translated",
             "value": "網址無效。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL မမှန်ပါ။"
+          }
         }
       }
     },
@@ -29309,6 +30647,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "來源的檔案無效。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရင်းမြစ်ဖိုင် ပုံစံမမှန်ပါ။"
           }
         }
       }
@@ -29405,6 +30749,12 @@
             "state": "translated",
             "value": "本項目不包含下載網址。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤအရာတွင် ဒေါင်းလုဒ် URL မပါဝင်ပါ။"
+          }
         }
       }
     },
@@ -29499,6 +30849,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "載入中…"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖွင့်နေသည်..."
           }
         }
       }
@@ -29595,6 +30951,12 @@
             "state": "translated",
             "value": "Current Sources"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်ရှိ ရင်းမြစ်များ"
+          }
         }
       }
     },
@@ -29690,6 +31052,12 @@
             "state": "translated",
             "value": "手動新增"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ကိုယ်တိုင် ထည့်ရန်"
+          }
         }
       }
     },
@@ -29719,6 +31087,12 @@
             "state": "translated",
             "value": "推荐源"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အကြံပြုထားသော ရင်းမြစ်များ"
+          }
         }
       }
     },
@@ -29747,6 +31121,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "无可用的推荐源。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အကြံပြုထားသော ရင်းမြစ် မရှိပါ။"
           }
         }
       }
@@ -29843,6 +31223,12 @@
             "state": "translated",
             "value": "刷新"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပြန်လည်စစ်ဆေးရန်"
+          }
         }
       }
     },
@@ -29937,6 +31323,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部刷新"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အားလုံး ပြန်လည်စစ်ဆေးရန်"
           }
         }
       }
@@ -30128,6 +31520,12 @@
             "state": "translated",
             "value": "移除源頭"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရင်းမြစ် ဖယ်ရှားရန်"
+          }
         }
       }
     },
@@ -30222,6 +31620,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除來源"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရင်းမြစ် ဖယ်ရှားရန်"
           }
         }
       }
@@ -30318,6 +31722,12 @@
             "state": "translated",
             "value": "無法刷新源頭。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤရင်းမြစ်ကို ပြန်လည်စစ်ဆေး၍ မရပါ။"
+          }
         }
       }
     },
@@ -30412,6 +31822,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "此來源無應用程式。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤရင်းမြစ်တွင် အက်ပ် မရှိပါ။"
           }
         }
       }
@@ -30555,6 +31971,12 @@
             "state": "translated",
             "value": "应用本体"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Bundle"
+          }
         }
       }
     },
@@ -30620,6 +32042,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "App Group 数据"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Group ဒေတာ"
           }
         }
       }
@@ -30687,6 +32115,12 @@
             "state": "translated",
             "value": "计算中…"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တွက်ချက်နေသည်…"
+          }
         }
       }
     },
@@ -30751,6 +32185,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "容器"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container များ"
           }
         }
       }
@@ -30817,6 +32257,12 @@
             "state": "translated",
             "value": "已安装应用"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တပ်ဆင်ထားသော အက်ပ်များ"
+          }
         }
       }
     },
@@ -30881,6 +32327,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有应用存储数据"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်သိုလှောင်မှု ဒေတာ မရှိပါ"
           }
         }
       }
@@ -30948,6 +32400,12 @@
             "state": "translated",
             "value": "其他"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အခြား"
+          }
         }
       }
     },
@@ -31012,6 +32470,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "临时文件"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ယာယီဖိုင်များ"
           }
         }
       }
@@ -31078,6 +32542,12 @@
             "state": "translated",
             "value": "总存储"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စုစုပေါင်း သိုလှောင်မှု"
+          }
         }
       }
     },
@@ -31139,6 +32609,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tweaks"
+          }
+        },
+        "my": {
           "stringUnit": {
             "state": "translated",
             "value": "Tweaks"
@@ -31244,6 +32720,12 @@
             "state": "translated",
             "value": "App"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်များ"
+          }
         }
       }
     },
@@ -31345,6 +32827,12 @@
             "state": "translated",
             "value": "設定"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဆက်တင်များ"
+          }
         }
       }
     },
@@ -31440,6 +32928,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "來源"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရင်းမြစ်များ"
           }
         }
       }
@@ -31541,6 +33035,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "補丁"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tweaks"
           }
         }
       }
@@ -31845,6 +33345,12 @@
             "state": "translated",
             "value": "載入補丁"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tweak ထည့်သွင်းရန်"
+          }
         }
       }
     },
@@ -31945,6 +33451,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "新增文件夾"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder အသစ်"
           }
         }
       }
@@ -32249,6 +33761,12 @@
             "state": "translated",
             "value": "需要認證。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အတည်ပြုရန် လိုအပ်သည်။"
+          }
         }
       }
     },
@@ -32332,6 +33850,12 @@
             "state": "translated",
             "value": "安裝應用程式"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ် တပ်ဆင်ရန်"
+          }
         }
       }
     },
@@ -32414,6 +33938,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "此頁面想要安裝一個應用程式，要繼續嗎？"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤဝဘ်စာမျက်နှာသည် အက်ပ်တစ်ခု တပ်ဆင်လိုသည်။ ဆက်လုပ်မလား။"
           }
         }
       }
@@ -32717,6 +34247,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "執行程式"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ် ဖွင့်ရန်"
           }
         }
       }
