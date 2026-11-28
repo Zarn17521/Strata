@@ -160,26 +160,26 @@ extension String: @retroactive Error {}
 extension String: @retroactive LocalizedError {
     public var errorDescription: String? { return self }
         
-    private static var enBundle : Bundle? = {
-        let language = "en"
-        let path = Bundle.main.path(forResource:language, ofType: "lproj")
-        let bundle = Bundle(path: path!)
-        return bundle
+    private static var enBundle: Bundle? = {
+        guard let path = Bundle.main.path(forResource: "en", ofType: "lproj") else { return nil }
+        return Bundle(path: path)
     }()
-    
-    var loc: String {
-        let message = NSLocalizedString(self, comment: "")
-        if message != self {
-            return message
-        }
 
-        if let forcedString = String.enBundle?.localizedString(forKey: self, value: nil, table: nil){
-            return forcedString
-        }else {
-            return self
+    private static var myBundle: Bundle? = {
+        guard let path = Bundle.main.path(forResource: "my", ofType: "lproj") else { return nil }
+        return Bundle(path: path)
+    }()
+
+    var loc: String {
+        let language = LCUtils.appGroupUserDefault.string(forKey: "StrataLanguage") ?? "en"
+        if language == "my" {
+            let translated = String.myBundle?.localizedString(forKey: self, value: nil, table: nil)
+            if let translated, translated != self { return translated }
+            return String.enBundle?.localizedString(forKey: self, value: self, table: nil) ?? self
         }
+        return String.enBundle?.localizedString(forKey: self, value: nil, table: nil) ?? NSLocalizedString(self, comment: "")
     }
-    
+
     func localizeWithFormat(_ arguments: CVarArg...) -> String{
         String.localizedStringWithFormat(self.loc, arguments)
     }
