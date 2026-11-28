@@ -390,8 +390,8 @@ struct StrataNxPortraitSkinSettings: View {
             }
             Section("Portrait & Landscape") {
                 Group {
-                if displayLayout == "full" || displayLayout == "edge" {
-                    Label(displayLayout == "edge" ? "Controller-only full view. No skin, touch controls, gear button or performance HUD. Connect a physical controller; three-finger tap opens ZN." : "Full Screen keeps the original picture ratio, native control positions and touch mapping. The selected theme still colors press feedback; shell artwork stays hidden.", systemImage: "arrow.up.left.and.arrow.down.right")
+                if displayLayout == "full" {
+                    Label("Full Screen keeps the original picture ratio, native control positions and touch mapping. The selected theme still colors press feedback; shell artwork stays hidden.", systemImage: "arrow.up.left.and.arrow.down.right")
                         .font(.footnote).foregroundStyle(.secondary)
                 } else {
                 HStack(alignment: .center, spacing: 16) {
