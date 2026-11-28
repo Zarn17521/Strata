@@ -211,7 +211,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "အက်ပ်အချို့သည် Multitask မုဒ်ဖြင့် လည်ပတ်နေသည်။ ဤအက်ပ်ကို ဖွင့်ပါက ၎င်းတို့ ပိတ်သွားမည်။ ဆက်လုပ်မလား။"
+            "value": "အခြားအက်ပ်များသည် Multitask မုဒ်ဖြင့် လည်ပတ်နေသည်။ ဤအက်ပ်ကို ဖွင့်ပါက ၎င်းတို့ ပိတ်သွားမည်။ ဆက်လုပ်မလား။"
           }
         }
       }
@@ -532,7 +532,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဖွင့်ရန် URL ကို ကူးယူရန်"
+            "value": "ဖွင့်ရန် URL ကူးယူရန်"
           }
         }
       }
@@ -2236,6 +2236,12 @@
               }
             }
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်အရေအတွက် - %lld"
+          }
         }
       }
     },
@@ -2657,6 +2663,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "將應用程式轉換為共享應用程式，以便在LiveContainer2中使用"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer2 တွင် အသုံးပြုရန် အက်ပ်များကို Shared Apps အဖြစ် ပြောင်းပါ။"
           }
         }
       }
@@ -4702,6 +4714,12 @@
             "state": "translated",
             "value": "無效的itms-services連結格式"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "itms-services URL ပုံစံ မမှန်ပါ။"
+          }
         }
       }
     },
@@ -4785,6 +4803,12 @@
             "state": "translated",
             "value": "在plist中找不到IPA下載連結"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plist တွင် IPA ဒေါင်းလုဒ် URL မတွေ့ပါ။"
+          }
         }
       }
     },
@@ -4867,6 +4891,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法解析plist檔案"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plist ဖိုင်ကို ဖတ်ရှုခွဲခြမ်း၍ မရပါ။"
           }
         }
       }
@@ -4969,6 +4999,12 @@
             "state": "translated",
             "value": "安裝在LiveContainer中的任何應用程式都無法開啟方案「%@」。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer တွင် တပ်ဆင်ထားသော အက်ပ်တစ်ခုမျှ \"%@\" Scheme ကို ဖွင့်မပေးနိုင်ပါ။"
+          }
         }
       }
     },
@@ -5069,6 +5105,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "應用程式已成功簽名，但LiveContainer無法簽署以下檔案。 您可能能夠使用該應用程式，但可能會崩潰。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်ကို လက်မှတ်ထိုးခြင်း အောင်မြင်သော်လည်း အောက်ပါဖိုင်များကို LiveContainer က လက်မှတ်မထိုးနိုင်ခဲ့ပါ။ အက်ပ်ကို အသုံးပြုနိုင်သော်လည်း ပိတ်ကျနိုင်သည်။"
           }
         }
       }
@@ -6397,6 +6439,12 @@
             "state": "translated",
             "value": "新增非本地容器"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local မဟုတ်သော Container ထည့်ခြင်း"
+          }
         }
       }
     },
@@ -6479,6 +6527,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "新增不位於本地存儲的資料夾不被大多數應用程式支援，且會導致包含當機等自訂行為，要繼續嗎？"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local Storage မဟုတ်သောနေရာရှိ Container များကို အက်ပ်အများစုက မထောက်ပံ့ပါ။ ပိတ်ကျခြင်းအပါအဝင် မမျှော်မှန်းနိုင်သော ပြဿနာများ ဖြစ်နိုင်သည်။ ဆက်လုပ်မလား။"
           }
         }
       }
@@ -6580,6 +6634,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "此應用程式的資料目前在%@。 開啟%@，將其啟動到「我的應用程式」螢幕，然後重試。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤအက်ပ်၏ Data သည် လက်ရှိ %@ တွင် ရှိသည်။ %@ ကိုဖွင့်ပြီး 'My Apps' မျက်နှာပြင်သို့ ဝင်ကာ ထပ်ကြိုးစားပါ။"
           }
         }
       }
@@ -6975,7 +7035,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "နောက်ခံလုပ်ဆောင်မှု Task များကို ပြင်ဆင်ရန်"
+            "value": "နောက်ခံလုပ်ဆောင်မှု Task များ ပြင်ဆင်ရန်"
           }
         }
       }
@@ -7816,6 +7876,12 @@
             "state": "translated",
             "value": "偽裝 SDK 版本使系統庫以應用程式建置時的 SDK 版本運行。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SDK Version အယောင်ဆောင်ခြင်းဖြင့် စနစ် Library များကို အက်ပ်တည်ဆောက်ထားသော SDK Version အတိုင်း လည်ပတ်စေသည်။"
+          }
         }
       }
     },
@@ -8160,6 +8226,12 @@
             "state": "translated",
             "value": "從Dyld Api隱藏LiveContainer"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dyld API မှ LiveContainer ကို ဖျောက်ရန်"
+          }
         }
       }
     },
@@ -8261,6 +8333,12 @@
             "state": "translated",
             "value": "可能有助於繞過一些應用程式的注入檢測。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အချို့အက်ပ်များ၏ Injection စစ်ဆေးမှုကို ကျော်လွှားရာတွင် အထောက်အကူဖြစ်နိုင်သည်။"
+          }
         }
       }
     },
@@ -8355,6 +8433,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "JIT啟動腳本"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT ဖွင့်ရန် Script"
           }
         }
       }
@@ -8452,6 +8536,12 @@
             "state": "translated",
             "value": "在JIT啟動時傳遞給StikDebug的腳本"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်ကို JIT ဖြင့်ဖွင့်ချိန် StikDebug သို့ ပေးပို့မည့် JavaScript ဖိုင်။"
+          }
         }
       }
     },
@@ -8546,6 +8636,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "已選擇腳本"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script တင်ပြီးပါပြီ"
           }
         }
       }
@@ -9413,6 +9509,12 @@
             "state": "translated",
             "value": "這個應用程式沒有簽名，你還是想簽名嗎？"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤအက်ပ်သည် လက်မှတ်မထိုးရသေးပါ။ လက်မှတ်ထိုးလိုပါသလား။"
+          }
         }
       }
     },
@@ -9728,6 +9830,12 @@
             "state": "translated",
             "value": "將此應用程式移動到私人文件資料夾允許您在檔案應用程式中訪問其資料和補訂，但其他LiveContainers無法執行它。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Document Folder သို့ ရွှေ့ခြင်းဖြင့် Files အက်ပ်မှ Data နှင့် Tweaks များကို အသုံးပြုနိုင်သည်။ သို့သော် အခြား LiveContainer များမှ ဖွင့်၍ မရပါ။"
+          }
         }
       }
     },
@@ -9936,6 +10044,12 @@
             "state": "translated",
             "value": "將此應用程式移動到應用程式組允許其他LiveContainers執行此應用程式，並保留其所有資料和補訂。 如果您想訪問其資料並從檔案應用程式中再次調整，請將其移回。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Group သို့ ရွှေ့ခြင်းဖြင့် အခြား LiveContainer များက Data နှင့် Settings များကို ထိန်းသိမ်းလျက် ဖွင့်နိုင်သည်။ Files အက်ပ်မှ Data နှင့် Tweaks များကို ပြန်အသုံးပြုလိုပါက မူလနေရာသို့ ပြန်ရွှေ့ပါ။"
+          }
         }
       }
     },
@@ -10138,6 +10252,12 @@
             "state": "translated",
             "value": "使用LiveContainer的包名"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer ၏ Bundle ID ကို အသုံးပြုရန်"
+          }
         }
       }
     },
@@ -10239,6 +10359,12 @@
             "state": "translated",
             "value": "在覆蓋主捆綁包時，透過使用LiveContainer的捆綁包識別符號來修復這些問題。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Main Bundle ကို အစားထိုးချိန် LiveContainer ၏ Bundle Identifier ကို အသုံးပြုခြင်းဖြင့် ဤပြဿနာများကို ဖြေရှင်းသည်။"
+          }
         }
       }
     },
@@ -10339,6 +10465,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "開發者證書"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ADP Certificate"
           }
         }
       }
@@ -13878,6 +14010,12 @@
             "state": "translated",
             "value": "這是預設的容器"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤသည် မူလ Container ဖြစ်သည်"
+          }
         }
       }
     },
@@ -13960,6 +14098,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在解析容器書籤…"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container Bookmark ကို ရှာဖွေနေသည်..."
           }
         }
       }
@@ -14793,6 +14937,12 @@
             "state": "translated",
             "value": "容器目前由%@使用。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container ကို %@ က လက်ရှိအသုံးပြုနေသည်။"
+          }
         }
       }
     },
@@ -15072,6 +15222,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "沒有足夠的的鑰匙串存取群組。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain Access Group မလုံလောက်ပါ။"
           }
         }
       }
@@ -15494,6 +15650,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "你想刪除這個容器的鑰匙圈嗎？"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤ Container ၏ Keychain ကို ဖယ်ရှားလိုပါသလား။"
           }
         }
       }
@@ -16125,6 +16287,12 @@
             "state": "translated",
             "value": "不能增加超過3個容器。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container ၃ ခုထက် ပိုထည့်၍ မရပါ။"
+          }
         }
       }
     },
@@ -16440,6 +16608,12 @@
             "state": "translated",
             "value": "切換到%@會停止目前App，要繼續嗎？"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ သို့ ပြောင်းမှာ သေချာပါသလား။ ထိုသို့ပြောင်းပါက လက်ရှိအက်ပ် ပိတ်သွားမည်။"
+          }
         }
       }
     },
@@ -16540,6 +16714,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "未找到App %@。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ် %@ ကို ရှာမတွေ့ပါ။"
           }
         }
       }
@@ -16749,6 +16929,12 @@
             "state": "translated",
             "value": "在%@中打開"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ တွင် ဖွင့်ရန်"
+          }
         }
       }
     },
@@ -16849,6 +17035,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "您確定要開啟網頁並啟動App嗎？這樣做將停止此應用程式。您可以嘗試在目前應用程式中開啟它（如果App支援通用連結）。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဝဘ်စာမျက်နှာကို ဖွင့်ပြီး အက်ပ်တစ်ခုကို စတင်မည်မှာ သေချာပါသလား။ ထိုသို့လုပ်ပါက လက်ရှိအက်ပ် ပိတ်သွားမည်။ Universal Links ကို ပံ့ပိုးပါက လက်ရှိအက်ပ်အတွင်း ဖွင့်နိုင်သည်။"
           }
         }
       }
@@ -17058,6 +17250,12 @@
             "state": "translated",
             "value": "在設定中設定免JIT模式來使得LiveContainer無需JIT即可使用。\n\n**如果在設定免JIT模式時遇到問題，請查看免JIT模式診斷頁面。 **\n\n點選加號按鈕來安裝App。\n\n長按App可以查看App設置、修復App問題、和將App添加至主畫面。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer ကို JIT မပါဘဲ အသုံးပြုရန် ဆက်တင်များတွင် JIT-Less Mode ကို ပြင်ဆင်ပါ။\n\n**JIT-Less Mode ဖွင့်ရာတွင် အခက်အခဲရှိပါက ဆက်တင်များရှိ JIT-Less Diagnose စာမျက်နှာကို စစ်ဆေးပါ။**\n\nအက်ပ်များ တပ်ဆင်ရန် Plus ခလုတ်ကို နှိပ်ပါ။\n\nအက်ပ်တစ်ခု၏ သီးသန့်ဆက်တင်များ၊ ပြင်ဆင်မှုများနှင့် ပင်မမျက်နှာပြင်သို့ ထည့်ရန် App Banner ကို ဖိထားပါ။"
+          }
         }
       }
     },
@@ -17158,6 +17356,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "                         **遇到問題時請先查看[LiveContainer常見問題（英文）](https://github.com/khanhduytran0/LiveContainer/issues/265)。 **\n                         \n如果您遇到Bug或是App相容性問題，請至[GitHub issues](https://github.com/khanhduytran0/LiveContainer/issues)提交錯誤。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**အဖြစ်များသော ပြဿနာများအတွက် [LiveContainer FAQ](https://github.com/khanhduytran0/LiveContainer/issues/265) ကို ကြည့်ပါ။**\n\nပြဿနာ သို့မဟုတ် လိုက်ဖက်ညီမှု အခက်အခဲတွေ့ပါက [GitHub Issues](https://github.com/khanhduytran0/LiveContainer/issues) တွင် တင်ပြပါ။"
           }
         }
       }
@@ -17366,6 +17570,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entitlement 文件"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entitlement ဖိုင်"
           }
         }
       }
@@ -19204,6 +19414,12 @@
             "state": "translated",
             "value": "無法載入測試動態連結庫，這可能是由於證書出現問題。請嘗試：1. 重新打開%@；2. 刷新%@；3. 如果仍有問題，請嘗試重新修補%@。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စမ်းသပ် Library ကို ဖွင့်မရပါ။ Certificate တွင် ပြဿနာရှိနိုင်သည်။ အောက်ပါအဆင့်များကို စမ်းကြည့်ပါ - ၁။ %@ ကို ပြန်ဖွင့်ပါ။ ၂။ %@ ရှိ အက်ပ်အားလုံးကို Refresh လုပ်ပါ။ ၃။ %@ ကို Patch ပြန်လုပ်ပြီး ထပ်ကြိုးစားပါ။"
+          }
         }
       }
     },
@@ -20055,6 +20271,12 @@
             "state": "translated",
             "value": "共享 AppGroup 資料夾有文件。移出文件並重試。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared App Group Folder တွင် ဖိုင်များရှိနေသည်။ အရင်ရွှေ့ထုတ်ပြီး ထပ်ကြိုးစားပါ။"
+          }
         }
       }
     },
@@ -20155,6 +20377,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "私人 AppGroup 資料夾有文件。移出文件並重試。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private App Group Folder တွင် ဖိုင်များရှိနေသည်။ အရင်ရွှေ့ထုတ်ပြီး ထပ်ကြိုးစားပါ။"
           }
         }
       }
@@ -20257,6 +20485,12 @@
             "state": "translated",
             "value": "移動私人AppGroup檔案到共享資料夾"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private App Group ကို Shared Documents Folder သို့ ရွှေ့ရန်"
+          }
         }
       }
     },
@@ -20357,6 +20591,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "移動共享AppGroup檔案到私人資料夾"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared App Group ဖိုင်များကို Private Documents Folder သို့ ရွှေ့ရန်"
           }
         }
       }
@@ -20768,6 +21008,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "LiveContainer 的套裝識別碼「%@」與權限中的 application-Identifier 不匹配，權限預期的套裝識別碼為「%@」。某些功能可能無法使用。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer ၏ Bundle ID \"%@\" သည် Entitlements ထဲရှိ မျှော်မှန်းထားသော Application Identifier \"%@\" နှင့် မကိုက်ညီပါ။ လုပ်ဆောင်ချက်အချို့ အသုံးပြု၍ မရနိုင်ပါ။"
           }
         }
       }
@@ -21400,6 +21646,12 @@
               }
             }
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသုံးမပြုသော Data Folder %lld ခုကို ဖျက်လိုပါသလား။"
+          }
         }
       }
     },
@@ -21607,6 +21859,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "某些 App 的帳號無法在 LiveContainer 間同步的原因可能是其鑰匙圈還儲存在本地。清理鑰匙圈可能可以解決此問題，但這可能導致你登出某些帳號。要繼續嗎？"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer များအကြား အက်ပ်အကောင့် မချိတ်ဆက်နိုင်ပါက လက်ရှိ LiveContainer ၏ Private Keychain တွင် အကောင့်ဒေတာ ကျန်နေနိုင်သည်။ Keychain ဖျက်ခြင်းက ဖြေရှင်းပေးနိုင်သော်လည်း အကောင့်အချို့မှ ထွက်သွားနိုင်သည်။ ဆက်လုပ်မလား။"
           }
         }
       }
@@ -23257,6 +23515,12 @@
             "state": "translated",
             "value": "從內建SideStore匯入證書"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in SideStore မှ Certificate ထည့်သွင်းရန်"
+          }
         }
       }
     },
@@ -23352,6 +23616,12 @@
             "state": "translated",
             "value": "未找到證書，你在內建SideStore中登入了嗎？"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate မတွေ့ပါ။ Built-in SideStore သို့ Login ဝင်ထားပါသလား။"
+          }
         }
       }
     },
@@ -23446,6 +23716,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "偵測到內建Sideload，你想要從中匯入證書嗎？"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in SideStore ကို တွေ့ရှိသည်။ ၎င်းထံမှ Certificate ထည့်သွင်းလိုပါသလား။"
           }
         }
       }
@@ -23762,6 +24038,12 @@
             "state": "translated",
             "value": "從%@載入證書"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ မှ Certificate ထည့်သွင်းရန်"
+          }
         }
       }
     },
@@ -23928,6 +24210,12 @@
             "state": "translated",
             "value": "向LiveContainer加載模組"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer ကိုယ်တိုင်တွင် Tweaks များ တင်ရန်"
+          }
         }
       }
     },
@@ -23992,6 +24280,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "LiveContainer 會載入放入全域模組資料夾的模組。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tweaks များကို Global “Tweaks” Folder ထဲသို့ ထည့်ပါ။ LiveContainer က အလိုအလျောက် အသုံးပြုမည်။"
           }
         }
       }
@@ -24200,6 +24494,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "證書認證失敗。請檢查簽該證書的密碼。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate စစ်ဆေးမှု မအောင်မြင်ပါ။ စကားဝှက်ကို စစ်ဆေးပြီး ရွေးထားသော Certificate သည် LiveContainer ကို လက်မှတ်ထိုးထားသည့် Certificate ဟုတ်မဟုတ် အတည်ပြုပါ။"
           }
         }
       }
@@ -25045,6 +25345,12 @@
             "state": "translated",
             "value": "預設全螢幕多任務視窗"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multitask Window ကို မူလအတိုင်း အပြည့်ချဲ့ဖွင့်ရန်"
+          }
         }
       }
     },
@@ -25854,6 +26160,12 @@
               }
             }
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@arg1@ နှင့် %#@arg2@ ကို ရွှေ့ပြီးပါပြီ။"
+          }
         }
       }
     },
@@ -25954,6 +26266,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "將未使用的資料夾移出AppGroup"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ချိတ်ဆက်မှုမရှိသော Folder များကို App Group ပြင်ပသို့ ရွှေ့ရန်"
           }
         }
       }
@@ -26163,6 +26481,12 @@
             "state": "translated",
             "value": "LiveContainer2使用與LiveContainer不同的證書簽名，因此它將無法工作。 請使用您用於安裝LiveContainer的同一帳戶安裝LiveContainer2。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer2 ကို LiveContainer နှင့် မတူသော Certificate ဖြင့် လက်မှတ်ထိုးထားသောကြောင့် အလုပ်မလုပ်ပါ။ LiveContainer တပ်ဆင်ခဲ့သော အကောင့်တူဖြင့် LiveContainer2 ကို တပ်ဆင်ပါ။"
+          }
         }
       }
     },
@@ -26371,6 +26695,12 @@
             "state": "translated",
             "value": "下載另一個LiveContainer"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အခြား LiveContainer တစ်ခု တပ်ဆင်ရန်"
+          }
         }
       }
     },
@@ -26465,6 +26795,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "允許遊戲模式"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Mode ခွင့်ပြုရန်"
           }
         }
       }
@@ -26561,6 +26897,12 @@
             "state": "translated",
             "value": "使用內建SideStore安裝"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in SideStore ဖြင့် တပ်ဆင်ရန်"
+          }
         }
       }
     },
@@ -26655,6 +26997,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定類別為遊戲"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမျိုးအစားကို Game အဖြစ် သတ်မှတ်ရန်"
           }
         }
       }
@@ -26756,6 +27104,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "LiveContainer會產生IPA來安裝另一個LiveContainer。如要安裝請分享至%@。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer သည် အခြား LiveContainer တစ်ခုအတွက် IPA ဖိုင် ဖန်တီးမည်။ တပ်ဆင်ရန် %@ သို့ မျှဝေပေးပါ။ ဆက်လုပ်မလား။"
           }
         }
       }
@@ -26930,6 +27284,12 @@
             "state": "translated",
             "value": "启动优先级"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖွင့်လှစ်မှု ဦးစားပေးအစီအစဉ်"
+          }
         }
       }
     },
@@ -26995,6 +27355,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "拖动 LiveContainer 来设置启动共享 App 时的尝试顺序。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared App များကို ဖွင့်ရာတွင် မည်သည့် LiveContainer ကို ဦးစွာစမ်းမည်ကို ရွေးရန် LiveContainer များကို ဆွဲရွှေ့ပါ။"
           }
         }
       }
@@ -27090,6 +27456,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新下載另一個LiveContainer"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အခြား LiveContainer ကို ပြန်တပ်ဆင်ရန်"
           }
         }
       }
@@ -27786,6 +28158,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "LiveContainer未使用開發證書簽名，因此無法正常運作。請使用開發證書簽名LiveContainer。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer ကို Development Certificate ဖြင့် လက်မှတ်မထိုးထားသောကြောင့် လုံးဝအလုပ်မလုပ်နိုင်ပါ။ Development Certificate ဖြင့် ပြန်လည်လက်မှတ်ထိုးပါ။"
           }
         }
       }
@@ -28510,6 +28888,12 @@
             "state": "translated",
             "value": "若AltSign签名遇到问题，可尝试使用ZSign，反之亦然。切换签名工具后请重启LiveContainer。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AltSign က အမှားပြပါက ZSign ကို စမ်းကြည့်ပါ၊ သို့မဟုတ် ပြောင်းပြန်လုပ်ပါ။ Signer ပြောင်းပြီးနောက် LiveContainer ကို ပြန်ဖွင့်ပါ။"
+          }
         }
       }
     },
@@ -29021,6 +29405,12 @@
             "state": "translated",
             "value": "略過終止提示"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပိတ်သွားသည့် မျက်နှာပြင်ကို ကျော်ရန်"
+          }
         }
       }
     },
@@ -29514,6 +29904,12 @@
             "state": "translated",
             "value": "安裝方式不受支援。請使用SideStore或AltStore安裝來使用此功能。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤလုပ်ဆောင်ချက်အတွက် တပ်ဆင်နည်းကို မထောက်ပံ့ပါ။ AltStore သို့မဟုတ် SideStore ဖြင့် ပြင်ဆင်ပါ။"
+          }
         }
       }
     },
@@ -29615,6 +30011,12 @@
             "state": "translated",
             "value": "請勿將LiveContainer用於盜版。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer ကို ခွင့်ပြုချက်မရှိသော မိတ္တူကူးယူမှုအတွက် မသုံးပါနှင့်။"
+          }
         }
       }
     },
@@ -29667,6 +30069,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "此App没有可用的容器。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤအက်ပ်အတွက် အသုံးပြုနိုင်သော Container မရှိပါ။"
           }
         }
       }
@@ -29769,6 +30177,12 @@
             "state": "translated",
             "value": "LiveContainer似乎在上次的App簽署時崩潰了，App可能已經損壞，請考慮重新安裝或切換到另一個簽名工具。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "နောက်ဆုံးအက်ပ်ကို လက်မှတ်ထိုးစဉ် LiveContainer ပိတ်ကျသွားပုံရပြီး အက်ပ်ပျက်စီးနေနိုင်သည်။ အက်ပ်ကို ပြန်တပ်ဆင်ခြင်း သို့မဟုတ် အခြား Signer သို့ ပြောင်းခြင်းကို စဉ်းစားပါ။"
+          }
         }
       }
     },
@@ -29870,6 +30284,12 @@
             "state": "translated",
             "value": "已經使用最新的憑證簽署此App，但其簽章仍然無效，這可能是憑證無效導致的。請查看「免JIT診斷」頁面以檢查免JIT模式設定有問題。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်ကို နောက်ဆုံး Certificate ဖြင့် လက်မှတ်ထိုးထားသော်လည်း Code Signature မမှန်ပါ။ JIT-Less Diagnose စာမျက်နှာတွင် ပြဿနာရှိမရှိ စစ်ဆေးပါ။"
+          }
         }
       }
     },
@@ -29970,6 +30390,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法找到用於簽章的證書。請查看「免JIT診斷」頁面以檢查免JIT模式設定的問題。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်မှတ်ထိုးရန် Certificate မတွေ့ပါ။ JIT-Less Diagnose စာမျက်နှာတွင် ပြင်ဆင်မှုအခြေအနေကို စစ်ဆေးပါ။"
           }
         }
       }
@@ -30155,6 +30581,12 @@
             "state": "translated",
             "value": "添加源頭"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရင်းမြစ် ထည့်ရန်"
+          }
         }
       }
     },
@@ -30249,6 +30681,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "測試版"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta"
           }
         }
       }
@@ -31425,6 +31863,12 @@
             "state": "translated",
             "value": "將 \"%@\" 從源頭中移除？"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သင်၏ ရင်းမြစ်စာရင်းမှ \"%@\" ကို ဖယ်ရှားလိုပါသလား။"
+          }
         }
       }
     },
@@ -31911,6 +32355,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "當前儲存庫包含過多應用程式，請使用搜尋功能。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤ Repository တွင် အက်ပ်များလွန်းနေသည်။ Search ကို အသုံးပြုပါ။"
           }
         }
       }
@@ -33143,6 +33593,12 @@
             "state": "translated",
             "value": "這是特定於應用程式的資料夾。 設定補丁資料夾，來賓應用程式將遞迴地拾取它們。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤသည် အက်ပ်တစ်ခုချင်းစီအတွက် Folder ဖြစ်သည်။ Tweak Folder ကို သတ်မှတ်ပါက Guest App သည် ၎င်းအတွင်းရှိ ဖိုင်များကို အဆင့်ဆင့် ရယူမည်။"
+          }
         }
       }
     },
@@ -33243,6 +33699,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "這是全域性資料夾。 這裡的所有補丁都將注入到所有來賓應用程式中。 如果您使用特定於應用程式的補訂，請建立一個新資料夾。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤသည် Global Folder ဖြစ်သည်။ ဤနေရာတွင် ထည့်ထားသော Tweaks အားလုံးကို Guest App များတွင် ထည့်သွင်းမည်။ အက်ပ်တစ်ခုချင်းစီအတွက် Tweak အသုံးပြုပါက Folder အသစ်ဖန်တီးပါ။"
           }
         }
       }
@@ -33559,6 +34021,12 @@
             "state": "translated",
             "value": "%@不是一個檔案。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ သည် ဖိုင်မဟုတ်ပါ။"
+          }
         }
       }
     },
@@ -33659,6 +34127,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bundle 簽名失敗。"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundle လက်မှတ်ထိုးခြင်း စတင်ရန် မအောင်မြင်ပါ။"
           }
         }
       }
@@ -34046,6 +34520,12 @@
             "state": "translated",
             "value": "這網址能從%@中開啟。"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤဝဘ်စာမျက်နှာကို \"%@\" တွင် ဖွင့်နိုင်သည်။ ဆက်လုပ်မလား။"
+          }
         }
       }
     },
@@ -34146,6 +34626,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "該網址正嘗試啟動「%@」"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤဝဘ်စာမျက်နှာသည် \"%@\" ကို ဖွင့်ရန် ကြိုးစားနေသည်။ ဆက်လုပ်မလား။"
           }
         }
       }
