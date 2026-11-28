@@ -9,7 +9,7 @@ on:
 jobs:
   build:
     name: Build using xcodebuild command
-    if: github.ref == 'refs/heads/beta/v1.0.0'
+    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/beta/v1.0.0-zn-framegen-dylib'
     runs-on: xcode-27
     env:
       scheme: LiveContainer
