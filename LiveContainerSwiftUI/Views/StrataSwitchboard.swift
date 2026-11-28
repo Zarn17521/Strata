@@ -29,7 +29,6 @@ struct StrataSwitchboard: View {
     @State private var busy = false
     @State private var pendingLaunch: Task<Void, Never>?
     @State private var thermalConstrained = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
-    @State private var showingSkinSettings = false
     @State private var showingJITSettings = false
     @State private var informationPage: ZNLibraryInformationPage?
     @State private var choosingCover = false
@@ -250,16 +249,6 @@ struct StrataSwitchboard: View {
         .fullScreenCover(isPresented: $showingJITSettings, onDismiss: bind) {
             LiveBoardJITSetup()
                 .preferredColorScheme(darkMode ? .dark : .light)
-        }
-        .fullScreenCover(isPresented: $showingSkinSettings, onDismiss: bind) {
-            NavigationView {
-                StrataNxPortraitSkinSettings()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showingSkinSettings = false }
-                        }
-                    }
-            }.navigationViewStyle(.stack)
         }
         .sheet(isPresented: $choosingCover, onDismiss: bind) {
             LiveBoardWallpaperPicker { image in
@@ -689,11 +678,6 @@ struct StrataSwitchboard: View {
         // their existing icon controls.
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 5),
                                  count: landscape ? 2 : 5), spacing: 10) {
-            shortcutCell("Skin") {
-                skinShortcut
-                    .accessibilityIdentifier("switchboard.toggle.skin")
-            }
-
             shortcutCell("Game Rotation") {
                 if let selected, !(selected.appInfo is StrataPhoneAppInfo), !(selected.appInfo is BuiltInSideStoreAppInfo), !(selected.appInfo is StrataSettingsAppInfo) {
                     // The exact same per-app LCOrientationLock property used
@@ -803,42 +787,6 @@ struct StrataSwitchboard: View {
             .accessibilityAction(named: Text("Open JIT settings")) { openJITSettings() }
             .accessibilityIdentifier("switchboard.toggle.builtInJIT")
     }
-    // Two mutually exclusive gestures: a short tap updates the shared
-    // NxNative guest skin setting; holding never accidentally toggles it.
-    // Use the same preference as Settings > NxNative Controller Skins.
-    private var skinShortcut: some View {
-        Image(systemName: nxSkinEnabled ? "tshirt.fill" : "tshirt")
-            .font(.system(size: 21, weight: .semibold))
-            .foregroundStyle(foreground)
-            .frame(width: 50, height: 50)
-            .background(Circle().fill(buttonSurface))
-            .contentShape(Circle())
-            .gesture(
-                LongPressGesture(minimumDuration: 0.55)
-                    .exclusively(before: TapGesture())
-                    .onEnded { result in
-                        switch result {
-                        case .first(let didHold):
-                            if didHold { openNxSkinSettings() }
-                        case .second:
-                            nxSkinEnabled.toggle()
-                        }
-                    }
-            )
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(nxSkinEnabled
-                ? "NxNative controller skin on. Tap to disable; hold for settings"
-                : "NxNative controller skin off. Tap to enable; hold for settings")
-            .accessibilityAction { nxSkinEnabled.toggle() }
-            .accessibilityAction(named: Text("Open NxNative Controller Skin Settings")) {
-                openNxSkinSettings()
-            }
-    }
-    private func openNxSkinSettings() {
-        controller.stop()
-        showingSkinSettings = true
-    }
-
     private func roundButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 21, weight: .semibold)).foregroundStyle(foreground)
@@ -924,7 +872,7 @@ struct StrataSwitchboard: View {
         informationPage = page
     }
     private func bind() {
-        guard visible, informationPage == nil, !showingWhatsNew, !showingJITSettings, !showingSkinSettings, !editingLibrary, !choosingCover, !busy else { return }
+        guard visible, informationPage == nil, !showingWhatsNew, !showingJITSettings, !editingLibrary, !choosingCover, !busy else { return }
         controller.onCommand = { command in
             let items = filtered
             let keys = orderedPageKeys(items)

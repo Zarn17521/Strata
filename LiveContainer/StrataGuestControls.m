@@ -2680,8 +2680,6 @@ static void StrataApplyNxGameOrientation(UIWindow *window, NSString *group) {
     NSInteger orientation = [orientationSetting respondsToSelector:@selector(integerValue)]
         ? [orientationSetting integerValue] : 0;
     NSUserDefaults *prefs=[[NSUserDefaults alloc] initWithSuiteName:group];
-    BOOL edge=[StrataNxDisplayMode(prefs) isEqualToString:@"edge"];
-    if (edge) orientation=1; // immersive controller mode is landscape-only
     // Sync the guest mask with the explicit ZN lock before asking UIKit.
     // Auto leaves the guest's own preference alone outside immersive mode.
     if (orientation==1) setenv("DM_ROTATION","landscape",1);
