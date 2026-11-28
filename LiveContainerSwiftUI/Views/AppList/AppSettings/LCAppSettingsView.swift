@@ -216,10 +216,9 @@ struct LCAppSettingsView: View {
                 }
             } footer: {
                     if #available(iOS 26.0, *), model.uiIsJITNeeded {
-                        Text("lc.appSettings.launchWithJitDesc".loc)
-                            .fixedSize(horizontal: false, vertical: true)
-                        + Text("\n")
-                        + Text("lc.appSettings.jit26.scriptDesc".loc)
+                        let launchDescription = "lc.appSettings.launchWithJitDesc".loc
+                        let scriptDescription = "lc.appSettings.jit26.scriptDesc".loc
+                        Text(launchDescription + "\n" + scriptDescription)
 
                     } else {
                         Text("lc.appSettings.launchWithJitDesc".loc)
