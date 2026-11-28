@@ -285,3 +285,12 @@
 "Original authorship, copyright and third-party license terms remain in effect. ZN is not affiliated with or endorsed by upstream projects, Apple or Nintendo." = "မူရင်းဖန်တီးမှု၊ မူပိုင်ခွင့်နှင့် Third-party လိုင်စင်စည်းကမ်းများသည် ဆက်လက်အကျုံးဝင်သည်။ ZN သည် Upstream Project များ၊ Apple သို့မဟုတ် Nintendo တို့နှင့် ဆက်နွယ်မှုမရှိသကဲ့သို့ ၎င်းတို့၏ ထောက်ခံမှုကိုလည်း ရရှိထားခြင်းမရှိပါ။";
 "About ZN & GitHub" = "ZN အကြောင်းနှင့် GitHub";
 "Game rotation for " = "ဂိမ်း မျက်နှာပြင်လှည့်မှု - ";
+
+"Enable NxNative Skin" = "NxNative Skin ကို ဖွင့်ရန်";
+"Show %@" = "%@ ကို ပြရန်";
+"Developer and daughter" = "ဖန်တီးသူနှင့် သမီးလေး";
+"Example: enable in App settings when required." = "ဥပမာ - လိုအပ်ပါက App Settings တွင် ဖွင့်ပါ။";
+"Game rotation for %@" = "%@ အတွက် ဂိမ်းမျက်နှာပြင်လှည့်မှု";
+"Home, Add Game" = "ပင်မ၊ ဂိမ်းထည့်ရန်";
+"Library page" = "Library စာမျက်နှာ";
+"Open ZN Settings" = "ZN Settings ဖွင့်ရန်";
