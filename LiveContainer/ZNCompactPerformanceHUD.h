@@ -284,7 +284,7 @@ static void ZNInstallStandaloneHUD(UIWindow *window, NSString *group) {
     ZNCompactHUDButton *hud=(ZNCompactHUDButton *)[host viewWithTag:877147];
     if (!enabled) { [hud removeFromSuperview]; return; }
     BOOL nx=[NSUserDefaults.lcGuestAppId.lowercaseString hasPrefix:@"org.nxnative"];
-    if (nx && StrataNxSkinIsEnabled(group)) { [hud removeFromSuperview]; return; }
+    if (nx && (StrataNxSkinIsEnabled(group) || [StrataNxDisplayMode(prefs) isEqualToString:@"edge"])) { [hud removeFromSuperview]; return; }
     if (hud || CGRectIsEmpty(host.bounds)) return;
     hud=[ZNCompactHUDButton buttonWithType:UIButtonTypeCustom];
     hud.tag=877147; hud.gameRoot=root; hud.standalone=YES;

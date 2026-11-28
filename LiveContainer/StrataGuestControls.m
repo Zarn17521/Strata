@@ -2371,12 +2371,30 @@ static void StrataNxUpdateGameMenuButton(UIView *pad) {
 
 static void StrataNxFitGameToImportedArt(UIViewController *root) {
     NSString *group = objc_getAssociatedObject(root, &StrataNxSkinRootGroupKey);
-    if (!StrataNxSkinIsEnabled(group)) { [[root.view viewWithTag:877146] removeFromSuperview]; return; }
     UIView *host = root.view;
+    if ([objc_getAssociatedObject(root,&ZNNxEdgeToEdgeRootKey) boolValue]) {
+        // Controller-only: no skin/feedback view, no virtual pad input, no HUD.
+        // The guest's physical-controller callbacks remain installed on the
+        // retained DmGamepad instance. A three-finger window tap opens ZN.
+        UIView *game=StrataNxChildOfClass(host,@"DmGameView");
+        UIView *pad=StrataNxChildOfClass(host,@"DmGamepad");
+        if (!game || !pad || game.superview!=host || CGRectIsEmpty(host.bounds)) return;
+        host.clipsToBounds=YES;
+        game.clipsToBounds=YES;
+        if (!CGRectEqualToRect(game.frame,host.bounds)) game.frame=host.bounds;
+        pad.hidden=YES;
+        pad.userInteractionEnabled=NO;
+        [[host viewWithTag:877146] removeFromSuperview];
+        [[host viewWithTag:877147] removeFromSuperview];
+        @try {
+            UILabel *fps=[root valueForKey:@"fps"];
+            if ([fps isKindOfClass:UILabel.class]) fps.hidden=YES;
+        } @catch (__unused NSException *e) {}
+        return;
+    }
+    if (!StrataNxSkinIsEnabled(group)) { [[host viewWithTag:877146] removeFromSuperview]; return; }
     if ([objc_getAssociatedObject(root,&StrataNxFullScreenRootKey) boolValue]) {
-        // Full Screen preserves the original 16:9 viewport. Edge-to-Edge
-        // instead fills the actual root bounds (including the safe-area margins).
-        // Both keep native controls and avoid loading photographic skin artwork.
+        // Full Screen preserves the original 16:9 viewport and native controls.
         UIView *game=StrataNxChildOfClass(host,@"DmGameView");
         UIView *pad=StrataNxChildOfClass(host,@"DmGamepad");
         if (!game || !pad || game.superview!=host) return;
@@ -2386,23 +2404,17 @@ static void StrataNxFitGameToImportedArt(UIViewController *root) {
                 [feedback znBindGear:(UIControl *)child]; break;
             }
         }
-        BOOL edgeToEdge=[objc_getAssociatedObject(root,&ZNNxEdgeToEdgeRootKey) boolValue];
-        CGRect picture=edgeToEdge ? host.bounds : StrataNxFullGameRect(host.bounds);
+        CGRect picture=StrataNxFullGameRect(host.bounds);
         if (!CGRectIsNull(picture) && !CGRectIsEmpty(picture)) {
             game.clipsToBounds=YES;
-            if (edgeToEdge) host.clipsToBounds=YES;
-            // Only change the presentation view geometry. Do not reparent the
-            // Metal view, touch the render scale or allocate another framebuffer.
-            if (!CGRectEqualToRect(game.frame,picture)) game.frame=picture;
+             if (!CGRectEqualToRect(game.frame,picture)) game.frame=picture;
             @try {
                 id controls=[pad valueForKey:@"controls"];
                 if ([controls isKindOfClass:CALayer.class])
                     ((CALayer *)controls).opacity=[objc_getAssociatedObject(pad,&ZNRealControllerHiddenKey) boolValue] ? 0 : .65;
                 UILabel *fps=[root valueForKey:@"fps"];
                 if ([fps isKindOfClass:UILabel.class] && !fps.hidden) {
-                    CGRect readable=edgeToEdge ? CGRectIntersection(picture,UIEdgeInsetsInsetRect(host.bounds,host.safeAreaInsets)) : picture;
-                    if (!CGRectIsNull(readable) && !CGRectIsEmpty(readable))
-                        fps.frame=CGRectMake(CGRectGetMinX(readable)+5,CGRectGetMinY(readable)+5,64,22);
+                    fps.frame=CGRectMake(CGRectGetMinX(picture)+5,CGRectGetMinY(picture)+5,64,22);
                 }
             } @catch (__unused NSException *e) {}
             ZNLayoutCompactPerformanceHUD(root, feedback, nil, picture);
@@ -2492,7 +2504,11 @@ static void StrataNxHookRootLayout(UIViewController *root, NSString *group) {
 
 static void StrataInstallNxSkin(UIWindow *window, NSString *group) {
     if (!window || window.isHidden || ![NSUserDefaults.lcGuestAppId.lowercaseString hasPrefix:@"org.nxnative"]) return;
-    if (!StrataNxSkinIsEnabled(group)) return;
+    if (!group.length) return;
+    NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:group];
+    NSString *mode=StrataNxDisplayMode(prefs);
+    BOOL edgeToEdge=[mode isEqualToString:@"edge"];
+    if (!edgeToEdge && !StrataNxSkinIsEnabled(group)) return;
     UIView *host = StrataFindNxPadHost(window.rootViewController.view, 0);
     if (!host || [host viewWithTag:StrataNxSkinViewTag]) return;
     UIView *pad = nil;
@@ -2500,16 +2516,39 @@ static void StrataInstallNxSkin(UIWindow *window, NSString *group) {
         if ([NSStringFromClass(child.class) isEqualToString:@"DmGamepad"]) { pad = child; break; }
     }
     if (!pad) return;
-    NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:group];
-    NSString *mode=StrataNxDisplayMode(prefs);
     UIViewController *gameRoot=StrataNxFindGameController(window.rootViewController,0);
-    BOOL edgeToEdge=[mode isEqualToString:@"edge"];
-    if ([mode isEqualToString:@"full"] || edgeToEdge) {
+    if (edgeToEdge) {
+        if (!gameRoot || gameRoot.view != host) return;
+        if ([objc_getAssociatedObject(gameRoot,&ZNNxEdgeToEdgeRootKey) boolValue]) {
+            StrataNxFitGameToImportedArt(gameRoot);
+            return;
+        }
+        objc_setAssociatedObject(gameRoot,&ZNNxEdgeToEdgeRootKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        // Shared selector key is read by the optional FrameGeneration HUD.
+        objc_setAssociatedObject(window,NSSelectorFromString(@"znEdgeToEdgeControllerOnly"),@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (gameRoot.view.window && gameRoot.view.window != window)
+            objc_setAssociatedObject(gameRoot.view.window,NSSelectorFromString(@"znEdgeToEdgeControllerOnly"),@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [[window.rootViewController.view viewWithTag:877147] removeFromSuperview];
+        UIView *game=StrataNxChildOfClass(host,@"DmGameView");
+        // Hide Apple's optional Metal debug HUD for this presentation only.
+        if ([game.layer respondsToSelector:NSSelectorFromString(@"setDeveloperHUDProperties:")]) {
+            @try { [game.layer setValue:@{@"mode":@"disabled"} forKey:@"developerHUDProperties"]; }
+            @catch (__unused NSException *e) {}
+        }
+        // Release virtual input once; physical HID is owned by NxNative.
+        if ([pad respondsToSelector:@selector(reset)])
+            ((void (*)(id,SEL))[pad methodForSelector:@selector(reset)])(pad,@selector(reset));
+        StrataNxHookRootLayout(gameRoot,group);
+        [gameRoot.view setNeedsLayout];
+        [gameRoot.view layoutIfNeeded];
+        StrataNxFitGameToImportedArt(gameRoot);
+        NSLog(@"[ZN][NxSkin] Edge-to-Edge controller-only; three-finger tap opens ZN");
+        return;
+    }
+    if ([mode isEqualToString:@"full"]) {
         if (!gameRoot || [objc_getAssociatedObject(gameRoot,&StrataNxFullScreenRootKey) boolValue]) return;
         objc_setAssociatedObject(gameRoot,&StrataNxFullScreenRootKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        objc_setAssociatedObject(gameRoot,&ZNNxEdgeToEdgeRootKey,@(edgeToEdge),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        if (edgeToEdge) NSLog(@"[ZN][NxSkin] Edge-to-Edge enabled; native pad, full display bounds");
-        StrataNxSkinView *feedback = [[StrataNxSkinView alloc] initWithFrame:host.bounds];
+         StrataNxSkinView *feedback = [[StrataNxSkinView alloc] initWithFrame:host.bounds];
         feedback.fullScreenMode = YES;
         feedback.mappedPad = pad;
         feedback.sharedGroup = group;

@@ -284,6 +284,12 @@ static void installPresentHooks(Class cls);
     [json writeToURL:_report options:NSDataWritingAtomic error:nil];
     UIWindow *window = nil;
     for (UIWindowScene *scene in UIApplication.sharedApplication.connectedScenes) if ([scene isKindOfClass:UIWindowScene.class]) for (UIWindow *candidate in scene.windows) if (candidate.isKeyWindow) window = candidate;
+    // Controller-only full view suppresses the overlay, not FG or JSON reports.
+    if (window && [objc_getAssociatedObject(window,NSSelectorFromString(@"znEdgeToEdgeControllerOnly")) boolValue]) {
+        [_hud removeFromSuperview];
+        _hud=nil;
+        return;
+    }
     if (window && (_metalReady.load() || _pressure.load() || _metal4Native.load()>0)) {
         if (!_hud) { _hud = [[UILabel alloc] initWithFrame:CGRectMake(12, 54, 330, 66)]; _hud.numberOfLines = 3; _hud.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightMedium]; _hud.textColor = UIColor.whiteColor; _hud.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.7]; _hud.layer.cornerRadius = 10; _hud.clipsToBounds = YES; _hud.userInteractionEnabled = NO; }
         if (_hud.superview != window) [window addSubview:_hud];
