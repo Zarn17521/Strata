@@ -127,7 +127,7 @@ struct ZNLibraryInformationView: View {
                 if page == .guide { guide }
                 else { about }
             }
-            .navigationTitle(page.title)
+            .navigationTitle(Text(LocalizedStringKey(page.title)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -160,8 +160,8 @@ struct ZNLibraryInformationView: View {
                                     .frame(width: 42, height: 42)
                                     .background(foreground.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(topic.title).font(.headline)
-                                    Text(topic.subtitle).font(.caption).foregroundStyle(.secondary)
+                                    Text(LocalizedStringKey(topic.title)).font(.headline)
+                                    Text(LocalizedStringKey(topic.subtitle)).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer(minLength: 4)
                                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
@@ -264,7 +264,7 @@ private struct ZNGuideDetail: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(spacing: 8) {
                     Image(systemName: topic.icon).font(.system(size: 38, weight: .semibold))
-                    Text(topic.subtitle).font(.headline).multilineTextAlignment(.center)
+                    Text(LocalizedStringKey(topic.subtitle)).font(.headline).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(14)
@@ -276,13 +276,13 @@ private struct ZNGuideDetail: View {
                             .font(.caption.bold().monospacedDigit())
                             .frame(width: 26, height: 26)
                             .background(surface, in: Circle())
-                        Text(entry.element).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(LocalizedStringKey(entry.element)).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 if let note = topic.note {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "info.circle")
-                        Text(note).font(.footnote)
+                        Text(LocalizedStringKey(note)).font(.footnote)
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -296,7 +296,7 @@ private struct ZNGuideDetail: View {
         }
         .foregroundStyle(foreground)
         .background((darkMode ? Color.black : Color.white).ignoresSafeArea())
-        .navigationTitle(topic.title)
+        .navigationTitle(Text(LocalizedStringKey(topic.title)))
         .navigationBarTitleDisplayMode(.inline)
     }
 
