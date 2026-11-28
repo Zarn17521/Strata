@@ -30,6 +30,7 @@ struct StrataSwitchboard: View {
     @State private var pendingLaunch: Task<Void, Never>?
     @State private var thermalConstrained = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
     @State private var showingJITSettings = false
+    @State private var showingSkinSettings = false
     @State private var informationPage: ZNLibraryInformationPage?
     @State private var choosingCover = false
     @State private var onlineArtwork: StrataArtworkOnlineRequest?
@@ -249,6 +250,16 @@ struct StrataSwitchboard: View {
         .fullScreenCover(isPresented: $showingJITSettings, onDismiss: bind) {
             LiveBoardJITSetup()
                 .preferredColorScheme(darkMode ? .dark : .light)
+        }
+        .fullScreenCover(isPresented: $showingSkinSettings, onDismiss: bind) {
+            NavigationView {
+                StrataNxPortraitSkinSettings()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showingSkinSettings = false }
+                        }
+                    }
+            }.navigationViewStyle(.stack)
         }
         .sheet(isPresented: $choosingCover, onDismiss: bind) {
             LiveBoardWallpaperPicker { image in
@@ -678,6 +689,10 @@ struct StrataSwitchboard: View {
         // their existing icon controls.
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 5),
                                  count: landscape ? 2 : 5), spacing: 10) {
+            shortcutCell("Skin") {
+                skinShortcut
+                    .accessibilityIdentifier("switchboard.toggle.skin")
+            }
             shortcutCell("Game Rotation") {
                 if let selected, !(selected.appInfo is StrataPhoneAppInfo), !(selected.appInfo is BuiltInSideStoreAppInfo), !(selected.appInfo is StrataSettingsAppInfo) {
                     // The exact same per-app LCOrientationLock property used
