@@ -203,7 +203,7 @@ struct StrataSettingsApp: View {
     }
 
     @ViewBuilder private func destination(_ id: String) -> some View {
-        if let entry = entries.first(where: { $0.id == id }) { entry.destination().navigationTitle(entry.title) }
+        if let entry = entries.first(where: { $0.id == id }) { entry.destination().navigationTitle(Text(LocalizedStringKey(entry.title))) }
     }
     private func open(_ id: String) { path.append(id) }
 
@@ -240,7 +240,7 @@ struct StrataSettingsApp: View {
         HStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                 .frame(width: 29, height: 29).background(tint, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            Text(title).foregroundStyle(.primary)
+            Text(LocalizedStringKey(title)).foregroundStyle(.primary)
         }
     }
 }
