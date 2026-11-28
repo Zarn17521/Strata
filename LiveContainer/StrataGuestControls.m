@@ -367,7 +367,7 @@ static BOOL StrataNxIsWideSkin(UIView *skin) {
 }
 static NSString *StrataNxDisplayMode(NSUserDefaults *prefs) {
     NSString *mode=[prefs stringForKey:@"StrataNxDisplayLayout"];
-    return [@[@"classic",@"wide",@"full",@"edge"] containsObject:mode ?: @""] ? mode : @"wide";
+    return [@[@"classic",@"wide",@"full"] containsObject:mode ?: @""] ? mode : @"wide";
 }
 typedef struct {
     CGRect display;
