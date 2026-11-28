@@ -34,6 +34,7 @@ struct StrataSettingsApp: View {
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
     @AppStorage(StrataMemoryOverlay.key, store: LCUtils.appGroupUserDefault) private var memoryOverlay = false
     @AppStorage("StrataNxSkinEnabled", store: LCUtils.appGroupUserDefault) private var nxSkinEnabled = true
+    @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
 
     private struct Entry: Identifiable {
         let id: String
@@ -129,6 +130,14 @@ struct StrataSettingsApp: View {
 
     private var content: some View {
         List {
+            Section("Language") {
+                Picker("Language", selection: $strataLanguage) {
+                    Text("English").tag("en")
+                    Text("မြန်မာ").tag("my")
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("settings.language")
+            }
             Section {
                 HStack(spacing: 14) {
                     StrataSettingsIcon.image.resizable().frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
