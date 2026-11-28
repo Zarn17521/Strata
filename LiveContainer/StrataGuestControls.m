@@ -5,6 +5,8 @@
 #import <UIKit/UIKit.h>
 #import <ImageIO/ImageIO.h>
 #import <unistd.h>
+#import <stdlib.h>
+#import <string.h>
 #import <math.h>
 #import <mach/mach.h>
 #import <os/proc.h>
@@ -357,6 +359,9 @@ static void StrataNxPaintDisplaySurround(CGRect aperture, CGRect display, BOOL d
 static char StrataNxWideSkinKey;
 static char StrataNxFullScreenRootKey;
 static char ZNNxEdgeToEdgeRootKey;
+static char ZNNxEdgePadPreparedKey;
+static NSString *ZNNxPendingEdgeGroup;
+static UIInterfaceOrientationMask (*ZNNxOriginalOrientationMask)(id, SEL) = NULL;
 static BOOL StrataNxIsWideSkin(UIView *skin) {
     return [objc_getAssociatedObject(skin,&StrataNxWideSkinKey) boolValue];
 }
@@ -2381,7 +2386,38 @@ static void StrataNxFitGameToImportedArt(UIViewController *root) {
         if (!game || !pad || game.superview!=host || CGRectIsEmpty(host.bounds)) return;
         host.clipsToBounds=YES;
         game.clipsToBounds=YES;
-        if (!CGRectEqualToRect(game.frame,host.bounds)) game.frame=host.bounds;
+        // Keep the native picture aspect (16:9 for BOTW). Stretch the view
+        // instead of asking the guest to letterbox a wide drawable.
+        CGFloat aspect=game.bounds.size.height>0 ? game.bounds.size.width/game.bounds.size.height : 16.0/9.0;
+        if (!isfinite(aspect) || aspect<=0) aspect=16.0/9.0;
+        CGFloat w=MIN(host.bounds.size.width,host.bounds.size.height*aspect), h=w/aspect;
+        CGRect fit=CGRectMake(CGRectGetMidX(host.bounds)-w/2,CGRectGetMidY(host.bounds)-h/2,w,h);
+        if (CGRectIsNull(fit) || CGRectIsEmpty(fit)) return;
+        // Landscape is the controller-only target. Keep a proportional preview
+        // during portrait-to-landscape handoff rather than distort it vertically.
+        BOOL landscape=host.bounds.size.width>host.bounds.size.height;
+        CGAffineTransform t=landscape ? CGAffineTransformMakeScale(
+            host.bounds.size.width/fit.size.width,host.bounds.size.height/fit.size.height)
+            : CGAffineTransformIdentity;
+        CGRect b=CGRectMake(0,0,fit.size.width,fit.size.height);
+        CGPoint c=CGPointMake(CGRectGetMidX(host.bounds),CGRectGetMidY(host.bounds));
+        [UIView performWithoutAnimation:^{
+            if (!CGRectEqualToRect(game.bounds,b)) game.bounds=b;
+            if (!CGPointEqualToPoint(game.center,c)) game.center=c;
+            if (!CGAffineTransformEqualToTransform(game.transform,t)) game.transform=t;
+        }];
+        if (!objc_getAssociatedObject(pad,&ZNNxEdgePadPreparedKey)) {
+            objc_setAssociatedObject(pad,&ZNNxEdgePadPreparedKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            // Reset only virtual touches; retain the real controller engine.
+            if ([pad respondsToSelector:@selector(reset)])
+                ((void (*)(id,SEL))[pad methodForSelector:@selector(reset)])(pad,@selector(reset));
+            if ([game.layer respondsToSelector:NSSelectorFromString(@"setDeveloperHUDProperties:")]) {
+                @try { [game.layer setValue:@{@"mode":@"disabled"} forKey:@"developerHUDProperties"]; }
+                @catch (__unused NSException *e) {}
+            }
+            NSLog(@"[ZN][Edge] native drawable view %@, host %@, scale %.3f/%.3f",NSStringFromCGRect(fit),NSStringFromCGRect(host.bounds),t.a,t.d);
+        }
+        if (host.window) objc_setAssociatedObject(host.window,NSSelectorFromString(@"znEdgeToEdgeControllerOnly"),@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         pad.hidden=YES;
         pad.userInteractionEnabled=NO;
         [[host viewWithTag:877146] removeFromSuperview];
@@ -2469,9 +2505,35 @@ static void StrataNxFitGameToImportedArt(UIViewController *root) {
             fps.frame = CGRectMake(CGRectGetMinX(hole)+5,CGRectGetMinY(hole)+5,64,22);
     } @catch (__unused NSException *e) {}
 }
+static void StrataApplyNxGameOrientation(UIWindow *window, NSString *group);
+
+static UIInterfaceOrientationMask ZNNxRootOrientationMask(id root, SEL sel) {
+    if (objc_getAssociatedObject(root,&ZNNxEdgeToEdgeRootKey) ||
+        (ZNNxPendingEdgeGroup.length && [NSUserDefaults.lcGuestAppId.lowercaseString hasPrefix:@"org.nxnative"]))
+        return UIInterfaceOrientationMaskLandscape;
+    return ZNNxOriginalOrientationMask ? ZNNxOriginalOrientationMask(root,sel) : UIInterfaceOrientationMaskAllButUpsideDown;
+}
+
 static void StrataNxRootDidLayout(id root, SEL sel) {
+    UIViewController *vc=(UIViewController *)root;
+    // The root may appear after the bounded window retries (e.g. launcher).
+    if (!objc_getAssociatedObject(root,&StrataNxSkinRootGroupKey) && ZNNxPendingEdgeGroup.length &&
+        [NSUserDefaults.lcGuestAppId.lowercaseString hasPrefix:@"org.nxnative"] && vc.viewIfLoaded.window) {
+        objc_setAssociatedObject(root,&StrataNxSkinRootGroupKey,ZNNxPendingEdgeGroup,OBJC_ASSOCIATION_COPY_NONATOMIC);
+        objc_setAssociatedObject(root,&ZNNxEdgeToEdgeRootKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        StrataApplyNxGameOrientation(vc.view.window,ZNNxPendingEdgeGroup);
+    }
+    if ([objc_getAssociatedObject(root,&ZNNxEdgeToEdgeRootKey) boolValue]) {
+        const char *rotation=getenv("DM_ROTATION");
+        if (!rotation || strcmp(rotation,"landscape")) setenv("DM_ROTATION","landscape",1);
+        // UIKit's frame setter is undefined while a view has a transform.
+        // Restore identity before NxNative lays out, then reapply the fill.
+        UIView *game=StrataNxChildOfClass(vc.view,@"DmGameView");
+        if (game && !CGAffineTransformIsIdentity(game.transform))
+            [UIView performWithoutAnimation:^{ game.transform=CGAffineTransformIdentity; }];
+    }
     if (StrataNxOriginalRootDidLayout) StrataNxOriginalRootDidLayout(root,sel);
-    StrataNxFitGameToImportedArt((UIViewController *)root);
+    if (objc_getAssociatedObject(root,&StrataNxSkinRootGroupKey)) StrataNxFitGameToImportedArt(vc);
 }
 static UIViewController *StrataNxFindGameController(UIViewController *controller, NSUInteger depth) {
     if (!controller || depth > 12) return nil;
@@ -2491,14 +2553,23 @@ static UIViewController *StrataNxFindGameController(UIViewController *controller
 }
 
 static void StrataNxHookRootLayout(UIViewController *root, NSString *group) {
-    if (!root || ![NSStringFromClass(root.class) isEqualToString:@"DmRootVC"]) return;
-    objc_setAssociatedObject(root, &StrataNxSkinRootGroupKey,group,OBJC_ASSOCIATION_COPY_NONATOMIC);
+    Class cls=NSClassFromString(@"DmRootVC");
+    if (!cls || (root && ![root isKindOfClass:cls])) return;
+    if (root) objc_setAssociatedObject(root, &StrataNxSkinRootGroupKey,group,OBJC_ASSOCIATION_COPY_NONATOMIC);
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        Method method = class_getInstanceMethod(root.class,@selector(viewDidLayoutSubviews));
-        if (!method) return;
-        StrataNxOriginalRootDidLayout = (void *)method_getImplementation(method);
-        method_setImplementation(method,(IMP)StrataNxRootDidLayout);
+        Method method = class_getInstanceMethod(cls,@selector(viewDidLayoutSubviews));
+        if (method) {
+            StrataNxOriginalRootDidLayout = (void *)method_getImplementation(method);
+            if (!class_addMethod(cls,@selector(viewDidLayoutSubviews),(IMP)StrataNxRootDidLayout,method_getTypeEncoding(method)))
+                method_setImplementation(method,(IMP)StrataNxRootDidLayout);
+        }
+        Method orientation=class_getInstanceMethod(cls,@selector(supportedInterfaceOrientations));
+        if (orientation) {
+            ZNNxOriginalOrientationMask=(void *)method_getImplementation(orientation);
+            if (!class_addMethod(cls,@selector(supportedInterfaceOrientations),(IMP)ZNNxRootOrientationMask,method_getTypeEncoding(orientation)))
+                method_setImplementation(orientation,(IMP)ZNNxRootOrientationMask);
+        }
     });
 }
 
@@ -2508,7 +2579,22 @@ static void StrataInstallNxSkin(UIWindow *window, NSString *group) {
     NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:group];
     NSString *mode=StrataNxDisplayMode(prefs);
     BOOL edgeToEdge=[mode isEqualToString:@"edge"];
+    if (!edgeToEdge) ZNNxPendingEdgeGroup=nil;
     if (!edgeToEdge && !StrataNxSkinIsEnabled(group)) return;
+    UIViewController *gameRoot=StrataNxFindGameController(window.rootViewController,0);
+    if (edgeToEdge) {
+        // Install the hook before the actual game/pad is constructed.
+        ZNNxPendingEdgeGroup=[group copy];
+        StrataNxHookRootLayout(gameRoot,group);
+        if (!gameRoot) return;
+        BOOL wasEdge=[objc_getAssociatedObject(gameRoot,&ZNNxEdgeToEdgeRootKey) boolValue];
+        objc_setAssociatedObject(gameRoot,&ZNNxEdgeToEdgeRootKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(window,NSSelectorFromString(@"znEdgeToEdgeControllerOnly"),@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [[window.rootViewController.view viewWithTag:877147] removeFromSuperview];
+        if (!wasEdge) [gameRoot.view setNeedsLayout];
+        StrataNxFitGameToImportedArt(gameRoot);
+        return;
+    }
     UIView *host = StrataFindNxPadHost(window.rootViewController.view, 0);
     if (!host || [host viewWithTag:StrataNxSkinViewTag]) return;
     UIView *pad = nil;
@@ -2516,35 +2602,6 @@ static void StrataInstallNxSkin(UIWindow *window, NSString *group) {
         if ([NSStringFromClass(child.class) isEqualToString:@"DmGamepad"]) { pad = child; break; }
     }
     if (!pad) return;
-    UIViewController *gameRoot=StrataNxFindGameController(window.rootViewController,0);
-    if (edgeToEdge) {
-        if (!gameRoot || gameRoot.view != host) return;
-        if ([objc_getAssociatedObject(gameRoot,&ZNNxEdgeToEdgeRootKey) boolValue]) {
-            StrataNxFitGameToImportedArt(gameRoot);
-            return;
-        }
-        objc_setAssociatedObject(gameRoot,&ZNNxEdgeToEdgeRootKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        // Shared selector key is read by the optional FrameGeneration HUD.
-        objc_setAssociatedObject(window,NSSelectorFromString(@"znEdgeToEdgeControllerOnly"),@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        if (gameRoot.view.window && gameRoot.view.window != window)
-            objc_setAssociatedObject(gameRoot.view.window,NSSelectorFromString(@"znEdgeToEdgeControllerOnly"),@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [[window.rootViewController.view viewWithTag:877147] removeFromSuperview];
-        UIView *game=StrataNxChildOfClass(host,@"DmGameView");
-        // Hide Apple's optional Metal debug HUD for this presentation only.
-        if ([game.layer respondsToSelector:NSSelectorFromString(@"setDeveloperHUDProperties:")]) {
-            @try { [game.layer setValue:@{@"mode":@"disabled"} forKey:@"developerHUDProperties"]; }
-            @catch (__unused NSException *e) {}
-        }
-        // Release virtual input once; physical HID is owned by NxNative.
-        if ([pad respondsToSelector:@selector(reset)])
-            ((void (*)(id,SEL))[pad methodForSelector:@selector(reset)])(pad,@selector(reset));
-        StrataNxHookRootLayout(gameRoot,group);
-        [gameRoot.view setNeedsLayout];
-        [gameRoot.view layoutIfNeeded];
-        StrataNxFitGameToImportedArt(gameRoot);
-        NSLog(@"[ZN][NxSkin] Edge-to-Edge controller-only; three-finger tap opens ZN");
-        return;
-    }
     if ([mode isEqualToString:@"full"]) {
         if (!gameRoot || [objc_getAssociatedObject(gameRoot,&StrataNxFullScreenRootKey) boolValue]) return;
         objc_setAssociatedObject(gameRoot,&StrataNxFullScreenRootKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -2624,6 +2681,13 @@ static void StrataApplyNxGameOrientation(UIWindow *window, NSString *group) {
     id orientationSetting = NSUserDefaults.guestAppInfo[@"LCOrientationLock"];
     NSInteger orientation = [orientationSetting respondsToSelector:@selector(integerValue)]
         ? [orientationSetting integerValue] : 0;
+    NSUserDefaults *prefs=[[NSUserDefaults alloc] initWithSuiteName:group];
+    BOOL edge=[StrataNxDisplayMode(prefs) isEqualToString:@"edge"];
+    if (edge) orientation=1; // immersive controller mode is landscape-only
+    // Sync the guest mask with the explicit ZN lock before asking UIKit.
+    // Auto leaves the guest's own preference alone outside immersive mode.
+    if (orientation==1) setenv("DM_ROTATION","landscape",1);
+    else if (orientation==2) setenv("DM_ROTATION","portrait",1);
     if (orientation != 1 && orientation != 2) {
         // Disabled/Auto: do not force rotation, but CLEAR the launcher's
         // portrait-only supported-orientation mask. Otherwise Auto stays
