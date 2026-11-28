@@ -103,6 +103,7 @@ struct StrataSettingsApp: View {
                             }
                         }
                 }
+                .environment(\.locale, Locale(identifier: strataLanguage))
             } else {
                 // Ordinary Settings opens on its searchable root page.
                 NavigationStack(path: $path) {
@@ -111,6 +112,7 @@ struct StrataSettingsApp: View {
                 .onAppear {
                     if let initialDestination, path.isEmpty { path = [initialDestination] }
                 }
+                .environment(\.locale, Locale(identifier: strataLanguage))
             }
         } else if initialDestination == "portraitskin" {
             // iOS 15 fallback: open the requested detail screen directly.
@@ -123,8 +125,10 @@ struct StrataSettingsApp: View {
                         }
                     }
             }.navigationViewStyle(.stack)
+                .environment(\.locale, Locale(identifier: strataLanguage))
         } else {
             NavigationView { content }.navigationViewStyle(.stack)
+                .environment(\.locale, Locale(identifier: strataLanguage))
         }
     }
 
