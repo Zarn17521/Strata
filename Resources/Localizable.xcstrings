@@ -12274,6 +12274,12 @@
             "state": "translated",
             "value": "語言"
           }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဘာသာစကား"
+          }
         }
       }
     },
@@ -28514,6 +28520,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "從%@重新整理證書"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ မှ Certificate ကို ပြန်လည်စစ်ဆေးရန်"
           }
         }
       }
