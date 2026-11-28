@@ -33226,7 +33226,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "မကြာသေးမီက ကစားထားသောဂိမ်းများ"
+            "value": "မကြာသေးမီက အသုံးပြုထားသောဂိမ်းများ"
           }
         }
       }
@@ -33431,6 +33431,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "အိုကေ"
+          }
+        }
+      }
+    },
+    "NxNative Controller Skins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NxNative Controller Skins"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NxNative Controller Skin များ"
+          }
+        }
+      }
+    },
+    "NxNative Controller Skin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NxNative Controller Skin"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NxNative Controller Skin"
+          }
+        }
+      }
+    },
+    "ZN Real Controller Engine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN Real Controller Engine"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN Controller စနစ်"
+          }
+        }
+      }
+    },
+    "SteamGridDB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SteamGridDB"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SteamGridDB"
+          }
+        }
+      }
+    },
+    "Each app runs in its own process, full screen. Switching returns to it where you left it instead of restarting it. Turn off for apps that misbehave; HostJIT, Classic Mode and Request Game Mode always run inside Strata.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each app runs in its own process, full screen. Switching returns to it where you left it instead of restarting it. Turn off for apps that misbehave; HostJIT, Classic Mode and Request Game Mode always run inside Strata."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်တစ်ခုစီသည် သီးခြား Process တစ်ခုအဖြစ် မျက်နှာပြင်အပြည့် လည်ပတ်သည်။ အက်ပ်တစ်ခုမှ အခြားတစ်ခုသို့ ပြောင်းသည့်အခါ ပြန်စတင်မည့်အစား ယခင်အသုံးပြုခဲ့သည့်နေရာသို့ ပြန်ရောက်မည်။ အဆင်မပြေသော အက်ပ်များအတွက် ဤရွေးချယ်မှုကို ပိတ်နိုင်သည်။ HostJIT၊ Classic Mode နှင့် Request Game Mode တို့သည် Strata အတွင်း၌သာ အမြဲလည်ပတ်သည်။"
+          }
+        }
+      }
+    },
+    "Keep alive plays silent audio while you're in another app so the game isn't suspended. Uses more battery.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep alive plays silent audio while you're in another app so the game isn't suspended. Uses more battery."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အခြားအက်ပ်တစ်ခုကို အသုံးပြုနေစဉ် ဂိမ်းကို ရပ်ဆိုင်းမသွားစေရန် အသံမကြားရသော Audio ကို ဆက်လက်ဖွင့်ထားသည်။ ဘက်ထရီ ပိုမိုအသုံးပြုနိုင်သည်။"
+          }
+        }
+      }
+    },
+    "Low Memory Mode reduces artwork memory. Relaunch NxNative to apply the skin change. The overlay shows memory usage, limits and peaks for each process.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low Memory Mode reduces artwork memory. Relaunch NxNative to apply the skin change. The overlay shows memory usage, limits and peaks for each process."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low Memory Mode သည် Artwork များအတွက် အသုံးပြုသော မှတ်ဉာဏ်ပမာဏကို လျှော့ချပေးသည်။ Skin ပြောင်းလဲမှု အသက်ဝင်စေရန် NxNative ကို ပြန်ဖွင့်ပါ။ Overlay တွင် Process တစ်ခုချင်းစီ၏ RAM အသုံးပြုမှု၊ ကန့်သတ်ချက်နှင့် အမြင့်ဆုံးအသုံးပြုမှုတို့ကို ပြသသည်။"
+          }
+        }
+      }
+    },
+    "NxNative Controller Skin uses the imported portrait/landscape artwork and maps its buttons to NxNative touch controls. Enable or disable here or by tapping the launcher shirt icon. Relaunch the game to apply the change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NxNative Controller Skin uses the imported portrait/landscape artwork and maps its buttons to NxNative touch controls. Enable or disable here or by tapping the launcher shirt icon. Relaunch the game to apply the change."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NxNative Controller Skin သည် ထည့်သွင်းထားသော Portrait/Landscape ပုံများကို အသုံးပြုပြီး ၎င်းတို့၏ ခလုတ်များကို NxNative Touch Controls များနှင့် ချိတ်ဆက်ပေးသည်။ ဤနေရာမှဖြစ်စေ Launcher ရှိ အင်္ကျီပုံကို နှိပ်၍ဖြစ်စေ ဖွင့်/ပိတ်နိုင်သည်။ ပြောင်းလဲမှု အသက်ဝင်စေရန် ဂိမ်းကို ပြန်ဖွင့်ပါ။"
           }
         }
       }
