@@ -370,20 +370,14 @@ struct StrataNxPortraitSkinSettings: View {
             Section {
                 VStack(spacing: 6) {
                     skinChoices([("Classic", "classic"), ("Wide", "wide")], selection: $displayLayout)
-                    skinChoices([("Full Screen", "full"), ("Edge-to-Edge", "edge")], selection: $displayLayout)
+                    skinChoices([("Full Screen", "full")], selection: $displayLayout)
                 }
                 .accessibilityIdentifier("settings.nxnative.displayLayout")
             } header: {
                 Text("Game Display")
             } footer: {
-                Text("Classic and Wide use themed shells. Full Screen fits the original 16:9 picture. Edge-to-Edge is for physical controllers only: no skins, touch buttons or performance overlays. It fills the game window even with NxNative Skin disabled. Connect a Bluetooth controller before playing. Three-finger tap opens ZN if the controller disconnects. The picture may stretch; landscape is recommended. Relaunch NxNative to apply. Render scale is unchanged.")
+                Text("Classic and Wide use themed shells. Full Screen fits the original 16:9 picture while retaining native touch controls. Relaunch NxNative to apply. Render scale is unchanged.")
             }
-
-            Section {
-                NavigationLink(destination: ZNCustomLayoutEditor()) {
-                    Label("ZN Skin Studio", systemImage: "slider.horizontal.3")
-                }
-            } footer: { Text("Move and resize controls in a custom layout. Relaunch NxNative after saving.") }
 
             Section {
                 Picker("RAM Optimization", selection: $memoryMode) {
@@ -443,14 +437,14 @@ struct StrataNxPortraitSkinSettings: View {
                     }
                 }
 
-                Label("Touch mapping and press effects are shared by all built-in skins. Full Screen keeps native touch mapping and themed press feedback. Edge-to-Edge uses physical controllers only.",
+                Label("Touch mapping and press effects are shared by all built-in skins. Full Screen keeps native touch mapping and themed press feedback.",
                       systemImage: "gamecontroller.fill")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } header: {
                 Text("Built-in Skin")
             } footer: {
-                Text("Button Style applies to all built-in skins without changing their artwork. Choose a picture to change the shell independently. Restart NxNative to apply. Full Screen retains native touch controls; Edge-to-Edge ignores skin choices.")
+                Text("Button Style applies to all built-in skins without changing their artwork. Choose a picture to change the shell independently. Restart NxNative to apply.")
             }
         }
         .navigationTitle("NxNative Controller Skins")
@@ -458,6 +452,8 @@ struct StrataNxPortraitSkinSettings: View {
             if themeID.isEmpty {
                 themeID = style
             }
+            // Migrate old Edge-to-Edge selections to the supported Full Screen mode.
+            if displayLayout == "edge" { displayLayout = "full" }
         }
     }
 
