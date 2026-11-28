@@ -220,7 +220,7 @@ struct StrataSettingsApp: View {
             if #available(iOS 16.0, *) {
                 actionRow(entry.title, symbol: entry.symbol, tint: entry.tint, id: "settings.row." + id, chevron: true) { open(id) }
             } else {
-                NavigationLink { entry.destination().navigationTitle(entry.title) } label: { row(entry.title, symbol: entry.symbol, tint: entry.tint) }
+                NavigationLink { entry.destination().navigationTitle(Text(LocalizedStringKey(entry.title))) } label: { row(entry.title, symbol: entry.symbol, tint: entry.tint) }
                     .accessibilityIdentifier("settings.row." + id)
             }
         }
