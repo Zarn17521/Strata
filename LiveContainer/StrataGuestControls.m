@@ -2386,23 +2386,21 @@ static void StrataNxFitGameToImportedArt(UIViewController *root) {
         if (!game || !pad || game.superview!=host || CGRectIsEmpty(host.bounds)) return;
         host.clipsToBounds=YES;
         game.clipsToBounds=YES;
-        // Keep the native picture aspect (16:9 for BOTW). Stretch the view
-        // instead of asking the guest to letterbox a wide drawable.
-        CGFloat aspect=game.bounds.size.height>0 ? game.bounds.size.width/game.bounds.size.height : 16.0/9.0;
-        if (!isfinite(aspect) || aspect<=0) aspect=16.0/9.0;
-        CGFloat w=MIN(host.bounds.size.width,host.bounds.size.height*aspect), h=w/aspect;
-        CGRect fit=CGRectMake(CGRectGetMidX(host.bounds)-w/2,CGRectGetMidY(host.bounds)-h/2,w,h);
-        if (CGRectIsNull(fit) || CGRectIsEmpty(fit)) return;
-        // Landscape is the controller-only target. Keep a proportional preview
-        // during portrait-to-landscape handoff rather than distort it vertically.
-        BOOL landscape=host.bounds.size.width>host.bounds.size.height;
-        CGAffineTransform t=landscape ? CGAffineTransformMakeScale(
-            host.bounds.size.width/fit.size.width,host.bounds.size.height/fit.size.height)
-            : CGAffineTransformIdentity;
-        CGRect b=CGRectMake(0,0,fit.size.width,fit.size.height);
+        // Aspect-fill with ONE uniform scale. Keep the native drawable size
+        // and crop the overflow through the host view; never stretch X/Y apart.
+        CGSize nativeSize=game.bounds.size;
+        if (nativeSize.width<=0 || nativeSize.height<=0 ||
+            host.bounds.size.width<=0 || host.bounds.size.height<=0) return;
+        CGFloat sx=host.bounds.size.width/nativeSize.width;
+        CGFloat sy=host.bounds.size.height/nativeSize.height;
+        CGFloat scale=MAX(sx,sy);
+        if (!isfinite(scale) || scale<=0) return;
+        CGAffineTransform t=CGAffineTransformMakeScale(scale,scale);
         CGPoint c=CGPointMake(CGRectGetMidX(host.bounds),CGRectGetMidY(host.bounds));
+        CGRect visible=CGRectMake(c.x-nativeSize.width*scale/2,
+                                  c.y-nativeSize.height*scale/2,
+                                  nativeSize.width*scale,nativeSize.height*scale);
         [UIView performWithoutAnimation:^{
-            if (!CGRectEqualToRect(game.bounds,b)) game.bounds=b;
             if (!CGPointEqualToPoint(game.center,c)) game.center=c;
             if (!CGAffineTransformEqualToTransform(game.transform,t)) game.transform=t;
         }];
@@ -2415,7 +2413,7 @@ static void StrataNxFitGameToImportedArt(UIViewController *root) {
                 @try { [game.layer setValue:@{@"mode":@"disabled"} forKey:@"developerHUDProperties"]; }
                 @catch (__unused NSException *e) {}
             }
-            NSLog(@"[ZN][Edge] native drawable view %@, host %@, scale %.3f/%.3f",NSStringFromCGRect(fit),NSStringFromCGRect(host.bounds),t.a,t.d);
+            NSLog(@"[ZN][Edge] native drawable view %@, host %@, scale %.3f/%.3f",NSStringFromCGRect(visible),NSStringFromCGRect(host.bounds),t.a,t.d);
         }
         if (host.window) objc_setAssociatedObject(host.window,NSSelectorFromString(@"znEdgeToEdgeControllerOnly"),@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         pad.hidden=YES;
