@@ -777,6 +777,38 @@ struct StrataSwitchboard: View {
         controller.stop()
         showingJITSettings = true
     }
+    // A tap toggles the shared NxNative skin preference; a hold opens its settings.
+    private var skinShortcut: some View {
+        Image(systemName: nxSkinEnabled ? "tshirt.fill" : "tshirt")
+            .font(.system(size: 21, weight: .semibold))
+            .foregroundStyle(nxSkinEnabled ? foreground : foreground.opacity(0.4))
+            .frame(width: 50, height: 50)
+            .background(Circle().fill(buttonSurface))
+            .contentShape(Circle())
+            .gesture(
+                LongPressGesture(minimumDuration: 0.55)
+                    .exclusively(before: TapGesture())
+                    .onEnded { result in
+                        switch result {
+                        case .first(let held): if held { openNxSkinSettings() }
+                        case .second: nxSkinEnabled.toggle()
+                        }
+                    }
+            )
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(nxSkinEnabled
+                ? "NxNative controller skin on. Tap to disable; hold for settings"
+                : "NxNative controller skin off. Tap to enable; hold for settings")
+            .accessibilityAction { nxSkinEnabled.toggle() }
+            .accessibilityAction(named: Text("Open NxNative Controller Skin Settings")) {
+                openNxSkinSettings()
+            }
+    }
+    private func openNxSkinSettings() {
+        controller.stop()
+        showingSkinSettings = true
+    }
+
     private var jitShortcut: some View {
         Image(systemName: builtInJITEnabled ? "bolt.fill" : "bolt.slash")
             .font(.system(size: 21, weight: .semibold))
