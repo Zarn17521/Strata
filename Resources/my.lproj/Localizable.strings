@@ -192,7 +192,6 @@
 "Back" = "နောက်သို့";
 "Navigation sounds" = "လမ်းညွှန်အသံများ";
 "Sound effects are generated only when previewed or used. Navigation sounds remain available in Low Memory Mode when sufficient memory is available. Serious or critical thermal pressure suppresses playback; audio objects are released when this screen closes or a game launches." = "အသံအကျိုးသက်ရောက်မှုများကို အစမ်းနားထောင်သည့်အခါ သို့မဟုတ် အသုံးပြုသည့်အခါမှသာ ဖန်တီးသည်။ မှတ်ဉာဏ်လုံလောက်ပါက Low Memory Mode တွင်လည်း လမ်းညွှန်အသံများ ရရှိနိုင်သည်။ အပူချိန်အလွန်မြင့်ပါက အသံဖွင့်ခြင်းကို ရပ်တန့်ပြီး ဤစာမျက်နှာပိတ်သည့်အခါ သို့မဟုတ် ဂိမ်းစတင်သည့်အခါ Audio Object များကို ဖယ်ရှားသည်။";
-
 "Requires iOS 16 or later." = "iOS 16 နှင့်အထက် လိုအပ်သည်။";
 "Customize button animation, haptic feedback, mechanical click sounds and physical controller auto-hide." = "ခလုတ် Animation၊ Haptic Feedback၊ Mechanical Click အသံနှင့် Physical Controller Auto-Hide တို့ကို စိတ်ကြိုက်ပြင်ဆင်ပါ။";
 "Game Display" = "ဂိမ်းပြသမှုပုံစံ";
@@ -239,8 +238,6 @@
 "Adaptive Skin Memory" = "Skin Memory ကို အလိုက်သင့် ချိန်ညှိခြင်း";
 "Game Mode uses the existing iOS request path, may change the launch mode, and is not guaranteed to activate. Adaptive Skin Memory is optional and only lowers shell artwork resolution under pressure at load time in Stable mode, unless Quality is selected. Real Controller effects are preserved." = "Game Mode သည် လက်ရှိ iOS Request နည်းလမ်းကို အသုံးပြုပြီး Launch Mode ကို ပြောင်းလဲနိုင်သော်လည်း အမှန်တကယ် အသက်ဝင်မည်ဟု အာမမခံပါ။ Adaptive Skin Memory သည် ရွေးချယ်နိုင်သော လုပ်ဆောင်ချက်ဖြစ်ပြီး Quality မရွေးထားပါက Stable Mode ၏ Loading အချိန်တွင် Memory ဖိအားရှိမှသာ Shell Artwork Resolution ကို လျှော့ချသည်။ Real Controller Effect များကို ထိန်းထားသည်။";
 "Use the existing Memory Overlay to inspect available RAM and Frame Generation settings for compatible Metal surfaces. No FPS or memory-limit increase is guaranteed." = "လက်ရှိ Memory Overlay ကို အသုံးပြု၍ ကျန်ရှိသော RAM ကို စစ်ဆေးပြီး ကိုက်ညီသော Metal Surface များအတွက် Frame Generation ကို ချိန်ညှိပါ။ FPS သို့မဟုတ် Memory Limit တိုးလာမည်ဟု အာမမခံပါ။";
-"Home, Add Game" = "ပင်မ၊ ဂိမ်းထည့်ရန်";
-"Library page" = "Library စာမျက်နှာ";
 "Options…" = "ရွေးချယ်စရာများ…";
 "Launch default shortcut" = "မူလ Shortcut ဖြင့် စတင်ရန်";
 "Shortcut Profiles…" = "Shortcut Profile များ…";
@@ -253,7 +250,6 @@
 "Search cover on SteamGridDB" = "SteamGridDB တွင် Cover ရှာရန်";
 "Zn’s Library" = "Zn’s Library";
 "Library rotation" = "Library မျက်နှာပြင်လှည့်ခြင်း";
-"Open ZN Settings" = "ZN Settings ဖွင့်ရန်";
 "Automatic Game Mode request" = "Game Mode အလိုအလျောက် တောင်းဆိုမှု";
 "Open NxNative Controller Skin Settings" = "NxNative Controller Skin ဆက်တင်ဖွင့်ရန်";
 "Automatic built-in JIT" = "Built-in JIT အလိုအလျောက် လုပ်ဆောင်မှု";
@@ -285,7 +281,6 @@
 "Original authorship, copyright and third-party license terms remain in effect. ZN is not affiliated with or endorsed by upstream projects, Apple or Nintendo." = "မူရင်းဖန်တီးမှု၊ မူပိုင်ခွင့်နှင့် Third-party လိုင်စင်စည်းကမ်းများသည် ဆက်လက်အကျုံးဝင်သည်။ ZN သည် Upstream Project များ၊ Apple သို့မဟုတ် Nintendo တို့နှင့် ဆက်နွယ်မှုမရှိသကဲ့သို့ ၎င်းတို့၏ ထောက်ခံမှုကိုလည်း ရရှိထားခြင်းမရှိပါ။";
 "About ZN & GitHub" = "ZN အကြောင်းနှင့် GitHub";
 "Game rotation for " = "ဂိမ်း မျက်နှာပြင်လှည့်မှု - ";
-
 "Enable NxNative Skin" = "NxNative Skin ကို ဖွင့်ရန်";
 "Show %@" = "%@ ကို ပြရန်";
 "Developer and daughter" = "ဖန်တီးသူနှင့် သမီးလေး";
