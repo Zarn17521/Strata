@@ -51,6 +51,7 @@ struct StrataSettingsApp: View {
         [
             Entry(id: "jit", title: "JIT", symbol: "bolt.fill", tint: .yellow, section: "Performance", keywords: "jit enabler stikjit debugger script universal localdevvpn pairing") { AnyView(LiveBoardJITSetup()) },
             Entry(id: "memory", title: "Memory & Signing", symbol: "memorychip", tint: .green, section: "Performance", keywords: "ram memory limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
+            Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
             Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "Performance", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
             Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Performance", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
             Entry(id: "switcher", title: "App Switcher", symbol: "rectangle.stack", tint: .indigo, section: "Interface", keywords: "switcher three finger multitask pinned running cards") { AnyView(StrataSwitcherSettings(apps: allApps)) },
@@ -182,7 +183,7 @@ struct StrataSettingsApp: View {
             Toggle(isOn: $lowMemory) { row("Low Memory Mode", symbol: "memorychip", tint: .green) }
                 .accessibilityIdentifier("settings.lowMemoryMode")
             Toggle(isOn: Binding(get: { memoryOverlay }, set: { memoryOverlay = $0; StrataMemoryOverlay.shared.apply() })) { row("Memory overlay", symbol: "gauge.with.needle", tint: .green) }
-            link("framegen"); link("storage")
+            link("gameoptimization"); link("framegen"); link("storage")
         } header: { Text("Performance") } footer: { Text("Low Memory Mode reduces artwork memory. Relaunch NxNative to apply the skin change. The overlay shows memory usage, limits and peaks for each process.") }
         Section("System") { link("runtime"); link("refresh"); link("identity"); link("advanced") }
         Section("About") {
@@ -314,6 +315,8 @@ struct StrataNxPortraitSkinSettings: View {
     private var themeID = ""
     @AppStorage("StrataNxDisplayLayout", store: LCUtils.appGroupUserDefault)
     private var displayLayout = "wide"
+    @AppStorage("ZNSkinMemoryModeV1", store: LCUtils.appGroupUserDefault)
+    private var memoryMode = "balanced"
 
     private var dark: Bool { style == "amoled" }
     private let originalSkins = [
@@ -364,6 +367,21 @@ struct StrataNxPortraitSkinSettings: View {
                 Text("All Landscape themes have square-edge, full-bleed shells. Wide keeps the larger 16:9 picture with full-height controller panels and a continuous footer. Classic retains its reference proportions. Portrait and Full Screen are unchanged. Restart NxNative to apply. Render scale is unchanged.")
             }
 
+            Section {
+                NavigationLink(destination: ZNCustomLayoutEditor()) {
+                    Label("ZN Skin Studio", systemImage: "slider.horizontal.3")
+                }
+            } footer: { Text("Move and resize controls in a custom layout. Relaunch NxNative after saving.") }
+
+            Section {
+                Picker("RAM Optimization", selection: $memoryMode) {
+                    Text("Performance").tag("performance")
+                    Text("Balanced").tag("balanced")
+                    Text("Quality").tag("quality")
+                }
+            } footer: {
+                Text("Performance uses the existing low-memory shell artwork path. Balanced respects the previous low-memory preference. Quality uses full-resolution shell artwork. All modes keep Real Controller effects and native touch input. Relaunch the game to apply.")
+            }
             Section("Portrait & Landscape") {
                 Group {
                 if displayLayout == "full" {
@@ -570,5 +588,260 @@ struct ZNRealControllerSettings: View {
                 Text("Show Metal presented FPS and available process RAM, independently of the game's FPS toggle. Uses the black strip on supported skins or a safe-corner overlay. Native FPS is a fallback when available; unsupported renderers show —. Tap for source, RAM usage and thermal state. Restart the game to apply. Apple Metal HUD remains disabled.")
             }
         }.navigationTitle("ZN Real Controller Engine")
+    }
+}
+
+// Draft: insert in StrataSettingsApp.swift. Uses the same App Group as NxNative skins.
+private struct ZNLayoutOverride: Codable {
+    var x: Double
+    var y: Double
+    var scale: Double = 1
+    var opacity: Double = 1
+    var moved: Bool? = nil
+}
+
+struct ZNCustomLayoutEditor: View {
+    let gameID: String?
+    init(gameID: String? = nil) { self.gameID = gameID }
+    @AppStorage("ZNCustomControlLayoutsV1", store: LCUtils.appGroupUserDefault)
+    private var stored = Data()
+    @State private var profiles: [String: [String: ZNLayoutOverride]] = [:]
+    @State private var landscape = false
+    @State private var mode = "wide"
+    @State private var selected = "face0"
+
+    private struct Control: Identifiable {
+        let id: String
+        let label: String
+        let portrait: CGPoint
+        let landscape: CGPoint
+    }
+    private let controls: [Control] = [
+        .init(id: "role5", label: "L", portrait: .init(x: 0.119,y: 0.504), landscape: .init(x: 0.1318,y: 0.1827)),
+        .init(id: "role6", label: "ZL", portrait: .init(x: 0.283,y: 0.504), landscape: .init(x: 0.2038,y: 0.1827)),
+        .init(id: "role8", label: "R", portrait: .init(x: 0.719,y: 0.504), landscape: .init(x: 0.8006,y: 0.1827)),
+        .init(id: "role7", label: "ZR", portrait: .init(x: 0.879,y: 0.504), landscape: .init(x: 0.8757,y: 0.1827)),
+        .init(id: "role2", label: "D-Pad", portrait: .init(x: 0.249,y: 0.646), landscape: .init(x: 0.159,y: 0.362)),
+        .init(id: "role3", label: "LS", portrait: .init(x: 0.2438,y: 0.8379), landscape: .init(x: 0.159,y: 0.6161)),
+        .init(id: "role4", label: "RS", portrait: .init(x: 0.7466,y: 0.6449), landscape: .init(x: 0.8401,y: 0.3613)),
+        .init(id: "face0", label: "A", portrait: .init(x: 0.857,y: 0.817), landscape: .init(x: 0.8836,y: 0.6185)),
+        .init(id: "face1", label: "B", portrait: .init(x: 0.747,y: 0.868), landscape: .init(x: 0.8381,y: 0.6983)),
+        .init(id: "face2", label: "X", portrait: .init(x: 0.748,y: 0.766), landscape: .init(x: 0.8381,y: 0.5376)),
+        .init(id: "face3", label: "Y", portrait: .init(x: 0.638,y: 0.817), landscape: .init(x: 0.7925,y: 0.6185)),
+        .init(id: "role9", label: "−", portrait: .init(x: 0.3452,y: 0.9357), landscape: .init(x: 0.4122,y: 0.7982)),
+        .init(id: "role10", label: "+", portrait: .init(x: 0.6559,y: 0.9339), landscape: .init(x: 0.5869,y: 0.7994))
+    ]
+    private var baseKey: String { (landscape ? "landscape" : "portrait") + "." + mode }
+    private var profileKey: String { gameID.map { $0.lowercased() + "|" + baseKey } ?? baseKey }
+    private var displayValue: ZNLayoutOverride {
+        profiles[profileKey]?["__display"] ?? (gameID == nil ? nil : profiles[baseKey]?["__display"]) ?? .init(x: 0.5, y: 0.5)
+    }
+    private func updateDisplay(_ change: (inout ZNLayoutOverride) -> Void) {
+        var v = displayValue; change(&v); profiles[profileKey, default: [:]]["__display"] = v
+    }
+    private func displayBinding(_ key: WritableKeyPath<ZNLayoutOverride, Double>) -> Binding<Double> {
+        Binding(get: { displayValue[keyPath: key] }, set: { n in updateDisplay { $0[keyPath: key] = n } })
+    }
+    private var current: Control { controls.first { $0.id == selected } ?? controls[0] }
+    private func defaultValue(_ control: Control) -> ZNLayoutOverride {
+        var p = landscape ? control.landscape : control.portrait
+        if landscape && mode == "wide" {
+            // Schematic preview: map the artwork panels into the Wide shell.
+            if p.x < 0.25 { p = .init(x: (p.x - 0.068) / 0.179 * 0.17, y: (p.y - 0.135) / 0.620) }
+            else if p.x > 0.745 { p = .init(x: 0.83 + (p.x - 0.748) / 0.194 * 0.17, y: (p.y - 0.135) / 0.620) }
+            else { p = .init(x: p.x, y: 0.88) }
+        }
+        return .init(x: Double(p.x), y: Double(p.y), moved: false)
+    }
+    private func value(_ control: Control) -> ZNLayoutOverride {
+        profiles[profileKey]?[control.id] ?? (gameID == nil ? nil : profiles[baseKey]?[control.id]) ?? defaultValue(control)
+    }
+    private func update(_ control: Control, _ change: (inout ZNLayoutOverride) -> Void) {
+        var entry = value(control); change(&entry)
+        profiles[profileKey, default: [:]][control.id] = entry
+    }
+    private var sizeBinding: Binding<Double> {
+        Binding(get: { value(current).scale }, set: { n in update(current) { $0.scale = n } })
+    }
+    private var opacityBinding: Binding<Double> {
+        Binding(get: { value(current).opacity }, set: { n in update(current) { $0.opacity = n } })
+    }
+    var body: some View {
+        Form {
+            Section("Layout") {
+                Picker("Orientation", selection: $landscape) {
+                    Text("Portrait").tag(false); Text("Landscape").tag(true)
+                }.pickerStyle(.segmented)
+                Picker("Display", selection: $mode) {
+                    Text("Classic").tag("classic"); Text("Wide").tag("wide")
+                }.pickerStyle(.segmented)
+                GeometryReader { geo in
+                    let w = geo.size.width, h = geo.size.height
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12).fill(Color.gray.opacity(0.18))
+                        let baseW = min(w * (landscape ? 0.64 : 0.90), h * 0.75 * 16 / 9)
+                        let baseH = baseW * 9 / 16
+                        let screenW = baseW * CGFloat(displayValue.scale)
+                        let screenH = screenW * 9 / 16
+                        RoundedRectangle(cornerRadius: 5).fill(Color.black.opacity(0.86))
+                            .frame(width: screenW, height: screenH)
+                            .position(x: w/2 + (baseW-screenW) * CGFloat(displayValue.x-0.5),
+                                      y: h * (landscape ? 0.37 : 0.25) + (baseH-screenH) * CGFloat(displayValue.y-0.5))
+                        ForEach(controls) { c in
+                            let v = value(c)
+                            let base = min(w,h) * (c.id == "role2" || c.id == "role3" || c.id == "role4" ? 0.19 : 0.105)
+                            Text(c.label).font(.system(size: 11, weight: .semibold))
+                                .frame(width: max(20, base * CGFloat(v.scale)), height: max(20, base * CGFloat(v.scale)))
+                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9))
+                                .overlay(RoundedRectangle(cornerRadius: 9).stroke(c.id == selected ? Color.accentColor : Color.secondary, lineWidth: c.id == selected ? 2 : 1))
+                                .opacity(v.opacity)
+                                .position(x: w * CGFloat(v.x), y: h * CGFloat(v.y))
+                                .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("znLayoutCanvas")).onChanged { g in
+                                    guard w > 0, h > 0 else { return }
+                                    selected = c.id
+                                    update(c) { $0.x = min(0.94, max(0.06, Double(g.location.x / w))); $0.y = min(0.94, max(0.06, Double(g.location.y / h))); $0.moved = true }
+                                })
+                                .onTapGesture { selected = c.id }
+                                .accessibilityLabel(c.label)
+                        }
+                    }.coordinateSpace(name: "znLayoutCanvas").clipped()
+                }.aspectRatio(landscape ? 852.0/393.0 : 923.0/2000.0, contentMode: .fit)
+                Text("Schematic preview. Drag controls, save and relaunch the game. The settings gear stays fixed.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Section("Selected Control") {
+                Picker("Control", selection: $selected) { ForEach(controls) { Text($0.label).tag($0.id) } }
+                HStack { Text("Size"); Spacer(); Text("\(Int(value(current).scale * 100))%") }
+                Slider(value: sizeBinding, in: 0.5...1.5, step: 0.05)
+                HStack { Text("Opacity"); Spacer(); Text("\(Int(value(current).opacity * 100))%") }
+                Slider(value: opacityBinding, in: 0.2...1, step: 0.05)
+                Button("Reset selected control") { profiles[profileKey]?.removeValue(forKey: selected) }
+                Button("Reset this layout", role: .destructive) { profiles.removeValue(forKey: profileKey) }
+            }
+            Section {
+                HStack { Text("Display Size"); Spacer(); Text("\(Int(displayValue.scale * 100))%") }
+                Slider(value: displayBinding(\.scale), in: 0.65...1, step: 0.05)
+                Text("Horizontal position")
+                Slider(value: displayBinding(\.x), in: 0...1)
+                Text("Vertical position")
+                Slider(value: displayBinding(\.y), in: 0...1)
+                Button("Reset Display") { profiles[profileKey]?.removeValue(forKey: "__display") }
+            } header: { Text("Game Display") } footer: { Text("Preserves 16:9. Position changes are limited to the existing screen opening, avoiding overlap with the shell. Shrink the display to move it.") }
+            Section {
+                Button("Save Layout") { if let data = try? JSONEncoder().encode(profiles) { stored = data } }
+            } footer: { Text(gameID == nil ? "Default for NxNative games. Separate Portrait/Landscape and Classic/Wide profiles. Full Screen is unchanged." : "Applies only to this game. Unchanged controls inherit the shared layout. Full Screen is unchanged.") }
+        }
+        .navigationTitle("ZN Skin Studio")
+        .onAppear { profiles = (try? JSONDecoder().decode([String: [String: ZNLayoutOverride]].self, from: stored)) ?? [:] }
+    }
+}
+
+// ZN Game Optimization — host-only policy and allowlisted cache maintenance.
+// No guest renderer, game files, saves, JIT or shader cache mutation.
+@MainActor enum ZNGameOptimization {
+    static let profileKey = "ZNGameOptimizationProfileV1"
+    static let overridesKey = "ZNGameOptimizationOverridesV1"
+    static let cleanupKey = "ZNAutoCacheCleanupV1"
+    static let requestKey = "ZNOptimizationAutoGameModeV1"
+    static let adaptiveKey = "ZNAdaptiveSkinMemoryV1"
+    static var lastDiskSweep = Date.distantPast
+    static var defaults: UserDefaults { LCUtils.appGroupUserDefault }
+    static func profile(for id: String? = nil) -> String {
+        let overrides = defaults.dictionary(forKey: overridesKey) as? [String: String] ?? [:]
+        let value = id.flatMap { overrides[$0.lowercased()] } ?? defaults.string(forKey: profileKey) ?? "balanced"
+        return ["stable", "balanced", "maximum"].contains(value) ? value : "balanced"
+    }
+    static var cleanupEnabled: Bool { defaults.object(forKey: cleanupKey) as? Bool ?? true }
+    static func preflight(gameID: String) {
+        guard cleanupEnabled else { return }
+        // The existing launch notification handles artwork cancellation and the
+        // bounded decode drain. Trim additional process-local caches here for
+        // launches which do not originate in a visible Switchboard.
+        LiveBoardIconStore.invalidate()
+        StrataNxTrimSkinPreviewCache()
+        sweepOldSnapshots()
+    }
+    static func cleanNow() {
+        NotificationCenter.default.post(name: LiveBoardArtworkStore.trimNotification, object: nil)
+        LiveBoardIconStore.invalidate()
+        StrataNxTrimSkinPreviewCache()
+        sweepOldSnapshots(force: true)
+    }
+    static func sweepOldSnapshots(force: Bool = false) {
+        guard force || cleanupEnabled else { return }
+        let now = Date()
+        guard force || now.timeIntervalSince(lastDiskSweep) >= 6 * 3600 else { return }
+        guard let root = LCSharedUtils.appGroupPath() else { return }
+        lastDiskSweep = now
+        DispatchQueue.global(qos: .utility).async {
+            pruneSnapshots(root: root, now: now)
+        }
+    }
+    // Only stale, regular JPEG switcher previews. No recursive deletion,
+    // no generic Documents/Library/Caches/tmp sweep and no symlink traversal.
+    nonisolated private static func pruneSnapshots(root: URL, now: Date) {
+        let fm = FileManager.default
+        let base = root.resolvingSymlinksInPath().standardizedFileURL
+        let directory = base.appendingPathComponent("Library/StrataControls/Snapshots", isDirectory: true)
+        guard directory.resolvingSymlinksInPath().standardizedFileURL.path == directory.standardizedFileURL.path else { return }
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey]
+        guard let entries = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles, .skipsSubdirectoryDescendants]) else { return }
+        var removed = 0
+        for url in entries where removed < 32 && url.pathExtension.lowercased() == "jpg" {
+            guard let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true,
+                  values.isSymbolicLink == false, let modified = values.contentModificationDate,
+                  now.timeIntervalSince(modified) >= 7 * 86400 else { continue }
+            do { try fm.removeItem(at: url); removed += 1 } catch { continue }
+        }
+    }
+}
+
+struct ZNGameOptimizationSettings: View {
+    var gameID: String? = nil
+    @AppStorage("ZNGameOptimizationProfileV1", store: LCUtils.appGroupUserDefault) private var globalProfile = "balanced"
+    @AppStorage("ZNAutoCacheCleanupV1", store: LCUtils.appGroupUserDefault) private var cleanup = true
+    @AppStorage("ZNOptimizationAutoGameModeV1", store: LCUtils.appGroupUserDefault) private var requestGameMode = false
+    @AppStorage("ZNAdaptiveSkinMemoryV1", store: LCUtils.appGroupUserDefault) private var adaptive = false
+    @State private var localProfile = "inherit"
+    private var selection: Binding<String> {
+        guard let id = gameID?.lowercased() else { return $globalProfile }
+        return Binding(get: { localProfile }, set: { value in
+            localProfile = value
+            var overrides = ZNGameOptimization.defaults.dictionary(forKey: ZNGameOptimization.overridesKey) as? [String: String] ?? [:]
+            if value == "inherit" { overrides.removeValue(forKey: id) } else { overrides[id] = value }
+            ZNGameOptimization.defaults.set(overrides, forKey: ZNGameOptimization.overridesKey)
+        })
+    }
+    var body: some View {
+        Form {
+            Section {
+                Picker("Gaming Profile", selection: selection) {
+                    if gameID != nil { Text("Use Global Profile").tag("inherit") }
+                    Text("Stable Gaming").tag("stable")
+                    Text("Balanced Gaming").tag("balanced")
+                    Text("Maximum Performance").tag("maximum")
+                }
+                Text("Stable prioritizes optional adaptive artwork memory at launch; Balanced preserves the existing settings. Maximum keeps the chosen artwork quality. All retain existing frame-generation and game-renderer settings.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } header: { Text("Performance Profile") }
+            if gameID == nil {
+                Section {
+                    Toggle("Auto Cache Cleanup", isOn: $cleanup)
+                    Button("Clean ZN Cache Now") { ZNGameOptimization.cleanNow() }
+                } footer: { Text("Clears recreatable launcher caches and removes switcher previews older than 7 days. Game data, saves, shader caches, installed apps and artwork originals are not deleted. Existing safety cleanup still runs when this option is off.") }
+                Section {
+                    Toggle("Auto Request iOS Game Mode", isOn: $requestGameMode)
+                    Toggle("Adaptive Skin Memory", isOn: $adaptive)
+                } footer: { Text("Game Mode uses the existing iOS request path, may change the launch mode, and is not guaranteed to activate. Adaptive Skin Memory is optional and only lowers shell artwork resolution under pressure at load time in Stable mode, unless Quality is selected. Real Controller effects are preserved.") }
+            }
+            Section { Text("Use the existing Memory Overlay to inspect available RAM and Frame Generation settings for compatible Metal surfaces. No FPS or memory-limit increase is guaranteed.") }
+        }
+        .navigationTitle("Game Optimization")
+        .onAppear {
+            if let id = gameID?.lowercased() {
+                let saved = ZNGameOptimization.defaults.dictionary(forKey: ZNGameOptimization.overridesKey) as? [String: String] ?? [:]
+                localProfile = saved[id] ?? "inherit"
+            }
+        }
     }
 }

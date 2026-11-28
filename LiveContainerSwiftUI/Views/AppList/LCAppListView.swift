@@ -610,8 +610,10 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         let automaticJIT = useDockLaunchPreferences && multitask != true
             && prefs.bool(forKey: "ZNAutoBuiltInJIT")
             && prefs.integer(forKey: "LCJITEnablerType") == JITEnablerType.BuiltIn.rawValue
+        if gameLike { ZNGameOptimization.preflight(gameID: identifier) }
         let automaticGameMode = useDockLaunchPreferences && multitask != true
-            && prefs.bool(forKey: "ZNAutoGameMode")
+            && (prefs.bool(forKey: "ZNAutoGameMode")
+                || (gameLike && prefs.bool(forKey: ZNGameOptimization.requestKey)))
         let requestJIT = forceJIT || automaticJIT
         let requestGameMode = gameMode || automaticGameMode
         do {

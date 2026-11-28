@@ -474,10 +474,86 @@ static CGPoint StrataNxNormalizeControlPoint(CGRect bounds, UIImage *image, CGPo
         return CGPointMake(NAN,NAN);
     return p;
 }
+// Resolve once per orientation/profile; guest ID is the original NxNative bundle ID.
+static NSDictionary *ZNCustomLayoutProfile(NSString *group, BOOL land, BOOL wide) {
+    if (!group.length) return @{};
+    NSData *data=[[[NSUserDefaults alloc] initWithSuiteName:group] dataForKey:@"ZNCustomControlLayoutsV1"];
+    id decoded=data?[NSJSONSerialization JSONObjectWithData:data options:0 error:nil]:nil;
+    if (![decoded isKindOfClass:NSDictionary.class]) return @{};
+    NSString *base=[NSString stringWithFormat:@"%@.%@",land?@"landscape":@"portrait",wide?@"wide":@"classic"];
+    id shared=decoded[base];
+    NSString *game=NSUserDefaults.lcGuestAppId.lowercaseString;
+    id specific=game.length?decoded[[NSString stringWithFormat:@"%@|%@",game,base]]:nil;
+    NSMutableDictionary *result=[NSMutableDictionary dictionary];
+    if ([shared isKindOfClass:NSDictionary.class]) [result addEntriesFromDictionary:shared];
+    if ([specific isKindOfClass:NSDictionary.class]) [result addEntriesFromDictionary:specific];
+    return result;
+}
+static char ZNCustomProfileKey;
+static char ZNCustomProfileModeKey;
+static NSDictionary *ZNCustomProfileForSkin(UIView *skin) {
+    BOOL land=skin.bounds.size.width>skin.bounds.size.height, wide=StrataNxIsWideSkin(skin);
+    NSString *mode=[NSString stringWithFormat:@"%d.%d",land,wide];
+    NSDictionary *profile=objc_getAssociatedObject(skin,&ZNCustomProfileKey);
+    if (!profile || ![objc_getAssociatedObject(skin,&ZNCustomProfileModeKey) isEqual:mode]) {
+        profile=ZNCustomLayoutProfile([skin valueForKey:@"sharedGroup"],land,wide);
+        objc_setAssociatedObject(skin,&ZNCustomProfileKey,profile,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(skin,&ZNCustomProfileModeKey,mode,OBJC_ASSOCIATION_COPY_NONATOMIC);
+    }
+    return profile;
+}
+static CGRect ZNCustomGameDisplay(UIView *skin, CGRect base) {
+    id v=ZNCustomProfileForSkin(skin)[@"__display"];
+    if (![v isKindOfClass:NSDictionary.class] || ![v[@"scale"] isKindOfClass:NSNumber.class] || ![v[@"x"] isKindOfClass:NSNumber.class] || ![v[@"y"] isKindOfClass:NSNumber.class]) return base;
+    CGFloat scale=[v[@"scale"] doubleValue],x=[v[@"x"] doubleValue],y=[v[@"y"] doubleValue];
+    if (!isfinite(scale)||!isfinite(x)||!isfinite(y)) return base;
+    scale=MAX(.65,MIN(1,scale)); x=MAX(0,MIN(1,x)); y=MAX(0,MIN(1,y));
+    CGFloat w=base.size.width*scale,h=base.size.height*scale;
+    return CGRectMake(base.origin.x+(base.size.width-w)*x,base.origin.y+(base.size.height-h)*y,w,h);
+}
+// Custom positions live in viewport-normalized coordinates. Only opt-in skins
+// have this metadata; untouched layouts use the original input path.
+static char ZNCustomLayoutHitsKey;
+
+static CGPoint ZNCustomArtPoint(UIView *skin, CGPoint point, NSInteger role, BOOL *active) {
+    NSArray<NSDictionary *> *hits = objc_getAssociatedObject(skin, &ZNCustomLayoutHitsKey);
+    *active = hits.count > 0;
+    if (!*active) return CGPointZero;
+    NSDictionary *best = nil;
+    CGFloat bestScore = CGFLOAT_MAX;
+    for (NSDictionary *entry in hits) {
+        NSInteger kind = [entry[@"role"] integerValue];
+        if (role != StrataArtNoMapping && role != kind) continue;
+        CALayer *layer = entry[@"layer"];
+        if (layer.hidden) continue;
+        CGFloat rx = MAX(1, layer.bounds.size.width * .5), ry = MAX(1, layer.bounds.size.height * .5);
+        CGFloat dx = (point.x - layer.position.x)/rx, dy = (point.y - layer.position.y)/ry;
+        CGFloat score = dx*dx + dy*dy;
+        // A new touch must start within the visible sprite; a held touch may
+        // travel outside its bounds to preserve stick motion and face drags.
+        if (role == StrataArtNoMapping && (fabs(dx)>1 || fabs(dy)>1)) continue;
+        if (score < bestScore) { bestScore=score; best=entry; }
+    }
+    if (!best) return CGPointMake(NAN,NAN);
+    CGPoint centre = [best[@"centre"] CGPointValue];
+    if (role == StrataArtNoMapping || (role != StrataArtDpad && role != StrataArtLeftStick && role != StrataArtRightStick)) return centre;
+    CALayer *layer=best[@"layer"];
+    BOOL land=skin.bounds.size.width>skin.bounds.size.height;
+    CGFloat dx=(point.x-layer.position.x)/MAX(1,layer.bounds.size.width*.5);
+    CGFloat dy=(point.y-layer.position.y)/MAX(1,layer.bounds.size.height*.5);
+    CGFloat rx=role==StrataArtDpad?(land?.052:.145):(land?.040:.110);
+    CGFloat ry=role==StrataArtDpad?(land?.086:.078):(land?.073:.055);
+    return CGPointMake(centre.x+MAX(-1,MIN(1,dx))*rx,centre.y+MAX(-1,MIN(1,dy))*ry);
+}
+
 static CGPoint StrataNxArtPointInPad(UIView *pad, UIImage *image, CGPoint point, NSInteger role) {
     UIView *skin=[pad.superview viewWithTag:877144];
     if (!skin) return StrataNxNormalizeControlPoint(pad.bounds,image,point,NO,role);
-    return StrataNxNormalizeControlPoint(skin.bounds,image,[skin convertPoint:point fromView:pad],
+    CGPoint local = [skin convertPoint:point fromView:pad];
+    BOOL customActive = NO;
+    CGPoint custom = ZNCustomArtPoint(skin,local,role,&customActive);
+    if (customActive) return custom;
+    return StrataNxNormalizeControlPoint(skin.bounds,image,local,
                                          StrataNxIsWideSkin(skin),role);
 }
 static CGRect StrataNxArtworkFrameInPad(UIView *pad, UIImage *image) {
@@ -639,7 +715,7 @@ static void ZNBindReturnHomeGesture(UIControl *gear) {
     UIView *skin = [self.pad.superview viewWithTag:877144];
     UIImage *image = [skin valueForKey:landscape ? @"landscapeArtwork" : @"portraitArtwork"];
     if (!image) return NO;
-    CGPoint normalized=StrataNxArtPointInPad(self.pad,image,p,StrataArtNoMapping);
+    CGPoint normalized=StrataNxNormalizeControlPoint(skin.bounds,image,[skin convertPoint:p fromView:self.pad],StrataNxIsWideSkin(skin),StrataArtNoMapping);
     CGPoint gear = StrataArtGearCentre(landscape);
     return StrataArtNear(normalized, gear.x, gear.y,
                          landscape ? 0.030 : 0.052,
@@ -669,8 +745,14 @@ static UIView *StrataNxPadHitTest(id pad, SEL selector, CGPoint point, UIEvent *
     UIView *view = (UIView *)pad;
     // In controller-only mode, reject the pad itself but preserve its menu subview.
     if ([objc_getAssociatedObject(pad, &ZNRealControllerHiddenKey) boolValue] && hit == view) return nil;
-    if (hit != view || !objc_getAssociatedObject(pad, &StrataNxPadArtTouchEnabledKey))
+    if ((hit && hit != view) || !objc_getAssociatedObject(pad, &StrataNxPadArtTouchEnabledKey))
         return hit; // preserve the real artwork menu button and non-skin games
+    if ([objc_getAssociatedObject(pad, &ZNRealControllerHiddenKey) boolValue]) return nil;
+    if (!hit) {
+        UIView *skin=[view.superview viewWithTag:877144];
+        if (![objc_getAssociatedObject(skin,&ZNCustomLayoutHitsKey) count] || view.hidden ||
+            view.alpha<=.01 || !view.userInteractionEnabled || !CGRectContainsPoint(view.bounds,point)) return nil;
+    }
     BOOL landscape = view.bounds.size.width > view.bounds.size.height;
     UIView *skin = [view.superview viewWithTag:877144];
     UIImage *image = [skin valueForKey:landscape ? @"landscapeArtwork" : @"portraitArtwork"];
@@ -679,7 +761,7 @@ static UIView *StrataNxPadHitTest(id pad, SEL selector, CGPoint point, UIEvent *
     // No mapping = NO input. In particular, no invisible native buttons
     // underneath the skin's game viewport or in the unused margins.
     if (StrataNxArtRole(artPoint, landscape) == StrataArtNoMapping) return nil;
-    return hit;
+    return hit ?: view;
 }
 static void (*StrataOldNxTouchesBegan)(id, SEL, NSSet<UITouch *> *, UIEvent *);
 static void (*StrataOldNxTouchesMoved)(id, SEL, NSSet<UITouch *> *, UIEvent *);
@@ -1139,6 +1221,7 @@ static CGRect StrataNxPressFrame(CGRect art, CGPoint p, NSInteger role, BOOL lan
                       CGRectGetMinY(art)+centre.y*h-height*0.5,width,height);
 }
 
+void StrataNxTrimSkinPreviewCache(void);
 @interface StrataNxSkinView : UIView
 @property(nonatomic, readonly) UIImage *portraitArtwork;
 @property(nonatomic, readonly) UIImage *landscapeArtwork;
@@ -1237,7 +1320,13 @@ static NSData *ZNControllerClickData(BOOL release) {
     [center addObserver:self selector:@selector(znControllerChanged:) name:GCControllerDidConnectNotification object:nil];
     [center addObserver:self selector:@selector(znControllerChanged:) name:GCControllerDidDisconnectNotification object:nil];
     [center addObserver:self selector:@selector(znControllerChanged:) name:UIApplicationDidBecomeActiveNotification object:nil];
+    [center addObserver:self selector:@selector(znTrimIdleSkinCache:) name:UIApplicationDidReceiveMemoryWarningNotification object:nil];
+    [center addObserver:self selector:@selector(znTrimIdleSkinCache:) name:UIApplicationDidEnterBackgroundNotification object:nil];
     [self znRefreshControllerVisibility];
+}
+- (void)znTrimIdleSkinCache:(NSNotification *)note {
+    (void)note;
+    StrataNxTrimSkinPreviewCache();
 }
 - (void)znControllerChanged:(NSNotification *)note {
     (void)note;
@@ -1420,7 +1509,18 @@ static NSData *ZNControllerClickData(BOOL release) {
     self.activeArtwork = nil;
     self.activeArtworkPortrait = portrait;
     NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:self.sharedGroup];
-    BOOL lowMemory = [prefs boolForKey:@"ZNBetaLowMemory"];
+    NSString *memoryMode=[prefs stringForKey:@"ZNSkinMemoryModeV1"] ?: @"balanced";
+    BOOL lowMemory=[memoryMode isEqualToString:@"performance"] ||
+        (![memoryMode isEqualToString:@"quality"] && [prefs boolForKey:@"ZNBetaLowMemory"]);
+    id profiles=[prefs dictionaryForKey:@"ZNGameOptimizationOverridesV1"];
+    NSString *identifier=NSUserDefaults.lcGuestAppId.lowercaseString ?: @"";
+    id override=profiles[identifier];
+    NSString *profile=[override isKindOfClass:NSString.class] ? override : ([prefs stringForKey:@"ZNGameOptimizationProfileV1"] ?: @"balanced");
+    if ([prefs boolForKey:@"ZNAdaptiveSkinMemoryV1"] && [profile isEqualToString:@"stable"] && ![memoryMode isEqualToString:@"quality"]) {
+        size_t available=os_proc_available_memory();
+        NSProcessInfoThermalState thermal=NSProcessInfo.processInfo.thermalState;
+        if ((available>0 && available<512*1024*1024) || thermal>=NSProcessInfoThermalStateSerious) lowMemory=YES;
+    }
     self.activeArtwork = StrataNxLoadThemeArtwork(self.themeIdentifier, portrait, NO, lowMemory, NO)
         ?: StrataNxBuiltinArtwork(portrait,self.darkTheme,NO);
     return self.activeArtwork;
@@ -2050,7 +2150,7 @@ UIImage *StrataNxSkinPreviewImageForTheme(BOOL portrait, BOOL dark, NSString *mo
     UIImage *artwork = portrait ? self.portraitArtwork : self.landscapeArtwork;
     CGRect aperture = artwork ? StrataNxArtworkAperture(bounds, artwork) : game;
     BOOL wide=StrataNxIsWideSkin(self);
-    CGRect opening = artwork ? StrataNxDisplayRect(bounds,artwork,wide) : game;
+    CGRect opening = artwork ? ZNCustomGameDisplay(self, StrataNxDisplayRect(bounds,artwork,wide)) : game;
     if (CGRectIsNull(opening) || CGRectIsEmpty(opening)) return;
     CGContextSaveGState(ctx);
     CGContextAddRect(ctx, bounds);
@@ -2321,7 +2421,7 @@ static void StrataNxFitGameToImportedArt(UIViewController *root) {
     if (!game || game.superview != host || !pad) return;
 
     CGRect aperture = StrataNxArtworkAperture(host.bounds, img);
-    CGRect hole = StrataNxDisplayRect(host.bounds,img,StrataNxIsWideSkin(skin));
+    CGRect hole = ZNCustomGameDisplay(skin, StrataNxDisplayRect(host.bounds,img,StrataNxIsWideSkin(skin)));
     // Preserve the complete native 16:9 image, rather than enlarging it until
     // the skin clips the hearts, map, HUD or other left/right game content.
     // The overlay replaces the unused height with the shell colour.

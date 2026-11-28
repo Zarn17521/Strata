@@ -54,6 +54,7 @@ extern const char kMetalFGIsSyntheticKey;
 
 // Option 3: Full 1-Frame Latency True Interpolation Pipeline (v2.0.0)
 - (BOOL)processAndInterpolateNativeDrawable:(id<CAMetalDrawable>)drawable;
+- (void)resetInterpolationHistory;
 - (BOOL)presentCachedNativeFrameToDrawable:(id<CAMetalDrawable>)targetDrawable;
 - (BOOL)renderInterpolatedPhase:(float)phase toDrawable:(id<CAMetalDrawable>)targetDrawable;
 

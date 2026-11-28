@@ -886,6 +886,13 @@ static const MetalFGVertex kQuadVertices[6] = {
     return YES;
 }
 
+- (void)resetInterpolationHistory {
+    // Invoked by Strata only while no new interpolation is admitted. Keep
+    // allocations and pipeline states; invalidate only the temporal base.
+    os_unfair_lock_lock(&_textureLock);
+    _hasValidBaseFrame=NO;
+    os_unfair_lock_unlock(&_textureLock);
+}
 - (BOOL)processAndInterpolateNativeDrawable:(id<CAMetalDrawable>)drawable {
     self.lastFrameSubmitted = NO;
     if (!drawable || !_isReady) return NO;

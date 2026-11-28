@@ -327,6 +327,16 @@ struct LCAppSettingsView: View {
                 Text("lc.appSettings.useLCBundleIdDesc".loc)
             }
             
+            if model.bundleIdentifier.lowercased().hasPrefix("org.nxnative") {
+                Section {
+                    NavigationLink(destination: ZNCustomLayoutEditor(gameID: model.bundleIdentifier)) {
+                        Label("Custom Controller Layout", systemImage: "gamecontroller")
+                    }
+                    NavigationLink(destination: ZNGameOptimizationSettings(gameID: model.bundleIdentifier)) {
+                        Label("Game Optimization", systemImage: "speedometer")
+                    }
+                }
+            }
             if SharedModel.isPhone {
                 Section {
                     Picker(selection: $model.uiOrientationLock) {

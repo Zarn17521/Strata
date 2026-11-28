@@ -195,6 +195,7 @@ struct StrataSwitchboard: View {
                 controller.stop()
                 audio.stop()
                 trimPresentationCaches(pause: true)
+                ZNGameOptimization.sweepOldSnapshots()
             }
         }
         .onChange(of: lowMemory) { _ in trimPresentationCaches(pause: busy || !visible || phase != .active) }

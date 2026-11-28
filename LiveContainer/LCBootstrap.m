@@ -720,7 +720,10 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
             if (![fm fileExistsAtPath:library]) library = [lcMainBundle.bundlePath stringByAppendingPathComponent:@"../../Frameworks/StrataFrameGen.dylib"];
             void *fg = dlopen(library.UTF8String, RTLD_NOW | RTLD_LOCAL);
             void (*startFG)(NSDictionary *, NSString *) = fg ? dlsym(fg, "StrataFrameGenStart") : NULL;
-            if (startFG) startFG(fgConfig, [[LCSharedUtils appGroupPath].path stringByAppendingPathComponent:@"Library/StrataFrameGen"]);
+            if (startFG) {
+                startFG(fgConfig, [[LCSharedUtils appGroupPath].path stringByAppendingPathComponent:@"Library/StrataFrameGen"]);
+                setenv("ZN_FRAMEGEN_DYLIB_PATH", library.UTF8String, 1);
+            }
             else NSLog(@"[Strata] Frame generation unavailable: %s", dlerror());
         }
     }
