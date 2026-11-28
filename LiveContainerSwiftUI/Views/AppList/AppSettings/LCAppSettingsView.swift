@@ -216,7 +216,10 @@ struct LCAppSettingsView: View {
                 }
             } footer: {
                     if #available(iOS 26.0, *), model.uiIsJITNeeded {
-                        Text("lc.appSettings.launchWithJitDesc".loc + "\n" + "lc.appSettings.jit26.scriptDesc".loc)
+                        Text("lc.appSettings.launchWithJitDesc".loc)
+                            .fixedSize(horizontal: false, vertical: true)
+                        + Text("\n")
+                        + Text("lc.appSettings.jit26.scriptDesc".loc)
 
                     } else {
                         Text("lc.appSettings.launchWithJitDesc".loc)
@@ -329,9 +332,6 @@ struct LCAppSettingsView: View {
             
             if model.bundleIdentifier.lowercased().hasPrefix("org.nxnative") {
                 Section {
-                    NavigationLink(destination: ZNCustomLayoutEditor(gameID: model.bundleIdentifier)) {
-                        Label("Custom Controller Layout", systemImage: "gamecontroller")
-                    }
                     NavigationLink(destination: ZNGameOptimizationSettings(gameID: model.bundleIdentifier)) {
                         Label("Game Optimization", systemImage: "speedometer")
                     }
