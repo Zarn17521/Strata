@@ -46,7 +46,6 @@ struct LiveBoardConsoleScreen: View {
     }
     @State private var navigation = LiveBoardConsoleNavigation()
     @State private var favoritesOnly = false
-    @State private var recentOnly = false
     @State private var details = false
     @State private var detailsIndex = 0
     @State private var searching = false
@@ -83,7 +82,7 @@ struct LiveBoardConsoleScreen: View {
             let key = liveBoardAppKey(app)
             return !state.hidden.contains(key) && (!favoritesOnly || favorites.contains(key)) && (activeCategory == nil || state.assignments[key] == activeCategory)
         }
-        return recentOnly ? LiveBoardRecentGames.sorted(visible) : visible
+        return visible
     }
     private var selected: LCAppModel? { visibleApps.indices.contains(navigation.selectedIndex) ? visibleApps[navigation.selectedIndex] : visibleApps.first }
     private var keys: [String] { visibleApps.map(liveBoardAppKey) }
@@ -196,8 +195,7 @@ struct LiveBoardConsoleScreen: View {
         .onChange(of: scenePhase) { phase in
             if phase == .active { bindController() } else { controller.stop() }
         }
-        .onChange(of: mode) { _ in activeCategory = nil; favoritesOnly = false; recentOnly = false; navigation = LiveBoardConsoleNavigation(); bindController() }
-        .onReceive(NotificationCenter.default.publisher(for: LiveBoardRecentGames.changed)) { _ in navigation.selectedIndex = 0 }
+        .onChange(of: mode) { _ in activeCategory = nil; favoritesOnly = false; navigation = LiveBoardConsoleNavigation(); bindController() }
         .onChange(of: keys) { _ in navigation.selectedIndex = min(navigation.selectedIndex, max(0, visibleApps.count - 1)) }
     }
 
@@ -250,15 +248,14 @@ struct LiveBoardConsoleScreen: View {
     }
     private func header(landscape: Bool) -> some View {
         HStack(spacing: landscape ? 18 : 8) {
-            ForEach(0..<3, id: \.self) { index in
+            ForEach(0..<2, id: \.self) { index in
                 Button {
                     favoritesOnly = index == 1
-                    recentOnly = index == 2
                     activeCategory = nil
                     navigation.selectedIndex = 0
                 } label: {
-                    let title = ["Library", "Favorites", "Recently Played"][index]
-                    let active = activeCategory == nil && favoritesOnly == (index == 1) && recentOnly == (index == 2)
+                    let title = ["Library", "Favorites"][index]
+                    let active = activeCategory == nil && favoritesOnly == (index == 1)
                     Text(title)
                         .font(.system(size: landscape ? 20 : 18, weight: active ? .semibold : .regular))
                         .foregroundStyle(.white.opacity(active ? 1 : 0.5))
@@ -267,7 +264,7 @@ struct LiveBoardConsoleScreen: View {
                         .overlay(alignment: .bottom) {
                             if navigation.focus == .header && navigation.headerIndex == index { Capsule().fill(.white).frame(height: 2) }
                         }
-                }.accessibilityIdentifier(["console.library", "console.favorites", "console.recent"][index])
+                }.accessibilityIdentifier(["console.library", "console.favorites"][index])
             }
             Spacer(minLength: 0)
             Button { openSearch() } label: { Image(systemName: "magnifyingglass").frame(width: 36, height: 36) }.accessibilityLabel("Search").accessibilityIdentifier("console.search")
@@ -297,7 +294,7 @@ struct LiveBoardConsoleScreen: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 18) {
                     ForEach(library.visibleCategories(apps), id: \.self) { name in
-                        Button { activeCategory = activeCategory == name ? nil : name; favoritesOnly = false; recentOnly = false; navigation.selectedIndex = 0 } label: {
+                        Button { activeCategory = activeCategory == name ? nil : name; favoritesOnly = false; navigation.selectedIndex = 0 } label: {
                             Text(name).font(.system(size: 13, weight: activeCategory == name ? .bold : .regular)).foregroundStyle(.white.opacity(activeCategory == name ? 1 : 0.55)).padding(.vertical, 6)
                         }.accessibilityIdentifier("console.category." + name)
                     }
@@ -336,10 +333,10 @@ struct LiveBoardConsoleScreen: View {
     }
     private func changeSection(_ delta: Int) {
         let categories = library.visibleCategories(apps)
-        let sectionCount = categories.count + 3
-        let current = activeCategory.flatMap { categories.firstIndex(of: $0).map { $0 + 3 } } ?? (recentOnly ? 2 : favoritesOnly ? 1 : 0)
+        let sectionCount = categories.count + 2
+        let current = activeCategory.flatMap { categories.firstIndex(of: $0).map { $0 + 2 } } ?? (favoritesOnly ? 1 : 0)
         let index = (current + delta + sectionCount) % sectionCount
-        favoritesOnly = index == 1; recentOnly = index == 2; activeCategory = index >= 3 ? categories[index - 3] : nil; navigation.selectedIndex = 0
+        favoritesOnly = index == 1; activeCategory = index >= 2 ? categories[index - 2] : nil; navigation.selectedIndex = 0
     }
     private func carousel(landscape: Bool, scale: CGFloat) -> some View {
         ScrollViewReader { proxy in
@@ -613,8 +610,7 @@ struct LiveBoardConsoleScreen: View {
                 switch navigation.headerIndex {
                 case 0: favoritesOnly = false
                 case 1: favoritesOnly = true
-                case 2: favoritesOnly = false; recentOnly = true; activeCategory = nil
-                case 3: controller.stop(); openManagement()
+                case 2: controller.stop(); openManagement()
                 default: controller.stop(); NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
                 }
             } else if navigation.focus == .details { showDetails() }

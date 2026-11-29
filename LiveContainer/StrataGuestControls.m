@@ -2504,6 +2504,7 @@ static void StrataNxFitGameToImportedArt(UIViewController *root) {
     } @catch (__unused NSException *e) {}
 }
 static void StrataApplyNxGameOrientation(UIWindow *window, NSString *group);
+static void StrataInstallNxSkin(UIWindow *window, NSString *group);
 
 static UIInterfaceOrientationMask ZNNxRootOrientationMask(id root, SEL sel) {
     if (objc_getAssociatedObject(root,&ZNNxEdgeToEdgeRootKey) ||
@@ -2531,7 +2532,11 @@ static void StrataNxRootDidLayout(id root, SEL sel) {
             [UIView performWithoutAnimation:^{ game.transform=CGAffineTransformIdentity; }];
     }
     if (StrataNxOriginalRootDidLayout) StrataNxOriginalRootDidLayout(root,sel);
-    if (objc_getAssociatedObject(root,&StrataNxSkinRootGroupKey)) StrataNxFitGameToImportedArt(vc);
+    NSString *skinGroup = objc_getAssociatedObject(root,&StrataNxSkinRootGroupKey);
+    if (skinGroup.length && vc.viewIfLoaded.window) {
+        StrataInstallNxSkin(vc.viewIfLoaded.window, skinGroup);
+        StrataNxFitGameToImportedArt(vc);
+    }
 }
 static UIViewController *StrataNxFindGameController(UIViewController *controller, NSUInteger depth) {
     if (!controller || depth > 12) return nil;
@@ -2593,6 +2598,9 @@ static void StrataInstallNxSkin(UIWindow *window, NSString *group) {
         StrataNxFitGameToImportedArt(gameRoot);
         return;
     }
+    // Observe DmRootVC layout before the pad exists; NxNative may create
+    // DmGamepad after the window's bounded install retries have run.
+    if (gameRoot) StrataNxHookRootLayout(gameRoot, group);
     UIView *host = StrataFindNxPadHost(window.rootViewController.view, 0);
     if (!host || [host viewWithTag:StrataNxSkinViewTag]) return;
     UIView *pad = nil;
