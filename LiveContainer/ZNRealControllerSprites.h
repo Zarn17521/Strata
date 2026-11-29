@@ -117,7 +117,7 @@
             CGRect hitArt=StrataNxControlFrame(self.bounds,image,wide,centre.x);
             CGPoint hitCentre=CGPointMake((layer.position.x-hitArt.origin.x)/MAX(1,hitArt.size.width),
                                           (layer.position.y-hitArt.origin.y)/MAX(1,hitArt.size.height));
-            [hits addObject:@{@"layer":layer,@"centre":[NSValue valueWithCGPoint:hitCentre],@"role":@(role)}];
+            [hits addObject:@{@"key":key,@"layer":layer,@"centre":[NSValue valueWithCGPoint:hitCentre],@"role":@(role)}];
         }
     });
     objc_setAssociatedObject(self,&ZNCustomLayoutHitsKey,customControls?hits:nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
