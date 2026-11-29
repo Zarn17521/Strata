@@ -987,14 +987,10 @@ static void StrataEnableNxSkinTouchMapping(UIView *pad) {
     NSLog(@"[Strata] NxNative white art touch targets mapped to native DmGamepad");
 }
 
-static NSString * const StrataNxSkinToggleKey = @"StrataNxSkinEnabled";
 static NSString * const StrataNxSkinStyleKey = @"StrataNxSkinStyle";
 static BOOL StrataNxSkinIsEnabled(NSString *group) {
-    if (!group.length) return NO;
-    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:group];
-    // Built-in Pearl Light is the default; preserve explicit Skin OFF choices.
-    return [defaults objectForKey:StrataNxSkinToggleKey]
-        ? [defaults boolForKey:StrataNxSkinToggleKey] : YES;
+    // NxNative controller skins are always enabled; there is no launcher toggle.
+    return group.length > 0;
 }
 static const NSInteger StrataNxSkinViewTag = 877144;
 
