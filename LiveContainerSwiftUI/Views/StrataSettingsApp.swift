@@ -52,21 +52,21 @@ struct StrataSettingsApp: View {
             Entry(id: "jit", title: "JIT", symbol: "bolt.fill", tint: .yellow, section: "Performance", keywords: "jit enabler stikjit debugger script universal localdevvpn pairing") { AnyView(LiveBoardJITSetup()) },
             Entry(id: "memory", title: "Memory & Signing", symbol: "memorychip", tint: .green, section: "Performance", keywords: "ram memory limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
             Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
-            Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "Performance", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
+            Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "System", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
             Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Performance", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
             Entry(id: "portraitskin", title: "NxNative Controller Skins", symbol: "gamecontroller.fill", tint: .gray, section: "Interface", keywords: "portrait landscape pearl light amoled dark black graphite glass built-in nxnative controller skin") { AnyView(StrataNxPortraitSkinSettings()) },
             Entry(id: "recentgames", title: "Recently Played", symbol: "clock.arrow.circlepath", tint: .orange, section: "Interface", keywords: "recent played history last launched clear") { AnyView(LiveBoardRecentGamesSettings()) },
             Entry(id: "sounds", title: "Navigation Sounds", symbol: "speaker.wave.2.fill", tint: .pink, section: "Interface", keywords: "classic soft arcade selection confirm back preview sound effects") { AnyView(StrataNavigationSoundSettings()) },
             Entry(id: "realcontroller", title: "ZN Real Controller Engine", symbol: "gamecontroller.fill", tint: .blue, section: "Interface", keywords: "controller haptic mechanical click animation bluetooth touch neon") { AnyView(ZNRealControllerSettings()) },
             Entry(id: "steamgriddb", title: "SteamGridDB", symbol: "square.stack.3d.up", tint: .indigo, section: "Interface", keywords: "artwork covers backgrounds api key automatic search steam grid") { AnyView(StrataSteamGridDBKeySettings()) },
-            Entry(id: "iphone", title: "iPhone Apps", symbol: "iphone", tint: .blue, section: "Apps", keywords: "iphone native ios apps shortcut url add") { AnyView(StrataPhoneAppsView()) },
+
             Entry(id: "extensions", title: "App Extensions", symbol: "puzzlepiece.extension", tint: .teal, section: "Apps", keywords: "extensions share widgets plugins helper") { AnyView(StrataExtensionsView(apps: sharedModel.apps)) },
             Entry(id: "sources", title: "Sources", symbol: "books.vertical", tint: .orange, section: "Apps", keywords: "sources repositories install altstore") { AnyView(LCSourcesView()) },
             Entry(id: "tweaks", title: "Tweaks", symbol: "wrench.and.screwdriver", tint: .pink, section: "Apps", keywords: "tweaks dylib inject") { AnyView(LCTweaksView()) },
             Entry(id: "runtime", title: "Runtime Manager", symbol: "shippingbox.fill", tint: .brown, section: "System", keywords: "runtime guests files backups restore containers hostjit") { if #available(iOS 16.0, *) { return AnyView(runtimeCenter) } else { return AnyView(Text("Requires iOS 16 or later.")) } },
             Entry(id: "refresh", title: "Refresh", symbol: "arrow.triangle.2.circlepath", tint: .cyan, section: "System", keywords: "refresh sidestore expiry certificate vpn shortcut automation") { AnyView(StrataAutoRefreshSettings()) },
             Entry(id: "identity", title: "Signing Identity", symbol: "signature", tint: .mint, section: "System", keywords: "signing identity certificate localsigner keychain") { if #available(iOS 16.0, *) { return AnyView(StrataIdentitySettings()) } else { return AnyView(Text("Requires iOS 16 or later.")) } },
-            Entry(id: "advanced", title: "Advanced (LiveContainer)", symbol: "gearshape.2", tint: .gray, section: "System", keywords: "advanced livecontainer settings multitask jit enabler data management") { AnyView(LCSettingsView()) },
+            Entry(id: "advanced", title: "Advanced Settings", symbol: "gearshape.2", tint: .gray, section: "System", keywords: "advanced livecontainer settings multitask jit enabler data management") { AnyView(LCSettingsView()) },
             Entry(id: "about", title: "About ZN", symbol: "info.circle", tint: .blue, section: "About", keywords: "about version credits github") { AnyView(StrataAboutView()) },
         ]
     }
@@ -175,23 +175,20 @@ struct StrataSettingsApp: View {
         }
         Section("Apps") {
             actionRow("Manage Apps", symbol: "square.stack.3d.up", tint: .blue, id: "settings.manage") { openManagement() }
-            link("iphone"); link("extensions"); link("sources"); link("tweaks")
+            link("extensions"); link("sources"); link("tweaks")
         }
         Section {
-            Toggle(isOn: $seamlessSwitching) { row("Seamless app switching", symbol: "rectangle.stack.fill", tint: .indigo) }
-        } header: { Text("Multitasking") } footer: { Text("Each app runs in its own process, full screen. Switching returns to it where you left it instead of restarting it. Turn off for apps that misbehave; HostJIT, Classic Mode and Request Game Mode always run inside Strata.") }
         Section {
             Toggle(isOn: $keepGuestAlive) { row("Keep running app alive", symbol: "moon.zzz.fill", tint: .teal) }
+            Toggle(isOn: $seamlessSwitching) { row("Seamless app switching", symbol: "rectangle.stack.fill", tint: .indigo) }
             Toggle(isOn: $resumeAfterSystemClose) { row("Reopen app after iOS closes it", symbol: "arrow.uturn.backward.circle.fill", tint: .green) }
-        } header: { Text("Background") } footer: { Text("Keep alive plays silent audio while you're in another app so the game isn't suspended. Uses more battery.") }
+        } header: { Text("Multitasking") } footer: { Text("Keep alive plays silent audio while you're in another app so the game isn't suspended. Uses more battery. Seamless switching returns to a running app where you left it instead of restarting it. Turn off for apps that misbehave; HostJIT, Classic Mode and Request Game Mode always run inside Strata.") }
         Section {
             link("jit"); link("memory")
-            Toggle(isOn: $lowMemory) { row("Low Memory Mode", symbol: "memorychip", tint: .green) }
-                .accessibilityIdentifier("settings.lowMemoryMode")
             Toggle(isOn: Binding(get: { memoryOverlay }, set: { memoryOverlay = $0; StrataMemoryOverlay.shared.apply() })) { row("Memory overlay", symbol: "gauge.with.needle", tint: .green) }
-            link("gameoptimization"); link("framegen"); link("storage")
+            link("gameoptimization"); link("storage")
         } header: { Text("Performance") } footer: { Text("Low Memory Mode reduces artwork memory. Relaunch NxNative to apply the skin change. The overlay shows memory usage, limits and peaks for each process.") }
-        Section("System") { link("runtime"); link("refresh"); link("identity"); link("advanced") }
+        Section("System") { link("runtime"); link("refresh"); link("identity"); link("framegen"); link("advanced") }
         Section("About") {
             link("about")
             valueRow("Version", StrataVersion.full)
@@ -313,6 +310,7 @@ final class StrataSettingsAppInfo: StrataPhoneAppInfo {
  
 // Built-in skin variants are available without importing a portrait or landscape PNG.
 struct StrataNxPortraitSkinSettings: View {
+    @AppStorage("StrataNxSkinEnabled", store: LCUtils.appGroupUserDefault) private var nxSkinEnabled = true
     @AppStorage("StrataNxSkinStyle", store: LCUtils.appGroupUserDefault)
     private var style = "pearl"
     @AppStorage("ZNCustomSkinThemeID", store: LCUtils.appGroupUserDefault)
@@ -344,6 +342,12 @@ struct StrataNxPortraitSkinSettings: View {
     var body: some View {
         Form {
             Section {
+                Toggle("Enable NxNative Skin", isOn: $nxSkinEnabled)
+                    .accessibilityIdentifier("settings.nxnative.skinEnabled")
+            } footer: {
+                Text("Enable or hide the built-in controller skin for NxNative games. Relaunch the game to apply.")
+            }
+            Section {
                 NavigationLink(destination: ZNRealControllerSettings()) {
                     Label("ZN Real Controller Engine", systemImage: "gamecontroller.fill")
                         .foregroundStyle(.primary)
@@ -359,23 +363,20 @@ struct StrataNxPortraitSkinSettings: View {
                         .foregroundStyle(.primary)
                 }
                 .accessibilityIdentifier("settings.nxnative.customLayout")
-                .disabled(displayLayout == "full")
+
             } footer: {
-                Text(displayLayout == "full"
-                     ? "Choose Classic or Wide to customize on-screen skin buttons."
-                     : "Move and resize individual skin buttons. Portrait and Landscape layouts are saved separately. Restart NxNative to apply.")
+                Text("Move and resize individual skin buttons. Portrait and Landscape layouts are saved separately. Restart NxNative to apply.")
             }
 
             Section {
                 VStack(spacing: 6) {
                     skinChoices([("Classic", "classic"), ("Wide", "wide")], selection: $displayLayout)
-                    skinChoices([("Full Screen", "full")], selection: $displayLayout)
                 }
                 .accessibilityIdentifier("settings.nxnative.displayLayout")
             } header: {
                 Text("Game Display")
             } footer: {
-                Text("Classic and Wide use themed shells. Full Screen fits the original 16:9 picture while retaining native touch controls. Relaunch NxNative to apply. Render scale is unchanged.")
+                Text("Classic and Wide use themed shells with native touch controls. Relaunch NxNative to apply. Render scale is unchanged.")
             }
 
             Section {
@@ -389,11 +390,7 @@ struct StrataNxPortraitSkinSettings: View {
             }
             Section("Portrait & Landscape") {
                 Group {
-                if displayLayout == "full" {
-                    Label("Full Screen keeps the original picture ratio, native control positions and touch mapping. The selected theme still colors press feedback; shell artwork stays hidden.", systemImage: "arrow.up.left.and.arrow.down.right")
-                        .font(.footnote).foregroundStyle(.secondary)
-                } else {
-                HStack(alignment: .center, spacing: 16) {
+                 HStack(alignment: .center, spacing: 16) {
                     VStack(spacing: 6) {
                         StrataNxBuiltInSkinPreview(dark: dark, landscape: false, layout: displayLayout, theme: activeTheme)
                             .frame(width: 96, height: 208)
@@ -436,7 +433,7 @@ struct StrataNxPortraitSkinSettings: View {
                     }
                 }
 
-                Label("Touch mapping and press effects are shared by all built-in skins. Full Screen keeps native touch mapping and themed press feedback.",
+                Label("Touch mapping and press effects are shared by all built-in skins.",
                       systemImage: "gamecontroller.fill")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -453,8 +450,8 @@ struct StrataNxPortraitSkinSettings: View {
             if !availableSkins.contains(where: { $0.id == themeID }) {
                 themeID = style == "amoled" ? "amoled" : "pearl"
             }
-            // Migrate any legacy unsupported display value to Full Screen.
-            if displayLayout == "edge" { displayLayout = "full" }
+            // Migrate legacy removed display values to Wide.
+            if displayLayout == "full" || displayLayout == "edge" { displayLayout = "wide" }
         }
     }
 
@@ -831,7 +828,7 @@ struct ZNRealControllerSettings: View {
                 HStack { Text("Haptic Intensity"); Spacer(); Text("\(Int(intensity * 100))%").monospacedDigit() }
                 Slider(value: $intensity, in: 0...1).disabled(!haptic)
             } header: { Text("Touch feedback") } footer: {
-                Text("Classic and Wide use independent moving buttons and analog caps. Full Screen keeps native controls with press feedback. Native input is sent first. Turn off the game's own haptics if you notice duplicate feedback.")
+                Text("Classic and Wide use independent moving buttons and analog caps. Native input is sent first. Turn off the game's own haptics if you notice duplicate feedback.")
             }
             Section {
                 Toggle("Mechanical Sound", isOn: $sound)
@@ -844,7 +841,7 @@ struct ZNRealControllerSettings: View {
             Section {
                 Toggle("Bluetooth Auto-Hide", isOn: $autoHide)
             } header: { Text("Physical controller") } footer: {
-                Text("Enabled by default. When a supported physical gamepad connects, Classic and Wide hide the independent buttons while preserving the selected shell and Settings gear; Full Screen hides the native touch controls. Touch controls return after the last controller disconnects. Relaunch NxNative to apply changed settings.")
+                Text("Enabled by default. When a supported physical gamepad connects, Classic and Wide hide the independent buttons while preserving the selected shell and Settings gear. Touch controls return after the last controller disconnects. Relaunch NxNative to apply changed settings.")
             }
             Section {
                 Toggle("Compact Performance HUD", isOn: $compactHUD)
@@ -923,6 +920,7 @@ struct ZNGameOptimizationSettings: View {
     @AppStorage("ZNAutoCacheCleanupV1", store: LCUtils.appGroupUserDefault) private var cleanup = true
     @AppStorage("ZNOptimizationAutoGameModeV1", store: LCUtils.appGroupUserDefault) private var requestGameMode = false
     @AppStorage("ZNAdaptiveSkinMemoryV1", store: LCUtils.appGroupUserDefault) private var adaptive = false
+    @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
     @State private var localProfile = "inherit"
     private var selection: Binding<String> {
         guard let id = gameID?.lowercased() else { return $globalProfile }
@@ -946,6 +944,10 @@ struct ZNGameOptimizationSettings: View {
                     .font(.footnote).foregroundStyle(.secondary)
             } header: { Text("Performance Profile") }
             if gameID == nil {
+                Section("Power & Memory") {
+                    Toggle("Low Memory Mode", isOn: $lowMemory)
+                        .accessibilityIdentifier("settings.lowMemoryMode")
+                } footer: { Text("Reduces optional launcher and NxNative skin artwork memory. Relaunch NxNative to apply the skin change.") }
                 Section {
                     Toggle("Auto Cache Cleanup", isOn: $cleanup)
                     Button("Clean ZN Cache Now") { ZNGameOptimization.cleanNow() }
