@@ -377,8 +377,11 @@ struct StrataNxPortraitSkinSettings: View {
                         .foregroundStyle(.primary)
                 }
                 .accessibilityIdentifier("settings.nxnative.customLayout")
+                .disabled(displayLayout == "full")
             } footer: {
-                Text("Move and resize individual skin buttons. Portrait and Landscape layouts are saved separately. Restart NxNative to apply.")
+                Text(displayLayout == "full"
+                     ? "Choose Classic or Wide to customize on-screen skin buttons."
+                     : "Move and resize individual skin buttons. Portrait and Landscape layouts are saved separately. Restart NxNative to apply.")
             }
 
             Section {
