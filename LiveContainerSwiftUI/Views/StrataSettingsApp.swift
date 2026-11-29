@@ -590,7 +590,7 @@ private struct StrataNxCustomLayoutEditor: View {
     private var profileKey: String { "\(orientation).\(displayLayout == "classic" ? "classic" : "wide")" }
     private var selectedLayout: Binding<ButtonLayout> {
         Binding(
-            get: { layouts[selectedKey] ?? Self.defaultLayout(for: selectedKey, orientation: orientation) },
+            get: { layouts[selectedKey] ?? Self.defaultLayout(for: selectedKey, orientation: orientation, displayLayout: displayLayout) },
             set: { layouts[selectedKey] = $0; saved = false }
         )
     }
@@ -702,7 +702,7 @@ private struct StrataNxCustomLayoutEditor: View {
                     .frame(width: artWidth, height: artHeight)
                     .position(x: originX + artWidth * 0.5, y: originY + artHeight * 0.5)
                 ForEach(controls) { item in
-                    let value = layouts[item.key] ?? Self.defaultLayout(for: item.key, orientation: orientation)
+                    let value = layouts[item.key] ?? Self.defaultLayout(for: item.key, orientation: orientation, displayLayout: displayLayout)
                     let isSelected = selectedKey == item.key
                     Circle()
                         .fill(isSelected ? Color.accentColor.opacity(0.88) : Color.black.opacity(0.52))
@@ -763,7 +763,7 @@ private struct StrataNxCustomLayoutEditor: View {
         saved = true
     }
 
-    private static func defaultLayout(for key: String, orientation: String) -> ButtonLayout {
+    private static func defaultLayout(for key: String, orientation: String, displayLayout: String) -> ButtonLayout {
         let portrait: [String: (Double, Double)] = [
             "role5": (0.119, 0.504), "role6": (0.283, 0.504),
             "role8": (0.719, 0.504), "role7": (0.879, 0.504),
@@ -782,8 +782,27 @@ private struct StrataNxCustomLayoutEditor: View {
             "face0": (0.8836, 0.6185), "face1": (0.8381, 0.6983),
             "face2": (0.8381, 0.5376), "face3": (0.7925, 0.6185)
         ]
-        let point = (orientation == "portrait" ? portrait : landscape)[key] ?? (0.5, 0.5)
-        return ButtonLayout(x: point.0, y: point.1, scale: 1, moved: false)
+        var point = (orientation == "portrait" ? portrait : landscape)[key] ?? (0.5, 0.5)
+        if orientation == "landscape" {
+            if displayLayout == "wide" {
+                if ["role5", "role6", "role2", "role3"].contains(key) {
+                    point = (0.17 * (point.0 - 0.068) / 0.179,
+                             (point.1 - 0.135) / 0.620)
+                } else if ["role8", "role7", "role4", "face0", "face1", "face2", "face3"].contains(key) {
+                    point = (0.83 + 0.17 * (point.0 - 0.748) / 0.194,
+                             (point.1 - 0.135) / 0.620)
+                } else if key == "role9" || key == "role10" {
+                    point = (0.5 + (point.0 - 0.5) * 0.786,
+                             0.1687 + point.1 * 0.959)
+                }
+            } else {
+                point = (-0.06 + 1.12 * point.0,
+                         -0.183 + 1.365 * point.1)
+            }
+        }
+        return ButtonLayout(x: min(0.96, max(0.04, point.0)),
+                            y: min(0.96, max(0.04, point.1)),
+                            scale: 1, moved: false)
     }
 }
 
