@@ -690,8 +690,7 @@ private struct StrataNxCustomLayoutEditor: View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let height = geometry.size.height
-            let aspect: CGFloat = orientation == "portrait" ? 923.0 / 2000.0
-                : (displayLayout == "wide" ? 852.0 / 393.0 : 1792.0 / 1008.0)
+            let aspect: CGFloat = orientation == "portrait" ? 923.0 / 2000.0 : 852.0 / 393.0
             let artWidth = min(width, height * aspect)
             let artHeight = min(height, width / aspect)
             let originX = (width - artWidth) * 0.5
