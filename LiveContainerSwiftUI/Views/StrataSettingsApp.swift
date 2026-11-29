@@ -317,8 +317,6 @@ struct StrataNxPortraitSkinSettings: View {
     private var themeID = ""
     @AppStorage("StrataNxDisplayLayout", store: LCUtils.appGroupUserDefault)
     private var displayLayout = "wide"
-    @AppStorage("ZNSkinMemoryModeV1", store: LCUtils.appGroupUserDefault)
-    private var memoryMode = "balanced"
 
     private var dark: Bool { style == "amoled" }
     private let originalSkins = [
@@ -379,15 +377,6 @@ struct StrataNxPortraitSkinSettings: View {
                 Text("Classic and Wide use themed shells with native touch controls. Relaunch NxNative to apply. Render scale is unchanged.")
             }
 
-            Section {
-                Picker("RAM Optimization", selection: $memoryMode) {
-                    Text("Performance").tag("performance")
-                    Text("Balanced").tag("balanced")
-                    Text("Quality").tag("quality")
-                }
-            } footer: {
-                Text("Performance uses the existing low-memory shell artwork path. Balanced respects the previous low-memory preference. Quality uses full-resolution shell artwork. All modes keep Real Controller effects and native touch input. Relaunch the game to apply.")
-            }
             Section("Portrait & Landscape") {
                 Group {
                  HStack(alignment: .center, spacing: 16) {
@@ -921,6 +910,7 @@ struct ZNGameOptimizationSettings: View {
     @AppStorage("ZNOptimizationAutoGameModeV1", store: LCUtils.appGroupUserDefault) private var requestGameMode = false
     @AppStorage("ZNAdaptiveSkinMemoryV1", store: LCUtils.appGroupUserDefault) private var adaptive = false
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
+    @AppStorage("ZNSkinMemoryModeV1", store: LCUtils.appGroupUserDefault) private var memoryMode = "balanced"
     @State private var localProfile = "inherit"
     private var selection: Binding<String> {
         guard let id = gameID?.lowercased() else { return $globalProfile }
@@ -947,7 +937,12 @@ struct ZNGameOptimizationSettings: View {
                 Section("Power & Memory") {
                     Toggle("Low Memory Mode", isOn: $lowMemory)
                         .accessibilityIdentifier("settings.lowMemoryMode")
-                } footer: { Text("Reduces optional launcher and NxNative skin artwork memory. Relaunch NxNative to apply the skin change.") }
+                    Picker("RAM Optimization", selection: $memoryMode) {
+                        Text("Performance").tag("performance")
+                        Text("Balanced").tag("balanced")
+                        Text("Quality").tag("quality")
+                    }
+                } footer: { Text("Low Memory Mode reduces optional launcher and NxNative skin artwork memory. RAM Optimization selects the NxNative shell artwork quality and memory path. Relaunch NxNative to apply changes.") }
                 Section {
                     Toggle("Auto Cache Cleanup", isOn: $cleanup)
                     Button("Clean ZN Cache Now") { ZNGameOptimization.cleanNow() }
