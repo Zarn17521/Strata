@@ -579,7 +579,7 @@ static NSInteger ZNCustomFaceIndexAtPoint(UIView *skin, CGPoint point) {
         CGPoint centre = [entry[@"centre"] CGPointValue];
         CGFloat dx = point.x-centre.x, dy = point.y-centre.y;
         CGFloat score = dx*dx+dy*dy;
-        if (score < bestScore) { bestScore=score; bestIndex=key.integerValue; }
+        if (score < bestScore) { bestScore=score; bestIndex=[[key substringFromIndex:4] integerValue]; }
     }
     return bestIndex;
 }
