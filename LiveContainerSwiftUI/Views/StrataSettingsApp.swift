@@ -398,7 +398,6 @@ struct StrataNxPortraitSkinSettings: View {
                 }
                 .padding(.vertical, 6)
                 }
-                }
                 .frame(height: 240)
             }
 
