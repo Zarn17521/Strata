@@ -33,7 +33,6 @@ struct StrataSettingsApp: View {
     @AppStorage("StrataSeamlessSwitching", store: LCUtils.appGroupUserDefault) private var seamlessSwitching = true
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
     @AppStorage(StrataMemoryOverlay.key, store: LCUtils.appGroupUserDefault) private var memoryOverlay = false
-    @AppStorage("StrataNxSkinEnabled", store: LCUtils.appGroupUserDefault) private var nxSkinEnabled = true
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
 
     private struct Entry: Identifiable {
@@ -55,12 +54,10 @@ struct StrataSettingsApp: View {
             Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
             Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "Performance", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
             Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Performance", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
-            Entry(id: "switcher", title: "App Switcher", symbol: "rectangle.stack", tint: .indigo, section: "Interface", keywords: "switcher three finger multitask pinned running cards") { AnyView(StrataSwitcherSettings(apps: allApps)) },
-            Entry(id: "portraitskin", title: "NxNative Controller Skins", symbol: "photo.on.rectangle", tint: .gray, section: "Interface", keywords: "portrait landscape pearl light amoled dark black graphite glass built-in nxnative controller skin") { AnyView(StrataNxPortraitSkinSettings()) },
+            Entry(id: "portraitskin", title: "NxNative Controller Skins", symbol: "gamecontroller.fill", tint: .gray, section: "Interface", keywords: "portrait landscape pearl light amoled dark black graphite glass built-in nxnative controller skin") { AnyView(StrataNxPortraitSkinSettings()) },
             Entry(id: "recentgames", title: "Recently Played", symbol: "clock.arrow.circlepath", tint: .orange, section: "Interface", keywords: "recent played history last launched clear") { AnyView(LiveBoardRecentGamesSettings()) },
             Entry(id: "sounds", title: "Navigation Sounds", symbol: "speaker.wave.2.fill", tint: .pink, section: "Interface", keywords: "classic soft arcade selection confirm back preview sound effects") { AnyView(StrataNavigationSoundSettings()) },
             Entry(id: "realcontroller", title: "ZN Real Controller Engine", symbol: "gamecontroller.fill", tint: .blue, section: "Interface", keywords: "controller haptic mechanical click animation bluetooth touch neon") { AnyView(ZNRealControllerSettings()) },
-            Entry(id: "controllermapping", title: "Controller Mapping", symbol: "gamecontroller", tint: .cyan, section: "Interface", keywords: "bluetooth controller profile custom map buttons swap a b x y gamepad library navigation") { AnyView(LiveBoardControllerMappingSettings()) },
             Entry(id: "steamgriddb", title: "SteamGridDB", symbol: "square.stack.3d.up", tint: .indigo, section: "Interface", keywords: "artwork covers backgrounds api key automatic search steam grid") { AnyView(StrataSteamGridDBKeySettings()) },
             Entry(id: "iphone", title: "iPhone Apps", symbol: "iphone", tint: .blue, section: "Apps", keywords: "iphone native ios apps shortcut url add") { AnyView(StrataPhoneAppsView()) },
             Entry(id: "extensions", title: "App Extensions", symbol: "puzzlepiece.extension", tint: .teal, section: "Apps", keywords: "extensions share widgets plugins helper") { AnyView(StrataExtensionsView(apps: sharedModel.apps)) },
@@ -168,17 +165,13 @@ struct StrataSettingsApp: View {
     @ViewBuilder private var mainSections: some View {
         Section {
             link("sounds")
-            link("controllermapping")
             link("steamgriddb")
-            Toggle(isOn: $nxSkinEnabled) { row("NxNative Controller Skin", symbol: "gamecontroller.fill", tint: .cyan) }
-                .accessibilityIdentifier("settings.nxnative.skin")
             link("portraitskin")
             link("recentgames")
-            link("switcher")
         } header: {
             Text("Interface")
         } footer: {
-            Text("NxNative Controller Skin uses the imported portrait/landscape artwork and maps its buttons to NxNative touch controls. Enable or disable here or by tapping the launcher shirt icon. Relaunch the game to apply the change.")
+            Text("NxNative Controller Skins, Game Rotation, ZN’s HUD and Custom Layout apply only to NxNative games.")
         }
         Section("Apps") {
             actionRow("Manage Apps", symbol: "square.stack.3d.up", tint: .blue, id: "settings.manage") { openManagement() }
@@ -320,8 +313,6 @@ final class StrataSettingsAppInfo: StrataPhoneAppInfo {
  
 // Built-in skin variants are available without importing a portrait or landscape PNG.
 struct StrataNxPortraitSkinSettings: View {
-    @AppStorage("StrataNxSkinEnabled", store: LCUtils.appGroupUserDefault)
-    private var enabled = true
     @AppStorage("StrataNxSkinStyle", store: LCUtils.appGroupUserDefault)
     private var style = "pearl"
     @AppStorage("ZNCustomSkinThemeID", store: LCUtils.appGroupUserDefault)
@@ -352,15 +343,6 @@ struct StrataNxPortraitSkinSettings: View {
 
     var body: some View {
         Form {
-            Section {
-                Toggle("Enable NxNative Skin", isOn: $enabled)
-                    .accessibilityIdentifier("settings.nxnative.skinEnabled")
-            } footer: {
-                Text(StrataNxPhotoSkinsBundled()
-                     ? "Exact photo-based Pearl Light and AMOLED Dark skins are packaged in this build. Restart NxNative to apply."
-                     : "Photo assets are not yet embedded in this build. The previous vector fallback is temporary until all four skin images are added to the repository and rebuilt.")
-            }
-
             Section {
                 NavigationLink(destination: ZNRealControllerSettings()) {
                     Label("ZN Real Controller Engine", systemImage: "gamecontroller.fill")
@@ -507,7 +489,6 @@ struct StrataNxPortraitSkinSettings: View {
         let selected = activeTheme.id == theme.id
         Button {
             themeID = theme.id
-            enabled = true
         } label: {
             VStack(spacing: 8) {
                 ZStack(alignment: .topTrailing) {
