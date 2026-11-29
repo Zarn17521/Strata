@@ -270,11 +270,11 @@ struct LiveBoardConsoleScreen: View {
             Button { openSearch() } label: { Image(systemName: "magnifyingglass").frame(width: 36, height: 36) }.accessibilityLabel("Search").accessibilityIdentifier("console.search")
             Button { controller.stop(); openManagement() } label: {
                 Image(systemName: "square.grid.2x2").frame(width: 36, height: 36)
-                    .overlay(Circle().stroke(navigation.focus == .header && navigation.headerIndex == 3 ? .white : .clear, lineWidth: 2))
+                    .overlay(Circle().stroke(navigation.focus == .header && navigation.headerIndex == 2 ? .white : .clear, lineWidth: 2))
             }.accessibilityLabel("Manage apps").accessibilityIdentifier("console.manage")
             Button { controller.stop(); NotificationCenter.default.post(name: .strataOpenSettings, object: nil) } label: {
                 Image(systemName: "gearshape").frame(width: 36, height: 36)
-                    .overlay(Circle().stroke(navigation.focus == .header && navigation.headerIndex == 4 ? .white : .clear, lineWidth: 2))
+                    .overlay(Circle().stroke(navigation.focus == .header && navigation.headerIndex == 3 ? .white : .clear, lineWidth: 2))
             }.accessibilityLabel("Settings").accessibilityIdentifier("console.settings")
         }.buttonStyle(.plain).frame(maxWidth: .infinity).frame(height: 40)
     }
