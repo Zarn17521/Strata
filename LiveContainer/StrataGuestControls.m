@@ -569,6 +569,20 @@ static NSInteger ZNCustomRoleAtPoint(UIView *skin, CGPoint point) {
     }
     return best ? [best[@"role"] integerValue] : StrataArtNoMapping;
 }
+static NSInteger ZNCustomFaceIndexAtPoint(UIView *skin, CGPoint point) {
+    NSArray<NSDictionary *> *hits = objc_getAssociatedObject(skin, &ZNCustomLayoutHitsKey);
+    NSInteger bestIndex = -1;
+    CGFloat bestScore = CGFLOAT_MAX;
+    for (NSDictionary *entry in hits) {
+        NSString *key = entry[@"key"];
+        if (![key hasPrefix:@"face"]) continue;
+        CGPoint centre = [entry[@"centre"] CGPointValue];
+        CGFloat dx = point.x-centre.x, dy = point.y-centre.y;
+        CGFloat score = dx*dx+dy*dy;
+        if (score < bestScore) { bestScore=score; bestIndex=key.integerValue; }
+    }
+    return bestIndex;
+}
 
 static CGPoint StrataNxArtPointInPad(UIView *pad, UIImage *image, CGPoint point, NSInteger role) {
     UIView *skin=[pad.superview viewWithTag:877144];
@@ -633,14 +647,17 @@ static CGPoint StrataNxRemappedTouchLocation(id touch, SEL command, UIView *view
             return CGRectIsNull(r) ? original : CGPointMake(CGRectGetMidX(r), CGRectGetMidY(r));
         }
         case StrataArtFace: {
-            // Sliding between the four image buttons stays a native face drag.
-            int closest = 0; CGFloat best = CGFLOAT_MAX;
-            for (int i = 0; i < 4; i++) {
-                CGPoint f = StrataArtFaceCentre(landscape, i);
-                CGFloat dx = (p.x - f.x) / (landscape ? 0.029 : 0.068);
-                CGFloat dy = (p.y - f.y) / (landscape ? 0.048 : 0.033);
-                CGFloat score = dx * dx + dy * dy;
-                if (score < best) { best = score; closest = i; }
+            // Preserve each A/B/X/Y identity after the visible sprites move.
+            int closest = (int)ZNCustomFaceIndexAtPoint(art, p);
+            if (closest < 0) {
+                closest = 0; CGFloat best = CGFLOAT_MAX;
+                for (int i = 0; i < 4; i++) {
+                    CGPoint f = StrataArtFaceCentre(landscape, i);
+                    CGFloat dx = (p.x - f.x) / (landscape ? 0.029 : 0.068);
+                    CGFloat dy = (p.y - f.y) / (landscape ? 0.048 : 0.033);
+                    CGFloat score = dx * dx + dy * dy;
+                    if (score < best) { best = score; closest = i; }
+                }
             }
             CGPoint pos = StrataArtNativeButton(view, @selector(facePos:), closest);
             return (isfinite(pos.x) && isfinite(pos.y)) ? pos : original;
