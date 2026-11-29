@@ -372,7 +372,7 @@ struct StrataNxPortraitSkinSettings: View {
             }
 
             Section {
-                NavigationLink(destination: StrataNxCustomLayoutEditor(displayLayout: displayLayout)) {
+                NavigationLink(destination: StrataNxCustomLayoutEditor(displayLayout: displayLayout, dark: dark, theme: activeTheme)) {
                     Label("Custom Layout", systemImage: "arrow.up.left.and.arrow.down.right")
                         .foregroundStyle(.primary)
                 }
@@ -565,6 +565,8 @@ private struct StrataNxCustomLayoutEditor: View {
     @State private var saved = false
 
     let displayLayout: String
+    let dark: Bool
+    let theme: StrataNxBuiltInSkin
     private let controls = [
         ControlItem(key: "role5", title: "L"),
         ControlItem(key: "role6", title: "ZL"),
@@ -658,29 +660,30 @@ private struct StrataNxCustomLayoutEditor: View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let height = geometry.size.height
+            let aspect = orientation == "portrait" ? 923.0 / 2000.0
+                : (displayLayout == "wide" ? 852.0 / 393.0 : 1792.0 / 1008.0)
+            let artWidth = min(width, height * aspect)
+            let artHeight = min(height, width / aspect)
+            let originX = (width - artWidth) * 0.5
+            let originY = (height - artHeight) * 0.5
             ZStack {
-                RoundedRectangle(cornerRadius: orientation == "portrait" ? 28 : 22)
-                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
-                    .overlay(RoundedRectangle(cornerRadius: orientation == "portrait" ? 28 : 22)
-                        .stroke(Color.secondary.opacity(0.35), lineWidth: 1))
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.black.opacity(0.82))
-                    .frame(width: orientation == "portrait" ? width * 0.78 : width * 0.42,
-                           height: orientation == "portrait" ? height * 0.28 : height * 0.68)
+                StrataNxBuiltInSkinPreview(dark: dark, landscape: orientation == "landscape",
+                                           layout: displayLayout, theme: theme)
+                    .frame(width: artWidth, height: artHeight)
+                    .position(x: originX + artWidth * 0.5, y: originY + artHeight * 0.5)
                 ForEach(controls) { item in
                     let value = layouts[item.key] ?? Self.defaultLayout(for: item.key, orientation: orientation)
                     let isSelected = selectedKey == item.key
                     Circle()
-                        .fill(isSelected ? Color.accentColor : Color.gray.opacity(0.78))
-                        .overlay(Circle().stroke(Color.white.opacity(0.8), lineWidth: isSelected ? 2 : 1))
+                        .fill(isSelected ? Color.accentColor.opacity(0.88) : Color.black.opacity(0.52))
+                        .overlay(Circle().stroke(Color.white.opacity(0.9), lineWidth: isSelected ? 2 : 1))
                         .overlay(Text(item.title).font(.system(size: 9, weight: .bold)).foregroundStyle(.white).lineLimit(1))
                         .frame(width: CGFloat(max(18.0, 22.0 * value.scale)),
                                height: CGFloat(max(18.0, 22.0 * value.scale)))
-                        .position(x: width * CGFloat(value.x), y: height * CGFloat(value.y))
+                        .position(x: originX + artWidth * CGFloat(value.x),
+                                  y: originY + artHeight * CGFloat(value.y))
                 }
             }
-            .contentShape(Rectangle())
-            .onTapGesture { }
         }
     }
 
