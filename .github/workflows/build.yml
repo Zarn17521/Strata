@@ -124,6 +124,21 @@ jobs:
           path: ${{ runner.temp }}/strata-xcodebuild.log
           if-no-files-found: warn
           retention-days: 3
+      - name: Audit iOS entitlement signing handoff
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/audit_ios_entitlements.sh "$archive_path.xcarchive/Products/Applications/LiveContainer.app"
+
+      - name: Upload iOS entitlement audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZN-iOS-Entitlements-Audit
+          path: ${{ runner.temp }}/ios-entitlements-audit.txt
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Tar Build Artifact
         run: tar -cvf "$archive_path.xcarchive.tar" "$archive_path.xcarchive"
       - name: Upload a Build Artifact
