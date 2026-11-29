@@ -989,8 +989,10 @@ static void StrataEnableNxSkinTouchMapping(UIView *pad) {
 
 static NSString * const StrataNxSkinStyleKey = @"StrataNxSkinStyle";
 static BOOL StrataNxSkinIsEnabled(NSString *group) {
-    // NxNative controller skins are always enabled; there is no launcher toggle.
-    return group.length > 0;
+    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:StrataNxAppGroup];
+    id saved = [defaults objectForKey:@"StrataNxSkinEnabled"];
+    BOOL enabled = saved ? [saved boolValue] : YES;
+    return group.length > 0 && enabled;
 }
 static const NSInteger StrataNxSkinViewTag = 877144;
 
