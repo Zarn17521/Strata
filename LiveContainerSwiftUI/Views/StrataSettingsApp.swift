@@ -453,8 +453,10 @@ struct StrataNxPortraitSkinSettings: View {
         }
         .navigationTitle("NxNative Controller Skins")
         .onAppear {
-            if themeID.isEmpty {
-                themeID = style
+            // Migrate previously selected themes that are no longer offered
+            // to the closest retained original finish.
+            if !availableSkins.contains(where: { $0.id == themeID }) {
+                themeID = style == "amoled" ? "amoled" : "pearl"
             }
             // Migrate any legacy unsupported display value to Full Screen.
             if displayLayout == "edge" { displayLayout = "full" }
