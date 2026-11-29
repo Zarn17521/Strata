@@ -559,9 +559,6 @@ private struct StrataNxCustomLayoutEditor: View {
         var id: String { key }
     }
 
-    @Environment(\.dismiss) private var dismiss
-    @AppStorage("ZNCustomControlLayoutsV1", store: LCUtils.appGroupUserDefault)
-    private var unusedStoredData = Data()
     @State private var orientation = "portrait"
     @State private var selectedKey = "role2"
     @State private var layouts: [String: ButtonLayout] = [:]
@@ -585,7 +582,6 @@ private struct StrataNxCustomLayoutEditor: View {
     ]
 
     private var profileKey: String { "\(orientation).\(displayLayout == "classic" ? "classic" : "wide")" }
-    private var selectedControl: ControlItem { controls.first(where: { $0.key == selectedKey }) ?? controls[0] }
     private var selectedLayout: Binding<ButtonLayout> {
         Binding(
             get: { layouts[selectedKey] ?? Self.defaultLayout(for: selectedKey, orientation: orientation) },
@@ -606,7 +602,7 @@ private struct StrataNxCustomLayoutEditor: View {
                         .frame(height: orientation == "portrait" ? 260 : 150)
                         .frame(maxWidth: .infinity)
                 }
-                .onChange(of: orientation) { _, _ in loadProfile() }
+                .onChange(of: orientation) { _ in loadProfile() }
             }
 
             Section("Select Button") {
@@ -615,7 +611,7 @@ private struct StrataNxCustomLayoutEditor: View {
                         Text(item.title).tag(item.key)
                     }
                 }
-                .onChange(of: selectedKey) { _, _ in saved = false }
+                .onChange(of: selectedKey) { _ in saved = false }
             }
 
             Section("Position") {
@@ -678,8 +674,9 @@ private struct StrataNxCustomLayoutEditor: View {
                         .fill(isSelected ? Color.accentColor : Color.gray.opacity(0.78))
                         .overlay(Circle().stroke(Color.white.opacity(0.8), lineWidth: isSelected ? 2 : 1))
                         .overlay(Text(item.title).font(.system(size: 9, weight: .bold)).foregroundStyle(.white).lineLimit(1))
-                        .frame(width: max(18, 22 * value.scale), height: max(18, 22 * value.scale))
-                        .position(x: width * value.x, y: height * value.y)
+                        .frame(width: CGFloat(max(18.0, 22.0 * value.scale)),
+                               height: CGFloat(max(18.0, 22.0 * value.scale)))
+                        .position(x: width * CGFloat(value.x), y: height * CGFloat(value.y))
                 }
             }
             .contentShape(Rectangle())
