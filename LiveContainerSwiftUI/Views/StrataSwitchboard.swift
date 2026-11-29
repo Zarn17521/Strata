@@ -36,8 +36,8 @@ struct StrataSwitchboard: View {
     @State private var onlineArtwork: StrataArtworkOnlineRequest?
     @State private var coverKey = ""
     @State private var artworkError: String?
-    @State private var shelfOptionsApp: LiveBoardAppearanceSelection?
-    @State private var pendingShelfAction: (() -> Void)?
+    @State private var appOptionsApp: LiveBoardAppearanceSelection?
+    @State private var pendingAppOptionsAction: (() -> Void)?
     @State private var shortcutProfilesApp: LiveBoardAppearanceSelection?
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -72,12 +72,12 @@ struct StrataSwitchboard: View {
     private func orderedPageKeys(_ items: [LCAppModel]) -> [String] {
         let games = items.map(liveBoardAppKey)
         guard canAddGame else { return games }
-        return presentation == "Switchboard" ? [addGameKey] + games : games + [addGameKey]
+        return [addGameKey] + games
     }
     private func reconcileSelection(_ keys: [String], preferNewGame: Bool = false) {
         if selectedKey == addGameKey && canAddGame && !preferNewGame { return }
         if !keys.contains(selectedKey) {
-            if presentation == "Switchboard" && canAddGame && !preferNewGame {
+            if canAddGame && !preferNewGame {
                 selectedKey = addGameKey
             } else {
                 selectedKey = keys.first ?? (canAddGame ? addGameKey : "")
@@ -112,7 +112,7 @@ struct StrataSwitchboard: View {
                         let railWidth = min(CGFloat(214), geo.size.width * 0.32)
                         let contentWidth = max(96, geo.size.width - margin * 2 - railWidth - 12)
                         HStack(spacing: 12) {
-                            libraryContent(items: items, tile: max(64, min(tile, geo.size.height - (presentation == "Switchboard" ? 218 : 190))), width: contentWidth)
+                            libraryContent(items: items, tile: max(64, min(tile, geo.size.height - 218)), width: contentWidth)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                             shortcutButtons(landscape: true).frame(width: railWidth)
                         }
@@ -120,7 +120,7 @@ struct StrataSwitchboard: View {
                         .frame(maxHeight: .infinity)
                     } else {
                         libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2)
-                            .frame(height: tile + (presentation == "Switchboard" ? 98 : 70))
+                            .frame(height: tile + 98)
                         if filtered.isEmpty && !canAddGame { Text("No apps here. Add apps or change this category.").foregroundStyle(.secondary).padding(.horizontal, margin) }
                         Spacer(minLength: 4)
                         shortcutButtons(landscape: false).frame(maxWidth: .infinity).padding(.top, 12)
@@ -144,14 +144,7 @@ struct StrataSwitchboard: View {
                         .disabled(busy)
                         .accessibilityIdentifier("switchboard.open.guide")
                         Spacer(minLength: 4)
-                        Menu {
-                            ForEach(["Switchboard", "Cinematic", "Shelf"], id: \.self) { name in
-                                Button { if presentation != name { presentation = name } } label: {
-                                    if presentation == name { Label(name, systemImage: "checkmark") } else { Text(name) }
-                                }
-                            }
-                        } label: { Label("Layout", systemImage: "square.grid.2x2") }
-                        .accessibilityIdentifier("switchboard.libraryLayout")
+
                     }.font(.subheadline).padding(.horizontal, margin).padding(.vertical, 3)
                     if controller.connected {
                         HStack(spacing: 18) {
@@ -177,7 +170,7 @@ struct StrataSwitchboard: View {
             if sounds && phase == .active && visible && !busy { audio.play() }
         }
         .onAppear {
-            if !["Switchboard", "Cinematic", "Shelf"].contains(presentation) { presentation = "Switchboard" }
+            if presentation != "Switchboard" { presentation = "Switchboard" }
             visible = true
             if !busy && phase == .active { artwork.resumeDecoding() }
             reconcileSelection(filtered.map(liveBoardAppKey))
@@ -276,22 +269,22 @@ struct StrataSwitchboard: View {
                 onlineArtwork = nil
             }
         }
-        .sheet(item: $shelfOptionsApp, onDismiss: {
-            let action = pendingShelfAction
-            pendingShelfAction = nil
+        .sheet(item: $appOptionsApp, onDismiss: {
+            let action = pendingAppOptionsAction
+            pendingAppOptionsAction = nil
             if let action { action() } else { bind() }
         }) { selection in
             NavigationView {
                 Form {
                     appOptions(selection.app, perform: { action in
-                        pendingShelfAction = action
-                        shelfOptionsApp = nil
+                        pendingAppOptionsAction = action
+                        appOptionsApp = nil
                     })
                 }
                 .navigationTitle(customization.name(selection.app))
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { shelfOptionsApp = nil }
+                        Button("Done") { appOptionsApp = nil }
                     }
                 }
             }.navigationViewStyle(.stack)
@@ -323,73 +316,22 @@ struct StrataSwitchboard: View {
         }.onChange(of: editingLibrary) { value in if value { controller.stop() } }
     }
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat) -> some View {
-        switch presentation {
-        case "Cinematic":
-            VStack(spacing: 4) {
-                if let selected {
-                    gameTile(selected, size: max(72, tile * 0.68))
-                        .id(liveBoardAppKey(selected))
-                } else if canAddGame {
-                    addGameTile(size: max(72, tile * 0.68))
+        VStack(spacing: 4) {
+            TabView(selection: $selectedKey) {
+                if canAddGame {
+                    addGameTile(size: tile)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .tag(addGameKey)
                 }
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: 8) {
-                            ForEach(items, id: \.self) { app in
-                                compactTile(app, size: 48).id(liveBoardAppKey(app))
-                            }
-                            if canAddGame {
-                                Button { selectedKey = addGameKey } label: {
-                                    VStack(spacing: 2) {
-                                        Image(systemName: "plus.circle.fill")
-                                            .font(.system(size: 25, weight: .semibold))
-                                            .frame(width: 48, height: 48)
-                                            .background(RoundedRectangle(cornerRadius: 6).fill(buttonSurface))
-                                        Text("Add Game").font(.caption2).lineLimit(1)
-                                    }
-                                }.buttonStyle(.plain).id(addGameKey)
-                            }
-                        }.padding(.horizontal, 12)
-                    }
-                    .onAppear { if !selectedKey.isEmpty { proxy.scrollTo(selectedKey, anchor: .center) } }
-                    .onChange(of: selectedKey) { key in proxy.scrollTo(key, anchor: .center) }
-                }.frame(height: 76)
-            }
-        case "Shelf":
-            let columns = 2
-            let size = max(48, min(132, (width - CGFloat(columns + 1) * 12) / CGFloat(columns)))
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 12) {
-                        ForEach(items, id: \.self) { app in
-                            gameTile(app, size: size, shelf: true).id(liveBoardAppKey(app))
-                        }
-                        if canAddGame { addGameTile(size: size).id(addGameKey) }
-                    }.padding(12)
-                }
-                .onAppear { if !selectedKey.isEmpty { proxy.scrollTo(selectedKey, anchor: .center) } }
-                .onChange(of: selectedKey) { key in proxy.scrollTo(key, anchor: .center) }
-            }
-        default:
-            VStack(spacing: 4) {
-                TabView(selection: $selectedKey) {
-                    if canAddGame {
-                        addGameTile(size: tile)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .tag(addGameKey)
-                    }
-                    ForEach(items, id: \.self) { app in
-                        gameTile(app, size: tile)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .tag(liveBoardAppKey(app))
-                    }
-                }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                .accessibilityIdentifier("switchboard.pages")
-                if presentation == "Switchboard" {
-                    pageIndicator(items: items)
+                ForEach(items, id: \.self) { app in
+                    gameTile(app, size: tile)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .tag(liveBoardAppKey(app))
                 }
             }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .accessibilityIdentifier("switchboard.pages")
+            pageIndicator(items: items)
         }
     }
 
@@ -446,27 +388,13 @@ struct StrataSwitchboard: View {
     // Keep tile identity and scroll state while dropping the image views and
     // their retained last-ready bitmaps during guest launch or backgrounding.
     @ViewBuilder
-    private func tileArtwork(_ app: LCAppModel, key: String, thumbnail: Bool = false, shelf: Bool = false) -> some View {
+    private func tileArtwork(_ app: LCAppModel, key: String, thumbnail: Bool = false) -> some View {
         if busy || phase == .background {
             tilePlaceholder
         } else {
-            LiveBoardCoverImage(store: artwork, key: key, app: app, darkMode: darkMode, thumbnail: thumbnail, shelf: shelf)
+            LiveBoardCoverImage(store: artwork, key: key, app: app, darkMode: darkMode, thumbnail: thumbnail)
                 .id(key)
         }
-    }
-
-    private func compactTile(_ app: LCAppModel, size: CGFloat) -> some View {
-        let key = liveBoardAppKey(app)
-        return Button { selectedKey = key } label: {
-            VStack(spacing: 2) {
-                Group {
-                    tileArtwork(app, key: key, thumbnail: true)
-                }.frame(width: size, height: size).clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(foreground, lineWidth: selectedKey == key ? 2 : 0))
-                Text(customization.name(app)).font(.caption2).lineLimit(1).frame(width: size + 12)
-            }
-        }.buttonStyle(.plain)
     }
 
     private func addGameTile(size tile: CGFloat) -> some View {
@@ -501,7 +429,7 @@ struct StrataSwitchboard: View {
         }.frame(width: tile + 10)
     }
 
-    private func gameTile(_ app: LCAppModel, size tile: CGFloat, shelf: Bool = false) -> some View {
+    private func gameTile(_ app: LCAppModel, size tile: CGFloat) -> some View {
         let key = liveBoardAppKey(app)
         let isSelected = selected.map(liveBoardAppKey) == key
         let radius = tile * 0.035
@@ -516,7 +444,7 @@ struct StrataSwitchboard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(width: tile + 10)
-                .opacity(isSelected || presentation == "Shelf" ? 1 : 0)
+                .opacity(isSelected ? 1 : 0)
 
             // Long press raises only this cover button (including its border).
             Button {
@@ -524,7 +452,7 @@ struct StrataSwitchboard: View {
             } label: {
                 ZStack {
                     tilePlaceholder
-                    tileArtwork(app, key: key, shelf: shelf)
+                    tileArtwork(app, key: key)
                 }
                 .frame(width: tile, height: tile)
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -544,7 +472,7 @@ struct StrataSwitchboard: View {
             .contextMenu {
                 Button("Options…", systemImage: "ellipsis.circle") {
                     controller.stop()
-                    shelfOptionsApp = LiveBoardAppearanceSelection(app: app)
+                    appOptionsApp = LiveBoardAppearanceSelection(app: app)
                 }
             }
         }
