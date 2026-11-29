@@ -372,6 +372,16 @@ struct StrataNxPortraitSkinSettings: View {
             }
 
             Section {
+                NavigationLink(destination: StrataNxCustomLayoutEditor(displayLayout: displayLayout)) {
+                    Label("Custom Layout", systemImage: "arrow.up.left.and.arrow.down.right")
+                        .foregroundStyle(.primary)
+                }
+                .accessibilityIdentifier("settings.nxnative.customLayout")
+            } footer: {
+                Text("Move and resize individual skin buttons. Portrait and Landscape layouts are saved separately. Restart NxNative to apply.")
+            }
+
+            Section {
                 VStack(spacing: 6) {
                     skinChoices([("Classic", "classic"), ("Wide", "wide")], selection: $displayLayout)
                     skinChoices([("Full Screen", "full")], selection: $displayLayout)
@@ -533,6 +543,216 @@ struct StrataNxPortraitSkinSettings: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings.nxnative.theme." + theme.id)
+    }
+}
+
+
+private struct StrataNxCustomLayoutEditor: View {
+    private struct ButtonLayout: Equatable {
+        var x: Double
+        var y: Double
+        var scale: Double
+    }
+    private struct ControlItem: Identifiable {
+        let key: String
+        let title: String
+        var id: String { key }
+    }
+
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("ZNCustomControlLayoutsV1", store: LCUtils.appGroupUserDefault)
+    private var unusedStoredData = Data()
+    @State private var orientation = "portrait"
+    @State private var selectedKey = "role2"
+    @State private var layouts: [String: ButtonLayout] = [:]
+    @State private var saved = false
+
+    let displayLayout: String
+    private let controls = [
+        ControlItem(key: "role5", title: "L"),
+        ControlItem(key: "role6", title: "ZL"),
+        ControlItem(key: "role8", title: "R"),
+        ControlItem(key: "role7", title: "ZR"),
+        ControlItem(key: "role9", title: "−"),
+        ControlItem(key: "role10", title: "+"),
+        ControlItem(key: "role2", title: "D-Pad"),
+        ControlItem(key: "role3", title: "Left Stick"),
+        ControlItem(key: "role4", title: "Right Stick"),
+        ControlItem(key: "face0", title: "A"),
+        ControlItem(key: "face1", title: "B"),
+        ControlItem(key: "face2", title: "X"),
+        ControlItem(key: "face3", title: "Y")
+    ]
+
+    private var profileKey: String { "\(orientation).\(displayLayout == "classic" ? "classic" : "wide")" }
+    private var selectedControl: ControlItem { controls.first(where: { $0.key == selectedKey }) ?? controls[0] }
+    private var selectedLayout: Binding<ButtonLayout> {
+        Binding(
+            get: { layouts[selectedKey] ?? Self.defaultLayout(for: selectedKey, orientation: orientation) },
+            set: { layouts[selectedKey] = $0; saved = false }
+        )
+    }
+
+    var body: some View {
+        Form {
+            Section("Skin Preview") {
+                VStack(spacing: 12) {
+                    Picker("Orientation", selection: $orientation) {
+                        Text("Portrait").tag("portrait")
+                        Text("Landscape").tag("landscape")
+                    }
+                    .pickerStyle(.segmented)
+                    controllerPreview
+                        .frame(height: orientation == "portrait" ? 260 : 150)
+                        .frame(maxWidth: .infinity)
+                }
+                .onChange(of: orientation) { _, _ in loadProfile() }
+            }
+
+            Section("Select Button") {
+                Picker("Button", selection: $selectedKey) {
+                    ForEach(controls) { item in
+                        Text(item.title).tag(item.key)
+                    }
+                }
+                .onChange(of: selectedKey) { _, _ in saved = false }
+            }
+
+            Section("Position") {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack { Text("Horizontal"); Spacer(); Text("\(Int(selectedLayout.wrappedValue.x * 100))%").monospacedDigit().foregroundStyle(.secondary) }
+                    Slider(value: selectedLayout.x, in: 0.04...0.96)
+                    HStack { Text("Vertical"); Spacer(); Text("\(Int(selectedLayout.wrappedValue.y * 100))%").monospacedDigit().foregroundStyle(.secondary) }
+                    Slider(value: selectedLayout.y, in: 0.04...0.96)
+                }
+            }
+
+            Section("Size") {
+                HStack {
+                    Text("Button Size")
+                    Spacer()
+                    Text("\(Int(selectedLayout.wrappedValue.scale * 100))%")
+                        .monospacedDigit().foregroundStyle(.secondary)
+                }
+                Slider(value: selectedLayout.scale, in: 0.5...1.5)
+            }
+
+            Section {
+                Button("Reset Selected Button", role: .destructive) {
+                    layouts.removeValue(forKey: selectedKey)
+                    saved = false
+                }
+                Button {
+                    saveProfile()
+                } label: {
+                    Label(saved ? "Saved" : "Save Layout", systemImage: saved ? "checkmark.circle.fill" : "square.and.arrow.down")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+            } footer: {
+                Text("Only the selected skin button's visual position and size change. Native button actions and mapping remain unchanged. Portrait and Landscape are stored independently. Restart NxNative after saving.")
+            }
+        }
+        .navigationTitle("Custom Layout")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear(perform: loadProfile)
+    }
+
+    private var controllerPreview: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let height = geometry.size.height
+            ZStack {
+                RoundedRectangle(cornerRadius: orientation == "portrait" ? 28 : 22)
+                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                    .overlay(RoundedRectangle(cornerRadius: orientation == "portrait" ? 28 : 22)
+                        .stroke(Color.secondary.opacity(0.35), lineWidth: 1))
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.black.opacity(0.82))
+                    .frame(width: orientation == "portrait" ? width * 0.78 : width * 0.42,
+                           height: orientation == "portrait" ? height * 0.28 : height * 0.68)
+                ForEach(controls) { item in
+                    let value = layouts[item.key] ?? Self.defaultLayout(for: item.key, orientation: orientation)
+                    let isSelected = selectedKey == item.key
+                    Circle()
+                        .fill(isSelected ? Color.accentColor : Color.gray.opacity(0.78))
+                        .overlay(Circle().stroke(Color.white.opacity(0.8), lineWidth: isSelected ? 2 : 1))
+                        .overlay(Text(item.title).font(.system(size: 9, weight: .bold)).foregroundStyle(.white).lineLimit(1))
+                        .frame(width: max(18, 22 * value.scale), height: max(18, 22 * value.scale))
+                        .position(x: width * value.x, y: height * value.y)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { }
+        }
+    }
+
+    private func loadProfile() {
+        let defaults = LCUtils.appGroupUserDefault
+        guard let data = defaults.data(forKey: "ZNCustomControlLayoutsV1"),
+              let all = (try? JSONSerialization.jsonObject(with: data)) as? [String: [String: Any]],
+              let profile = all[profileKey] else {
+            layouts = [:]
+            saved = false
+            return
+        }
+        var loaded: [String: ButtonLayout] = [:]
+        for (key, raw) in profile {
+            guard let x = raw["x"] as? Double,
+                  let y = raw["y"] as? Double,
+                  let scale = raw["scale"] as? Double else { continue }
+            loaded[key] = ButtonLayout(x: x, y: y, scale: scale)
+        }
+        layouts = loaded
+        saved = false
+    }
+
+    private func saveProfile() {
+        let defaults = LCUtils.appGroupUserDefault
+        var all = (defaults.data(forKey: "ZNCustomControlLayoutsV1")
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: [String: Any]] }) ?? [:]
+        var profile = all[profileKey] ?? [:]
+        for item in controls {
+            guard let value = layouts[item.key] else {
+                profile.removeValue(forKey: item.key)
+                continue
+            }
+            profile[item.key] = [
+                "x": min(0.96, max(0.04, value.x)),
+                "y": min(0.96, max(0.04, value.y)),
+                "scale": min(1.5, max(0.5, value.scale)),
+                "opacity": 1.0,
+                "moved": true
+            ]
+        }
+        all[profileKey] = profile
+        guard JSONSerialization.isValidJSONObject(all),
+              let data = try? JSONSerialization.data(withJSONObject: all) else { return }
+        defaults.set(data, forKey: "ZNCustomControlLayoutsV1")
+        saved = true
+    }
+
+    private static func defaultLayout(for key: String, orientation: String) -> ButtonLayout {
+        let portrait: [String: (Double, Double)] = [
+            "role5": (0.119, 0.504), "role6": (0.283, 0.504),
+            "role8": (0.719, 0.504), "role7": (0.879, 0.504),
+            "role9": (0.3452, 0.9357), "role10": (0.6559, 0.9339),
+            "role2": (0.249, 0.646), "role3": (0.2438, 0.8379),
+            "role4": (0.7466, 0.6449),
+            "face0": (0.857, 0.817), "face1": (0.747, 0.868),
+            "face2": (0.748, 0.766), "face3": (0.638, 0.817)
+        ]
+        let landscape: [String: (Double, Double)] = [
+            "role5": (0.1318, 0.1827), "role6": (0.2038, 0.1827),
+            "role8": (0.8006, 0.1827), "role7": (0.8757, 0.1827),
+            "role9": (0.4122, 0.7982), "role10": (0.5869, 0.7994),
+            "role2": (0.159, 0.362), "role3": (0.159, 0.6161),
+            "role4": (0.8401, 0.3613),
+            "face0": (0.8836, 0.6185), "face1": (0.8381, 0.6983),
+            "face2": (0.8381, 0.5376), "face3": (0.7925, 0.6185)
+        ]
+        let point = (orientation == "portrait" ? portrait : landscape)[key] ?? (0.5, 0.5)
+        return ButtonLayout(x: point.0, y: point.1, scale: 1)
     }
 }
 
