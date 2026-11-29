@@ -552,6 +552,24 @@ static CGPoint ZNCustomArtPoint(UIView *skin, CGPoint point, NSInteger role, BOO
     return CGPointMake(centre.x+MAX(-1,MIN(1,dx))*rx,centre.y+MAX(-1,MIN(1,dy))*ry);
 }
 
+static NSInteger ZNCustomRoleAtPoint(UIView *skin, CGPoint point) {
+    NSArray<NSDictionary *> *hits = objc_getAssociatedObject(skin, &ZNCustomLayoutHitsKey);
+    NSDictionary *best = nil;
+    CGFloat bestScore = CGFLOAT_MAX;
+    for (NSDictionary *entry in hits) {
+        CALayer *layer = entry[@"layer"];
+        if (layer.hidden || layer.opacity < 0.2) continue;
+        CGFloat rx = MAX(1, layer.bounds.size.width * .5);
+        CGFloat ry = MAX(1, layer.bounds.size.height * .5);
+        CGFloat dx = (point.x - layer.position.x) / rx;
+        CGFloat dy = (point.y - layer.position.y) / ry;
+        if (fabs(dx) > 1 || fabs(dy) > 1) continue;
+        CGFloat score = dx*dx + dy*dy;
+        if (score < bestScore) { bestScore = score; best = entry; }
+    }
+    return best ? [best[@"role"] integerValue] : StrataArtNoMapping;
+}
+
 static CGPoint StrataNxArtPointInPad(UIView *pad, UIImage *image, CGPoint point, NSInteger role) {
     UIView *skin=[pad.superview viewWithTag:877144];
     if (!skin) return StrataNxNormalizeControlPoint(pad.bounds,image,point,NO,role);
@@ -586,7 +604,8 @@ static CGPoint StrataNxRemappedTouchLocation(id touch, SEL command, UIView *view
     CGPoint p=StrataNxArtPointInPad(view,(UIImage *)activeImage,original,role);
     if (!selected) {
         if (((UITouch *)touch).phase != UITouchPhaseBegan) return original;
-        role = StrataNxArtRole(p, landscape);
+        role = ZNCustomRoleAtPoint(art, [art convertPoint:original fromView:view]);
+        if (role == StrataArtNoMapping) role = StrataNxArtRole(p, landscape);
         objc_setAssociatedObject(touch, &StrataNxTouchArtRoleKey,
                                 @(role), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
@@ -766,7 +785,8 @@ static UIView *StrataNxPadHitTest(id pad, SEL selector, CGPoint point, UIEvent *
     CGPoint artPoint=StrataNxArtPointInPad(view,image,point,StrataArtNoMapping);
     // No mapping = NO input. In particular, no invisible native buttons
     // underneath the skin's game viewport or in the unused margins.
-    if (StrataNxArtRole(artPoint, landscape) == StrataArtNoMapping) return nil;
+    NSInteger customRole = ZNCustomRoleAtPoint(skin, [skin convertPoint:point fromView:view]);
+    if (customRole == StrataArtNoMapping && StrataNxArtRole(artPoint, landscape) == StrataArtNoMapping) return nil;
     return hit ?: view;
 }
 static void (*StrataOldNxTouchesBegan)(id, SEL, NSSet<UITouch *> *, UIEvent *);
@@ -868,7 +888,8 @@ static void StrataNxPrimeArtTouchRoles(UIView *pad, NSSet<UITouch *> *touches) {
     for (UITouch *touch in touches) {
         CGPoint native = StrataOriginalLocationInView(touch, @selector(locationInView:), pad);
         CGPoint p=StrataNxArtPointInPad(pad,image,native,StrataArtNoMapping);
-        NSInteger role = StrataNxArtRole(p, landscape);
+        NSInteger role = ZNCustomRoleAtPoint(art, [art convertPoint:native fromView:pad]);
+        if (role == StrataArtNoMapping) role = StrataNxArtRole(p, landscape);
         objc_setAssociatedObject(touch, &StrataNxTouchArtRoleKey,
                                 @(role), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         // No synchronous NSLog in the touch hot path: first-frame input
