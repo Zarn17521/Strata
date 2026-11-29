@@ -552,6 +552,7 @@ private struct StrataNxCustomLayoutEditor: View {
         var x: Double
         var y: Double
         var scale: Double
+        var moved: Bool
     }
     private struct ControlItem: Identifiable {
         let key: String
@@ -590,6 +591,32 @@ private struct StrataNxCustomLayoutEditor: View {
             set: { layouts[selectedKey] = $0; saved = false }
         )
     }
+    private var positionX: Binding<Double> {
+        Binding(get: { selectedLayout.wrappedValue.x }, set: {
+            var value = selectedLayout.wrappedValue
+            value.x = $0
+            value.moved = true
+            layouts[selectedKey] = value
+            saved = false
+        })
+    }
+    private var positionY: Binding<Double> {
+        Binding(get: { selectedLayout.wrappedValue.y }, set: {
+            var value = selectedLayout.wrappedValue
+            value.y = $0
+            value.moved = true
+            layouts[selectedKey] = value
+            saved = false
+        })
+    }
+    private var sizeScale: Binding<Double> {
+        Binding(get: { selectedLayout.wrappedValue.scale }, set: {
+            var value = selectedLayout.wrappedValue
+            value.scale = $0
+            layouts[selectedKey] = value
+            saved = false
+        })
+    }
 
     var body: some View {
         Form {
@@ -619,9 +646,9 @@ private struct StrataNxCustomLayoutEditor: View {
             Section("Position") {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack { Text("Horizontal"); Spacer(); Text("\(Int(selectedLayout.wrappedValue.x * 100))%").monospacedDigit().foregroundStyle(.secondary) }
-                    Slider(value: selectedLayout.x, in: 0.04...0.96)
+                    Slider(value: positionX, in: 0.04...0.96)
                     HStack { Text("Vertical"); Spacer(); Text("\(Int(selectedLayout.wrappedValue.y * 100))%").monospacedDigit().foregroundStyle(.secondary) }
-                    Slider(value: selectedLayout.y, in: 0.04...0.96)
+                    Slider(value: positionY, in: 0.04...0.96)
                 }
             }
 
@@ -632,7 +659,7 @@ private struct StrataNxCustomLayoutEditor: View {
                     Text("\(Int(selectedLayout.wrappedValue.scale * 100))%")
                         .monospacedDigit().foregroundStyle(.secondary)
                 }
-                Slider(value: selectedLayout.scale, in: 0.5...1.5)
+                Slider(value: sizeScale, in: 0.5...1.5)
             }
 
             Section {
@@ -701,7 +728,8 @@ private struct StrataNxCustomLayoutEditor: View {
             guard let x = raw["x"] as? Double,
                   let y = raw["y"] as? Double,
                   let scale = raw["scale"] as? Double else { continue }
-            loaded[key] = ButtonLayout(x: x, y: y, scale: scale)
+            let moved = raw["moved"] as? Bool ?? true
+            loaded[key] = ButtonLayout(x: x, y: y, scale: scale, moved: moved)
         }
         layouts = loaded
         saved = false
@@ -722,7 +750,7 @@ private struct StrataNxCustomLayoutEditor: View {
                 "y": min(0.96, max(0.04, value.y)),
                 "scale": min(1.5, max(0.5, value.scale)),
                 "opacity": 1.0,
-                "moved": true
+                "moved": value.moved
             ]
         }
         all[profileKey] = profile
@@ -752,7 +780,7 @@ private struct StrataNxCustomLayoutEditor: View {
             "face2": (0.8381, 0.5376), "face3": (0.7925, 0.6185)
         ]
         let point = (orientation == "portrait" ? portrait : landscape)[key] ?? (0.5, 0.5)
-        return ButtonLayout(x: point.0, y: point.1, scale: 1)
+        return ButtonLayout(x: point.0, y: point.1, scale: 1, moved: false)
     }
 }
 
