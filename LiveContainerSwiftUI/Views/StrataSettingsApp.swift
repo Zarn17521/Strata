@@ -727,8 +727,9 @@ private struct StrataNxCustomLayoutEditor: View {
             return
         }
         var loaded: [String: ButtonLayout] = [:]
-        for (key, raw) in profile {
-            guard let x = raw["x"] as? Double,
+        for (key, rawValue) in profile {
+            guard let raw = rawValue as? [String: Any],
+                  let x = raw["x"] as? Double,
                   let y = raw["y"] as? Double,
                   let scale = raw["scale"] as? Double else { continue }
             let moved = raw["moved"] as? Bool ?? true
