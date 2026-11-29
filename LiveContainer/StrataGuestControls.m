@@ -989,7 +989,7 @@ static void StrataEnableNxSkinTouchMapping(UIView *pad) {
 
 static NSString * const StrataNxSkinStyleKey = @"StrataNxSkinStyle";
 static BOOL StrataNxSkinIsEnabled(NSString *group) {
-    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:StrataNxAppGroup];
+    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]];
     id saved = [defaults objectForKey:@"StrataNxSkinEnabled"];
     BOOL enabled = saved ? [saved boolValue] : YES;
     return group.length > 0 && enabled;
