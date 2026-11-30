@@ -779,7 +779,22 @@ private struct StrataNxBuiltInSkinPreview: View {
 
     var body: some View {
         Group {
-            if let image = StrataNxSkinPreviewImageForTheme(!landscape, dark, layout, theme.id) {
+            if layout == "full" {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(dark ? Color.black : Color(white: 0.96))
+                    .overlay {
+                        VStack(spacing: 8) {
+                            Image(systemName: "gamecontroller.fill")
+                                .font(.system(size: landscape ? 30 : 24, weight: .medium))
+                            Text("Native Touch")
+                                .font(.caption.weight(.semibold))
+                            Text("Full Screen")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        .foregroundStyle(dark ? Color.white : Color.black)
+                    }
+            } else if let image = StrataNxSkinPreviewImageForTheme(!landscape, dark, layout, theme.id) {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
