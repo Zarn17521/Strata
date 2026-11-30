@@ -367,13 +367,13 @@ struct StrataNxPortraitSkinSettings: View {
 
             Section {
                 VStack(spacing: 6) {
-                    skinChoices([("Classic", "classic"), ("Wide", "wide")], selection: $displayLayout)
+                    skinChoices([("Classic", "classic"), ("Wide", "wide"), ("Full Screen", "full")], selection: $displayLayout)
                 }
                 .accessibilityIdentifier("settings.nxnative.displayLayout")
             } header: {
                 Text("Game Display")
             } footer: {
-                Text("Classic and Wide use themed shells with native touch controls. Relaunch NxNative to apply. Render scale is unchanged.")
+                Text("Classic and Wide use themed shells. Full Screen keeps the game edge-to-edge with native touch controls and themed press feedback. Relaunch NxNative to apply. Render scale is unchanged.")
             }
 
             Section("Portrait & Landscape") {
@@ -437,8 +437,8 @@ struct StrataNxPortraitSkinSettings: View {
             if !availableSkins.contains(where: { $0.id == themeID }) {
                 themeID = style == "amoled" ? "amoled" : "pearl"
             }
-            // Migrate legacy removed display values to Wide.
-            if displayLayout == "full" || displayLayout == "edge" { displayLayout = "wide" }
+            // Preserve Full Screen; migrate only the removed edge-to-edge alias.
+            if displayLayout == "edge" { displayLayout = "full" }
         }
     }
 
