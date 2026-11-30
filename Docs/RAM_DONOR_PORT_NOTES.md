@@ -123,3 +123,18 @@ The app target already has an `Embed Foundation Extensions` copy phase (destinat
 Apple's current host-side sequence is now cross-checked against the API documentation: create `AppExtensionPoint.Monitor(appExtensionPoint: .znMemoryHelper)`, obtain an available `AppExtensionIdentity`, create and strongly retain `AppExtensionProcess(configuration:)`, then call `makeXPCSession()`. Configure/activate the session if needed before sending; `sendSync(message:)` is available for XPCDictionary messages. The host receives the shared object as an XPC object value from the reply dictionary and maps it with `xpc_shmem_map`; the returned mapping must be unmapped by the host. Keep the helper process alive while the mapping is used and release only after host unmapping. References: Apple docs for Monitor, AppExtensionProcess, XPCSession.sendSync, XPCDictionary object subscripts, and xpc_shmem_map.
 
 Implementation gate: do not treat a successful `identify` as donor success. The first end-to-end test must check (1) helper PID differs from host PID, (2) exact mapped length is 128 MiB, (3) helper's initial marker is readable, (4) host writes a nonce into shared memory, and (5) helper confirms that nonce through a separate request before either side unmaps. Add timeouts/structured error reporting around asynchronous discovery and process interruption; avoid blocking the main thread with synchronous XPC calls.
+
+
+## Current port status — working branch
+
+The working branch now contains an ExtensionKit helper target scaffold:
+
+- `MemoryHelperExtension` is a distinct iOS 26+ ExtensionKit target and is embedded using an `Embed ExtensionKit Extensions` build phase.
+- The host app target compiles `ZNMemoryHelperExtensionPoint.swift` and enables extension-point generation.
+- The helper uses a 128 MiB `shm_open` + `ftruncate` + `mmap(MAP_SHARED)` region and exports it with `xpc_shmem_create`.
+- The helper exposes `identify`, `allocate`, `verify`, and `release` operations. The `verify` operation checks a 64-bit nonce at byte offset 8, allowing the host to prove that its write is visible in the helper mapping.
+- The helper is bound to the known Release host identifier `com.kdt.livecontainer`. Debug host binding remains intentionally unsupported until it can be generated from the actual signing-derived bundle identifier.
+
+This is **helper-side integration only** at this point. The host-side ExtensionKit monitor/process/XPC session client and the host-side `xpc_shmem_map` wrapper are not yet integrated. Therefore the donor is not end-to-end functional, no RAM is being donated to guest processes, and no device success is claimed.
+
+The build workflow's job gate now allows manual dispatch from `codex/zn-ram-donor-port-v1` as well as its existing beta branch. Push triggers remain restricted to beta. The stable branch and beta branch have not been changed.
