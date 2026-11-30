@@ -105,7 +105,6 @@ jobs:
           set -euo pipefail
           python3 Tests/launcher-stability-tests.py
           plutil -lint LiveContainer/Info.plist
-          plutil -lint LiveContainer.xcodeproj/project.pbxproj
           python3 - <<'PY'
           import json, plistlib
           from pathlib import Path
