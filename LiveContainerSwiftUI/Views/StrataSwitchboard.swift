@@ -36,7 +36,7 @@ struct StrataSwitchboard: View {
     @State private var onlineArtwork: StrataArtworkOnlineRequest?
     @State private var coverKey = ""
     @State private var artworkError: String?
-    @State private var appOptionsApp: LiveBoardAppearanceSelection?
+    @State private var shelfOptionsApp: LiveBoardAppearanceSelection?
     @State private var pendingAppOptionsAction: (() -> Void)?
     @State private var shortcutProfilesApp: LiveBoardAppearanceSelection?
     @Environment(\.scenePhase) private var phase
@@ -269,7 +269,7 @@ struct StrataSwitchboard: View {
                 onlineArtwork = nil
             }
         }
-        .sheet(item: $appOptionsApp, onDismiss: {
+        .sheet(item: $shelfOptionsApp, onDismiss: {
             let action = pendingAppOptionsAction
             pendingAppOptionsAction = nil
             if let action { action() } else { bind() }
@@ -278,13 +278,13 @@ struct StrataSwitchboard: View {
                 Form {
                     appOptions(selection.app, perform: { action in
                         pendingAppOptionsAction = action
-                        appOptionsApp = nil
+                        shelfOptionsApp = nil
                     })
                 }
                 .navigationTitle(customization.name(selection.app))
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { appOptionsApp = nil }
+                        Button("Done") { shelfOptionsApp = nil }
                     }
                 }
             }.navigationViewStyle(.stack)
@@ -472,7 +472,7 @@ struct StrataSwitchboard: View {
             .contextMenu {
                 Button("Options…", systemImage: "ellipsis.circle") {
                     controller.stop()
-                    appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                    shelfOptionsApp = LiveBoardAppearanceSelection(app: app)
                 }
             }
         }
