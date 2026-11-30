@@ -83,3 +83,23 @@ The current project already has an Embed Foundation Extensions phase for its exi
 3. Implement a real host ExtensionFoundation client that launches the helper and exchanges the three operations. Keep it separate from the local malloc diagnostic.
 4. Map the returned XPC shared-memory object in the host and test marker coherence in both directions.
 5. Add lifecycle, interruption, release, and signing/archive checks before any guest mapping work.
+
+## Verified Apple API path for the missing host side
+
+Apple's ExtensionFoundation documentation describes this supported sequence:
+
+1. Define the host extension point in the host app and enable EX_ENABLE_EXTENSION_POINT_GENERATION so Xcode emits the host .appext registration metadata.
+2. Create AppExtensionPoint.Monitor for the host extension point and read its available identities.
+3. Create AppExtensionProcess.Configuration with the selected AppExtensionIdentity and an interruption handler.
+4. Create AppExtensionProcess, then call makeXPCSession() because the helper accepts XPCListener sessions rather than NSXPCConnection.
+5. Exchange XPCDictionary messages for identify, allocate, and release. Keep a strong reference to AppExtensionProcess while the session is active; invalidate it only after the host has unmapped its view and completed release.
+
+Apple documents xpc_shmem_map(xshmem, &region) as mapping an XPC shared-memory object into the caller's address space. It returns the mapped byte count; zero means mapping failed. The host must munmap its own view. Validate the exact 128 MiB length and the helper's marker before reporting success, then write a second marker and ask the helper to verify it to prove bidirectional coherence.
+
+## Host implementation still missing
+
+The current beta and the audited reference branch do not contain a host-side AppExtensionPoint.Monitor / AppExtensionProcess / XPCSession client that performs the above flow. The reference SwiftUI RAM Donor screen only performs local malloc diagnostics. No helper target or host client should be described as a completed donor until a real archive and on-device bidirectional mapping test pass.
+
+## Bundle ID generation decision
+
+The helper's binding initializer requires StaticString values. The build workflow archives Release and then creates both ordinary and SideStore IPA artifacts. A safe implementation must inspect the final bundle identifier in each packaged artifact and ensure the helper's compiled host binding matches it. If the SideStore packaging step rewrites the host identifier, generate the helper binding at build time from the exact intended identifier or otherwise use a supported, stable identifier arrangement; do not rely on a runtime String or a prefix match.
