@@ -92,6 +92,8 @@
     NSMutableDictionary<NSString *, UIImage *> *textureCache=[NSMutableDictionary dictionary];
     NSMutableArray *hits=[NSMutableArray array];
     ZNVisitControllerKeys(land,!dark||StrataNxIsPreparedPhoto(image),^(NSString *key, CGPoint centre, CGSize px, NSInteger role, NSString *label){
+        BOOL goldLink = [objc_getAssociatedObject(image,&LinkAwakeningGoldArtworkKey) boolValue];
+        if (goldLink && (role==StrataArtZL || role==StrataArtZR || role==StrataArtLeftStick || role==StrataArtRightStick)) return;
         id entry=profile[key];
         BOOL custom=role!=StrataArtNoMapping && [entry isKindOfClass:NSDictionary.class]
             && [entry[@"x"] isKindOfClass:NSNumber.class] && [entry[@"y"] isKindOfClass:NSNumber.class]
