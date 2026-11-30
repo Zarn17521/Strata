@@ -135,6 +135,15 @@ The working branch now contains an ExtensionKit helper target scaffold:
 - The helper exposes `identify`, `allocate`, `verify`, and `release` operations. The `verify` operation checks a 64-bit nonce at byte offset 8, allowing the host to prove that its write is visible in the helper mapping.
 - The helper is bound to the known Release host identifier `com.kdt.livecontainer`. Debug host binding remains intentionally unsupported until it can be generated from the actual signing-derived bundle identifier.
 
-This is **helper-side integration only** at this point. The host-side ExtensionKit monitor/process/XPC session client and the host-side `xpc_shmem_map` wrapper are not yet integrated. Therefore the donor is not end-to-end functional, no RAM is being donated to guest processes, and no device success is claimed.
+The host-side proof client is now present in `LiveContainer/ZNMemoryDonorClient.swift` and is compiled as part of the host app target. It discovers the helper with `AppExtensionPoint.Monitor`, retains the `AppExtensionProcess` and `XPCSession`, sends requests off the main actor, maps the returned object with `xpc_shmem_map`, checks the helper marker, writes a nonce at offset 8, asks the helper to verify it, unmaps the host view, then requests helper release. The proof client is deliberately not wired to normal guest allocations or a production UI entry point yet. The first Xcode 27.2 branch build is queued; compile/archive results and on-device execution are still pending. Therefore no RAM is being donated to guest processes and no end-to-end/device success is claimed.
 
 The build workflow's job gate now allows manual dispatch from `codex/zn-ram-donor-port-v1` as well as its existing beta branch. Push triggers remain restricted to beta. The stable branch and beta branch have not been changed.
+
+
+## Proof client constraints
+
+- `ZNMemoryDonorClient.runSharedMemoryProof()` is an opt-in diagnostic entry point and requires iOS 26+.
+- It expects the Release host bundle identifier `com.kdt.livecontainer` because the helper bind currently uses that compile-time identifier. Debug signing variants must not be used for this test.
+- The client keeps the helper process/session alive through host unmap and helper release, then invalidates the process.
+- `XPCSession.sendSync(message:)` is dispatched to a utility queue because Apple documents that it can block indefinitely. It is never called on the main actor.
+- This test proves only cross-process visibility for one 128 MiB mapping. It does not demonstrate that a guest emulator can safely adopt that mapping as allocator backing or that iOS will preserve it under memory pressure.
