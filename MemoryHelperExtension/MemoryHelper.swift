@@ -31,7 +31,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
     deinit { _ = releaseMapping() }
 
     func handleIncomingRequest(_ message: XPCDictionary) -> XPCDictionary? {
-        let reply = XPCDictionary()
+        var reply = XPCDictionary()
         do {
             switch message["operation", as: String.self] {
             case "identify":
@@ -84,13 +84,19 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                 throw failure("ZNMemoryHelper", 1, "a shared-memory allocation is already active")
             }
 
-            let name = "/zn-memory-lab-\(UUID().uuidString)"
-            let fd = name.withCString { shm_open($0, O_CREAT | O_EXCL | O_RDWR, mode_t(S_IRUSR | S_IWUSR)) }
-            guard fd >= 0 else { throw posixFailure("shm_open") }
-            defer {
-                _ = close(fd)
-                name.withCString { _ = shm_unlink($0) }
+            // mkstemp is available to Swift on iOS, unlike the variadic
+            // shm_open declaration. Unlink immediately: the open descriptor
+            // keeps the backing file alive for the shared mapping.
+            var template = Array("/tmp/zn-memory-lab-XXXXXX".utf8CString)
+            let fd = template.withUnsafeMutableBufferPointer { buffer -> Int32 in
+                guard let baseAddress = buffer.baseAddress else { return -1 }
+                return mkstemp(baseAddress)
             }
+            guard fd >= 0 else { throw posixFailure("mkstemp") }
+            _ = template.withUnsafeBufferPointer { buffer in
+                buffer.baseAddress.map { unlink($0) }
+            }
+            defer { _ = close(fd) }
 
             guard ftruncate(fd, off_t(Self.regionSize)) == 0 else { throw posixFailure("ftruncate") }
             let raw = mmap(nil, Self.regionSize, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0)
