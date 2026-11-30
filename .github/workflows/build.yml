@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - beta/v1.0.0
+      - codex/zn-ram-donor-port-v1
 
 jobs:
   build:
