@@ -1014,14 +1014,12 @@ static UIColor *StrataNxCustomThemeColor(NSString *identifier) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         palette = @{
-            @"switch-neon": @[@0.08,@0.48,@0.62],
-            @"switch-pearl-photo": @[@0.88,@0.88,@0.88],
             @"zelda": @[@0.20,@0.53,@0.29], @"mario": @[@0.88,@0.16,@0.14],
             @"kirby": @[@0.95,@0.42,@0.67], @"luigi": @[@0.18,@0.55,@0.29],
             @"peach": @[@0.96,@0.57,@0.70], @"bowser": @[@0.82,@0.25,@0.12],
             @"zelda-classic-edition": @[@0.20,@0.53,@0.29],
             @"zelda-1": @[@0.83,@0.64,@0.18], @"adventure-of-link": @[@0.60,@0.25,@0.21],
-            @"a-link-to-the-past": @[@0.28,@0.48,@0.25], @"links-awakening": @[@0.91,@0.54,@0.69], @"link-awakening-gold": @[@0.95,@0.67,@0.12],
+            @"a-link-to-the-past": @[@0.28,@0.48,@0.25], @"links-awakening": @[@0.91,@0.54,@0.69],
             @"ocarina-of-time": @[@0.25,@0.48,@0.33], @"majoras-mask": @[@0.42,@0.31,@0.62],
             @"oracle-of-ages": @[@0.25,@0.49,@0.77], @"oracle-of-seasons": @[@0.78,@0.28,@0.20],
             @"wind-waker": @[@0.15,@0.61,@0.78], @"minish-cap": @[@0.29,@0.58,@0.30],
@@ -1033,6 +1031,9 @@ static UIColor *StrataNxCustomThemeColor(NSString *identifier) {
         };
     });
     NSArray<NSNumber *> *rgb = identifier.length ? palette[identifier] : nil;
+    if ([identifier isEqualToString:@"switch-neon"]) rgb = @[@0.08,@0.48,@0.62];
+    if ([identifier isEqualToString:@"switch-pearl-photo"]) rgb = @[@0.88,@0.88,@0.88];
+    if ([identifier isEqualToString:@"link-awakening-gold"]) rgb = @[@0.95,@0.67,@0.12];
     if (rgb.count != 3) return nil;
     return [UIColor colorWithRed:rgb[0].doubleValue green:rgb[1].doubleValue
                             blue:rgb[2].doubleValue alpha:1];
