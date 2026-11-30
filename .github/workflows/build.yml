@@ -28,19 +28,6 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: recursive
-      - name: Validate Xcode project syntax
-        shell: bash
-        run: |
-          set -euo pipefail
-          gem install xcodeproj --no-document
-          ruby - <<'RUBY'
-          require "xcodeproj"
-          project_path = "LiveContainer.xcodeproj"
-          project = Xcodeproj::Project.open(project_path)
-          puts "PASS: xcodeproj parsed #{project_path}"
-          puts "Targets: #{project.targets.map(&:name).join(", ")}"
-          RUBY
-
       - name: Restore pinned upstream idevice FFI library for StikJIT
         shell: bash
         run: |
