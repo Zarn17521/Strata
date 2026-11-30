@@ -98,6 +98,34 @@ jobs:
           "$RUNNER_TEMP/strata-skin-venv/bin/python" .github/scripts/prepare_zn_boot_intro.py
           test -s Resources/ZN_Library_Boot_Intro_Elegant.mp4
           test -s Resources/ZN_Boot_Intro_Elegant_Preview.png
+      - name: Run Strata source regression checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Tests/launcher-stability-tests.py
+          plutil -lint LiveContainer/Info.plist
+          python3 - <<'PY'
+          import json, plistlib
+          from pathlib import Path
+          plist = plistlib.loads(Path("LiveContainer/Info.plist").read_bytes())
+          assert plist["CFBundleShortVersionString"] == "1.0.0"
+          assert plist["StrataMarketingVersion"] == "1.0.0"
+          assert isinstance(plist["NSLocationTemporaryUsageDescriptionDictionary"], dict)
+          memory = Path("LiveContainer/StrataProcessMemory.m").read_text()
+          assert "idleInterval = 5 * NSEC_PER_SEC" in memory
+          assert "activeInterval = NSEC_PER_SEC" in memory
+          assert "dispatch_source_set_cancel_handler(timer, ^{ diagnosticsTimer = nil; });" not in memory
+          guest = Path("LiveContainer/StrataGuestControls.m").read_text()
+          assert "CGImageSourceCreateThumbnailAtIndex" in guest
+          assert "@[@1, @4, @12, @24, @40, @60]" in guest
+          catalog = json.loads(Path("Resources/Localizable.xcstrings").read_text())
+          for key in ("zn.guest.returnHome.title", "zn.guest.returnHome.message", "zn.common.no", "zn.common.yes", "zn.app.open", "zn.app.close", "zn.app.pin", "zn.app.unpin"):
+              entry = catalog["strings"][key]
+              assert entry["localizations"]["en"]["stringUnit"]["value"]
+              assert entry["localizations"]["my"]["stringUnit"]["value"]
+          print("PASS: memory timer, bounded skin image decode, late skin retries, plist metadata and Burmese native UI strings.")
+          PY
+
       - name: Archive
         env:
           scheme: ${{ steps.scheme.outputs.scheme }}

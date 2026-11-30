@@ -1281,6 +1281,26 @@ static CGRect StrataNxPressFrame(CGRect art, CGPoint p, NSInteger role, BOOL lan
 }
 
 void StrataNxTrimSkinPreviewCache(void);
+
+ // Decode user-supplied skin artwork at a bounded pixel size.
+static UIImage *StrataNxLoadCustomSkinImage(NSURL *url) {
+    if (!url.isFileURL) return nil;
+    CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, NULL);
+    if (!source) return nil;
+    NSDictionary *options = @{
+        (__bridge id)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+        (__bridge id)kCGImageSourceCreateThumbnailWithTransform: @YES,
+        (__bridge id)kCGImageSourceShouldCacheImmediately: @YES,
+        (__bridge id)kCGImageSourceThumbnailMaxPixelSize: @2048
+    };
+    CGImageRef decoded = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options);
+    CFRelease(source);
+    if (!decoded) return nil;
+    UIImage *image = [UIImage imageWithCGImage:decoded scale:UIScreen.mainScreen.scale orientation:UIImageOrientationUp];
+    CGImageRelease(decoded);
+    return image;
+}
+
 @interface StrataNxSkinView : UIView
 @property(nonatomic, readonly) UIImage *portraitArtwork;
 @property(nonatomic, readonly) UIImage *landscapeArtwork;
@@ -1534,7 +1554,7 @@ static NSData *ZNControllerClickData(BOOL release) {
             ![filename.lastPathComponent isEqualToString:filename] || [filename containsString:@".."] ||
             ![item[@"x"] isKindOfClass:NSNumber.class] || ![item[@"y"] isKindOfClass:NSNumber.class] ||
             ![item[@"width"] isKindOfClass:NSNumber.class] || ![item[@"portrait"] isKindOfClass:NSNumber.class]) continue;
-        UIImage *image = [UIImage imageWithContentsOfFile:[[folder URLByAppendingPathComponent:filename] path]];
+        UIImage *image = StrataNxLoadCustomSkinImage([folder URLByAppendingPathComponent:filename]);
         if (!image || !image.CGImage) continue;
         [validItems addObject:item]; [images addObject:image];
     }
@@ -2850,16 +2870,16 @@ static void ZNConfirmReturnHome(UIControl *gear) {
     UIView *pad=gear.superview;
     if ([NSStringFromClass(pad.class) isEqualToString:@"DmGamepad"] && [pad respondsToSelector:@selector(reset)])
         ((void (*)(id,SEL))[pad methodForSelector:@selector(reset)])(pad,@selector(reset));
-    UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Do you want to return to the Home Screen?"
-        message:@"Unsaved game progress may be lost."
+    UIAlertController *alert=[UIAlertController alertControllerWithTitle:NSLocalizedString(@"zn.guest.returnHome.title", @"Return-to-home confirmation title")
+        message:NSLocalizedString(@"zn.guest.returnHome.message", @"Return-to-home confirmation message")
         preferredStyle:UIAlertControllerStyleAlert];
     ZNReturnHomeAlert=alert;
     __weak StrataGuestControls *weakControls=controls;
-    UIAlertAction *no=[UIAlertAction actionWithTitle:@"No" style:UIAlertActionStyleCancel handler:^(__unused UIAlertAction *action){
+    UIAlertAction *no=[UIAlertAction actionWithTitle:NSLocalizedString(@"zn.common.no", @"No") style:UIAlertActionStyleCancel handler:^(__unused UIAlertAction *action){
         ZNReturnHomeAlert=nil;
     }];
     [alert addAction:no];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Yes" style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action){
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"zn.common.yes", @"Yes") style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action){
         ZNReturnHomeAlert=nil;
         [weakControls request:@"returnHome"];
     }]];
@@ -2878,11 +2898,11 @@ static void ZNConfirmReturnHome(UIControl *gear) {
         ZNBootInstall(window,self.group,self.currentKey);
     }
     // The guest's Metal view can be created after the window becomes visible.
-    // One-off retries are bounded; no periodic cleanup or render-thread hooks.
+    // Retry while NxNative finishes constructing its root and native gamepad. The root-layout hook takes over once attached.
     __weak UIWindow *weakWindow = window;
     NSString *group = [self.group copy];
     BOOL guestHUD=!self.hostMode && ![window isKindOfClass:StrataControlsWindow.class];
-    for (NSNumber *delay in @[@1, @4, @12]) {
+    for (NSNumber *delay in @[@1, @4, @12, @24, @40, @60]) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
             UIWindow *liveWindow = weakWindow;
@@ -3447,12 +3467,12 @@ static const CGFloat StrataDeckHeader = 36;   // icon row + gap above each card
         icon.accessibilityLabel = entry[@"name"] ?: @"App";
         [icon.heightAnchor constraintEqualToConstant:72].active = YES;
         [icon addAction:[UIAction actionWithHandler:^(UIAction *action) { [weakSelf selectEntry:entry close:NO]; }] forControlEvents:UIControlEventTouchUpInside];
-        UIAction *open = [UIAction actionWithTitle:@"Open app" image:[UIImage systemImageNamed:@"play"] identifier:nil handler:^(UIAction *action) { [weakSelf selectEntry:entry close:NO]; }];
-        UIAction *close = [UIAction actionWithTitle:@"Close app" image:[UIImage systemImageNamed:@"xmark.circle"] identifier:nil handler:^(UIAction *action) { [weakSelf selectEntry:entry close:YES]; }];
+        UIAction *open = [UIAction actionWithTitle:NSLocalizedString(@"zn.app.open", @"Open app") image:[UIImage systemImageNamed:@"play"] identifier:nil handler:^(UIAction *action) { [weakSelf selectEntry:entry close:NO]; }];
+        UIAction *close = [UIAction actionWithTitle:NSLocalizedString(@"zn.app.close", @"Close app") image:[UIImage systemImageNamed:@"xmark.circle"] identifier:nil handler:^(UIAction *action) { [weakSelf selectEntry:entry close:YES]; }];
         close.attributes = UIMenuElementAttributesDestructive;
         BOOL running = [entry[@"key"] isEqualToString:self.currentKey] || [entry[@"running"] isEqualToString:@"1"];
         BOOL isPinned = [pinned containsObject:entry[@"key"]];
-        UIAction *pin = [UIAction actionWithTitle:isPinned ? @"Unpin" : @"Pin app" image:[UIImage systemImageNamed:@"pin"] identifier:nil handler:^(UIAction *action) {
+        UIAction *pin = [UIAction actionWithTitle:isPinned ? NSLocalizedString(@"zn.app.unpin", @"Unpin") : NSLocalizedString(@"zn.app.pin", @"Pin app") image:[UIImage systemImageNamed:@"pin"] identifier:nil handler:^(UIAction *action) {
             NSMutableArray *values = [[settings stringArrayForKey:@"StrataSwitcherPinnedApps"] mutableCopy] ?: [NSMutableArray new];
             if ([values containsObject:entry[@"key"]]) [values removeObject:entry[@"key"]]; else [values addObject:entry[@"key"]];
             [settings setObject:values forKey:@"StrataSwitcherPinnedApps"];

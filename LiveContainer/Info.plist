@@ -38,7 +38,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.1</string>
+	<string>1.0.0</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleURLTypes</key>
@@ -188,7 +188,10 @@
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
-	<string>The guest app is requesting for this permission.</string>
+	<dict>
+		<key>Default</key>
+		<string>The guest app is requesting temporary access to precise location.</string>
+	</dict>
 	<key>NSLocationUsageDescription</key>
 	<string>The guest app is requesting for this permission.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
@@ -218,11 +221,11 @@
 	<key>SBAppUsesLocalNotifications</key>
 	<integer>1</integer>
 	<key>StrataBuildChannel</key>
-	<string>Stable</string>
+	<string>Beta</string>
 	<key>StrataMarketingVersion</key>
-	<string>0.1.1</string>
+	<string>1.0.0</string>
 	<key>StrataRevision</key>
-	<integer>57</integer>
+	<integer>58</integer>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

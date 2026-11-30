@@ -99,7 +99,7 @@ void StrataStartProcessMemoryDiagnostics(NSString *group, NSString *guestName, N
     dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, interval), interval, interval / 5);
     diagnosticsTimer = timer;
     dispatch_source_set_event_handler(timer, sample);
-    dispatch_source_set_cancel_handler(timer, ^{ diagnosticsTimer = nil; });
+    // An older timer's asynchronous cancel handler must not clear the new timer reference.
     dispatch_resume(timer);
 }
 
@@ -118,19 +118,31 @@ void StrataStartMemoryOverlaySampler(NSString *group, NSString *role, NSString *
     file = [directory URLByAppendingPathComponent:[NSString stringWithFormat:@"proc-%d.json", getpid()]];
     settings = [[NSUserDefaults alloc] initWithSuiteName:group];
     timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
-    dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), NSEC_PER_SEC, NSEC_PER_SEC / 5);
+    // Poll slowly while disabled; sample every second only while the HUD is visible.
+    const uint64_t idleInterval = 5 * NSEC_PER_SEC;
+    const uint64_t activeInterval = NSEC_PER_SEC;
+    dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, idleInterval), idleInterval, NSEC_PER_SEC / 2);
     __block BOOL sampleFileMayExist = YES;
     __block BOOL directoryReady = NO;
+    __block BOOL overlayWasEnabled = NO;
     dispatch_source_set_event_handler(timer, ^{
         @autoreleasepool {
         if (![settings boolForKey:@"StrataMemoryOverlay"]) {
-            // Remove a stale sample only once, not once per second forever.
+            // Remove a stale sample once and reduce wake-ups until the HUD is enabled again.
             if (sampleFileMayExist) {
                 [NSFileManager.defaultManager removeItemAtURL:file error:nil];
                 sampleFileMayExist = NO;
             }
             directoryReady = NO;
+            if (overlayWasEnabled) {
+                overlayWasEnabled = NO;
+                dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, idleInterval), idleInterval, NSEC_PER_SEC / 2);
+            }
             return;
+        }
+        if (!overlayWasEnabled) {
+            overlayWasEnabled = YES;
+            dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, activeInterval), activeInterval, NSEC_PER_SEC / 5);
         }
         task_vm_info_data_t vm = {0};
         mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
