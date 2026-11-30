@@ -932,7 +932,8 @@ struct ZNGameOptimizationSettings: View {
                     .font(.footnote).foregroundStyle(.secondary)
             } header: { Text("Performance Profile") }
             if gameID == nil {
-                Section("Power & Memory") {
+                Section {
+                    
                     Toggle("Low Memory Mode", isOn: $lowMemory)
                         .accessibilityIdentifier("settings.lowMemoryMode")
                     Picker("RAM Optimization", selection: $memoryMode) {
@@ -940,7 +941,7 @@ struct ZNGameOptimizationSettings: View {
                         Text("Balanced").tag("balanced")
                         Text("Quality").tag("quality")
                     }
-                } footer: { Text("Low Memory Mode reduces optional launcher and NxNative skin artwork memory. RAM Optimization selects the NxNative shell artwork quality and memory path. Relaunch NxNative to apply changes.") }
+                } header: { Text("Power & Memory") } footer: { Text("Low Memory Mode reduces optional launcher and NxNative skin artwork memory. RAM Optimization selects the NxNative shell artwork quality and memory path. Relaunch NxNative to apply changes.") }
                 Section {
                     Toggle("Auto Cache Cleanup", isOn: $cleanup)
                     Button("Clean ZN Cache Now") { ZNGameOptimization.cleanNow() }
