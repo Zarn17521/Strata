@@ -16,6 +16,7 @@ static NSDictionary<NSString *,NSArray<NSString *> *> *ZNGameWorldProfiles(void)
         @"adventure-of-link": @[@"8f6a73",@"413345",@"c18c62",@"efce99",@"palace",@"mountains",@"shield",@"sword"],
         @"a-link-to-the-past": @[@"73ad7a",@"2f574b",@"8d729e",@"f1cf77",@"forest",@"dark-world",@"sword",@"painting"],
         @"links-awakening": @[@"7ed0d6",@"3d8ba0",@"7fb269",@"fce4b9",@"island-egg",@"beach",@"egg",@"harp"],
+        @"link-awakening-gold": @[@"f7c84b",@"9b5a08",@"ffd86b",@"fff0b0",@"island-egg",@"beach",@"egg",@"harp"],
         @"ocarina-of-time": @[@"568e73",@"254843",@"93b467",@"e6c77d",@"forest",@"temple",@"ocarina",@"triforce"],
         @"majoras-mask": @[@"6b548e",@"271f44",@"b37b77",@"eac37e",@"clock-town",@"moon-town",@"mask",@"moon"],
         @"oracle-of-ages": @[@"637fc7",@"2e376d",@"7e9bbe",@"ebd3ac",@"time-towers",@"river",@"harp",@"hourglass"],
