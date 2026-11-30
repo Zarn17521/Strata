@@ -1237,6 +1237,8 @@ static void ZNDrawControllerPreview(CGRect bounds, UIImage *image, BOOL wide, BO
     CGSize ref=land?CGSizeMake(1792,1008):CGSizeMake(923,2000);
     CGContextRef ctx=UIGraphicsGetCurrentContext(); if (!ctx) return;
     ZNVisitControllerKeys(land,!dark||StrataNxIsPreparedPhoto(image),^(NSString *key, CGPoint centre, CGSize pixels, NSInteger kind, NSString *label){
+        BOOL goldLink = [objc_getAssociatedObject(image,&LinkAwakeningGoldArtworkKey) boolValue];
+        if (goldLink && (kind==StrataArtZL || kind==StrataArtZR || kind==StrataArtLeftStick || kind==StrataArtRightStick)) return;
         CGRect art=StrataNxControlFrame(bounds,image,wide,centre.x);
         CGFloat scale=MIN(art.size.width/ref.width,art.size.height/ref.height);
         if (!isfinite(scale)||scale<=0) return;
