@@ -36,7 +36,6 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             switch message["operation", as: String.self] {
             case "identify":
                 reply["pid"] = Int64(getpid())
-                reply["hostPID"] = Int64(getppid())
                 reply["helperStage"] = "identify"
             case "allocate":
                 let region = try allocateRegion()
