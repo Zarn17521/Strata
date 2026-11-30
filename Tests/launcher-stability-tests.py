@@ -24,10 +24,10 @@ checks = {
     "thumbnail cache is trimmed": "thumbnailCache.removeAllObjects()" in store,
     "cover retains the previous decoded image": "loaded ?? lastReady" in switchboard,
     "mapped artwork avoids icon flash": "store.hasArtwork(for: key, kind: .cover, mode: \"switchboard\", thumbnail: thumbnail, shelf: shelf)" in switchboard,
-    "layout appearance restores selection": "proxy.scrollTo(selectedKey, anchor: .center)" in switchboard,
+    "layout appearance restores selection": '@AppStorage("ZNLibrarySelectedGame", store: LCUtils.appGroupUserDefault) private var selectedKey' in switchboard and "TabView(selection: $selectedKey)" in switchboard,
     "library appearance preserves a still-valid selection": "if !filtered.contains(where: { liveBoardAppKey($0) == selectedKey })" in switchboard,
     "filter changes repair only invalid selections": ".onChange(of: filtered.map(liveBoardAppKey))" in switchboard,
-    "Cinematic cover keeps a stable per-game identity": ".id(key)" in switchboard and ".id(liveBoardAppKey(selected))" in switchboard,
+    "Cinematic cover keeps a stable per-game identity": ".id(key)" in switchboard and ".tag(liveBoardAppKey(app))" in switchboard and "TabView(selection: $selectedKey)" in switchboard,
     "launcher work does not restart on a fixed timer": "DispatchQueue.main.asyncAfter" not in switchboard,
     "failed launches have an explicit recovery signal": "launchFailedNotification" in switchboard and "launchFailedNotification" in (ROOT / "LiveContainerSwiftUI/Views/AppList/LCAppListView.swift").read_text(),
     "custom app icon still takes precedence": icons.index("if let custom = LiveBoardAppCustomization.shared.image(app)") < icons.index("if let sideStore = app.appInfo as? BuiltInSideStoreAppInfo"),
@@ -54,8 +54,8 @@ checks = {
         and "NxThemeArtwork in Resources" in project.split("E1292BD42DCA3B660065E12D /* Resources */ = {", 1)[1].split("runOnlyForDeploymentPostprocessing", 1)[0],
     "picker and gameplay use the same source with bounded picker decoding":
         'StrataNxSkinPreviewImageForTheme(!landscape, dark, layout, theme.id)' in settings
-        and 'StrataNxLoadThemeArtwork(identifier, portrait, YES, NO)' in guest_controls
-        and 'StrataNxLoadThemeArtwork(self.themeIdentifier, portrait, NO, lowMemory)' in guest_controls
+        and 'StrataNxLoadThemeArtwork(identifier, portrait, YES, NO, NO)' in guest_controls
+        and 'StrataNxLoadThemeArtwork(self.themeIdentifier, portrait, NO, lowMemory, NO)' in guest_controls
         and 'kCGImageSourceThumbnailMaxPixelSize: (thumbnail ? @640' in guest_controls,
     "theme colors are shared with the guest renderer": set(re.findall(r'\.init\(id: "([^"]+)"', built_in_skins)) == set(re.findall(r'@"([^"]+)": @\[@', guest_controls)),
     "controller presses glow and depress then release": all(key in guest_controls for key in ("zn.press.glow", "zn.press.down", "zn.press.lift")),
