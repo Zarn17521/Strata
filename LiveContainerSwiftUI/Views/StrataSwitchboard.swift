@@ -18,7 +18,7 @@ struct StrataSwitchboard: View {
     @ObservedObject private var customization = LiveBoardAppCustomization.shared
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
-    @State private var selectedKey = ""
+    @AppStorage("ZNLibrarySelectedGame", store: LCUtils.appGroupUserDefault) private var selectedKey = ""
     @State private var category: String?
     @State private var recentOnly = false
     @State private var editingLibrary = false
@@ -76,7 +76,7 @@ struct StrataSwitchboard: View {
     }
     private func reconcileSelection(_ keys: [String], preferNewGame: Bool = false) {
         if selectedKey == addGameKey && canAddGame && !preferNewGame { return }
-        if !keys.contains(selectedKey) {
+        if !filtered.contains(where: { liveBoardAppKey($0) == selectedKey }) {
             if canAddGame && !preferNewGame {
                 selectedKey = addGameKey
             } else {
