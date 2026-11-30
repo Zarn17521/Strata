@@ -54,3 +54,32 @@ The wrapper is defined in `MemoryHelperExtension/MemoryHelperExtension-Bridging-
 ## Current status
 
 A clean work branch was created from the current `beta/v1.0.0` head. This document records the audited port requirements; it does not claim that the extension has been integrated, built, or tested on a device.
+
+## Follow-up audit: reference branch is not an end-to-end donor yet
+
+The reference branch has an ExtensionKit helper target and helper-side XPCPeerHandler, but its LiveContainerSwiftUI/Views/Settings/StrataRAMDonorView.swift runs a separate local malloc diagnostic. The view does not start an ExtensionKit process, send identify/allocate/release requests, receive an XPC shared-memory object, or map that object. Therefore, the reference branch demonstrates helper-side allocation/export code, not a working host-to-helper donor flow. Porting the target alone would reproduce only half of the system.
+
+The reference branch also defines the ZNMemoryHelper point in both LiveContainer/ZNMemoryHelperExtensionPoint.swift and LiveContainerSwiftUI/ZNMemoryHelperExtensionPoint.swift. The latter is documented as a runtime mirror. Before porting, choose one canonical host-side definition and verify whether a second definition is actually required by the framework target; do not blindly copy both declarations into the current project.
+
+### Bundle identifier binding risk
+
+The helper binds using compile-time literals:
+
+- Debug: com.kdt.livecontainer.AAAAA11111
+- Release: com.kdt.livecontainer
+
+The current xcconfigs/Global.xcconfig uses DEVELOPMENT_TEAM = AAAAA11111 for Debug and an empty suffix for Release, and derives LIVECONTAINER_BUNDLE_IDENTIFIER from that value. The user's previously observed installed host ID com.kdt.livecontainer.83K37AS24C does not match either literal. The reference helper README itself warns that AppExtensionPoint.Identifier(host:name:) uses a compile-time StaticString and that a post-build or post-install bundle-ID rewrite cannot update the compiled binding.
+
+This mismatch must be solved before discovery is considered reliable. The build must compile the helper against the exact final host identifier, or use a supported stable host identifier strategy. Do not change the stable app bundle ID or assume SideStore will preserve the placeholder. Add a build-time verification that compares the host app's final CFBundleIdentifier with the host identifier compiled into the helper.
+
+### Current beta project structure
+
+The current project already has an Embed Foundation Extensions phase for its existing extensions and uses filesystem-synchronized groups. The reference helper adds a distinct Embed ExtensionKit Extensions phase, a separate ExtensionKit target, product reference, target dependency, host extension-point source, and Debug/Release build configurations. These must be transplanted with unique PBX IDs into the current project; replacing the current project file with the older reference file would discard unrelated beta project changes.
+
+### Next implementation order
+
+1. Resolve the final host bundle identifier at build time and add a build assertion for host/helper agreement.
+2. Port the helper target and its metadata into the current project without overwriting current targets.
+3. Implement a real host ExtensionFoundation client that launches the helper and exchanges the three operations. Keep it separate from the local malloc diagnostic.
+4. Map the returned XPC shared-memory object in the host and test marker coherence in both directions.
+5. Add lifecycle, interruption, release, and signing/archive checks before any guest mapping work.
