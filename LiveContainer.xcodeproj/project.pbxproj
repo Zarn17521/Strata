@@ -1030,7 +1030,6 @@
 			files = (
 				E1292C132DCA46070065E12D /* main.c in Sources */,
 				A31000000000000000000003 /* ZNMemoryHelperExtensionPoint.swift in Sources */,
-				A31000000000000000000003 /* ZNMemoryHelperExtensionPoint.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
