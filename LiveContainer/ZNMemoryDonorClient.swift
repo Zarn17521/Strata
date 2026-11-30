@@ -51,7 +51,7 @@ final class ZNMemoryDonorClient {
             let allocation = try await send(operation: "allocate")
             try throwIfHelperFailed(allocation)
             guard let size = allocation["size"] as Int64?, size == Int64(Self.expectedSize),
-                  let sharedObject = allocation["region"] else {
+                  let sharedObject = allocation["region", as: xpc_object_t.self] else {
                 throw donorError("ZNMemoryDonorClient.Allocate", 4, "Helper reply did not contain the expected 128 MiB shared-memory object.")
             }
 
@@ -118,7 +118,7 @@ final class ZNMemoryDonorClient {
         guard let session else {
             throw donorError("ZNMemoryDonorClient.Session", 9, "XPC session is not active.")
         }
-        let request = XPCDictionary()
+        var request = XPCDictionary()
         request["operation"] = operation
         if let nonce {
             request["nonce"] = nonce
