@@ -149,6 +149,7 @@ static void StrataNxDrawPortraitHandheld(CGRect bounds, CGRect game) {
 // the original engine's multi-touch, haptics, drag ownership and HID handling
 // responsible for the actual input; no game binary or C input hooks required.
 static char StrataNxPadArtTouchEnabledKey;
+static char LinkAwakeningGoldArtworkKey;
 static char StrataNxTouchArtRoleKey;
 static char ZNRealControllerHiddenKey;
 static CGPoint (*StrataOriginalLocationInView)(id, SEL, UIView *) = NULL;
@@ -663,6 +664,18 @@ static CGPoint StrataNxRemappedTouchLocation(id touch, SEL command, UIView *view
             return (isfinite(pos.x) && isfinite(pos.y)) ? pos : original;
         }
         case StrataArtDpad: {
+            NSString *theme = nil;
+            @try { theme = [art valueForKey:@"themeIdentifier"]; } @catch (__unused NSException *e) {}
+            NSString *gameID = NSUserDefaults.lcGuestAppId.lowercaseString ?: @"";
+            if ([theme isEqualToString:@"link-awakening-gold"] && [gameID containsString:@"01006bb00c6f0000"]) {
+                CGPoint c = StrataArtNativePoint(view, @selector(stickHome));
+                CGFloat radius = StrataArtNativeRadius(view, 0);
+                if (!isfinite(c.x) || radius <= 0) return original;
+                CGPoint d = StrataArtDpadCentre(landscape);
+                CGFloat dx = fmax(-1, fmin(1, (p.x-d.x)/(landscape ? 0.052 : 0.145)));
+                CGFloat dy = fmax(-1, fmin(1, (p.y-d.y)/(landscape ? 0.086 : 0.078)));
+                return CGPointMake(c.x + dx*radius*0.85, c.y + dy*radius*0.85);
+            }
             CGPoint c = StrataArtNativePoint(view, @selector(dpadCenter));
             // D-pad chooses direction continuously from the native touch point.
             CGFloat radius = 0;
@@ -1008,7 +1021,7 @@ static UIColor *StrataNxCustomThemeColor(NSString *identifier) {
             @"peach": @[@0.96,@0.57,@0.70], @"bowser": @[@0.82,@0.25,@0.12],
             @"zelda-classic-edition": @[@0.20,@0.53,@0.29],
             @"zelda-1": @[@0.83,@0.64,@0.18], @"adventure-of-link": @[@0.60,@0.25,@0.21],
-            @"a-link-to-the-past": @[@0.28,@0.48,@0.25], @"links-awakening": @[@0.91,@0.54,@0.69],
+            @"a-link-to-the-past": @[@0.28,@0.48,@0.25], @"links-awakening": @[@0.91,@0.54,@0.69], @"link-awakening-gold": @[@0.95,@0.67,@0.12],
             @"ocarina-of-time": @[@0.25,@0.48,@0.33], @"majoras-mask": @[@0.42,@0.31,@0.62],
             @"oracle-of-ages": @[@0.25,@0.49,@0.77], @"oracle-of-seasons": @[@0.78,@0.28,@0.20],
             @"wind-waker": @[@0.15,@0.61,@0.78], @"minish-cap": @[@0.29,@0.58,@0.30],
@@ -1090,6 +1103,8 @@ static UIImage *StrataNxLoadThemeArtwork(NSString *identifier, BOOL portrait, BO
         if(image){
             objc_setAssociatedObject(image,&StrataNxThemeImageKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             objc_setAssociatedObject(image,&ZNGameWorldArtworkKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            if ([identifier isEqualToString:@"link-awakening-gold"])
+                objc_setAssociatedObject(image,&LinkAwakeningGoldArtworkKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             return image;
         }
     }
