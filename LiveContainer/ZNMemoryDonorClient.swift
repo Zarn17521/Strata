@@ -94,6 +94,7 @@ final class ZNMemoryDonorClient {
                 throw donorError("ZNMemoryDonorClient.Release", 8, "Helper did not confirm release.")
             }
 
+            tearDown()
             return "PASS — helper PID \(helperPID), host PID \(getpid()), mapped \(mappedSize) bytes, marker matched, host nonce verified by helper, both mappings released."
         } catch {
             // Best-effort cleanup. The helper also releases its mapping when its peer
