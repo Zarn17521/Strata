@@ -103,3 +103,12 @@ The current beta and the audited reference branch do not contain a host-side App
 ## Bundle ID generation decision
 
 The helper's binding initializer requires StaticString values. The build workflow archives Release and then creates both ordinary and SideStore IPA artifacts. A safe implementation must inspect the final bundle identifier in each packaged artifact and ensure the helper's compiled host binding matches it. If the SideStore packaging step rewrites the host identifier, generate the helper binding at build time from the exact intended identifier or otherwise use a supported, stable identifier arrangement; do not rely on a runtime String or a prefix match.
+
+
+## Packaging audit: ordinary IPA vs SideStore IPA
+
+The current `.github/build_github.sh` archives the Release app, moves the archived `LiveContainer.app` into `Payload`, and creates the ordinary IPA before adding SideStore support files. It does not rewrite the host app's `CFBundleIdentifier` in either package. The later `ZN_INSTALLED_HOST_ID` override applies only to the embedded LiveWidget extension identifier; it is not applied to the host app or a Memory Helper extension. Therefore, for the current Release archive, the configured host identifier remains `$(LIVECONTAINER_BUNDLE_IDENTIFIER)`, which resolves to `com.kdt.livecontainer` because the Release team suffix is empty. Debug resolves to `com.kdt.livecontainer.AAAAA11111`.
+
+This narrows the binding plan: generate the helper's compile-time `StaticString` host identifier from the same Xcode build setting used by the host target, rather than using the previously observed Debug/install-time suffix as a Release literal. Add archive/IPA checks for both artifacts to assert the host `CFBundleIdentifier` and the helper's generated binding agree. Do not set `ZN_INSTALLED_HOST_ID` as a workaround for the helper; it currently controls only LiveWidget packaging.
+
+The current working branch still has no `.github/build_github.sh` changes, no helper target, and no host client. This audit is based on the checked-in packaging script and xcconfigs; final archive inspection remains a required build gate.
