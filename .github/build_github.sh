@@ -65,7 +65,10 @@ sed -i '' 's/9SideStore26RefreshAllAppsWidgetIntentV/16SideStoreSupport26Refresh
 
 # AltWidgetExtension
 mv ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/PlugIns/AltWidgetExtension.appex ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex
-widget_host_id="${ZN_INSTALLED_HOST_ID:-com.kdt.livecontainer}"
+# Derive the widget extension identifier from the actual packaged host app.
+# A hard-coded upstream ID breaks sideload signing when the host uses a Team-ID
+# specific bundle identifier (for example com.kdt.livecontainer.2N8YAYCZ53).
+widget_host_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' ./Payload/LiveContainer.app/Info.plist)"
 widget_bundle_id="${widget_host_id}.LiveWidget"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $widget_bundle_id"  ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Info.plist
 /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable LiveWidgetExtension"  ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Info.plist
