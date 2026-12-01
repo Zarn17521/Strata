@@ -178,7 +178,7 @@ jobs:
           set +e
           # Preserve the raw compiler output; xcpretty often hides the exact Swift
           # diagnostic while still reporting "SwiftCompile failed".
-          LIVECONTAINER_BUNDLE_IDENTIFIER="$ZN_EXPECTED_HOST_ID" xcodebuild archive -archivePath "$archive_path" -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -sdk iphoneos -arch arm64 -configuration Release 2>&1 | tee "$RUNNER_TEMP/strata-xcodebuild.log" | xcpretty
+          xcodebuild archive -archivePath "$archive_path" -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -sdk iphoneos -arch arm64 -configuration Release LIVECONTAINER_BUNDLE_IDENTIFIER="$ZN_EXPECTED_HOST_ID" 2>&1 | tee "$RUNNER_TEMP/strata-xcodebuild.log" | xcpretty
           result="${PIPESTATUS[0]}"
           set -e
           if [ "$result" -ne 0 ]; then
