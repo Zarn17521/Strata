@@ -249,6 +249,14 @@ jobs:
                   point = definitions.get(expected_point, {})
                   assert point.get("EXExtensionPointName") == "ZNMemoryHelper"
                   assert point.get("EXRequiresEnhancedSecurity") is True
+                  if ipa_name.endswith("+SideStore.ipa"):
+                      widget = app / "PlugIns" / "LiveWidgetExtension.appex"
+                      assert widget.is_dir(), f"{ipa_name}: SideStore LiveWidgetExtension is missing"
+                      widget_info = plistlib.loads((widget / "Info.plist").read_bytes())
+                      assert widget_info.get("CFBundleIdentifier") == expected_host + ".LiveWidget", (
+                          f"{ipa_name}: widget bundle ID must match the actual host app ID; "
+                          f"got {widget_info.get('CFBundleIdentifier')!r}"
+                      )
                   print(f"PASS: {ipa_name} contains matching host registration and ExtensionKit helper metadata")
           PY
 
