@@ -119,6 +119,7 @@ jobs:
           assert not Path("MemoryHelperExtension/Info.plist").exists(), "Enhanced Security helper must use Xcode-generated Info.plist"
           assert "INFOPLIST_FILE = MemoryHelperExtension/Info.plist;" not in project, "Do not override the generated ExtensionKit Info.plist"
           assert "GENERATE_INFOPLIST_FILE = YES" in project
+          assert 'dstPath = "$(EXTENSIONS_FOLDER_PATH)"; dstSubfolderSpec = 16;' in project, "ExtensionKit helper must be embedded in Extensions, not PlugIns"
           assert plist["CFBundleShortVersionString"] == "1.0.0"
           assert plist["StrataMarketingVersion"] == "1.0.0"
           assert isinstance(plist["NSLocationTemporaryUsageDescriptionDictionary"], dict)
@@ -186,7 +187,8 @@ jobs:
           expected_host="com.kdt.livecontainer.2N8YAYCZ53"
           actual_host=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
           test "$actual_host" = "$expected_host" || { echo "::error::Host bundle ID mismatch: $actual_host"; exit 1; }
-          helper="$app/PlugIns/MemoryHelperExtension.appex"
+          helper="$app/Extensions/MemoryHelperExtension.appex"
+          test ! -e "$app/PlugIns/MemoryHelperExtension.appex" || { echo "::error::ExtensionKit helper was incorrectly embedded in PlugIns"; exit 1; }
           test -d "$helper" || { echo "::error::MemoryHelperExtension.appex is missing from the app"; exit 1; }
           actual_helper=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$helper/Info.plist")
           expected_helper="$expected_host.MemoryHelperExtension"
@@ -232,7 +234,8 @@ jobs:
                   app = apps[0]
                   host = plistlib.loads((app / "Info.plist").read_bytes())
                   assert host.get("CFBundleIdentifier") == expected_host, f"{ipa_name}: host bundle ID mismatch"
-                  helper = app / "PlugIns" / "MemoryHelperExtension.appex"
+                  helper = app / "Extensions" / "MemoryHelperExtension.appex"
+                  assert not (app / "PlugIns" / "MemoryHelperExtension.appex").exists(), f"{ipa_name}: ExtensionKit helper is incorrectly under PlugIns"
                   assert helper.is_dir(), f"{ipa_name}: ExtensionKit helper is missing"
                   info = plistlib.loads((helper / "Info.plist").read_bytes())
                   assert info.get("CFBundleIdentifier") == expected_host + ".MemoryHelperExtension"
