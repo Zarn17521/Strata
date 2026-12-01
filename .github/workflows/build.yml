@@ -117,6 +117,8 @@ jobs:
           assert f"LIVECONTAINER_BUNDLE_IDENTIFIER = {expected_host_id}" in global_config
           assert f'AppExtensionPoint.Identifier(host: "{expected_host_id}", name: "ZNMemoryHelper")' in helper_source
           assert "NSExtension" not in helper_plist, "ExtensionKit helper must not contain legacy NSExtension metadata"
+          extension_attrs = helper_plist.get("EXAppExtensionAttributes", {})
+          assert extension_attrs.get("EXExtensionPointIdentifier") == expected_host_id + ".ZNMemoryHelper", "ExtensionKit extension point identifier is missing or mismatched"
           assert plist["CFBundleShortVersionString"] == "1.0.0"
           assert plist["StrataMarketingVersion"] == "1.0.0"
           assert isinstance(plist["NSLocationTemporaryUsageDescriptionDictionary"], dict)
@@ -193,6 +195,8 @@ jobs:
             echo "::error::Legacy NSExtension metadata found in ExtensionKit helper"
             exit 1
           fi
+          extension_point=$(/usr/libexec/PlistBuddy -c 'Print :EXAppExtensionAttributes:EXExtensionPointIdentifier' "$helper/Info.plist")
+          test "$extension_point" = "$expected_host.ZNMemoryHelper" || { echo "::error::ExtensionKit extension point mismatch: $extension_point"; exit 1; }
           test -s "$app/Extensions/LiveContainer.appexpt" || { echo "::error::Host ExtensionKit registration file is missing"; exit 1; }
           echo "PASS: host ID, helper ID, ExtensionKit metadata, and host registration are consistent."
 
