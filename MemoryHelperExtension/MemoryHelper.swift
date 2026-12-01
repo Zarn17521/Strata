@@ -9,10 +9,8 @@ import XPC
 struct ZNMemoryHelperExtension: AppExtension {
     @AppExtensionPoint.Bind
     var boundExtensionPoint: AppExtensionPoint {
-        // Release host identifier is intentionally aligned with the existing
-        // LiveContainer release bundle identifier. Debug binding is not enabled
-        // until its signing-derived host identifier can be generated safely.
-        AppExtensionPoint.Identifier(host: "com.kdt.livecontainer", name: "ZNMemoryHelper")
+        // This must exactly match LIVECONTAINER_BUNDLE_IDENTIFIER in Global.xcconfig.
+        AppExtensionPoint.Identifier(host: "com.kdt.livecontainer.2N8YAYCZ53", name: "ZNMemoryHelper")
     }
 
     var configuration: some AppExtensionConfiguration {
@@ -84,9 +82,6 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                 throw failure("ZNMemoryHelper", 1, "a shared-memory allocation is already active")
             }
 
-            // mkstemp is available to Swift on iOS, unlike the variadic
-            // shm_open declaration. Unlink immediately: the open descriptor
-            // keeps the backing file alive for the shared mapping.
             var template = Array("/tmp/zn-memory-lab-XXXXXX".utf8CString)
             let fd = template.withUnsafeMutableBufferPointer { buffer -> Int32 in
                 guard let baseAddress = buffer.baseAddress else { return -1 }
