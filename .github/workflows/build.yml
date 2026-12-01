@@ -6,6 +6,7 @@ on:
     branches:
       - beta/v1.0.0
       - codex/zn-ram-donor-port-v1
+      - codex/zn-ram-donor-port-v1
 
 jobs:
   build:
@@ -109,6 +110,13 @@ jobs:
           import json, plistlib
           from pathlib import Path
           plist = plistlib.loads(Path("LiveContainer/Info.plist").read_bytes())
+          global_config = Path("xcconfigs/Global.xcconfig").read_text()
+          helper_source = Path("MemoryHelperExtension/MemoryHelper.swift").read_text()
+          helper_plist = plistlib.loads(Path("MemoryHelperExtension/Info.plist").read_bytes())
+          expected_host_id = "com.kdt.livecontainer.2N8YAYCZ53"
+          assert f"LIVECONTAINER_BUNDLE_IDENTIFIER = {expected_host_id}" in global_config
+          assert f'AppExtensionPoint.Identifier(host: "{expected_host_id}", name: "ZNMemoryHelper")' in helper_source
+          assert "NSExtension" not in helper_plist, "ExtensionKit helper must not contain legacy NSExtension metadata"
           assert plist["CFBundleShortVersionString"] == "1.0.0"
           assert plist["StrataMarketingVersion"] == "1.0.0"
           assert isinstance(plist["NSLocationTemporaryUsageDescriptionDictionary"], dict)
@@ -167,6 +175,26 @@ jobs:
           path: ${{ runner.temp }}/ios-entitlements-audit.txt
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Verify ExtensionKit archive identity and registration
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$archive_path.xcarchive/Products/Applications/LiveContainer.app"
+          expected_host="com.kdt.livecontainer.2N8YAYCZ53"
+          actual_host=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          test "$actual_host" = "$expected_host" || { echo "::error::Host bundle ID mismatch: $actual_host"; exit 1; }
+          helper="$app/PlugIns/MemoryHelperExtension.appex"
+          test -d "$helper" || { echo "::error::MemoryHelperExtension.appex is missing from the app"; exit 1; }
+          actual_helper=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$helper/Info.plist")
+          expected_helper="$expected_host.MemoryHelperExtension"
+          test "$actual_helper" = "$expected_helper" || { echo "::error::Helper bundle ID mismatch: $actual_helper"; exit 1; }
+          if /usr/libexec/PlistBuddy -c 'Print :NSExtension' "$helper/Info.plist" >/dev/null 2>&1; then
+            echo "::error::Legacy NSExtension metadata found in ExtensionKit helper"
+            exit 1
+          fi
+          test -s "$app/Extensions/LiveContainer.appexpt" || { echo "::error::Host ExtensionKit registration file is missing"; exit 1; }
+          echo "PASS: host ID, helper ID, ExtensionKit metadata, and host registration are consistent."
 
       - name: Tar Build Artifact
         run: tar -cvf "$archive_path.xcarchive.tar" "$archive_path.xcarchive"
