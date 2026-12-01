@@ -2,6 +2,12 @@ name: ZN Beta - Build
 
 on:
   workflow_dispatch:
+    inputs:
+      sidestore_team_id:
+        description: "SideStore Team ID suffix (install with Append Team ID disabled)"
+        required: false
+        default: "A8PHVW26B4"
+        type: string
   push:
     branches:
       - beta/v1.0.0
@@ -16,6 +22,7 @@ jobs:
     env:
       scheme: LiveContainer
       archive_path: archive
+      ZN_SIDESTORE_TEAM_ID: ${{ inputs.sidestore_team_id || 'A8PHVW26B4' }}
     outputs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
@@ -100,6 +107,30 @@ jobs:
           "$RUNNER_TEMP/strata-skin-venv/bin/python" .github/scripts/prepare_zn_boot_intro.py
           test -s Resources/ZN_Library_Boot_Intro_Elegant.mp4
           test -s Resources/ZN_Boot_Intro_Elegant_Preview.png
+      - name: Resolve SideStore host identity for ExtensionKit
+        shell: bash
+        run: |
+          set -euo pipefail
+          team_id="$ZN_SIDESTORE_TEAM_ID"
+          if [[ ! "$team_id" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::sidestore_team_id must be a 10-character Apple Team ID."
+            exit 1
+          fi
+          expected_host="com.kdt.livecontainer.2N8YAYCZ53.$team_id"
+          python3 - "$expected_host" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path("MemoryHelperExtension/MemoryHelper.swift")
+          source = path.read_text()
+          old = 'AppExtensionPoint.Identifier(host: "com.kdt.livecontainer.2N8YAYCZ53", name: "ZNMemoryHelper")'
+          new = f'AppExtensionPoint.Identifier(host: "{sys.argv[1]}", name: "ZNMemoryHelper")'
+          if source.count(old) != 1:
+              raise SystemExit("Expected exactly one base ExtensionKit host binding in MemoryHelper.swift")
+          path.write_text(source.replace(old, new))
+          PY
+          echo "ZN_EXPECTED_HOST_ID=$expected_host" >> "$GITHUB_ENV"
+          echo "Building host and ExtensionKit helper for: $expected_host"
+
       - name: Run Strata source regression checks
         shell: bash
         run: |
@@ -107,14 +138,14 @@ jobs:
           python3 Tests/launcher-stability-tests.py
           plutil -lint LiveContainer/Info.plist
           python3 - <<'PY'
-          import json, plistlib
+          import json, os, plistlib
           from pathlib import Path
           plist = plistlib.loads(Path("LiveContainer/Info.plist").read_bytes())
           global_config = Path("xcconfigs/Global.xcconfig").read_text()
           helper_source = Path("MemoryHelperExtension/MemoryHelper.swift").read_text()
           project = Path("LiveContainer.xcodeproj/project.pbxproj").read_text()
-          expected_host_id = "com.kdt.livecontainer.2N8YAYCZ53"
-          assert f"LIVECONTAINER_BUNDLE_IDENTIFIER = {expected_host_id}" in global_config
+          expected_host_id = os.environ["ZN_EXPECTED_HOST_ID"]
+          assert "LIVECONTAINER_BUNDLE_IDENTIFIER = com.kdt.livecontainer.2N8YAYCZ53" in global_config
           assert f'AppExtensionPoint.Identifier(host: "{expected_host_id}", name: "ZNMemoryHelper")' in helper_source
           assert not Path("MemoryHelperExtension/Info.plist").exists(), "Enhanced Security helper must use Xcode-generated Info.plist"
           assert "INFOPLIST_FILE = MemoryHelperExtension/Info.plist;" not in project, "Do not override the generated ExtensionKit Info.plist"
@@ -147,7 +178,7 @@ jobs:
           set +e
           # Preserve the raw compiler output; xcpretty often hides the exact Swift
           # diagnostic while still reporting "SwiftCompile failed".
-          xcodebuild archive -archivePath "$archive_path" -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -sdk iphoneos -arch arm64 -configuration Release 2>&1 | tee "$RUNNER_TEMP/strata-xcodebuild.log" | xcpretty
+          LIVECONTAINER_BUNDLE_IDENTIFIER="$ZN_EXPECTED_HOST_ID" xcodebuild archive -archivePath "$archive_path" -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -sdk iphoneos -arch arm64 -configuration Release 2>&1 | tee "$RUNNER_TEMP/strata-xcodebuild.log" | xcpretty
           result="${PIPESTATUS[0]}"
           set -e
           if [ "$result" -ne 0 ]; then
@@ -184,7 +215,7 @@ jobs:
         run: |
           set -euo pipefail
           app="$archive_path.xcarchive/Products/Applications/LiveContainer.app"
-          expected_host="com.kdt.livecontainer.2N8YAYCZ53"
+          expected_host="$ZN_EXPECTED_HOST_ID"
           actual_host=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
           test "$actual_host" = "$expected_host" || { echo "::error::Host bundle ID mismatch: $actual_host"; exit 1; }
           helper="$app/Extensions/MemoryHelperExtension.appex"
@@ -220,10 +251,10 @@ jobs:
         run: |
           set -euo pipefail
           python3 - "$scheme.ipa" "$scheme+SideStore.ipa" <<'PY'
-          import plistlib, sys, tempfile, zipfile
+          import os, plistlib, sys, tempfile, zipfile
           from pathlib import Path
 
-          expected_host = "com.kdt.livecontainer.2N8YAYCZ53"
+          expected_host = os.environ["ZN_EXPECTED_HOST_ID"]
           expected_point = expected_host + ".ZNMemoryHelper"
           for ipa_name in sys.argv[1:]:
               with tempfile.TemporaryDirectory(prefix="zn-ipa-check-") as tmp:
