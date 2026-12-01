@@ -2,15 +2,21 @@ name: ZN Beta - Build
 
 on:
   workflow_dispatch:
+    inputs:
+      installed_host_bundle_id:
+        description: 'Exact final installed host bundle ID (for example com.kdt.livecontainer.2N8YAYCZ53)'
+        required: false
+        type: string
   push:
     branches:
       - beta/v1.0.0
       - codex/zn-ram-donor-port-v1
+      - codex/zn-ram-donor-sideStore-binding-fix
 
 jobs:
   build:
     name: Build using xcodebuild command
-    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-ram-donor-port-v1'
+    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-ram-donor-port-v1' || github.ref == 'refs/heads/codex/zn-ram-donor-sideStore-binding-fix'
     runs-on: xcode-27
     env:
       scheme: LiveContainer
@@ -28,6 +34,29 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: recursive
+      - name: Configure personalized ExtensionKit host binding
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.installed_host_bundle_id != '' }}
+        shell: bash
+        env:
+          ZN_INSTALLED_HOST_ID: ${{ inputs.installed_host_bundle_id }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          host = os.environ["ZN_INSTALLED_HOST_ID"].strip()
+          if not re.fullmatch(r"com\\.kdt\\.livecontainer\\.[A-Z0-9]{10}", host):
+              raise SystemExit("Expected com.kdt.livecontainer.<10-character Team ID>.")
+          path = Path("MemoryHelperExtension/MemoryHelper.swift")
+          source = path.read_text()
+          old = 'AppExtensionPoint.Identifier(host: "com.kdt.livecontainer", name: "ZNMemoryHelper")'
+          new = f'AppExtensionPoint.Identifier(host: "{host}", name: "ZNMemoryHelper")'
+          if source.count(old) != 1:
+              raise SystemExit("Expected exactly one default Release host binding in MemoryHelper.swift")
+          path.write_text(source.replace(old, new, 1))
+          print(f"Configured ExtensionKit helper host binding for {host}")
+          PY
+
       - name: Restore pinned upstream idevice FFI library for StikJIT
         shell: bash
         run: |
@@ -132,11 +161,16 @@ jobs:
           scheme: ${{ steps.scheme.outputs.scheme }}
           filetype_parameter: ${{ steps.filetype_parameter.outputs.filetype_parameter }}
           file_to_build: ${{ steps.file_to_build.outputs.file_to_build }}
+          ZN_INSTALLED_HOST_ID: ${{ inputs.installed_host_bundle_id }}
         run: |
           set +e
           # Preserve the raw compiler output; xcpretty often hides the exact Swift
           # diagnostic while still reporting "SwiftCompile failed".
-          xcodebuild archive -archivePath "$archive_path" -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -sdk iphoneos -arch arm64 -configuration Release 2>&1 | tee "$RUNNER_TEMP/strata-xcodebuild.log" | xcpretty
+          bundle_id_setting=()
+          if [[ -n "$ZN_INSTALLED_HOST_ID" ]]; then
+            bundle_id_setting+=("LIVECONTAINER_BUNDLE_IDENTIFIER=$ZN_INSTALLED_HOST_ID")
+          fi
+          xcodebuild archive -archivePath "$archive_path" -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -sdk iphoneos -arch arm64 -configuration Release "${bundle_id_setting[@]}" 2>&1 | tee "$RUNNER_TEMP/strata-xcodebuild.log" | xcpretty
           result="${PIPESTATUS[0]}"
           set -e
           if [ "$result" -ne 0 ]; then
@@ -145,6 +179,48 @@ jobs:
             echo "::endgroup::"
           fi
           exit "$result"
+      - name: Validate archived ExtensionKit registration
+        shell: bash
+        env:
+          ZN_INSTALLED_HOST_ID: ${{ inputs.installed_host_bundle_id }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, plistlib
+          from pathlib import Path
+          app = Path("archive.xcarchive/Products/Applications/LiveContainer.app")
+          helper = app / "Extensions/MemoryHelperExtension.appex"
+          if not app.is_dir() or not helper.is_dir():
+              raise SystemExit("Host app or embedded MemoryHelperExtension.appex is missing")
+          host_plist = plistlib.loads((app / "Info.plist").read_bytes())
+          helper_plist = plistlib.loads((helper / "Info.plist").read_bytes())
+          host_id = host_plist.get("CFBundleIdentifier", "")
+          helper_id = helper_plist.get("CFBundleIdentifier", "")
+          expected = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip() or host_id
+          print("Archive host bundle ID:", host_id)
+          print("Archive helper bundle ID:", helper_id)
+          registrations = list(app.rglob("*.appexpt"))
+          print("ExtensionKit registration files:", [str(p.relative_to(app)) for p in registrations])
+          payload = b"".join(p.read_bytes() if p.is_file() else b"" for p in registrations)
+          # Registrations may be binary plists; search both their raw bytes and decoded plist form.
+          for p in registrations:
+              try:
+                  payload += plistlib.dumps(plistlib.loads(p.read_bytes()))
+              except Exception:
+                  pass
+          if host_id != expected:
+              raise SystemExit(f"Archive host ID mismatch: expected {expected}, got {host_id}")
+          if helper_id != expected + ".MemoryHelperExtension":
+              raise SystemExit("Embedded helper bundle ID is not derived from the final host ID")
+          if not registrations or b"ZNMemoryHelper" not in payload:
+              raise SystemExit("Host .appexpt registration for ZNMemoryHelper is missing")
+          legacy = helper_plist.get("NSExtension")
+          if legacy:
+              raise SystemExit("Legacy NSExtension metadata found in an ExtensionKit helper")
+          print("PASS: host identity, embedded helper identity, and ExtensionKit registration are present.")
+          PY
+          codesign --verify --strict --verbose=2 "archive.xcarchive/Products/Applications/LiveContainer.app/Extensions/MemoryHelperExtension.appex"
+
       - name: Upload compiler diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@v4
