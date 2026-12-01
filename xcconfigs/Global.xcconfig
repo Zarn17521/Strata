@@ -16,4 +16,4 @@ APP_GROUP_ALTSTORE = group.com.rileytestut.AltStore$(DEVELOPMENT_TEAM_SUFFIX)
 
 // Fixed host identity for the ZN Memory Helper Extension.
 // Keep this identical to AppExtensionPoint.Identifier in MemoryHelper.swift.
-LIVECONTAINER_BUNDLE_IDENTIFIER = com.kdt.livecontainer.2N8YAYCZ53
+LIVECONTAINER_BUNDLE_IDENTIFIER = com.kdt.livecontainer.znlibrary
