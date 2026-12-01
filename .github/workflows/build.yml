@@ -226,7 +226,7 @@ jobs:
               raise SystemExit("Legacy NSExtension metadata found in an ExtensionKit helper")
           print("PASS: host identity, embedded helper identity, and ExtensionKit registration are present.")
           PY
-          codesign --verify --strict --verbose=2 "archive.xcarchive/Products/Applications/LiveContainer.app/Extensions/MemoryHelperExtension.appex"
+          codesign --verify --strict --verbose=2 "$helper"
 
       - name: Upload compiler diagnostics on failure
         if: failure()
