@@ -2,10 +2,11 @@
 //  MemoryHelperExtension.xcconfig
 //  LiveContainer / ZN
 //
-//  Bundle ID for the ZN Memory Helper (RAM donor) extension.
+//  Bundle ID for the ZN Memory Helper (RAM donor) ExtensionKit extension.
 //  Must be a proper child of the main app identifier.
+//  Workflow verification expects the suffix ".MemoryHelperExtension".
 //
 
 #include "Global.xcconfig"
 
-PRODUCT_BUNDLE_IDENTIFIER = $(LIVECONTAINER_BUNDLE_IDENTIFIER).MemoryHelper
+PRODUCT_BUNDLE_IDENTIFIER = $(LIVECONTAINER_BUNDLE_IDENTIFIER).MemoryHelperExtension

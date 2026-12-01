@@ -9,8 +9,10 @@ import XPC
 struct ZNMemoryHelperExtension: AppExtension {
     @AppExtensionPoint.Bind
     var boundExtensionPoint: AppExtensionPoint {
-        // This must exactly match LIVECONTAINER_BUNDLE_IDENTIFIER in Global.xcconfig.
-        AppExtensionPoint.Identifier(host: "com.kdt.livecontainer.znlibrary", name: "ZNMemoryHelper")
+        // Base placeholder. The GitHub Actions workflow rewrites this at build
+        // time to com.kdt.livecontainer.znlibrary.<TEAM_ID>.
+        // Do not change this string without updating .github/workflows/build.yml.
+        AppExtensionPoint.Identifier(host: "com.kdt.livecontainer.2N8YAYCZ53", name: "ZNMemoryHelper")
     }
 
     var configuration: some AppExtensionConfiguration {
