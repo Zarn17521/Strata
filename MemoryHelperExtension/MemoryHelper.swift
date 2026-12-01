@@ -10,7 +10,7 @@ struct ZNMemoryHelperExtension: AppExtension {
     @AppExtensionPoint.Bind
     var boundExtensionPoint: AppExtensionPoint {
         // This must exactly match LIVECONTAINER_BUNDLE_IDENTIFIER in Global.xcconfig.
-        AppExtensionPoint.Identifier(host: "com.kdt.livecontainer.2N8YAYCZ53", name: "ZNMemoryHelper")
+        AppExtensionPoint.Identifier(host: "com.kdt.livecontainer.znlibrary", name: "ZNMemoryHelper")
     }
 
     var configuration: some AppExtensionConfiguration {
