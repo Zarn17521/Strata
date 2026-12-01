@@ -188,10 +188,17 @@ jobs:
           python3 - <<'PY'
           import os, plistlib
           from pathlib import Path
-          app = Path("archive.xcarchive/Products/Applications/LiveContainer.app")
-          helper = app / "Extensions/MemoryHelperExtension.appex"
-          if not app.is_dir() or not helper.is_dir():
-              raise SystemExit("Host app or embedded MemoryHelperExtension.appex is missing")
+          archive_root = Path(f"{os.environ.get('archive_path', 'archive')}.xcarchive")
+          applications = archive_root / "Products/Applications"
+          candidates = sorted(applications.glob("*.app")) if applications.is_dir() else []
+          app = next((candidate for candidate in candidates if (candidate / "Info.plist").is_file()), None)
+          if app is None:
+              raise SystemExit(f"No archived host .app found under {applications}; archive exists={archive_root.is_dir()}")
+          helpers = list(app.rglob("MemoryHelperExtension.appex"))
+          if not helpers:
+              inventory = [str(p.relative_to(archive_root)) for p in archive_root.rglob("*.appex")] if archive_root.is_dir() else []
+              raise SystemExit(f"MemoryHelperExtension.appex is missing from {app}; embedded appex inventory={inventory}")
+          helper = helpers[0]
           host_plist = plistlib.loads((app / "Info.plist").read_bytes())
           helper_plist = plistlib.loads((helper / "Info.plist").read_bytes())
           host_id = host_plist.get("CFBundleIdentifier", "")
