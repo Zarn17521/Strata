@@ -76,7 +76,13 @@ mv ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/AltWidgetExtens
 
 # Sign
 rm -r .zsign_cache
-find payloadlc/Payload -type d -name "_CodeSignature" -exec rm -r {} +
+# Strip archive-time signatures from the SideStore variant after its bundle metadata changes.
+# SideStore must sign the final host and nested bundles together using the installer's profile.
+find Payload -type d -name "_CodeSignature" -prune -exec rm -rf {} +
+if find Payload -type d -name "_CodeSignature" -print -quit | grep -q .; then
+  echo "::error::Stale code-signature directories remain in the SideStore IPA payload."
+  exit 1
+fi
 
 ldid -S.github/sidelc/LiveWidgetExtension_adhoc.xml ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/LiveWidgetExtension
 
