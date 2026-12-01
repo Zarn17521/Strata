@@ -45,7 +45,7 @@ jobs:
           import os, re
           from pathlib import Path
           host = os.environ["ZN_INSTALLED_HOST_ID"].strip()
-          if not re.fullmatch(r"com\\.kdt\\.livecontainer\\.[A-Z0-9]{10}", host):
+          if not re.fullmatch(r"com\.kdt\.livecontainer\.[A-Z0-9]{10}", host):
               raise SystemExit("Expected com.kdt.livecontainer.<10-character Team ID>.")
           path = Path("MemoryHelperExtension/MemoryHelper.swift")
           source = path.read_text()
