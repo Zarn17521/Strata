@@ -6,12 +6,11 @@ on:
       sidestore_team_id:
         description: "SideStore Team ID suffix (install with Append Team ID disabled)"
         required: false
-        default: "A8PHVW26B4"
+        default: "Y56JWA9C9B"
         type: string
   push:
     branches:
       - beta/v1.0.0
-      - codex/zn-ram-donor-port-v1
       - codex/zn-ram-donor-port-v1
 
 jobs:
@@ -22,7 +21,7 @@ jobs:
     env:
       scheme: LiveContainer
       archive_path: archive
-      ZN_SIDESTORE_TEAM_ID: ${{ inputs.sidestore_team_id || 'A8PHVW26B4' }}
+      ZN_SIDESTORE_TEAM_ID: ${{ inputs.sidestore_team_id || 'Y56JWA9C9B' }}
     outputs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
