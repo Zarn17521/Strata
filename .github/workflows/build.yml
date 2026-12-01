@@ -112,13 +112,13 @@ jobs:
           plist = plistlib.loads(Path("LiveContainer/Info.plist").read_bytes())
           global_config = Path("xcconfigs/Global.xcconfig").read_text()
           helper_source = Path("MemoryHelperExtension/MemoryHelper.swift").read_text()
-          helper_plist = plistlib.loads(Path("MemoryHelperExtension/Info.plist").read_bytes())
+          project = Path("LiveContainer.xcodeproj/project.pbxproj").read_text()
           expected_host_id = "com.kdt.livecontainer.2N8YAYCZ53"
           assert f"LIVECONTAINER_BUNDLE_IDENTIFIER = {expected_host_id}" in global_config
           assert f'AppExtensionPoint.Identifier(host: "{expected_host_id}", name: "ZNMemoryHelper")' in helper_source
-          assert "NSExtension" not in helper_plist, "ExtensionKit helper must not contain legacy NSExtension metadata"
-          extension_attrs = helper_plist.get("EXAppExtensionAttributes", {})
-          assert extension_attrs.get("EXExtensionPointIdentifier") == expected_host_id + ".ZNMemoryHelper", "ExtensionKit extension point identifier is missing or mismatched"
+          assert not Path("MemoryHelperExtension/Info.plist").exists(), "Enhanced Security helper must use Xcode-generated Info.plist"
+          assert "INFOPLIST_FILE = MemoryHelperExtension/Info.plist;" not in project, "Do not override the generated ExtensionKit Info.plist"
+          assert "GENERATE_INFOPLIST_FILE = YES" in project
           assert plist["CFBundleShortVersionString"] == "1.0.0"
           assert plist["StrataMarketingVersion"] == "1.0.0"
           assert isinstance(plist["NSLocationTemporaryUsageDescriptionDictionary"], dict)
@@ -191,6 +191,8 @@ jobs:
           actual_helper=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$helper/Info.plist")
           expected_helper="$expected_host.MemoryHelperExtension"
           test "$actual_helper" = "$expected_helper" || { echo "::error::Helper bundle ID mismatch: $actual_helper"; exit 1; }
+          package_type=$(/usr/libexec/PlistBuddy -c 'Print :CFBundlePackageType' "$helper/Info.plist")
+          test "$package_type" = "XPC!" || { echo "::error::ExtensionKit helper package type mismatch: $package_type"; exit 1; }
           if /usr/libexec/PlistBuddy -c 'Print :NSExtension' "$helper/Info.plist" >/dev/null 2>&1; then
             echo "::error::Legacy NSExtension metadata found in ExtensionKit helper"
             exit 1
@@ -210,6 +212,42 @@ jobs:
       - name: Create IPA
         run: |
           sh .github/build_github.sh
+
+      - name: Validate ExtensionKit metadata in final IPA packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$scheme.ipa" "$scheme+SideStore.ipa" <<'PY'
+          import plistlib, sys, tempfile, zipfile
+          from pathlib import Path
+
+          expected_host = "com.kdt.livecontainer.2N8YAYCZ53"
+          expected_point = expected_host + ".ZNMemoryHelper"
+          for ipa_name in sys.argv[1:]:
+              with tempfile.TemporaryDirectory(prefix="zn-ipa-check-") as tmp:
+                  with zipfile.ZipFile(ipa_name) as archive:
+                      archive.extractall(tmp)
+                  apps = list((Path(tmp) / "Payload").glob("*.app"))
+                  assert len(apps) == 1, f"{ipa_name}: expected exactly one host app"
+                  app = apps[0]
+                  host = plistlib.loads((app / "Info.plist").read_bytes())
+                  assert host.get("CFBundleIdentifier") == expected_host, f"{ipa_name}: host bundle ID mismatch"
+                  helper = app / "PlugIns" / "MemoryHelperExtension.appex"
+                  assert helper.is_dir(), f"{ipa_name}: ExtensionKit helper is missing"
+                  info = plistlib.loads((helper / "Info.plist").read_bytes())
+                  assert info.get("CFBundleIdentifier") == expected_host + ".MemoryHelperExtension"
+                  assert info.get("CFBundlePackageType") == "XPC!"
+                  assert "NSExtension" not in info, f"{ipa_name}: legacy NSExtension metadata found"
+                  attrs = info.get("EXAppExtensionAttributes", {})
+                  assert attrs.get("EXExtensionPointIdentifier") == expected_point, f"{ipa_name}: helper ExtensionKit point mismatch"
+                  registration = app / "Extensions" / "LiveContainer.appexpt"
+                  assert registration.is_file() and registration.stat().st_size > 0, f"{ipa_name}: host .appexpt registration missing"
+                  definitions = plistlib.loads(registration.read_bytes())
+                  point = definitions.get(expected_point, {})
+                  assert point.get("EXExtensionPointName") == "ZNMemoryHelper"
+                  assert point.get("EXRequiresEnhancedSecurity") is True
+                  print(f"PASS: {ipa_name} contains matching host registration and ExtensionKit helper metadata")
+          PY
 
       - name: Upload a Build Artifact
         uses: actions/upload-artifact@v7
