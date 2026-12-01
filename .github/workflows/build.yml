@@ -116,7 +116,7 @@ jobs:
             echo "::error::sidestore_team_id must be a 10-character Apple Team ID."
             exit 1
           fi
-          expected_host="com.kdt.livecontainer.2N8YAYCZ53.$team_id"
+          expected_host="com.kdt.livecontainer.znlibrary.$team_id"
           python3 - "$expected_host" <<'PY'
           from pathlib import Path
           import sys
@@ -145,7 +145,7 @@ jobs:
           helper_source = Path("MemoryHelperExtension/MemoryHelper.swift").read_text()
           project = Path("LiveContainer.xcodeproj/project.pbxproj").read_text()
           expected_host_id = os.environ["ZN_EXPECTED_HOST_ID"]
-          assert "LIVECONTAINER_BUNDLE_IDENTIFIER = com.kdt.livecontainer.2N8YAYCZ53" in global_config
+          assert "LIVECONTAINER_BUNDLE_IDENTIFIER = com.kdt.livecontainer.znlibrary" in global_config
           assert f'AppExtensionPoint.Identifier(host: "{expected_host_id}", name: "ZNMemoryHelper")' in helper_source
           assert not Path("MemoryHelperExtension/Info.plist").exists(), "Enhanced Security helper must use Xcode-generated Info.plist"
           assert "INFOPLIST_FILE = MemoryHelperExtension/Info.plist;" not in project, "Do not override the generated ExtensionKit Info.plist"
