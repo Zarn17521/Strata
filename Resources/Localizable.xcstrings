@@ -18242,7 +18242,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bundle Identifier"
+            "value": "Bundle ID"
           }
         }
       }
@@ -28229,7 +28229,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Virtual Window"
+            "value": "အတုဝင်းဒိုး"
           }
         }
       }
