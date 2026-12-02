@@ -8,6 +8,7 @@ struct StrataNxBuiltInSkin: Identifiable {
     static let all: [StrataNxBuiltInSkin] = [
         .init(id: "pearl", title: "Pearl Light"),
         .init(id: "amoled", title: "Dark AMOLED"),
-        .init(id: "switch-neon", title: "Neon Switch")
+        .init(id: "switch-neon", title: "Neon Switch"),
+        .init(id: "switch-blue-red", title: "Blue & Red Switch")
     ]
 }
