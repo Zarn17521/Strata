@@ -112,14 +112,14 @@ struct StrataSwitchboard: View {
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 shortcutButtons(landscape: true).frame(width: railWidth)
                             }
-                            pageIndicator(items: items)
+                            pageIndicator(items: items, width: contentWidth)
                         }
                         .padding(.horizontal, margin)
                         .frame(maxHeight: .infinity)
                     } else {
                         libraryContent(items: items, tile: 64, width: geo.size.width - margin * 2)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        pageIndicator(items: items, width: contentWidth).padding(.top, 4)
+                        pageIndicator(items: items, width: geo.size.width - margin * 2).padding(.top, 4)
                         if filtered.isEmpty && !canAddGame { Text("No apps here. Add apps or change this category.").foregroundStyle(.secondary).padding(.horizontal, margin) }
                         shortcutButtons(landscape: false).frame(maxWidth: .infinity).padding(.top, 8)
                     }
