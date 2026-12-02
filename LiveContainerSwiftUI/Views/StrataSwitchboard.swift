@@ -71,17 +71,12 @@ struct StrataSwitchboard: View {
     }
     private func orderedPageKeys(_ items: [LCAppModel]) -> [String] {
         let games = items.map(liveBoardAppKey)
-        guard canAddGame else { return games }
-        return [addGameKey] + games
+        // Keep Manage Apps as the final item, like the last icon on an iOS Home Screen.
+        return canAddGame ? games + [addGameKey] : games
     }
     private func reconcileSelection(_ keys: [String], preferNewGame: Bool = false) {
-        if selectedKey == addGameKey && canAddGame && !preferNewGame { return }
         if !keys.contains(selectedKey) {
-            if canAddGame && !preferNewGame {
-                selectedKey = addGameKey
-            } else {
-                selectedKey = keys.first ?? (canAddGame ? addGameKey : "")
-            }
+            selectedKey = keys.first ?? (canAddGame ? addGameKey : "")
         }
     }
     private func addGame() {
@@ -119,10 +114,9 @@ struct StrataSwitchboard: View {
                         .padding(.horizontal, margin)
                         .frame(maxHeight: .infinity)
                     } else {
-                        libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2)
-                            .frame(height: tile + 98)
+                        libraryContent(items: items, tile: 64, width: geo.size.width - margin * 2)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                         if filtered.isEmpty && !canAddGame { Text("No apps here. Add apps or change this category.").foregroundStyle(.secondary).padding(.horizontal, margin) }
-                        Spacer(minLength: 4)
                         shortcutButtons(landscape: false).frame(maxWidth: .infinity).padding(.top, 12)
                     }
                     Spacer(minLength: 4)
@@ -320,24 +314,77 @@ struct StrataSwitchboard: View {
             }
         }.onChange(of: editingLibrary) { value in if value { controller.stop() } }
     }
+    /// Compact iOS-style app grid. App icons stay small and Manage Apps is always last.
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat) -> some View {
-        VStack(spacing: 4) {
-            TabView(selection: $selectedKey) {
-                if canAddGame {
-                    addGameTile(size: tile)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .tag(addGameKey)
-                }
+        let spacing: CGFloat = 14
+        let columns = Array(repeating: GridItem(.flexible(), spacing: spacing), count: 4)
+        let iconSide = min(62, max(48, (width - spacing * 3) / 4 - 8))
+        ScrollView(.vertical, showsIndicators: false) {
+            LazyVGrid(columns: columns, alignment: .center, spacing: 20) {
                 ForEach(items, id: \.self) { app in
-                    gameTile(app, size: tile)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .tag(liveBoardAppKey(app))
+                    let key = liveBoardAppKey(app)
+                    Button {
+                        selectedKey = key
+                        activate(app)
+                    } label: {
+                        VStack(spacing: 5) {
+                            LiveBoardIconImage(app: app, dark: darkMode)
+                                .frame(width: iconSide, height: iconSide)
+                                .clipShape(RoundedRectangle(cornerRadius: iconSide * 0.23, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: iconSide * 0.23, style: .continuous)
+                                        .strokeBorder(foreground.opacity(selectedKey == key ? 0.9 : 0), lineWidth: 2)
+                                }
+                            Text(customization.name(app))
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(foreground)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(busy)
+                    .accessibilityLabel(customization.name(app))
+                    .accessibilityIdentifier("switchboard.icon." + key)
+                    .contextMenu {
+                        Button("Options…", systemImage: "ellipsis.circle") {
+                            controller.stop()
+                            appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                        }
+                    }
+                }
+                if canAddGame {
+                    Button(action: addGame) {
+                        VStack(spacing: 5) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: iconSide * 0.23, style: .continuous)
+                                    .fill(buttonSurface)
+                                Image(systemName: "plus")
+                                    .font(.system(size: 25, weight: .medium))
+                                    .foregroundStyle(foreground)
+                            }
+                            .frame(width: iconSide, height: iconSide)
+                            Text("Manage Apps")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(foreground)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(busy)
+                    .accessibilityIdentifier("switchboard.manageApps.last")
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .accessibilityIdentifier("switchboard.pages")
-            pageIndicator(items: items)
+            .padding(.horizontal, 8)
+            .padding(.top, 12)
+            .padding(.bottom, 18)
         }
+        .accessibilityIdentifier("switchboard.appGrid")
     }
 
     // The permanent first page is Home (Add Game). Keep its house visible
