@@ -996,7 +996,6 @@
 "zn.common.yes" = "ပြန်ထွက်မည်";
 "zn.guest.returnHome.message" = "မသိမ်းရသေးသော ဂိမ်းတိုးတက်မှုများ ပျောက်ဆုံးနိုင်သည်။";
 "zn.guest.returnHome.title" = "ပင်မမျက်နှာပြင်သို့ ပြန်ထွက်မလား?";
-"Native GPU: %lld FPS\nGenerated GPU: %lld FPS\nComputed total: %lld FPS\nPresented: %lld FPS" = "မူရင်း GPU: %lld FPS\nဖန်တီးထားသော GPU: %lld FPS\nတွက်ချက်ရလဒ်: %lld FPS\nပြသပြီး: %lld FPS";
 
 /* Additional ZN interface translations */
 "ZN" = "ZN";
