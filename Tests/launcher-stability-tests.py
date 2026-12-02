@@ -26,7 +26,7 @@ checks = {
     "switchboard reconciles selection after appearance and filtering": "reconcileSelection(filtered.map(liveBoardAppKey))" in switchboard and ".onChange(of: filtered.map(liveBoardAppKey))" in switchboard,
     "library selection is preserved while still valid": "if !keys.contains(selectedKey)" in switchboard and "return filtered.first { liveBoardAppKey($0) == selectedKey } ?? filtered.first" in switchboard,
     "filter changes repair only invalid selections": ".onChange(of: filtered.map(liveBoardAppKey))" in switchboard,
-    "cover keeps a stable per-game identity": ".id(key)" in switchboard and ".tag(liveBoardAppKey(app))" in switchboard,
+    "app grid keeps a stable per-game identity": "ForEach(items, id: \\.self) { app in" in switchboard and "let key = liveBoardAppKey(app)" in switchboard and 'accessibilityIdentifier("switchboard.icon." + key)' in switchboard,
     "launcher work does not restart on a fixed timer": "DispatchQueue.main.asyncAfter" not in switchboard,
     "failed launches have an explicit recovery signal": "launchFailedNotification" in switchboard and "launchFailedNotification" in (ROOT / "LiveContainerSwiftUI/Views/AppList/LCAppListView.swift").read_text(),
     "custom app icon still takes precedence": icons.index("if let custom = LiveBoardAppCustomization.shared.image(app)") < icons.index("if let sideStore = app.appInfo as? BuiltInSideStoreAppInfo"),
