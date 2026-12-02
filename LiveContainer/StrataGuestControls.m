@@ -1017,6 +1017,7 @@ static UIColor *StrataNxCustomThemeColor(NSString *identifier) {
             @"pearl": @[@0.88,@0.88,@0.88],
             @"amoled": @[@0.08,@0.08,@0.08],
             @"switch-neon": @[@0.08,@0.48,@0.62],
+            @"switch-blue-red": @[@0.12,@0.30,@0.82],
             @"switch-pearl-photo": @[@0.88,@0.88,@0.88],
             @"zelda": @[@0.20,@0.53,@0.29], @"mario": @[@0.88,@0.16,@0.14],
             @"kirby": @[@0.95,@0.42,@0.67], @"luigi": @[@0.18,@0.55,@0.29],
@@ -1053,6 +1054,7 @@ static char ZNSwitchPearlPhotoKey;
 static char ZNSwitchNeonPhotoKey;
 static UIImage *StrataNxLoadThemeArtwork(NSString *identifier, BOOL portrait, BOOL thumbnail, BOOL lowMemory, BOOL controls) {
     BOOL neon=[identifier isEqualToString:@"switch-neon"];
+    BOOL blueRed=[identifier isEqualToString:@"switch-blue-red"];
     BOOL pearl=[identifier isEqualToString:@"switch-pearl-photo"];
 #if defined(STRATA_NX_SWITCH_PHOTOS)
     if (!portrait && (neon || pearl)) {
@@ -1070,7 +1072,7 @@ static UIImage *StrataNxLoadThemeArtwork(NSString *identifier, BOOL portrait, BO
         UIImage *photo=StrataNxBuiltinArtwork(portrait,NO,controls);
         return photo; // Keep the existing Pearl portrait/legacy fallback.
     }
-    if (neon) {
+    if (neon || blueRed) {
         CGSize size = portrait ? CGSizeMake(923,2000) : CGSizeMake(1792,1008);
         UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
         format.scale = thumbnail ? .32 : (lowMemory ? .75 : 1);
@@ -1082,11 +1084,11 @@ static UIImage *StrataNxLoadThemeArtwork(NSString *identifier, BOOL portrait, BO
             CGRect left = portrait ? CGRectMake(0,size.height*.435,size.width*.49,size.height*.565) : CGRectMake(0,0,size.width*.255,size.height);
             CGRect right = portrait ? CGRectMake(size.width*.51,size.height*.435,size.width*.49,size.height*.565) : CGRectMake(size.width*.745,0,size.width*.255,size.height);
             StrataNxBuiltGradient([UIBezierPath bezierPathWithRoundedRect:left cornerRadius:44],
-                                 [UIColor colorWithRed:0 green:.83 blue:.96 alpha:1],
-                                 [UIColor colorWithRed:0 green:.56 blue:.70 alpha:1]);
+                                 blueRed ? [UIColor colorWithRed:.22 green:.48 blue:1 alpha:1] : [UIColor colorWithRed:0 green:.83 blue:.96 alpha:1],
+                                 blueRed ? [UIColor colorWithRed:.08 green:.24 blue:.78 alpha:1] : [UIColor colorWithRed:0 green:.56 blue:.70 alpha:1]);
             StrataNxBuiltGradient([UIBezierPath bezierPathWithRoundedRect:right cornerRadius:44],
-                                 [UIColor colorWithRed:1 green:.36 blue:.32 alpha:1],
-                                 [UIColor colorWithRed:.82 green:.10 blue:.13 alpha:1]);
+                                 [UIColor colorWithRed:1 green:.30 blue:.30 alpha:1],
+                                 [UIColor colorWithRed:.78 green:.06 blue:.12 alpha:1]);
             StrataNxBuiltScreen(portrait ? CGRectMake(37,138,847,661) : CGRectMake(463,169,863,574), YES);
         }];
         UIImage *image = StrataNxBuildArtwork(portrait, YES, plate, format.scale, controls);
@@ -1191,7 +1193,7 @@ static CGPoint StrataNxPressCentre(CGPoint p, NSInteger role, BOOL land) {
 // Shell identity and global button finish are independent. An empty legacy
 // theme ID uses the previously selected finish as its initial shell.
 static BOOL ZNUsesAMOLEDShell(NSString *identifier, BOOL buttonDark) {
-    return identifier.length ? ([identifier isEqualToString:@"amoled"] || [identifier isEqualToString:@"switch-neon"]) : buttonDark;
+    return identifier.length ? ([identifier isEqualToString:@"amoled"] || [identifier isEqualToString:@"switch-neon"] || [identifier isEqualToString:@"switch-blue-red"]) : buttonDark;
 }
 static void ZNVisitControllerKeys(BOOL land, BOOL pearlSizes, void (^visit)(NSString *,CGPoint,CGSize,NSInteger,NSString *)) {
     const NSInteger roles[]={StrataArtL,StrataArtZL,StrataArtR,StrataArtZR,StrataArtMinus,StrataArtPlus,StrataArtDpad,StrataArtLeftStick,StrataArtRightStick};
