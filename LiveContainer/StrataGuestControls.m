@@ -1191,7 +1191,7 @@ static CGPoint StrataNxPressCentre(CGPoint p, NSInteger role, BOOL land) {
 // Shell identity and global button finish are independent. An empty legacy
 // theme ID uses the previously selected finish as its initial shell.
 static BOOL ZNUsesAMOLEDShell(NSString *identifier, BOOL buttonDark) {
-    return identifier.length ? [identifier isEqualToString:@"amoled"] : buttonDark;
+    return identifier.length ? ([identifier isEqualToString:@"amoled"] || [identifier isEqualToString:@"switch-neon"]) : buttonDark;
 }
 static void ZNVisitControllerKeys(BOOL land, BOOL pearlSizes, void (^visit)(NSString *,CGPoint,CGSize,NSInteger,NSString *)) {
     const NSInteger roles[]={StrataArtL,StrataArtZL,StrataArtR,StrataArtZR,StrataArtMinus,StrataArtPlus,StrataArtDpad,StrataArtLeftStick,StrataArtRightStick};
