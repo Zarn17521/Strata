@@ -11,6 +11,7 @@ built_in_skins = (ROOT / "LiveContainerSwiftUI/Views/StrataNxBuiltInSkins.swift"
 guest_controls = (ROOT / "LiveContainer/StrataGuestControls.m").read_text()
 settings = (ROOT / "LiveContainerSwiftUI/Views/StrataSettingsApp.swift").read_text()
 memory_overlay = (ROOT / "LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").read_text()
+memory_store = (ROOT / "LiveContainerSwiftUI/Views/LiveBoardArtworkStore.swift").read_text()
 
 theme_ids = re.findall(r'\.init\(id: "([^"]+)"', built_in_skins)
 project = (ROOT / "LiveContainer.xcodeproj/project.pbxproj").read_text()
@@ -62,6 +63,19 @@ checks = {
     "memory overlay reports available headroom separately": '" free"' in memory_overlay and "Free RAM —" in memory_overlay,
     "memory overlay pressure colors match 256 MB and 768 MB thresholds":
         "256 * 1024 * 1024" in memory_overlay and "768 * 1024 * 1024" in memory_overlay,
+    "launcher uses one shared 256 MB / 768 MB pressure policy":
+        "criticalBytes: UInt64 = 256 * 1024 * 1024" in memory_store
+        and "warningBytes: UInt64 = 768 * 1024 * 1024" in memory_store,
+    "runtime pressure refresh is transition-based":
+        "lastAppliedPressureLevel" in memory_store and "guard level != lastAppliedPressureLevel else { return }" in memory_store,
+    "pressure trims only transient launcher artwork caches":
+        "trimTransientImages(pause: false)" in memory_store and "cache.removeAllObjects()" in memory_store
+        and "thumbnailCache.removeAllObjects()" in memory_store and "shelfCache.removeAllObjects()" in memory_store,
+    "pressure limits decode queue and concurrency":
+        "constrained ? 8 : 24" in memory_store and "constrained || thermal == .serious || thermal == .critical" in memory_store,
+    "Switchboard polls pressure only while foreground and idle":
+        "Timer.publish(every: 5" in switchboard and "guard visible && phase == .active && !busy" in switchboard
+        and "artwork.refreshMemoryPressure()" in switchboard,
 }
 
 failed = [name for name, passed in checks.items() if not passed]
