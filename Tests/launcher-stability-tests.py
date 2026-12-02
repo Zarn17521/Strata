@@ -53,6 +53,7 @@ checks = {
         and 'StrataNxLoadThemeArtwork(self.themeIdentifier, portrait, NO, lowMemory, NO)' in guest_controls
         and 'kCGImageSourceThumbnailMaxPixelSize: (thumbnail ? @640' in guest_controls,
     "theme colors are shared with the guest renderer": set(re.findall(r'\.init\(id: "([^"]+)"', built_in_skins)).issubset(set(re.findall(r'@"([^"]+)": @\[@', guest_controls))),
+    "Neon Switch uses the dark AMOLED shell": '[identifier isEqualToString:@"switch-neon"]' in guest_controls and 'style = theme.id == "pearl" ? "pearl" : "amoled"' in settings,
     "controller presses glow and depress then release": all(key in guest_controls for key in ("zn.press.glow", "zn.press.down", "zn.press.lift")),
     "only Classic and Wide display layouts are offered": '("Classic", "classic")' in settings and '("Wide", "wide")' in settings and '("Full Screen", "full")' not in settings and '"StrataNxDisplayLayout"' in settings,
     "Switchboard is the only home presentation": 'presentation = "Switchboard"' in switchboard and 'if presentation != "Switchboard" { presentation = "Switchboard" }' in switchboard,
