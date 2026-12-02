@@ -344,7 +344,7 @@ struct StrataSwitchboard: View {
     /// Compact iOS-style app grid. App icons stay small and Manage Apps is always last.
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat) -> some View {
         let spacing: CGFloat = 16
-        let columnCount = width >= 620 ? 6 : (width >= 390 ? 4 : 3)
+        let columnCount = width >= 620 ? 6 : (width >= 340 ? 4 : 3)
         let columns = Array(repeating: GridItem(.flexible(), spacing: spacing), count: columnCount)
         let iconSide = min(64, max(48, (width - spacing * CGFloat(columnCount - 1)) / CGFloat(columnCount) - 10))
         ScrollView(.vertical, showsIndicators: false) {
@@ -372,17 +372,23 @@ struct StrataSwitchboard: View {
                     }
                     .padding(.vertical, 5)
                     .contentShape(Rectangle())
-                    .onTapGesture {
-                        guard !busy else { return }
-                        selectedKey = key
-                        activate(app)
-                    }
-                    .onLongPressGesture(minimumDuration: 0.45) {
-                        guard !busy else { return }
-                        controller.stop()
-                        audio.stop()
-                        appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                    }
+                    .gesture(
+                        LongPressGesture(minimumDuration: 0.45)
+                            .exclusively(before: TapGesture())
+                            .onEnded { result in
+                                guard !busy else { return }
+                                switch result {
+                                case .first(let held):
+                                    guard held else { return }
+                                    controller.stop()
+                                    audio.stop()
+                                    appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                                case .second:
+                                    selectedKey = key
+                                    activate(app)
+                                }
+                            }
+                    )
                     .accessibilityElement()
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel(customization.name(app))
