@@ -200,7 +200,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frame Generation"
+            "value": "ဖရိမ်နှုန်းမြှင့်တင်ခြင်း"
           }
         }
       }
@@ -1407,7 +1407,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Multitask"
+            "value": "အက်ပ်များစွာ တစ်ပြိုင်နက်"
           }
         }
       }
@@ -7086,7 +7086,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bundle Folder"
+            "value": "Bundle ဖိုင်တွဲ"
           }
         }
       }
@@ -10495,7 +10495,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tweak Folder"
+            "value": "ပြင်ဆင်ချက်ဖိုင်တွဲ"
           }
         }
       }
@@ -10810,7 +10810,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ADP Certificate"
+            "value": "ADP လက်မှတ်"
           }
         }
       }
@@ -18135,7 +18135,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "App Group ID"
+            "value": "အက်ပ်အုပ်စု ID"
           }
         }
       }
@@ -19182,7 +19182,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Certificate Team ID"
+            "value": "လက်မှတ် Team ID"
           }
         }
       }
@@ -19586,7 +19586,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store"
+            "value": "စတိုး"
           }
         }
       }
@@ -25273,7 +25273,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "JIT-Less"
+            "value": "JIT မလိုအပ်သောမုဒ်"
           }
         }
       }
@@ -31038,7 +31038,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beta"
+            "value": "စမ်းသပ်ဗားရှင်း"
           }
         }
       }
@@ -32777,7 +32777,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "App Bundle"
+            "value": "အက်ပ် Bundle"
           }
         }
       }
@@ -33419,7 +33419,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tweaks"
+            "value": "ပြင်ဆင်ချက်များ"
           }
         }
       }
@@ -33842,7 +33842,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tweaks"
+            "value": "ပြင်ဆင်ချက်များ"
           }
         }
       }
@@ -36331,7 +36331,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Classic"
+            "value": "ဂန္ထဝင်"
           }
         }
       }
@@ -36348,7 +36348,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soft"
+            "value": "နူးညံ့သော"
           }
         }
       }
@@ -37827,7 +37827,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Controller Profile"
+            "value": "Controller ပရိုဖိုင်"
           }
         }
       }
@@ -37844,7 +37844,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Profile"
+            "value": "ပရိုဖိုင်"
           }
         }
       }
@@ -38388,7 +38388,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remote Pairing Port"
+            "value": "အဝေးချိတ်ဆက် Pairing Port"
           }
         }
       }
@@ -40258,7 +40258,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glass"
+            "value": "ဖန်သား"
           }
         }
       }
@@ -40853,7 +40853,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shortcut"
+            "value": "ဖြတ်လမ်း"
           }
         }
       }
@@ -40870,7 +40870,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "App URL"
+            "value": "အက်ပ် URL"
           }
         }
       }
@@ -41057,7 +41057,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frame Generation"
+            "value": "ဖရိမ်နှုန်းမြှင့်တင်ခြင်း"
           }
         }
       }
@@ -41516,7 +41516,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN Shortcut"
+            "value": "VPN ဖြတ်လမ်း"
           }
         }
       }
@@ -41941,7 +41941,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ZN Registration"
+            "value": "ZN မှတ်ပုံတင်ခြင်း"
           }
         }
       }
@@ -41958,7 +41958,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guest Process Registration"
+            "value": "Guest Process မှတ်ပုံတင်ခြင်း"
           }
         }
       }
@@ -42213,7 +42213,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Widget"
+            "value": "ဝစ်ဂျက်"
           }
         }
       }
@@ -42978,7 +42978,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Built-in JIT"
+            "value": "ပါဝင်ပြီးသား JIT"
           }
         }
       }
@@ -43114,7 +43114,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Game Mode"
+            "value": "ဂိမ်းမုဒ်"
           }
         }
       }
@@ -43896,7 +43896,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pearl Light"
+            "value": "ပုလဲအလင်း"
           }
         }
       }
@@ -43913,7 +43913,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "AMOLED Dark"
+            "value": "AMOLED အမှောင်"
           }
         }
       }
@@ -44083,7 +44083,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cinematic"
+            "value": "ရုပ်ရှင်ဆန်သော"
           }
         }
       }
@@ -44100,7 +44100,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shelf"
+            "value": "စင်"
           }
         }
       }
@@ -44117,7 +44117,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switchboard"
+            "value": "အက်ပ်စင်"
           }
         }
       }
@@ -44389,7 +44389,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Built-in Skin"
+            "value": "ပါဝင်ပြီးသား Skin"
           }
         }
       }
