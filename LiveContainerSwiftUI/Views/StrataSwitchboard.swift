@@ -19,6 +19,7 @@ struct StrataSwitchboard: View {
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
     @State private var selectedKey = ""
+    @State private var currentGridPage = 0
     @State private var category: String?
     @State private var editingLibrary = false
     @State private var newCategory = ""
@@ -105,18 +106,22 @@ struct StrataSwitchboard: View {
                     if landscape {
                         let railWidth = min(CGFloat(214), geo.size.width * 0.32)
                         let contentWidth = max(96, geo.size.width - margin * 2 - railWidth - 12)
-                        HStack(spacing: 12) {
-                            libraryContent(items: items, tile: max(64, min(tile, geo.size.height - 218)), width: contentWidth)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            shortcutButtons(landscape: true).frame(width: railWidth)
+                        VStack(spacing: 4) {
+                            HStack(spacing: 12) {
+                                libraryContent(items: items, tile: max(64, min(tile, geo.size.height - 218)), width: contentWidth)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                shortcutButtons(landscape: true).frame(width: railWidth)
+                            }
+                            pageIndicator(items: items)
                         }
                         .padding(.horizontal, margin)
                         .frame(maxHeight: .infinity)
                     } else {
                         libraryContent(items: items, tile: 64, width: geo.size.width - margin * 2)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        pageIndicator(items: items).padding(.top, 4)
                         if filtered.isEmpty && !canAddGame { Text("No apps here. Add apps or change this category.").foregroundStyle(.secondary).padding(.horizontal, margin) }
-                        shortcutButtons(landscape: false).frame(maxWidth: .infinity).padding(.top, 12)
+                        shortcutButtons(landscape: false).frame(maxWidth: .infinity).padding(.top, 8)
                     }
                     Spacer(minLength: 4)
                     Divider().overlay(foreground.opacity(0.15))
@@ -337,140 +342,141 @@ struct StrataSwitchboard: View {
             }
         }.onChange(of: editingLibrary) { value in if value { controller.stop() } }
     }
-    /// Compact iOS-style app grid. App icons stay small and Manage Apps is always last.
+    /// Large, two-row icon pages. Swipe horizontally when the current page is full.
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat) -> some View {
-        let spacing: CGFloat = 16
-        let columnCount = width >= 620 ? 6 : (width >= 340 ? 4 : 3)
+        let spacing: CGFloat = 22
+        let columnCount = width >= 520 ? 3 : 2
+        let pageSize = columnCount * 2
+        let pageCount = max(1, (items.count + pageSize - 1) / pageSize)
         let columns = Array(repeating: GridItem(.flexible(), spacing: spacing), count: columnCount)
-        let iconSide = min(64, max(48, (width - spacing * CGFloat(columnCount - 1)) / CGFloat(columnCount) - 10))
-        ScrollView(.vertical, showsIndicators: false) {
-            LazyVGrid(columns: columns, alignment: .center, spacing: 20) {
-                ForEach(items, id: \.self) { app in
-                    let key = liveBoardAppKey(app)
-                    VStack(spacing: 7) {
-                        ZStack {
+        let iconSide = min(124, max(104, (width - spacing * CGFloat(columnCount - 1)) / CGFloat(columnCount) - 24))
+        TabView(selection: $currentGridPage) {
+            ForEach(0..<pageCount, id: \\.self) { page in
+                let first = page * pageSize
+                let last = min(first + pageSize, items.count)
+                let pageItems = first < last ? Array(items[first..<last]) : []
+                LazyVGrid(columns: columns, alignment: .center, spacing: 22) {
+                    ForEach(pageItems, id: \\.self) { app in
+                        let key = liveBoardAppKey(app)
+                        VStack(spacing: 8) {
                             LiveBoardIconImage(app: app, dark: darkMode)
                                 .frame(width: iconSide, height: iconSide)
                                 .clipShape(RoundedRectangle(cornerRadius: iconSide * 0.24, style: .continuous))
                                 .overlay {
                                     RoundedRectangle(cornerRadius: iconSide * 0.24, style: .continuous)
-                                        .strokeBorder(foreground.opacity(selectedKey == key ? 0.85 : 0.08), lineWidth: selectedKey == key ? 1.8 : 0.7)
+                                        .strokeBorder(foreground.opacity(selectedKey == key ? 0.85 : 0.08),
+                                                      lineWidth: selectedKey == key ? 1.8 : 0.7)
                                 }
                                 .shadow(color: .black.opacity(darkMode ? 0.28 : 0.10), radius: 7, y: 3)
-                        }
-                        .frame(width: iconSide + 8, height: iconSide + 8)
-                        Text(customization.name(app))
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
-                            .foregroundStyle(foreground)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .padding(.vertical, 5)
-                    .contentShape(Rectangle())
-                    .gesture(
-                        LongPressGesture(minimumDuration: 0.45)
-                            .exclusively(before: TapGesture())
-                            .onEnded { result in
-                                guard !busy else { return }
-                                switch result {
-                                case .first(let held):
-                                    guard held else { return }
-                                    controller.stop()
-                                    audio.stop()
-                                    appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                                case .second:
-                                    selectedKey = key
-                                    activate(app)
-                                }
-                            }
-                    )
-                    .accessibilityElement()
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel(customization.name(app))
-                    .accessibilityHint("Tap to launch. Touch and hold to open app controls.")
-                    .accessibilityIdentifier("switchboard.icon." + key)
-                }
-                if canAddGame {
-                    Button(action: addGame) {
-                        VStack(spacing: 5) {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: iconSide * 0.23, style: .continuous)
-                                    .fill(buttonSurface)
-                                Image(systemName: "plus")
-                                    .font(.system(size: 25, weight: .medium))
-                                    .foregroundStyle(foreground)
-                            }
-                            .frame(width: iconSide, height: iconSide)
-                            Text("Manage Apps")
-                                .font(.system(size: 11, weight: .medium))
+                            Text(customization.name(app))
+                                .font(.system(size: 12, weight: .medium, design: .rounded))
                                 .foregroundStyle(foreground)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.75)
+                                .minimumScaleFactor(0.72)
+                                .frame(maxWidth: .infinity)
                         }
                         .frame(maxWidth: .infinity)
                         .contentShape(Rectangle())
+                        .gesture(
+                            LongPressGesture(minimumDuration: 0.45)
+                                .exclusively(before: TapGesture())
+                                .onEnded { result in
+                                    guard !busy else { return }
+                                    switch result {
+                                    case .first(let held):
+                                        guard held else { return }
+                                        controller.stop()
+                                        audio.stop()
+                                        appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                                    case .second:
+                                        selectedKey = key
+                                        activate(app)
+                                    }
+                                }
+                        )
+                        .accessibilityElement()
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityLabel(customization.name(app))
+                        .accessibilityHint("Tap to launch. Touch and hold to open app controls.")
+                        .accessibilityIdentifier("switchboard.icon." + key)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(busy)
-                    .accessibilityIdentifier("switchboard.manageApps.last")
+                    if canAddGame && page == pageCount - 1 {
+                        Button(action: addGame) {
+                            VStack(spacing: 8) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: iconSide * 0.24, style: .continuous)
+                                        .fill(buttonSurface)
+                                    Image(systemName: "plus")
+                                        .font(.system(size: 42, weight: .medium))
+                                        .foregroundStyle(foreground)
+                                }
+                                .frame(width: iconSide, height: iconSide)
+                                Text("Manage Apps")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(foreground)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(busy)
+                        .accessibilityIdentifier("switchboard.manageApps.last")
+                    }
                 }
+                .padding(.horizontal, 8)
+                .padding(.top, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .tag(page)
             }
-            .padding(.horizontal, 7)
-            .padding(.top, 14)
-            .padding(.bottom, 22)
         }
+        .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
         .accessibilityIdentifier("switchboard.appGrid")
+        .onChange(of: items.map(liveBoardAppKey)) { _ in
+            currentGridPage = min(currentGridPage, max(0, pageCount - 1))
+        }
     }
 
-    // The permanent first page is Home (Add Game). Keep its house visible
-    // even when a large library needs a sliding window of ordinary game dots.
+    // Restore the Home glyph and page dots beneath the enlarged icon pages.
     @ViewBuilder private func pageIndicator(items: [LCAppModel]) -> some View {
-        let keys = orderedPageKeys(items)
-        let games = items.map(liveBoardAppKey)
-        if !keys.isEmpty {
-            let current = keys.firstIndex(of: selectedKey) ?? 0
-            let selectedGame = games.firstIndex(of: selectedKey) ?? 0
-            let count = min(canAddGame ? 6 : 7, games.count)
-            let start = max(0, min(selectedGame - count / 2, games.count - count))
-            HStack(spacing: 8) {
-                if canAddGame {
-                    Button {
-                        selectedKey = addGameKey
-                    } label: {
-                        Image(systemName: "house.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(foreground.opacity(selectedKey == addGameKey ? 1 : 0.32))
-                            .frame(width: 22, height: 24)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(busy)
-                    .accessibilityLabel("Home, Add Game")
-                    .accessibilityAddTraits(selectedKey == addGameKey ? .isSelected : [])
-                    .accessibilityIdentifier("switchboard.homePage")
-                }
-                ForEach(start..<(start + count), id: \.self) { index in
-                    Circle()
-                        .fill(foreground.opacity(selectedKey == games[index] ? 1 : 0.32))
-                        .frame(width: 6, height: 6)
-                        .accessibilityHidden(true)
-                }
+        let pageSize = (items.count > 0 && UIScreen.main.bounds.width >= 520) ? 6 : 4
+        let pageCount = max(1, (items.count + pageSize - 1) / pageSize)
+        HStack(spacing: 9) {
+            Button {
+                currentGridPage = 0
+                selectedKey = items.first.map(liveBoardAppKey) ?? addGameKey
+            } label: {
+                Image(systemName: "house.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(foreground.opacity(currentGridPage == 0 ? 1 : 0.38))
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
             }
-            .padding(.horizontal, 14)
-            .frame(height: 24)
-            .background {
-                Capsule()
-                    .fill(.ultraThinMaterial)
-                    .overlay { Capsule().fill(foreground.opacity(darkMode ? 0.075 : 0.035)) }
+            .buttonStyle(.plain)
+            .disabled(busy)
+            .accessibilityLabel("Home")
+            .accessibilityIdentifier("switchboard.homePage")
+            ForEach(0..<pageCount, id: \\.self) { index in
+                Circle()
+                    .fill(foreground.opacity(currentGridPage == index ? 1 : 0.30))
+                    .frame(width: 6, height: 6)
+                    .accessibilityHidden(true)
             }
-            .overlay { Capsule().strokeBorder(foreground.opacity(0.22), lineWidth: 0.75) }
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Library page")
-            .accessibilityValue("\(current + 1) of \(keys.count)")
-            .accessibilityIdentifier("switchboard.pageIndicator")
         }
+        .padding(.horizontal, 14)
+        .frame(height: 28)
+        .background {
+            Capsule()
+                .fill(.ultraThinMaterial)
+                .overlay { Capsule().fill(foreground.opacity(darkMode ? 0.075 : 0.035)) }
+        }
+        .overlay { Capsule().strokeBorder(foreground.opacity(0.22), lineWidth: 0.75) }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Library pages")
+        .accessibilityValue("\(currentGridPage + 1) of \(pageCount)")
+        .accessibilityIdentifier("switchboard.pageIndicator")
     }
 
     // Keep tile identity and scroll state while dropping the image views and
