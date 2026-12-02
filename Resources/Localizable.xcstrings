@@ -35141,7 +35141,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "အက်ပ်များကို စီမံရန်"
+            "value": "အက်ပ်များ စီမံရန်"
           }
         }
       }
@@ -35430,7 +35430,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဆက်တင်များကို ရှာဖွေရန်"
+            "value": "ဆက်တင်များ ရှာရန်"
           }
         }
       }
@@ -35753,7 +35753,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "အက်ပ် ထိန်းချုပ်မှုများ"
+            "value": "အက်ပ်ထိန်းချုပ်မှုများ"
           }
         }
       }
@@ -37198,7 +37198,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "မူလ Shortcut ဖြင့် ဖွင့်ရန်"
+            "value": "မူလဖြတ်လမ်းဖြင့် ဖွင့်ရန်"
           }
         }
       }
@@ -37215,7 +37215,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shortcut Profile များ…"
+            "value": "ဖြတ်လမ်း Profile များ…"
           }
         }
       }
@@ -37283,7 +37283,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Game Mode နှင့် JIT တောင်းဆိုရန်"
+            "value": "Game Mode + JIT တောင်းဆိုရန်"
           }
         }
       }
@@ -44134,7 +44134,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဤနေရာတွင် App မရှိပါ။ App ထည့်ပါ သို့မဟုတ် အမျိုးအစားပြောင်းပါ။"
+            "value": "ဤနေရာတွင် အက်ပ်မရှိသေးပါ။ အက်ပ်ထည့်ပါ သို့မဟုတ် ဤအမျိုးအစားကို ပြောင်းပါ။"
           }
         }
       }
@@ -45903,6 +45903,312 @@
           "stringUnit": {
             "state": "translated",
             "value": "မူလ Quick Access Tool များ၊ အစီအစဉ်နှင့် အရွယ်အစားများကို ပြန်ထားမည်။ Game Library သို့မဟုတ် Settings ကို မပြောင်းလဲပါ။"
+          }
+        }
+      }
+    },
+    "ZN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN"
+          }
+        }
+      }
+    },
+    "No settings match “\\(query)”။": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No settings match “\\(query)”။"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“\\(query)” နှင့် ကိုက်ညီသော ဆက်တင်မရှိပါ။"
+          }
+        }
+      }
+    },
+    "Selected: \\(activeTheme.title)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected: \\(activeTheme.title)"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရွေးထားသည် - \\(activeTheme.title)"
+          }
+        }
+      }
+    },
+    "Touch mapping and press effects are shared by all built-in skins.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch mapping and press effects are shared by all built-in skins."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ထိတွေ့ခလုတ် Mapping နှင့် နှိပ်သည့်အကျိုးသက်ရောက်မှုများကို Skin အားလုံးတွင် မျှဝေသုံးစွဲသည်။"
+          }
+        }
+      }
+    },
+    "Choose one of the three built-in skins: Pearl Light, Dark AMOLED or Neon Switch. Restart NxNative to apply.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one of the three built-in skins: Pearl Light, Dark AMOLED or Neon Switch. Restart NxNative to apply."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပါဝင်ပြီးသား Skin သုံးမျိုးဖြစ်သော Pearl Light၊ Dark AMOLED သို့မဟုတ် Neon Switch မှ တစ်ခုရွေးပါ။ အသုံးပြုရန် NxNative ကို ပြန်ဖွင့်ပါ။"
+          }
+        }
+      }
+    },
+    "Orientation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orientation"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မျက်နှာပြင်အနေအထား"
+          }
+        }
+      }
+    },
+    "Button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Button"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ခလုတ်"
+          }
+        }
+      }
+    },
+    "Low Memory Mode reduces optional launcher and NxNative skin artwork memory. RAM Optimization selects the NxNative shell artwork quality and memory path. Relaunch NxNative to apply changes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low Memory Mode reduces optional launcher and NxNative skin artwork memory. RAM Optimization selects the NxNative shell artwork quality and memory path. Relaunch NxNative to apply changes."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low Memory Mode သည် Launcher နှင့် NxNative Skin ပုံများအသုံးပြုသည့် မှတ်ဉာဏ်ကို လျှော့ချပေးသည်။ RAM Optimization သည် NxNative Shell ပုံအရည်အသွေးနှင့် မှတ်ဉာဏ်အသုံးပြုမှုကို ရွေးချယ်ပေးသည်။ ပြောင်းလဲမှုများ အသုံးပြုရန် NxNative ကို ပြန်ဖွင့်ပါ။"
+          }
+        }
+      }
+    },
+    "Tap the memory chip at the top right of ZN’s Library to switch modes. Both modes clean up launcher artwork before launching a game and use the same iOS memory limit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the memory chip at the top right of ZN’s Library to switch modes. Both modes clean up launcher artwork before launching a game and use the same iOS memory limit."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မုဒ်ပြောင်းရန် ZN’s Library ၏ ညာဘက်အပေါ်ထောင့်ရှိ Memory အညွှန်းကို နှိပ်ပါ။ မုဒ်နှစ်မျိုးစလုံးသည် ဂိမ်းမဖွင့်မီ Launcher ပုံများကို ရှင်းလင်းပြီး iOS ၏ တူညီသော Memory ကန့်သတ်ချက်ကို အသုံးပြုသည်။"
+          }
+        }
+      }
+    },
+    "Classic, Soft and Arcade, with separate selection, confirmation and back samples. Original ZN sound synthesis; no ManicEMU audio code or dependency is bundled.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic, Soft and Arcade, with separate selection, confirmation and back samples. Original ZN sound synthesis; no ManicEMU audio code or dependency is bundled."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic၊ Soft နှင့် Arcade အသံပုံစံများတွင် ရွေးချယ်ခြင်း၊ အတည်ပြုခြင်းနှင့် နောက်သို့ပြန်ခြင်း အသံများ သီးခြားပါဝင်သည်။ ZN ကိုယ်ပိုင်အသံဖန်တီးမှုကို အသုံးပြုပြီး ManicEMU အသံကုဒ် သို့မဟုတ် Dependency မပါဝင်ပါ။"
+          }
+        }
+      }
+    },
+    "Custom profiles map Bluetooth controller buttons to library actions. Existing A/B and X/Y swaps remain the fallback. Guest input is not changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom profiles map Bluetooth controller buttons to library actions. Existing A/B and X/Y swaps remain the fallback. Guest input is not changed."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စိတ်ကြိုက် Profile များဖြင့် Bluetooth Controller ခလုတ်များကို Library လုပ်ဆောင်ချက်များနှင့် ချိတ်ဆက်နိုင်သည်။ မူလ A/B နှင့် X/Y အပြန်အလှန်ပြောင်းလဲမှုကို အစားထိုးနည်းလမ်းအဖြစ် ဆက်လက်ထားရှိသည်။ Guest Input ကို မပြောင်းလဲပါ။"
+          }
+        }
+      }
+    },
+    "ZN — Your games. Your library.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN — Your games. Your library."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN — သင့်ဂိမ်းများ၊ သင့် Library။"
+          }
+        }
+      }
+    },
+    "Show \\(customization.name(app))": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show \\(customization.name(app))"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\\(customization.name(app)) ကို ပြပါ"
+          }
+        }
+      }
+    },
+    "Remove \\(tool.title) widget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove \\(tool.title) widget"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\\(tool.title) ဝစ်ဂျက်ကို ဖယ်ရှားပါ"
+          }
+        }
+      }
+    },
+    "\\(mb(sample.footprint)) used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\\(mb(sample.footprint)) used"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\\(mb(sample.footprint)) အသုံးပြုထားသည်"
+          }
+        }
+      }
+    },
+    "pk \\(mb(peaks[sample.pid] ?? sample.footprint))": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pk \\(mb(peaks[sample.pid] ?? sample.footprint))"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမြင့်ဆုံး \\(mb(peaks[sample.pid] ?? sample.footprint))"
+          }
+        }
+      }
+    },
+    "pk \\(mb(peakTotal))": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pk \\(mb(peakTotal))"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမြင့်ဆုံး \\(mb(peakTotal))"
+          }
+        }
+      }
+    },
+    "Version ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version "
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဗားရှင်း "
           }
         }
       }
