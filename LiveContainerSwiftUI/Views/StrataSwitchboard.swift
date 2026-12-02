@@ -119,7 +119,7 @@ struct StrataSwitchboard: View {
                     } else {
                         libraryContent(items: items, tile: 64, width: geo.size.width - margin * 2)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        pageIndicator(items: items).padding(.top, 4)
+                        pageIndicator(items: items, width: contentWidth).padding(.top, 4)
                         if filtered.isEmpty && !canAddGame { Text("No apps here. Add apps or change this category.").foregroundStyle(.secondary).padding(.horizontal, margin) }
                         shortcutButtons(landscape: false).frame(maxWidth: .infinity).padding(.top, 8)
                     }
@@ -439,8 +439,8 @@ struct StrataSwitchboard: View {
     }
 
     // Restore the Home glyph and page dots beneath the enlarged icon pages.
-    @ViewBuilder private func pageIndicator(items: [LCAppModel]) -> some View {
-        let pageSize = (items.count > 0 && UIScreen.main.bounds.width >= 520) ? 6 : 4
+    @ViewBuilder private func pageIndicator(items: [LCAppModel], width: CGFloat) -> some View {
+        let pageSize = width >= 520 ? 6 : 4
         let pageCount = max(1, (items.count + pageSize - 1) / pageSize)
         HStack(spacing: 9) {
             Button {
