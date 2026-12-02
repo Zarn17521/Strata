@@ -42404,6 +42404,3508 @@
           }
         }
       }
+    },
+    "Continue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဆက်လုပ်မည်"
+          }
+        }
+      }
+    },
+    "Yes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဟုတ်ကဲ့"
+          }
+        }
+      }
+    },
+    "No": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မဟုတ်ပါ"
+          }
+        }
+      }
+    },
+    "Getting Started": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting Started"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စတင်အသုံးပြုခြင်း"
+          }
+        }
+      }
+    },
+    "Add games and navigate your library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add games and navigate your library"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းများထည့်သွင်းပြီး Library ကို အသုံးပြုနည်း"
+          }
+        }
+      }
+    },
+    "Open the Add Game card to enter Manage Apps. Import your own IPA or TIPA using the available import options.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the Add Game card to enter Manage Apps. Import your own IPA or TIPA using the available import options."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage Apps သို့ဝင်ရန် Add Game ကတ်ကို ဖွင့်ပါ။ ရရှိနိုင်သော Import နည်းလမ်းများဖြင့် မိမိ၏ IPA သို့မဟုတ် TIPA ဖိုင်ကို ထည့်သွင်းပါ။"
+          }
+        }
+      }
+    },
+    "Switchboard: swipe left or right between cards. Add Game is the first page. The house in the page indicator returns to it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switchboard: swipe left or right between cards. Add Game is the first page. The house in the page indicator returns to it."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switchboard တွင် ကတ်များအကြား ဘယ်/ညာသို့ ပွတ်ဆွဲနိုင်သည်။ Add Game သည် ပထမစာမျက်နှာဖြစ်ပြီး Page Indicator ရှိ အိမ်ပုံကို နှိပ်လျှင် ထိုစာမျက်နှာသို့ ပြန်သွားမည်။"
+          }
+        }
+      }
+    },
+    "Use Layout to switch between Switchboard, Cinematic and Shelf. All, Recently Played and Games filter your library.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Layout to switch between Switchboard, Cinematic and Shelf. All, Recently Played and Games filter your library."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layout မှတစ်ဆင့် Switchboard၊ Cinematic နှင့် Shelf ပုံစံများကို ပြောင်းနိုင်သည်။ All၊ Recently Played နှင့် Games တို့ဖြင့် Library ကို စစ်ထုတ်နိုင်သည်။"
+          }
+        }
+      }
+    },
+    "The moon in the header changes the library appearance. The controller indicator at the bottom turns green when a supported controller is connected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The moon in the header changes the library appearance. The controller indicator at the bottom turns green when a supported controller is connected."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အပေါ်ဘက်ရှိ လပုံကို နှိပ်၍ Library ၏ အသွင်အပြင်ကို ပြောင်းနိုင်သည်။ ပံ့ပိုးထားသော Controller ချိတ်ဆက်ထားလျှင် အောက်ဘက် Controller အညွှန်းသည် အစိမ်းရောင် ပြောင်းမည်။"
+          }
+        }
+      }
+    },
+    "Screen Rotation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Rotation"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မျက်နှာပြင် လှည့်ခြင်း"
+          }
+        }
+      }
+    },
+    "Library and game rotation are separate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library and game rotation are separate"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library နှင့် ဂိမ်း၏ မျက်နှာပြင်လှည့်မှုသည် သီးခြားစီဖြစ်သည်"
+          }
+        }
+      }
+    },
+    "Tap the rotating phone in the top header to switch the Zn’s Library Home Screen between portrait and landscape. This does not change game orientation.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the rotating phone in the top header to switch the Zn’s Library Home Screen between portrait and landscape. This does not change game orientation."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zn’s Library ပင်မမျက်နှာပြင်ကို Portrait နှင့် Landscape အကြား ပြောင်းရန် အပေါ်ဘက်ရှိ လှည့်နေသော ဖုန်းပုံကို နှိပ်ပါ။ ဤလုပ်ဆောင်ချက်သည် ဂိမ်း၏ မျက်နှာပြင်အနေအထားကို မပြောင်းလဲပါ။"
+          }
+        }
+      }
+    },
+    "Select a game, then tap Game Rotation in the dock. Choose Auto, Portrait or Landscape. Each game's orientation is saved independently.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a game, then tap Game Rotation in the dock. Choose Auto, Portrait or Landscape. Each game's orientation is saved independently."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းတစ်ခုကို ရွေးပြီး Dock ရှိ Game Rotation ကို နှိပ်ပါ။ Auto၊ Portrait သို့မဟုတ် Landscape ကို ရွေးပါ။ ဂိမ်းတစ်ခုချင်းစီ၏ အနေအထားကို သီးခြားသိမ်းဆည်းထားသည်။"
+          }
+        }
+      }
+    },
+    "Controller Skins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller Skins"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller အသွင်အပြင်များ"
+          }
+        }
+      }
+    },
+    "Tap to toggle; hold to customize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to toggle; hold to customize"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖွင့်/ပိတ်ရန် တစ်ချက်နှိပ်ပါ၊ စိတ်ကြိုက်ပြင်ဆင်ရန် ဖိထားပါ"
+          }
+        }
+      }
+    },
+    "Tap Skin to enable or disable NxNative controller skins. Touch and hold Skin to open NxNative Controller Skins.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Skin to enable or disable NxNative controller skins. Touch and hold Skin to open NxNative Controller Skins."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NxNative Controller Skin ကို ဖွင့်/ပိတ်ရန် Skin ကို တစ်ချက်နှိပ်ပါ။ NxNative Controller Skins ဆက်တင်ဖွင့်ရန် Skin ကို ဖိထားပါ။"
+          }
+        }
+      }
+    },
+    "Select a theme card to change its shell artwork. Pearl Light and AMOLED Dark are global button styles, independent of the theme.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a theme card to change its shell artwork. Pearl Light and AMOLED Dark are global button styles, independent of the theme."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell ပုံစံပြောင်းရန် Theme ကတ်ကို ရွေးပါ။ Pearl Light နှင့် AMOLED Dark သည် Theme နှင့် သီးခြားဖြစ်သော ခလုတ်ပုံစံများဖြစ်သည်။"
+          }
+        }
+      }
+    },
+    "Classic uses the original console-style proportions. Wide gives a larger 16:9 view. Full Screen hides the shell and keeps native touch controls.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic uses the original console-style proportions. Wide gives a larger 16:9 view. Full Screen hides the shell and keeps native touch controls."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic သည် မူရင်း Console အချိုးအစားကို အသုံးပြုသည်။ Wide သည် 16:9 မြင်ကွင်းကို ပိုကျယ်စေသည်။ Full Screen သည် Shell ကို ဖျောက်ပြီး မူရင်း Touch Control များကို ထားရှိသည်။"
+          }
+        }
+      }
+    },
+    "Both portrait and landscape are supported. Relaunch NxNative to apply changes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both portrait and landscape are supported. Relaunch NxNative to apply changes."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portrait နှင့် Landscape နှစ်မျိုးလုံးကို ပံ့ပိုးသည်။ ပြောင်းလဲမှုများ အသက်ဝင်ရန် NxNative ကို ပြန်ဖွင့်ပါ။"
+          }
+        }
+      }
+    },
+    "These skins are intended for NxNative. Other emulators may use their own controls.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These skins are intended for NxNative. Other emulators may use their own controls."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤ Skin များသည် NxNative အတွက် ရည်ရွယ်ထားသည်။ အခြား Emulator များတွင် ကိုယ်ပိုင် Control များကို အသုံးပြုနိုင်သည်။"
+          }
+        }
+      }
+    },
+    "Animation, haptics, mechanical sound and auto-hide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animation, haptics, mechanical sound and auto-hide"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animation၊ Haptic၊ စက်ပိုင်းဆိုင်ရာ အသံနှင့် အလိုအလျောက် ဖျောက်ခြင်း"
+          }
+        }
+      }
+    },
+    "Hold Skin, then open ZN Real Controller Engine.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold Skin, then open ZN Real Controller Engine."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skin ကို ဖိထားပြီး ZN Real Controller Engine ကို ဖွင့်ပါ။"
+          }
+        }
+      }
+    },
+    "Button Animation: enabled by default. Classic and Wide animate individual buttons and analog sticks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Button Animation: enabled by default. Classic and Wide animate individual buttons and analog sticks."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Button Animation သည် မူလအတိုင်း ဖွင့်ထားသည်။ Classic နှင့် Wide တွင် ခလုတ်တစ်ခုချင်းစီနှင့် Analog Stick များ လှုပ်ရှားမှုကို ပြသသည်။"
+          }
+        }
+      }
+    },
+    "Haptic Feedback: off by default. Enable it and adjust Haptic Intensity (default 65%). Disable duplicate game haptics if needed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haptic Feedback: off by default. Enable it and adjust Haptic Intensity (default 65%). Disable duplicate game haptics if needed."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haptic Feedback သည် မူလအတိုင်း ပိတ်ထားသည်။ ဖွင့်ပြီး Haptic Intensity ကို ချိန်ညှိပါ (မူလ 65%)။ လိုအပ်ပါက ဂိမ်း၏ ထပ်နေသော Haptic ကို ပိတ်ပါ။"
+          }
+        }
+      }
+    },
+    "Mechanical Sound and Release Click: off by default. Adjust Sound Volume (default 25%) after enabling sound.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mechanical Sound and Release Click: off by default. Adjust Sound Volume (default 25%) after enabling sound."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mechanical Sound နှင့် Release Click တို့သည် မူလအတိုင်း ပိတ်ထားသည်။ အသံဖွင့်ပြီးနောက် Sound Volume ကို ချိန်ညှိပါ (မူလ 25%)။"
+          }
+        }
+      }
+    },
+    "Bluetooth Auto-Hide: enabled by default. A supported controller hides the touch buttons while preserving the shell and Settings gear in Classic and Wide. Disconnect to restore touch controls. Full Screen hides native touch controls.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth Auto-Hide: enabled by default. A supported controller hides the touch buttons while preserving the shell and Settings gear in Classic and Wide. Disconnect to restore touch controls. Full Screen hides native touch controls."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth Auto-Hide သည် မူလအတိုင်း ဖွင့်ထားသည်။ ပံ့ပိုးထားသော Controller ချိတ်ဆက်ပါက Classic နှင့် Wide တွင် Shell နှင့် Settings ခလုတ်ကို ချန်ထားပြီး Touch ခလုတ်များကို ဖျောက်ပေးသည်။ Controller ဖြုတ်လိုက်လျှင် Touch Control များ ပြန်ပေါ်မည်။ Full Screen တွင် မူရင်း Touch Control များကို ဖျောက်ထားသည်။"
+          }
+        }
+      }
+    },
+    "Tap the in-game Settings gear for its normal menu. Hold it to ask whether to return to the Library. Yes closes the current game; No cancels.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the in-game Settings gear for its normal menu. Hold it to ask whether to return to the Library. Yes closes the current game; No cancels."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းအတွင်းရှိ Settings ဂီယာပုံကို နှိပ်လျှင် ပုံမှန် Menu ပွင့်မည်။ Library သို့ ပြန်လို/မလို မေးမြန်းရန် ဖိထားပါ။ Yes သည် လက်ရှိဂိမ်းကို ပိတ်ပြီး No သည် ပယ်ဖျက်သည်။"
+          }
+        }
+      }
+    },
+    "Save your progress before returning Home. Relaunch the game after changing controller settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your progress before returning Home. Relaunch the game after changing controller settings."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home သို့ မပြန်မီ ဂိမ်းတိုးတက်မှုကို သိမ်းဆည်းပါ။ Controller ဆက်တင်ပြောင်းပြီးနောက် ဂိမ်းကို ပြန်ဖွင့်ပါ။"
+          }
+        }
+      }
+    },
+    "FPS and available process RAM": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FPS and available process RAM"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FPS နှင့် Process တွင် ကျန်ရှိသော RAM"
+          }
+        }
+      }
+    },
+    "Tap Zn’s HUD in the dock to enable or disable the performance readout. Relaunch the game to apply.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Zn’s HUD in the dock to enable or disable the performance readout. Relaunch the game to apply."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စွမ်းဆောင်ရည်အချက်အလက်ကို ဖွင့်/ပိတ်ရန် Dock ရှိ Zn’s HUD ကို နှိပ်ပါ။ အသက်ဝင်ရန် ဂိမ်းကို ပြန်ဖွင့်ပါ။"
+          }
+        }
+      }
+    },
+    "Supported Metal surfaces can report presented frames independently of the native game FPS counter. The HUD shows available process RAM next to FPS.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supported Metal surfaces can report presented frames independently of the native game FPS counter. The HUD shows available process RAM next to FPS."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပံ့ပိုးထားသော Metal Surface များသည် ဂိမ်း၏ မူရင်း FPS ကောင်တာနှင့် သီးခြားစီ ပြသထားသော Frame အရေအတွက်ကို ဖော်ပြနိုင်သည်။ HUD တွင် FPS ဘေး၌ Process အတွက် ကျန်ရှိသော RAM ကို ပြသသည်။"
+          }
+        }
+      }
+    },
+    "Tap the in-game readout for FPS source, process RAM usage and thermal state.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the in-game readout for FPS source, process RAM usage and thermal state."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FPS ၏ ရင်းမြစ်၊ Process RAM အသုံးပြုမှုနှင့် အပူချိန်အခြေအနေကို ကြည့်ရန် ဂိမ်းအတွင်း Readout ကို နှိပ်ပါ။"
+          }
+        }
+      }
+    },
+    "Presented FPS can differ from internal emulation FPS. Unsupported renderers may show — FPS. Available RAM means process allocation headroom, not total device free memory.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presented FPS can differ from internal emulation FPS. Unsupported renderers may show — FPS. Available RAM means process allocation headroom, not total device free memory."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပြသထားသော FPS သည် Emulator အတွင်းပိုင်း FPS နှင့် ကွာခြားနိုင်သည်။ မပံ့ပိုးသော Renderer များတွင် — FPS ဟု ပြနိုင်သည်။ Available RAM ဆိုသည်မှာ Process အတွက် ထပ်မံခွဲဝေနိုင်သည့် မှတ်ဉာဏ်ဖြစ်ပြီး ဖုန်းတစ်ခုလုံး၏ Free Memory မဟုတ်ပါ။"
+          }
+        }
+      }
+    },
+    "Built-in JIT": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in JIT"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in JIT"
+          }
+        }
+      }
+    },
+    "Automatic JIT launch and setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic JIT launch and setup"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT ကို အလိုအလျောက် စတင်ခြင်းနှင့် ပြင်ဆင်ခြင်း"
+          }
+        }
+      }
+    },
+    "Tap Built-in JIT to enable or disable automatic Launch with JIT. The bright icon means the preference is enabled; a dim icon means it is disabled.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Built-in JIT to enable or disable automatic Launch with JIT. The bright icon means the preference is enabled; a dim icon means it is disabled."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch with JIT ကို အလိုအလျောက် လုပ်ဆောင်မှု ဖွင့်/ပိတ်ရန် Built-in JIT ကို နှိပ်ပါ။ တောက်ပသော Icon သည် ဖွင့်ထားကြောင်း၊ မှိန်နေသော Icon သည် ပိတ်ထားကြောင်း ပြသည်။"
+          }
+        }
+      }
+    },
+    "Touch and hold the icon to open JIT Setup. Select Built-in JIT (LocalDevVPN).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold the icon to open JIT Setup. Select Built-in JIT (LocalDevVPN)."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT Setup ဖွင့်ရန် Icon ကို ဖိထားပါ။ Built-in JIT (LocalDevVPN) ကို ရွေးပါ။"
+          }
+        }
+      }
+    },
+    "Enable Developer Mode in iPhone Settings, keep app extensions when installing Zn’s Library and import a valid remote pairing file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Developer Mode in iPhone Settings, keep app extensions when installing Zn’s Library and import a valid remote pairing file."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone Settings တွင် Developer Mode ကို ဖွင့်ပါ။ Zn’s Library ထည့်သွင်းရာတွင် App Extension များကို ထားရှိပြီး မှန်ကန်သော Remote Pairing ဖိုင်ကို Import လုပ်ပါ။"
+          }
+        }
+      }
+    },
+    "Connect LocalDevVPN and Wi-Fi. Set the device IP and remote pairing port to match your working connection. Use Prepare device if needed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect LocalDevVPN and Wi-Fi. Set the device IP and remote pairing port to match your working connection. Use Prepare device if needed."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN နှင့် Wi-Fi ကို ချိတ်ဆက်ပါ။ အလုပ်လုပ်နေသော ချိတ်ဆက်မှုနှင့် ကိုက်ညီအောင် Device IP နှင့် Remote Pairing Port ကို သတ်မှတ်ပါ။ လိုအပ်ပါက Prepare device ကို အသုံးပြုပါ။"
+          }
+        }
+      }
+    },
+    "Launch the game. Some iOS versions or guests may require a compatible JIT script in App settings. The first launch may need a developer disk image.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch the game. Some iOS versions or guests may require a compatible JIT script in App settings. The first launch may need a developer disk image."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းကို စတင်ပါ။ အချို့ iOS ဗားရှင်းများ သို့မဟုတ် Guest များတွင် App Settings ထဲရှိ ကိုက်ညီသော JIT Script လိုအပ်နိုင်သည်။ ပထမဆုံး စတင်ရာတွင် Developer Disk Image လိုအပ်နိုင်သည်။"
+          }
+        }
+      }
+    },
+    "Built-in JIT and Game Mode are independent. OFF stops automatic JIT requests, not a game's existing mandatory JIT requirement or an explicit Launch with JIT. A bright icon is not proof that the debugger has attached.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in JIT and Game Mode are independent. OFF stops automatic JIT requests, not a game's existing mandatory JIT requirement or an explicit Launch with JIT. A bright icon is not proof that the debugger has attached."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in JIT နှင့် Game Mode သည် သီးခြားစီဖြစ်သည်။ OFF သည် JIT ကို အလိုအလျောက် တောင်းဆိုမှုကိုသာ ရပ်တန့်စေပြီး ဂိမ်း၏ မဖြစ်မနေလိုအပ်သော JIT သို့မဟုတ် ကိုယ်တိုင်ရွေးထားသော Launch with JIT ကို မပိတ်ပါ။ Icon တောက်ပနေခြင်းသည် Debugger ချိတ်ဆက်ပြီးကြောင်း သက်သေမဟုတ်ပါ။"
+          }
+        }
+      }
+    },
+    "Game Mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Mode"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Mode"
+          }
+        }
+      }
+    },
+    "Request system Game Mode independently": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request system Game Mode independently"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Game Mode ကို သီးခြားတောင်းဆိုခြင်း"
+          }
+        }
+      }
+    },
+    "Tap Game Mode in the dock to enable or disable automatic Game Mode requests on normal game launches.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Game Mode in the dock to enable or disable automatic Game Mode requests on normal game launches."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပုံမှန်ဂိမ်းစတင်ချိန်တွင် Game Mode ကို အလိုအလျောက် တောင်းဆိုမှု ဖွင့်/ပိတ်ရန် Dock ရှိ Game Mode ကို နှိပ်ပါ။"
+          }
+        }
+      }
+    },
+    "Game Mode does not turn Built-in JIT on. You can also request either mode explicitly in Game Options.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Mode does not turn Built-in JIT on. You can also request either mode explicitly in Game Options."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Mode ဖွင့်ခြင်းသည် Built-in JIT ကို မဖွင့်ပါ။ Game Options မှလည်း မုဒ်တစ်ခုချင်းစီကို သီးခြားတောင်းဆိုနိုင်သည်။"
+          }
+        }
+      }
+    },
+    "Use iOS Control Center while Zn is active to check the actual system Game Mode state.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use iOS Control Center while Zn is active to check the actual system Game Mode state."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zn ကို အသုံးပြုနေစဉ် iOS Control Center မှ System Game Mode ၏ အမှန်တကယ်အခြေအနေကို စစ်ဆေးပါ။"
+          }
+        }
+      }
+    },
+    "iOS decides whether Game Mode activates. It does not raise the app’s RAM limit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS decides whether Game Mode activates. It does not raise the app’s RAM limit."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Mode အလုပ်လုပ်မလုပ်ကို iOS က ဆုံးဖြတ်သည်။ ၎င်းသည် App ၏ RAM ကန့်သတ်ချက်ကို မတိုးစေပါ။"
+          }
+        }
+      }
+    },
+    "Game Options": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Options"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းရွေးချယ်စရာများ"
+          }
+        }
+      }
+    },
+    "Hold a game card for advanced actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold a game card for advanced actions"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အဆင့်မြင့်လုပ်ဆောင်ချက်များအတွက် ဂိမ်းကတ်ကို ဖိထားပါ"
+          }
+        }
+      }
+    },
+    "Touch and hold a game cover, then select Options….": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold a game cover, then select Options…."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်း Cover ကို ဖိထားပြီး Options… ကို ရွေးပါ။"
+          }
+        }
+      }
+    },
+    "Launch default shortcut: use the saved launch profile. Shortcut Profiles…: configure launch shortcuts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch default shortcut: use the saved launch profile. Shortcut Profiles…: configure launch shortcuts."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch default shortcut သည် သိမ်းထားသော Launch Profile ကို အသုံးပြုသည်။ Shortcut Profiles… မှ Launch Shortcut များကို ပြင်ဆင်နိုင်သည်။"
+          }
+        }
+      }
+    },
+    "Launch with JIT: request JIT. Multitask: open using the supported multitask path.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch with JIT: request JIT. Multitask: open using the supported multitask path."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch with JIT သည် JIT ကို တောင်းဆိုသည်။ Multitask သည် ပံ့ပိုးထားသော Multitask နည်းလမ်းဖြင့် ဖွင့်သည်။"
+          }
+        }
+      }
+    },
+    "Request Game Mode and Request Game Mode + JIT: explicitly request the selected launch mode.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Game Mode and Request Game Mode + JIT: explicitly request the selected launch mode."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Game Mode နှင့် Request Game Mode + JIT တို့သည် ရွေးချယ်ထားသော Launch Mode ကို သီးခြားတောင်းဆိုသည်။"
+          }
+        }
+      }
+    },
+    "App settings: manage the individual guest’s configuration. Choose cover artwork: import a local image. Search cover on SteamGridDB: find online covers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App settings: manage the individual guest’s configuration. Choose cover artwork: import a local image. Search cover on SteamGridDB: find online covers."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App settings မှ Guest တစ်ခုချင်းစီ၏ ပြင်ဆင်မှုများကို စီမံနိုင်သည်။ Choose cover artwork ဖြင့် ဖုန်းထဲမှ ပုံထည့်နိုင်ပြီး Search cover on SteamGridDB ဖြင့် အွန်လိုင်း Cover ရှာနိုင်သည်။"
+          }
+        }
+      }
+    },
+    "Use the available organization actions to manage the library or Hide an item.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the available organization actions to manage the library or Hide an item."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရရှိနိုင်သော စီမံခန့်ခွဲမှုလုပ်ဆောင်ချက်များဖြင့် Library ကို စီမံပါ သို့မဟုတ် ပစ္စည်းတစ်ခုကို ဖျောက်ထားပါ။"
+          }
+        }
+      }
+    },
+    "Available options depend on the selected app and supported launch methods.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Available options depend on the selected app and supported launch methods."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရရှိနိုင်သော ရွေးချယ်စရာများသည် ရွေးထားသော App နှင့် ပံ့ပိုးထားသည့် Launch နည်းလမ်းများအပေါ် မူတည်သည်။"
+          }
+        }
+      }
+    },
+    "Find and customize game cover artwork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find and customize game cover artwork"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်း Cover ပုံများ ရှာဖွေပြီး စိတ်ကြိုက်ပြင်ဆင်ခြင်း"
+          }
+        }
+      }
+    },
+    "Obtain your personal API key from SteamGridDB.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtain your personal API key from SteamGridDB."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SteamGridDB မှ ကိုယ်ပိုင် API Key ကို ရယူပါ။"
+          }
+        }
+      }
+    },
+    "Open Zn Settings → SteamGridDB, enter the API key and tap Save API key.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Zn Settings → SteamGridDB, enter the API key and tap Save API key."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zn Settings → SteamGridDB သို့ဝင်ပြီး API Key ထည့်ကာ Save API key ကို နှိပ်ပါ။"
+          }
+        }
+      }
+    },
+    "Hold a game card → Options… → Search cover on SteamGridDB. Search for its title, select the matching game and choose artwork.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold a game card → Options… → Search cover on SteamGridDB. Search for its title, select the matching game and choose artwork."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းကတ်ကို ဖိထားပါ → Options… → Search cover on SteamGridDB။ ဂိမ်းအမည်ဖြင့် ရှာပြီး ကိုက်ညီသောဂိမ်းနှင့် Cover ပုံကို ရွေးပါ။"
+          }
+        }
+      }
+    },
+    "The API key is stored in this app’s Keychain and sent to SteamGridDB when searching.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The API key is stored in this app’s Keychain and sent to SteamGridDB when searching."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Key ကို ဤ App ၏ Keychain တွင် သိမ်းဆည်းပြီး ရှာဖွေသည့်အခါ SteamGridDB သို့ ပေးပို့သည်။"
+          }
+        }
+      }
+    },
+    "Emulator Setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emulator Setup"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emulator ပြင်ဆင်ခြင်း"
+          }
+        }
+      }
+    },
+    "Helper Processes Support and compatibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helper Processes Support and compatibility"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helper Process ပံ့ပိုးမှုနှင့် ကိုက်ညီမှု"
+          }
+        }
+      }
+    },
+    "For compatible emulators that rely on helper processes, hold their game card → Options… → App settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For compatible emulators that rely on helper processes, hold their game card → Options… → App settings."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helper Process လိုအပ်သော Emulator များအတွက် ဂိမ်းကတ်ကို ဖိထားပါ → Options… → App settings သို့ ဝင်ပါ။"
+          }
+        }
+      }
+    },
+    "Enable Helper Processes Support if the emulator requires it, then relaunch. The option is unavailable for 32-bit guests.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Helper Processes Support if the emulator requires it, then relaunch. The option is unavailable for 32-bit guests."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emulator က လိုအပ်ပါက Helper Processes Support ကို ဖွင့်ပြီး ပြန်စတင်ပါ။ 32-bit Guest များတွင် ဤရွေးချယ်မှု မရနိုင်ပါ။"
+          }
+        }
+      }
+    },
+    "Enable or configure JIT only when required by that emulator. If it fails, check the pairing file, VPN connection and guest compatibility.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable or configure JIT only when required by that emulator. If it fails, check the pairing file, VPN connection and guest compatibility."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emulator က လိုအပ်သည့်အခါမှသာ JIT ကို ဖွင့်ပါ သို့မဟုတ် ပြင်ဆင်ပါ။ မအောင်မြင်ပါက Pairing ဖိုင်၊ VPN ချိတ်ဆက်မှုနှင့် Guest ကိုက်ညီမှုကို စစ်ဆေးပါ။"
+          }
+        }
+      }
+    },
+    "Helper Processes Support is recommended for emulators that need it (for example, compatible MeloNX or MeloCafe builds). It does not guarantee extra RAM or bypass iOS memory limits. Not every launch mode uses the helper-process hooks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helper Processes Support is recommended for emulators that need it (for example, compatible MeloNX or MeloCafe builds). It does not guarantee extra RAM or bypass iOS memory limits. Not every launch mode uses the helper-process hooks."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helper Process လိုအပ်သော Emulator များ (ဥပမာ ကိုက်ညီသော MeloNX သို့မဟုတ် MeloCafe Build များ) အတွက် Helper Processes Support ကို အကြံပြုသည်။ ၎င်းသည် RAM ပိုရမည်ဟု အာမမခံသကဲ့သို့ iOS မှတ်ဉာဏ်ကန့်သတ်ချက်ကိုလည်း မကျော်လွှားနိုင်ပါ။ Launch Mode တိုင်းတွင် Helper Process Hook များကို အသုံးမပြုပါ။"
+          }
+        }
+      }
+    },
+    "Boot Intro & Loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boot Intro & Loading"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စတင်ဖွင့်သည့် Intro နှင့် Loading"
+          }
+        }
+      }
+    },
+    "Startup animation and shader progress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startup animation and shader progress"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စတင်ဖွင့်သည့် Animation နှင့် Shader တိုးတက်မှု"
+          }
+        }
+      }
+    },
+    "A supported game shows the Zn’s Library startup intro on its cold launch, once per guest process.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A supported game shows the Zn’s Library startup intro on its cold launch, once per guest process."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပံ့ပိုးထားသော ဂိမ်းကို အသစ်စတင်ဖွင့်သည့်အခါ Guest Process တစ်ခုလျှင် တစ်ကြိမ် Zn’s Library Startup Intro ကို ပြသသည်။"
+          }
+        }
+      }
+    },
+    "If supported native shader or pipeline progress is detected, the logo remains visible while loading. The intro and sound do not repeat.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If supported native shader or pipeline progress is detected, the logo remains visible while loading. The intro and sound do not repeat."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပံ့ပိုးထားသော Native Shader သို့မဟုတ် Pipeline တိုးတက်မှုကို တွေ့ရှိပါက Loading လုပ်နေစဉ် Logo ကို ဆက်လက်ပြသသည်။ Intro နှင့် အသံကို ထပ်မံမဖွင့်ပါ။"
+          }
+        }
+      }
+    },
+    "Unsupported loading indicators are not replaced with invented progress. The intro dismisses normally.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported loading indicators are not replaced with invented progress. The intro dismisses normally."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မပံ့ပိုးသော Loading Indicator များတွင် မရှိသော တိုးတက်မှုအချက်အလက်ကို ဖန်တီးမပြပါ။ Intro သည် ပုံမှန်အတိုင်း ပျောက်ကွယ်သွားမည်။"
+          }
+        }
+      }
+    },
+    "Troubleshooting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troubleshooting"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပြဿနာဖြေရှင်းခြင်း"
+          }
+        }
+      }
+    },
+    "JIT, performance and controller tips": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT, performance and controller tips"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT၊ စွမ်းဆောင်ရည်နှင့် Controller အကြံပြုချက်များ"
+          }
+        }
+      }
+    },
+    "JIT failed: check Developer Mode, pairing, LocalDevVPN, Wi-Fi and the guest’s JIT script requirements.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT failed: check Developer Mode, pairing, LocalDevVPN, Wi-Fi and the guest’s JIT script requirements."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT မအောင်မြင်ပါက Developer Mode၊ Pairing၊ LocalDevVPN၊ Wi-Fi နှင့် Guest ၏ JIT Script လိုအပ်ချက်များကို စစ်ဆေးပါ။"
+          }
+        }
+      }
+    },
+    "Low memory or crashes: reduce in-game rendering settings and close other apps when appropriate. HUD memory is not a guarantee against jetsam.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low memory or crashes: reduce in-game rendering settings and close other apps when appropriate. HUD memory is not a guarantee against jetsam."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မှတ်ဉာဏ်နည်းခြင်း သို့မဟုတ် Crash ဖြစ်ပါက ဂိမ်းအတွင်း Rendering ဆက်တင်များကို လျှော့ပြီး လိုအပ်ပါက အခြား App များကို ပိတ်ပါ။ HUD Memory သည် Jetsam မဖြစ်စေရန် အာမခံချက်မဟုတ်ပါ။"
+          }
+        }
+      }
+    },
+    "Touch controls missing: check Bluetooth Auto-Hide and disconnect a connected controller if you want touch controls.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch controls missing: check Bluetooth Auto-Hide and disconnect a connected controller if you want touch controls."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch Control များ မပေါ်ပါက Bluetooth Auto-Hide ကို စစ်ဆေးပါ။ Touch Control သုံးလိုပါက ချိတ်ဆက်ထားသော Controller ကို ဖြုတ်ပါ။"
+          }
+        }
+      }
+    },
+    "After changing skin, HUD or launch settings, relaunch the guest. For feedback, use the email in About Me.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After changing skin, HUD or launch settings, relaunch the guest. For feedback, use the email in About Me."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skin၊ HUD သို့မဟုတ် Launch ဆက်တင်များ ပြောင်းပြီးနောက် Guest ကို ပြန်ဖွင့်ပါ။ အကြံပြုချက်ပေးရန် About Me ရှိ Email ကို အသုံးပြုပါ။"
+          }
+        }
+      }
+    },
+    "Open SteamGridDB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open SteamGridDB"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SteamGridDB ကို ဖွင့်ရန်"
+          }
+        }
+      }
+    },
+    "Header": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Header"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အပေါ်ဘက်"
+          }
+        }
+      }
+    },
+    "Dock": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock"
+          }
+        }
+      }
+    },
+    "Library Rotation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Rotation"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library လှည့်ခြင်း"
+          }
+        }
+      }
+    },
+    "Game Rotation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Rotation"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်း လှည့်ခြင်း"
+          }
+        }
+      }
+    },
+    "Tap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "နှိပ်ပါ"
+          }
+        }
+      }
+    },
+    "Hold": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖိထားပါ"
+          }
+        }
+      }
+    },
+    "Enable / Disable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable / Disable"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖွင့် / ပိတ်"
+          }
+        }
+      }
+    },
+    "Skin Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skin Settings"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skin ဆက်တင်များ"
+          }
+        }
+      }
+    },
+    "Pearl Light": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pearl Light"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pearl Light"
+          }
+        }
+      }
+    },
+    "AMOLED Dark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AMOLED Dark"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AMOLED Dark"
+          }
+        }
+      }
+    },
+    "Touch Controls Visible": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch Controls Visible"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch Control များ ပေါ်နေသည်"
+          }
+        }
+      }
+    },
+    "Enabled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enabled"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖွင့်ထားသည်"
+          }
+        }
+      }
+    },
+    "Disabled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disabled"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပိတ်ထားသည်"
+          }
+        }
+      }
+    },
+    "Bright icon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bright icon"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တောက်ပသော Icon"
+          }
+        }
+      }
+    },
+    "Dim icon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dim icon"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မှိန်နေသော Icon"
+          }
+        }
+      }
+    },
+    "Example performance readout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example performance readout"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စွမ်းဆောင်ရည်ပြသမှု ဥပမာ"
+          }
+        }
+      }
+    },
+    "Games": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Games"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းများ"
+          }
+        }
+      }
+    },
+    "Tools": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ကိရိယာများ"
+          }
+        }
+      }
+    },
+    "Layout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layout"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပုံစံ"
+          }
+        }
+      }
+    },
+    "Cinematic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinematic"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinematic"
+          }
+        }
+      }
+    },
+    "Shelf": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shelf"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shelf"
+          }
+        }
+      }
+    },
+    "Switchboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switchboard"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switchboard"
+          }
+        }
+      }
+    },
+    "No apps here. Add apps or change this category.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No apps here. Add apps or change this category."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤနေရာတွင် App မရှိပါ။ App ထည့်ပါ သို့မဟုတ် အမျိုးအစားပြောင်းပါ။"
+          }
+        }
+      }
+    },
+    "Show": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပြရန်"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အစမ်းကြည့်ရန်"
+          }
+        }
+      }
+    },
+    "Sound style": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound style"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသံပုံစံ"
+          }
+        }
+      }
+    },
+    "Classic and Wide use themed shells. Full Screen fits the original 16:9 picture while retaining native touch controls. Relaunch NxNative to apply. Render scale is unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic and Wide use themed shells. Full Screen fits the original 16:9 picture while retaining native touch controls. Relaunch NxNative to apply. Render scale is unchanged."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic နှင့် Wide တွင် Theme Shell များကို အသုံးပြုသည်။ Full Screen သည် မူရင်း 16:9 ပုံရိပ်အချိုးကို ထိန်းထားပြီး မူရင်း Touch Control များကို ဆက်လက်အသုံးပြုသည်။ အသက်ဝင်ရန် NxNative ကို ပြန်ဖွင့်ပါ။ Render Scale မပြောင်းလဲပါ။"
+          }
+        }
+      }
+    },
+    "RAM Optimization": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RAM Optimization"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RAM အသုံးပြုမှု ချိန်ညှိခြင်း"
+          }
+        }
+      }
+    },
+    "Balanced": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balanced"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မျှတသော"
+          }
+        }
+      }
+    },
+    "Quality": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quality"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရုပ်ထွက်အရည်အသွေး"
+          }
+        }
+      }
+    },
+    "Performance uses the existing low-memory shell artwork path. Balanced respects the previous low-memory preference. Quality uses full-resolution shell artwork. All modes keep Real Controller effects and native touch input. Relaunch the game to apply.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance uses the existing low-memory shell artwork path. Balanced respects the previous low-memory preference. Quality uses full-resolution shell artwork. All modes keep Real Controller effects and native touch input. Relaunch the game to apply."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance သည် လက်ရှိ Low-Memory Shell Artwork နည်းလမ်းကို အသုံးပြုသည်။ Balanced သည် ယခင် Low-Memory ရွေးချယ်မှုကို လိုက်နာသည်။ Quality သည် Resolution အပြည့်ရှိသော Shell Artwork ကို အသုံးပြုသည်။ မုဒ်အားလုံးတွင် Real Controller Effect နှင့် မူရင်း Touch Input ကို ဆက်လက်ထိန်းထားသည်။ အသက်ဝင်ရန် ဂိမ်းကို ပြန်ဖွင့်ပါ။"
+          }
+        }
+      }
+    },
+    "Portrait & Landscape": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portrait & Landscape"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portrait နှင့် Landscape"
+          }
+        }
+      }
+    },
+    "Full Screen keeps the original picture ratio, native control positions and touch mapping. The selected theme still colors press feedback; shell artwork stays hidden.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Screen keeps the original picture ratio, native control positions and touch mapping. The selected theme still colors press feedback; shell artwork stays hidden."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Screen သည် မူရင်းပုံရိပ်အချိုး၊ Control တည်နေရာနှင့် Touch Mapping ကို ထိန်းထားသည်။ ရွေးချယ်ထားသော Theme သည် ခလုတ်နှိပ်မှု အရောင်တုံ့ပြန်မှုကို ဆက်လက်သတ်မှတ်ပေးပြီး Shell Artwork ကို ဖျောက်ထားသည်။"
+          }
+        }
+      }
+    },
+    "Button Style": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Button Style"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ခလုတ်ပုံစံ"
+          }
+        }
+      }
+    },
+    "%d built-in skins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d built-in skins"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in Skin %d မျိုး"
+          }
+        }
+      }
+    },
+    "Selected: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected: %@"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရွေးချယ်ထားသည် - %@"
+          }
+        }
+      }
+    },
+    "Touch mapping and press effects are shared by all built-in skins. Full Screen keeps native touch mapping and themed press feedback.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch mapping and press effects are shared by all built-in skins. Full Screen keeps native touch mapping and themed press feedback."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in Skin အားလုံးသည် Touch Mapping နှင့် ခလုတ်နှိပ်မှု Effect တူညီစွာ အသုံးပြုသည်။ Full Screen သည် မူရင်း Touch Mapping နှင့် Theme အလိုက် Press Feedback ကို ထိန်းထားသည်။"
+          }
+        }
+      }
+    },
+    "Built-in Skin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in Skin"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in Skin"
+          }
+        }
+      }
+    },
+    "Button Style applies to all built-in skins without changing their artwork. Choose a picture to change the shell independently. Restart NxNative to apply.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Button Style applies to all built-in skins without changing their artwork. Choose a picture to change the shell independently. Restart NxNative to apply."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Button Style သည် Artwork ကို မပြောင်းလဲဘဲ Built-in Skin အားလုံးအပေါ် သက်ရောက်သည်။ Shell ကို သီးခြားပြောင်းရန် ပုံတစ်ပုံကို ရွေးပါ။ အသက်ဝင်ရန် NxNative ကို ပြန်စတင်ပါ။"
+          }
+        }
+      }
+    },
+    "Classic and Wide use independent moving buttons and analog caps. Full Screen keeps native controls with press feedback. Native input is sent first. Turn off the game's own haptics if you notice duplicate feedback.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic and Wide use independent moving buttons and analog caps. Full Screen keeps native controls with press feedback. Native input is sent first. Turn off the game's own haptics if you notice duplicate feedback."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic နှင့် Wide တွင် ခလုတ်များနှင့် Analog Cap များကို သီးခြားလှုပ်ရှားစေသည်။ Full Screen သည် Press Feedback ပါသော မူရင်း Control များကို ထိန်းထားသည်။ မူရင်း Input ကို ဦးစွာပေးပို့သည်။ တုံ့ပြန်မှု ထပ်နေပါက ဂိမ်း၏ Haptic ကို ပိတ်ပါ။"
+          }
+        }
+      }
+    },
+    "Enabled by default. When a supported physical gamepad connects, Classic and Wide hide the independent buttons while preserving the selected shell and Settings gear; Full Screen hides the native touch controls. Touch controls return after the last controller disconnects. Relaunch NxNative to apply changed settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enabled by default. When a supported physical gamepad connects, Classic and Wide hide the independent buttons while preserving the selected shell and Settings gear; Full Screen hides the native touch controls. Touch controls return after the last controller disconnects. Relaunch NxNative to apply changed settings."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူလအတိုင်း ဖွင့်ထားသည်။ ပံ့ပိုးထားသော Gamepad ချိတ်ဆက်ပါက Classic နှင့် Wide တွင် ရွေးထားသော Shell နှင့် Settings ဂီယာကို ချန်ထားပြီး သီးခြားခလုတ်များကို ဖျောက်သည်။ Full Screen တွင် မူရင်း Touch Control များကို ဖျောက်သည်။ နောက်ဆုံး Controller ကို ဖြုတ်ပြီးနောက် Touch Control များ ပြန်ပေါ်လာမည်။ ပြောင်းလဲမှု အသက်ဝင်ရန် NxNative ကို ပြန်ဖွင့်ပါ။"
+          }
+        }
+      }
+    },
+    "Show Metal presented FPS and available process RAM, independently of the game's FPS toggle. Uses the black strip on supported skins or a safe-corner overlay. Native FPS is a fallback when available; unsupported renderers show —. Tap for source, RAM usage and thermal state. Restart the game to apply. Apple Metal HUD remains disabled.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Metal presented FPS and available process RAM, independently of the game's FPS toggle. Uses the black strip on supported skins or a safe-corner overlay. Native FPS is a fallback when available; unsupported renderers show —. Tap for source, RAM usage and thermal state. Restart the game to apply. Apple Metal HUD remains disabled."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်း၏ FPS Toggle နှင့် သီးခြားစီ Metal မှ ပြသထားသော FPS နှင့် Process တွင် ကျန်ရှိသော RAM ကို ဖော်ပြသည်။ ပံ့ပိုးသော Skin များတွင် အနက်ရောင် Strip သို့မဟုတ် မျက်နှာပြင်ထောင့် Overlay ကို အသုံးပြုသည်။ ရနိုင်ပါက မူရင်း FPS ကို အစားထိုးအသုံးပြုမည်။ မပံ့ပိုးသော Renderer များတွင် — ဟု ပြမည်။ ရင်းမြစ်၊ RAM အသုံးပြုမှုနှင့် အပူချိန်ကို ကြည့်ရန် နှိပ်ပါ။ အသက်ဝင်ရန် ဂိမ်းကို ပြန်စတင်ပါ။ Apple Metal HUD ကို ပိတ်ထားဆဲဖြစ်သည်။"
+          }
+        }
+      }
+    },
+    "Gaming Profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gaming Profile"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းစွမ်းဆောင်ရည် Profile"
+          }
+        }
+      }
+    },
+    "Use Global Profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Global Profile"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global Profile ကို အသုံးပြုရန်"
+          }
+        }
+      }
+    },
+    "Auto Cache Cleanup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto Cache Cleanup"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache ကို အလိုအလျောက် ရှင်းလင်းခြင်း"
+          }
+        }
+      }
+    },
+    "Clean ZN Cache Now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean ZN Cache Now"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN Cache ကို ယခုရှင်းလင်းရန်"
+          }
+        }
+      }
+    },
+    "Clears recreatable launcher caches and removes switcher previews older than 7 days. Game data, saves, shader caches, installed apps and artwork originals are not deleted. Existing safety cleanup still runs when this option is off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears recreatable launcher caches and removes switcher previews older than 7 days. Game data, saves, shader caches, installed apps and artwork originals are not deleted. Existing safety cleanup still runs when this option is off."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပြန်လည်ဖန်တီးနိုင်သော Launcher Cache များကို ရှင်းလင်းပြီး ၇ ရက်ကျော်သော Switcher Preview များကို ဖယ်ရှားသည်။ Game Data၊ Save၊ Shader Cache၊ ထည့်သွင်းထားသော App နှင့် မူရင်း Artwork များကို မဖျက်ပါ။ ဤရွေးချယ်မှု ပိတ်ထားသော်လည်း လက်ရှိ Safety Cleanup သည် ဆက်လက်လုပ်ဆောင်သည်။"
+          }
+        }
+      }
+    },
+    "Auto Request iOS Game Mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto Request iOS Game Mode"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS Game Mode ကို အလိုအလျောက် တောင်းဆိုရန်"
+          }
+        }
+      }
+    },
+    "Adaptive Skin Memory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adaptive Skin Memory"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skin Memory ကို အလိုက်သင့် ချိန်ညှိခြင်း"
+          }
+        }
+      }
+    },
+    "Game Mode uses the existing iOS request path, may change the launch mode, and is not guaranteed to activate. Adaptive Skin Memory is optional and only lowers shell artwork resolution under pressure at load time in Stable mode, unless Quality is selected. Real Controller effects are preserved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Mode uses the existing iOS request path, may change the launch mode, and is not guaranteed to activate. Adaptive Skin Memory is optional and only lowers shell artwork resolution under pressure at load time in Stable mode, unless Quality is selected. Real Controller effects are preserved."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Mode သည် လက်ရှိ iOS Request နည်းလမ်းကို အသုံးပြုပြီး Launch Mode ကို ပြောင်းလဲနိုင်သော်လည်း အမှန်တကယ် အသက်ဝင်မည်ဟု အာမမခံပါ။ Adaptive Skin Memory သည် ရွေးချယ်နိုင်သော လုပ်ဆောင်ချက်ဖြစ်ပြီး Quality မရွေးထားပါက Stable Mode ၏ Loading အချိန်တွင် Memory ဖိအားရှိမှသာ Shell Artwork Resolution ကို လျှော့ချသည်။ Real Controller Effect များကို ထိန်းထားသည်။"
+          }
+        }
+      }
+    },
+    "Use the existing Memory Overlay to inspect available RAM and Frame Generation settings for compatible Metal surfaces. No FPS or memory-limit increase is guaranteed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the existing Memory Overlay to inspect available RAM and Frame Generation settings for compatible Metal surfaces. No FPS or memory-limit increase is guaranteed."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်ရှိ Memory Overlay ကို အသုံးပြု၍ ကျန်ရှိသော RAM ကို စစ်ဆေးပြီး ကိုက်ညီသော Metal Surface များအတွက် Frame Generation ကို ချိန်ညှိပါ။ FPS သို့မဟုတ် Memory Limit တိုးလာမည်ဟု အာမမခံပါ။"
+          }
+        }
+      }
+    },
+    "Zn’s Library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zn’s Library"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zn’s Library"
+          }
+        }
+      }
+    },
+    "Your games. Your library.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your games. Your library."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သင့်ဂိမ်းများ၊ သင့် Library။"
+          }
+        }
+      }
+    },
+    "Independent community fork of Strata / LiveContainer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Independent community fork of Strata / LiveContainer"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strata / LiveContainer ကို အခြေခံထားသော လွတ်လပ်သည့် Community Fork"
+          }
+        }
+      }
+    },
+    "Zarn17521 · Fork maintainer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zarn17521 · Fork maintainer"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zarn17521 · Fork ကို ထိန်းသိမ်းသူ"
+          }
+        }
+      }
+    },
+    "Strata · huzaifahshahid71-ops": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strata · huzaifahshahid71-ops"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strata · huzaifahshahid71-ops"
+          }
+        }
+      }
+    },
+    "Original creator": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original creator"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူရင်းဖန်တီးသူ"
+          }
+        }
+      }
+    },
+    "LiveContainer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer"
+          }
+        }
+      }
+    },
+    "SideStore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore"
+          }
+        }
+      }
+    },
+    "StikJIT": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "StikJIT"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "StikJIT"
+          }
+        }
+      }
+    },
+    "LiveExec32": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveExec32"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveExec32"
+          }
+        }
+      }
+    },
+    "StosSign": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "StosSign"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "StosSign"
+          }
+        }
+      }
+    },
+    "MetalFG": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MetalFG"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MetalFG"
+          }
+        }
+      }
+    },
+    "ryC0": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ryC0"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ryC0"
+          }
+        }
+      }
+    },
+    "GNU AGPL v3 · Project license": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GNU AGPL v3 · Project license"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GNU AGPL v3 · Project လိုင်စင်"
+          }
+        }
+      }
+    },
+    "Original authorship, copyright and third-party license terms remain in effect. ZN is not affiliated with or endorsed by upstream projects, Apple or Nintendo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original authorship, copyright and third-party license terms remain in effect. ZN is not affiliated with or endorsed by upstream projects, Apple or Nintendo."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူရင်းဖန်တီးမှု၊ မူပိုင်ခွင့်နှင့် Third-party လိုင်စင်စည်းကမ်းများသည် ဆက်လက်အကျုံးဝင်သည်။ ZN သည် Upstream Project များ၊ Apple သို့မဟုတ် Nintendo တို့နှင့် ဆက်နွယ်မှုမရှိသကဲ့သို့ ၎င်းတို့၏ ထောက်ခံမှုကိုလည်း ရရှိထားခြင်းမရှိပါ။"
+          }
+        }
+      }
+    },
+    "Game rotation for ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game rotation for "
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်း မျက်နှာပြင်လှည့်မှု - "
+          }
+        }
+      }
+    },
+    "Show %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %@"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ကို ပြရန်"
+          }
+        }
+      }
+    },
+    "Developer and daughter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Developer and daughter"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖန်တီးသူနှင့် သမီးလေး"
+          }
+        }
+      }
+    },
+    "Game rotation for %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game rotation for %@"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ အတွက် ဂိမ်းမျက်နှာပြင်လှည့်မှု"
+          }
+        }
+      }
+    },
+    "Done editing tools": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done editing tools"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပြင်ဆင်မှု ပြီးပါပြီ"
+          }
+        }
+      }
+    },
+    "Edit tools": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit tools"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tool များ ပြင်ဆင်ရန်"
+          }
+        }
+      }
+    },
+    "Add tools widgets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add tools widgets"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tool Widget ထည့်ရန်"
+          }
+        }
+      }
+    },
+    "Restore default shortcuts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore default shortcuts"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူလ Shortcut များ ပြန်ထားရန်"
+          }
+        }
+      }
+    },
+    "Opens the selected app directly in iOS.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the selected app directly in iOS."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရွေးချယ်ထားသော အက်ပ်ကို iOS တွင် တိုက်ရိုက်ဖွင့်မည်။"
+          }
+        }
+      }
+    },
+    "Search App Store for": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search App Store for"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store တွင် ရှာရန်"
+          }
+        }
+      }
+    },
+    "iPhone app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone app"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone အက်ပ်"
+          }
+        }
+      }
+    },
+    "LiveBoard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveBoard"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveBoard"
+          }
+        }
+      }
+    },
+    "Custom Controller Layout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Controller Layout"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller ပုံစံ စိတ်ကြိုက်ပြင်ရန်"
+          }
+        }
+      }
+    },
+    "LiveContainer/LiveContainer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer/LiveContainer"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveContainer"
+          }
+        }
+      }
+    },
+    "Ignore JIT on Launching App": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignore JIT on Launching App"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ်ဖွင့်ချိန် JIT ကို လျစ်လျူရှုရန်"
+          }
+        }
+      }
+    },
+    "Keep Selected App when Quit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Selected App when Quit"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပိတ်သည့်အခါ ရွေးထားသော အက်ပ်ကို မှတ်ထားရန်"
+          }
+        }
+      }
+    },
+    "Wait For Debugger": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait For Debugger"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debugger ကို စောင့်ရန်"
+          }
+        }
+      }
+    },
+    "Allow Private Data access from LiveProcess": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Private Data access from LiveProcess"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveProcess မှ Private Data ဝင်ရောက်ခွင့်ပြုရန်"
+          }
+        }
+      }
+    },
+    "Disable LiveProcess watchdog termination": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable LiveProcess watchdog termination"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LiveProcess Watchdog ပိတ်သိမ်းမှုကို ပိတ်ရန်"
+          }
+        }
+      }
+    },
+    "Export Cert": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Cert"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate ထုတ်ယူရန်"
+          }
+        }
+      }
+    },
+    "Export Dyld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Dyld"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dyld ထုတ်ယူရန်"
+          }
+        }
+      }
+    },
+    "Nuke SideStore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuke SideStore"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore ကို ပြန်လည်သတ်မှတ်ရန်"
+          }
+        }
+      }
+    },
+    "Export Main Bundle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Main Bundle"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Main Bundle ထုတ်ယူရန်"
+          }
+        }
+      }
+    },
+    "Reset Symbol Offsets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Symbol Offsets"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbol Offset များ ပြန်သတ်မှတ်ရန်"
+          }
+        }
+      }
+    },
+    "Show FLEX Overlay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show FLEX Overlay"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FLEX Overlay ပြရန်"
+          }
+        }
+      }
+    },
+    "Developer Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Developer Settings"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Developer ဆက်တင်များ"
+          }
+        }
+      }
+    },
+    "Performance & Memory Update": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance & Memory Update"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စွမ်းဆောင်ရည်နှင့် မှတ်ဉာဏ်ဆိုင်ရာ Update"
+          }
+        }
+      }
+    },
+    "Optimize ON": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimize ON"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimization ဖွင့်ထားသည်"
+          }
+        }
+      }
+    },
+    "Uses smaller artwork caches and reduces controller visual updates. Illustrated NxNative skins use fewer pixels after you relaunch NxNative.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses smaller artwork caches and reduces controller visual updates. Illustrated NxNative skins use fewer pixels after you relaunch NxNative."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artwork Cache အရွယ်အစားကို လျှော့ချပြီး Controller Visual Update များကို လျှော့ချပေးသည်။ NxNative ကို ပြန်ဖွင့်ပြီးနောက် ပုံပါ Skin များသည် Pixel ပိုနည်းစွာ အသုံးပြုမည်။"
+          }
+        }
+      }
+    },
+    "Optimize OFF": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimize OFF"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimization ပိတ်ထားသည်"
+          }
+        }
+      }
+    },
+    "Uses standard artwork quality and normal controller visual updates. Automatic memory pressure cleanup still runs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses standard artwork quality and normal controller visual updates. Automatic memory pressure cleanup still runs."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပုံမှန် Artwork အရည်အသွေးနှင့် Controller Visual Update များကို အသုံးပြုမည်။ Memory Pressure Cleanup ကို အလိုအလျောက် ဆက်လုပ်မည်။"
+          }
+        }
+      }
+    },
+    "Performance & Memory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance & Memory"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စွမ်းဆောင်ရည်နှင့် မှတ်ဉာဏ်"
+          }
+        }
+      }
+    },
+    "Memory pressure management": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory pressure management"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory Pressure စီမံခန့်ခွဲမှု"
+          }
+        }
+      }
+    },
+    "Adaptive RAM monitoring": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adaptive RAM monitoring"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RAM အခြေအနေကို အလိုက်သင့် စောင့်ကြည့်ခြင်း"
+          }
+        }
+      }
+    },
+    "Peak RAM and session statistics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peak RAM and session statistics"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမြင့်ဆုံး RAM နှင့် Session စာရင်းအင်း"
+          }
+        }
+      }
+    },
+    "Resource cleanup before game launch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resource cleanup before game launch"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းမဖွင့်မီ Resource ရှင်းလင်းခြင်း"
+          }
+        }
+      }
+    },
+    "Optimized artwork caching": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimized artwork caching"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artwork Cache ပိုမိုကောင်းမွန်အောင် ပြုလုပ်ခြင်း"
+          }
+        }
+      }
+    },
+    "Smart launcher thermal management": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart launcher thermal management"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher အပူချိန်ကို စမတ်ကျစွာ စီမံခြင်း"
+          }
+        }
+      }
+    },
+    "Reduced background resource usage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduced background resource usage"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "နောက်ခံ Resource အသုံးပြုမှု လျှော့ချခြင်း"
+          }
+        }
+      }
+    },
+    "Updated beta version information": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated beta version information"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta Version အချက်အလက် အသစ်ပြင်ဆင်ခြင်း"
+          }
+        }
+      }
+    },
+    "Customization": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customization"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စိတ်ကြိုက်ပြင်ဆင်မှု"
+          }
+        }
+      }
+    },
+    "Recently Played filter in every library layout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently Played filter in every library layout"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Layout တိုင်းတွင် Recently Played စစ်ထုတ်မှု"
+          }
+        }
+      }
+    },
+    "Successful game launches are timestamped and sorted without a background timer. Clear history in Settings → Recently Played.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Successful game launches are timestamped and sorted without a background timer. Clear history in Settings → Recently Played."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းအောင်မြင်စွာ ဖွင့်သည့်အချိန်ကို မှတ်တမ်းတင်ပြီး နောက်ခံ Timer မလိုဘဲ စီစဉ်ပေးသည်။ Settings → Recently Played မှ မှတ်တမ်းရှင်းနိုင်သည်။"
+          }
+        }
+      }
+    },
+    "Per-game shortcut profiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per-game shortcut profiles"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းတစ်ခုချင်းစီအတွက် Shortcut Profile"
+          }
+        }
+      }
+    },
+    "Save named launch profiles and choose the default from a game’s Shortcut Profiles menu. Profiles use the existing launch and cleanup paths.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save named launch profiles and choose the default from a game’s Shortcut Profiles menu. Profiles use the existing launch and cleanup paths."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမည်ပေးထားသော Launch Profile များကို သိမ်းပြီး ဂိမ်း၏ Shortcut Profiles Menu မှ မူလ Profile ကို ရွေးနိုင်သည်။"
+          }
+        }
+      }
+    },
+    "Selectable navigation sound styles with cue previews": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selectable navigation sound styles with cue previews"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသံနမူနာပါသော Navigation Sound ပုံစံများ"
+          }
+        }
+      }
+    },
+    "Controller profiles for library navigation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller profiles for library navigation"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library လမ်းညွှန်ရန် Controller Profile များ"
+          }
+        }
+      }
+    },
+    "SteamGridDB artwork lookup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SteamGridDB artwork lookup"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SteamGridDB Artwork ရှာဖွေမှု"
+          }
+        }
+      }
+    },
+    "Search covers and backgrounds by game title, then select a result. The API key stays in Keychain.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search covers and backgrounds by game title, then select a result. The API key stays in Keychain."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းအမည်ဖြင့် Cover နှင့် Background ရှာပြီး ရလဒ်ကို ရွေးပါ။ API Key ကို Keychain ထဲတွင် သိမ်းထားသည်။"
+          }
+        }
+      }
+    },
+    "Controller-specific library mappings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller-specific library mappings"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller အမျိုးအစားအလိုက် Library ခလုတ်သတ်မှတ်မှု"
+          }
+        }
+      }
+    },
+    "Map Bluetooth controller buttons to library actions by controller model. Guest-game input is unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Map Bluetooth controller buttons to library actions by controller model. Guest-game input is unchanged."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth Controller ခလုတ်များကို Controller Model အလိုက် Library လုပ်ဆောင်ချက်များနှင့် ချိတ်ဆက်နိုင်သည်။ Guest Game Input ကို မပြောင်းလဲပါ။"
+          }
+        }
+      }
+    },
+    "Custom quick access tools": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom quick access tools"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စိတ်ကြိုက် Quick Access Tool များ"
+          }
+        }
+      }
+    },
+    "Arrange, resize, add or remove Home tools and restore their defaults from edit mode.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrange, resize, add or remove Home tools and restore their defaults from edit mode."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Tool များကို အစီအစဉ်ပြောင်း၊ အရွယ်အစားပြင်၊ ထည့်၊ ဖယ်ရှားနိုင်ပြီး Edit Mode မှ မူလအတိုင်း ပြန်ထားနိုင်သည်။"
+          }
+        }
+      }
+    },
+    "Library navigation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library navigation"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library လမ်းညွှန်မှု"
+          }
+        }
+      }
+    },
+    "Switchboard, Cinematic and Shelf layouts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switchboard, Cinematic and Shelf layouts"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switchboard၊ Cinematic နှင့် Shelf Layout များ"
+          }
+        }
+      }
+    },
+    "Controller navigation, favorites and custom categories": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller navigation, favorites and custom categories"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller လမ်းညွှန်မှု၊ Favorites နှင့် စိတ်ကြိုက် Category များ"
+          }
+        }
+      }
+    },
+    "Compatibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatibility"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လိုက်ဖက်ညီမှု"
+          }
+        }
+      }
+    },
+    "Existing JIT, Game Mode, Metal HUD, graphics settings and Bundle ID remain unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Existing JIT, Game Mode, Metal HUD, graphics settings and Bundle ID remain unchanged."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်ရှိ JIT၊ Game Mode၊ Metal HUD၊ Graphics ဆက်တင်များနှင့် Bundle ID တို့ကို မပြောင်းလဲပါ။"
+          }
+        }
+      }
+    },
+    "Beta Notice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta Notice"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta အသိပေးချက်"
+          }
+        }
+      }
+    },
+    "Long-session stability and performance improvements are still being evaluated.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long-session stability and performance improvements are still being evaluated."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အချိန်ကြာမြင့်စွာ အသုံးပြုသည့်အခါ တည်ငြိမ်မှုနှင့် စွမ်းဆောင်ရည် တိုးတက်မှုများကို ဆက်လက်စမ်းသပ်အကဲဖြတ်နေသည်။"
+          }
+        }
+      }
+    },
+    "This restores the original quick access tools, order, and sizes. It does not change your game library or settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This restores the original quick access tools, order, and sizes. It does not change your game library or settings."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူလ Quick Access Tool များ၊ အစီအစဉ်နှင့် အရွယ်အစားများကို ပြန်ထားမည်။ Game Library သို့မဟုတ် Settings ကို မပြောင်းလဲပါ။"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
