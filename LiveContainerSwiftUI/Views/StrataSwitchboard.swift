@@ -351,12 +351,12 @@ struct StrataSwitchboard: View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: spacing), count: columnCount)
         let iconSide = min(124, max(104, (width - spacing * CGFloat(columnCount - 1)) / CGFloat(columnCount) - 24))
         TabView(selection: $currentGridPage) {
-            ForEach(0..<pageCount, id: \\.self) { page in
+            ForEach(0..<pageCount, id: \.self) { page in
                 let first = page * pageSize
                 let last = min(first + pageSize, items.count)
                 let pageItems = first < last ? Array(items[first..<last]) : []
                 LazyVGrid(columns: columns, alignment: .center, spacing: 22) {
-                    ForEach(pageItems, id: \\.self) { app in
+                    ForEach(pageItems, id: \.self) { app in
                         let key = liveBoardAppKey(app)
                         VStack(spacing: 8) {
                             LiveBoardIconImage(app: app, dark: darkMode)
@@ -457,7 +457,7 @@ struct StrataSwitchboard: View {
             .disabled(busy)
             .accessibilityLabel("Home")
             .accessibilityIdentifier("switchboard.homePage")
-            ForEach(0..<pageCount, id: \\.self) { index in
+            ForEach(0..<pageCount, id: \.self) { index in
                 Circle()
                     .fill(foreground.opacity(currentGridPage == index ? 1 : 0.30))
                     .frame(width: 6, height: 6)
