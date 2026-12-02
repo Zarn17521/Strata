@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A32000000000000000000002 /* ZNMemoryDonorClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32000000000000000000001 /* ZNMemoryDonorClient.swift */; };
+		A31000000000000000000001 /* MemoryHelperExtension.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = A31000000000000000000002 /* MemoryHelperExtension.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A31000000000000000000003 /* ZNMemoryHelperExtensionPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000004 /* ZNMemoryHelperExtensionPoint.swift */; };
 		A22000000000000000000005 /* ImageIO.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A22000000000000000000006 /* ImageIO.framework */; };
 		A22000000000000000000003 /* NxThemeArtwork in Resources */ = {isa = PBXBuildFile; fileRef = A22000000000000000000004 /* NxThemeArtwork */; };
 		A22000000000000000000001 /* StrataGuestControls.m in Sources */ = {isa = PBXBuildFile; fileRef = A22000000000000000000002 /* StrataGuestControls.m */; };
@@ -44,6 +47,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		A31000000000000000000014 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 17DCE9952C7067EC00731D42 /* Project object */; proxyType = 1; remoteGlobalIDString = A31000000000000000000007; remoteInfo = MemoryHelperExtension; };
 		173545AC2E2C7913001B3B4C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 17DCE9952C7067EC00731D42 /* Project object */;
@@ -110,6 +114,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		A31000000000000000000005 /* Embed ExtensionKit Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (A31000000000000000000001 /* MemoryHelperExtension.appex in Embed ExtensionKit Extensions */, ); name = "Embed ExtensionKit Extensions"; runOnlyForDeploymentPostprocessing = 0; };
 		17413FC12D9C0BAE00F3F928 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 12;
@@ -153,6 +158,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A32000000000000000000001 /* ZNMemoryDonorClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZNMemoryDonorClient.swift; sourceTree = "<group>"; };
+		A31000000000000000000002 /* MemoryHelperExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = MemoryHelperExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A31000000000000000000004 /* ZNMemoryHelperExtensionPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZNMemoryHelperExtensionPoint.swift; sourceTree = "<group>"; };
 		A22000000000000000000006 /* ImageIO.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ImageIO.framework; path = System/Library/Frameworks/ImageIO.framework; sourceTree = SDKROOT; };
 		A22000000000000000000004 /* NxThemeArtwork */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Resources/NxThemeArtwork; sourceTree = SOURCE_ROOT; };
 		A22000000000000000000002 /* StrataGuestControls.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = StrataGuestControls.m; sourceTree = "<group>"; };
@@ -192,6 +200,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A31000000000000000000006 /* MemoryHelperExtension exclusions */ = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist, MemoryHelperExtension.entitlements, MemoryHelperExtension-Bridging-Header.h, ); target = A31000000000000000000007 /* MemoryHelperExtension */; };
 		172CA8BD2D9D74B700CF6989 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -316,6 +325,7 @@
 /* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		A31000000000000000000008 /* MemoryHelperExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A31000000000000000000006 /* MemoryHelperExtension exclusions */, ); explicitFileTypes = {}; explicitFolders = (); path = MemoryHelperExtension; sourceTree = "<group>"; };
 		172CA8992D9D72C300CF6989 /* Resources */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (172CA8BD2D9D74B700CF6989 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 172CA8C32D9D76AD00CF6989 /* PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Resources; sourceTree = "<group>"; };
 		173545A92E2C7913001B3B4C /* SideStoreSupport */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (173546D32E2C82AE001B3B4C /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 176614FC2E2C851800B1F478 /* PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = SideStoreSupport; sourceTree = "<group>"; };
 		17413FB62D9C0BAE00F3F928 /* LiveContainerSwiftUI */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = LiveContainerSwiftUI; sourceTree = "<group>"; };
@@ -438,7 +448,9 @@
 				A20000000000000000000003 /* StrataProcessMemory.h */,
 				172CA85C2D9D721700CF6989 /* UIKitPrivate.h */,
 				172CA85D2D9D721700CF6989 /* utils.h */,
+				A32000000000000000000001 /* ZNMemoryDonorClient.swift */,
 				172CA85E2D9D721700CF6989 /* utils.m */,
+				A31000000000000000000004 /* ZNMemoryHelperExtensionPoint.swift */,
 				172978E8302EAF07004A3E78 /* Info.plist */,
 			);
 			path = LiveContainer;
@@ -476,6 +488,7 @@
 				174140B82D9C0F9100F3F928 /* Frameworks */,
 				17DCE99E2C7067EC00731D42 /* Products */,
 				17780D3B2E1C02420077E636 /* litehook */,
+				A31000000000000000000008 /* MemoryHelperExtension */,
 			);
 			sourceTree = "<group>";
 		};
@@ -492,6 +505,7 @@
 				173545A82E2C7913001B3B4C /* SideStoreSupport.framework */,
 				17CAE6172F230449008B1977 /* LaunchAppExtension.appex */,
 				17E23DDF2F443A9300C55733 /* ShareExtension.appex */,
+				A31000000000000000000002 /* MemoryHelperExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -545,6 +559,7 @@
 /* End PBXHeadersBuildPhase section */
 
 /* Begin PBXNativeTarget section */
+		A31000000000000000000007 /* MemoryHelperExtension */ = {isa = PBXNativeTarget; buildConfigurationList = A31000000000000000000009 /* Build configuration list for PBXNativeTarget MemoryHelperExtension */; buildPhases = (A31000000000000000000010 /* Sources */, A31000000000000000000011 /* Frameworks */, A31000000000000000000012 /* Resources */, ); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A31000000000000000000008 /* MemoryHelperExtension */, ); name = MemoryHelperExtension; productName = MemoryHelperExtension; productReference = A31000000000000000000002 /* MemoryHelperExtension.appex */; productType = "com.apple.product-type.extensionkit-extension"; };
 		173545A72E2C7913001B3B4C /* SideStoreSupport */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 173545B02E2C7913001B3B4C /* Build configuration list for PBXNativeTarget "SideStoreSupport" */;
@@ -689,6 +704,7 @@
 				17554B6A2DA165D8004C6D90 /* Frameworks */,
 				17DCE99B2C7067EC00731D42 /* Resources */,
 				17DCE9D92C7067ED00731D42 /* Embed Foundation Extensions */,
+				A31000000000000000000005 /* Embed ExtensionKit Extensions */,
 				17413FC12D9C0BAE00F3F928 /* Embed Frameworks */,
 				17D4DA692D9C495E008E7396 /* Run Script */,
 			);
@@ -703,6 +719,7 @@
 				173545AD2E2C7913001B3B4C /* PBXTargetDependency */,
 				17CAE61F2F230449008B1977 /* PBXTargetDependency */,
 				17E23DE82F443A9300C55733 /* PBXTargetDependency */,
+				A31000000000000000000013 /* PBXTargetDependency */,
 			);
 			name = LiveContainer;
 			productName = jump;
@@ -876,6 +893,7 @@
 			projectRoot = "";
 			targets = (
 				17DCE99C2C7067EC00731D42 /* LiveContainer */,
+				A31000000000000000000007 /* MemoryHelperExtension */,
 				17413FB42D9C0BAE00F3F928 /* LiveContainerSwiftUI */,
 				174140392D9C0D0000F3F928 /* TweakLoader */,
 				174140532D9C0D6D00F3F928 /* ZSign */,
@@ -964,6 +982,9 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		A31000000000000000000010 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A31000000000000000000011 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A31000000000000000000012 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		173545A42E2C7913001B3B4C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1011,6 +1032,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				E1292C132DCA46070065E12D /* main.c in Sources */,
+				A31000000000000000000003 /* ZNMemoryHelperExtensionPoint.swift in Sources */,
+				A32000000000000000000002 /* ZNMemoryDonorClient.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1046,6 +1069,7 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		A31000000000000000000013 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = A31000000000000000000007 /* MemoryHelperExtension */; targetProxy = A31000000000000000000014 /* PBXContainerItemProxy */; };
 		173545AD2E2C7913001B3B4C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 173545A72E2C7913001B3B4C /* SideStoreSupport */;
@@ -1104,6 +1128,8 @@
 /* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
+		A31000000000000000000015 /* Debug */ = {isa = XCBuildConfiguration; baseConfigurationReferenceAnchor = 17B0F8452DE16FE4008110EA /* xcconfigs */; baseConfigurationReferenceRelativePath = LaunchAppExtension.xcconfig; buildSettings = {EX_ENABLE_EXTENSION_POINT_GENERATION = YES; CODE_SIGN_ENTITLEMENTS = MemoryHelperExtension/MemoryHelperExtension.entitlements; AD_HOC_CODE_SIGNING_ALLOWED = YES; CODE_SIGNING_ALLOWED = YES; CODE_SIGNING_REQUIRED = YES; CODE_SIGN_IDENTITY = "$(inherited)"; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = "$(DEVELOPMENT_TEAM)"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = MemoryHelperExtension/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 26.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = "$(LIVECONTAINER_BUNDLE_IDENTIFIER).MemoryHelperExtension"; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SKIP_INSTALL = YES; SWIFT_OBJC_BRIDGING_HEADER = "MemoryHelperExtension/MemoryHelperExtension-Bridging-Header.h"; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		A31000000000000000000016 /* Release */ = {isa = XCBuildConfiguration; baseConfigurationReferenceAnchor = 17B0F8452DE16FE4008110EA /* xcconfigs */; baseConfigurationReferenceRelativePath = LaunchAppExtension.xcconfig; buildSettings = {EX_ENABLE_EXTENSION_POINT_GENERATION = YES; CODE_SIGN_ENTITLEMENTS = MemoryHelperExtension/MemoryHelperExtension.entitlements; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = "$(DEVELOPMENT_TEAM)"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = MemoryHelperExtension/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 26.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = "$(LIVECONTAINER_BUNDLE_IDENTIFIER).MemoryHelperExtension"; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SKIP_INSTALL = YES; SWIFT_OBJC_BRIDGING_HEADER = "MemoryHelperExtension/MemoryHelperExtension-Bridging-Header.h"; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
 		173545B12E2C7913001B3B4C /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1615,6 +1641,7 @@
 			baseConfigurationReferenceAnchor = 17B0F8452DE16FE4008110EA /* xcconfigs */;
 			baseConfigurationReferenceRelativePath = LiveContainer.xcconfig;
 			buildSettings = {
+				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
@@ -1660,6 +1687,7 @@
 			baseConfigurationReferenceAnchor = 17B0F8452DE16FE4008110EA /* xcconfigs */;
 			baseConfigurationReferenceRelativePath = LiveContainer.xcconfig;
 			buildSettings = {
+				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
@@ -1996,6 +2024,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		A31000000000000000000009 /* Build configuration list for PBXNativeTarget MemoryHelperExtension */ = {isa = XCConfigurationList; buildConfigurations = (A31000000000000000000015 /* Debug */, A31000000000000000000016 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		173545B02E2C7913001B3B4C /* Build configuration list for PBXNativeTarget "SideStoreSupport" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
