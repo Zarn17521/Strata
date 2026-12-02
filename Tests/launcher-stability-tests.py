@@ -43,7 +43,7 @@ checks = {
     "Custom skin layers persist in the shared app group": '"ZNCustomSkinMainLayersV1"' in (ROOT / "LiveContainer/StrataGuestControls.m").read_text(),
     "Guest skin renderer draws saved custom layers": '"ZNCustomSkinMainLayersV1"' in guest_controls and "drawCustomSkinLayersPortrait" in guest_controls,
     "Pearl Light, Dark AMOLED, Neon Switch and Blue & Red Switch are offered": re.findall(r'\.init\(id: "([^"]+)"', built_in_skins) == ["pearl", "amoled", "switch-neon", "switch-blue-red"],
-    "only the four retained skins are active": len(theme_ids) == 4 and len(set(theme_ids)) == 3,
+    "only the four retained skins are active": len(theme_ids) == 4 and len(set(theme_ids)) == 4,
     "shared framework packages the artwork folder":
         "path = Resources/NxThemeArtwork" in project
         and "NxThemeArtwork in Resources" in project.split("E1292BD42DCA3B660065E12D /* Resources */ = {", 1)[1].split("runOnlyForDeploymentPostprocessing", 1)[0],
