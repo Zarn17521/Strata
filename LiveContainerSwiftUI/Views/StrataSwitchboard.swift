@@ -268,7 +268,7 @@ struct StrataSwitchboard: View {
                 onlineArtwork = nil
             }
         }
-        .fullScreenCover(item: $appOptionsApp, onDismiss: {
+        .sheet(item: $appOptionsApp, onDismiss: {
             let action = pendingAppOptionsAction
             pendingAppOptionsAction = nil
             if let action { action() } else { bind() }
@@ -314,6 +314,8 @@ struct StrataSwitchboard: View {
                 }
             }.navigationViewStyle(.stack)
                 .preferredColorScheme(darkMode ? .dark : .light)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
         .sheet(item: $shortcutProfilesApp, onDismiss: bind) { selection in
             LiveBoardShortcutProfilesSheet(app: selection.app) { action in
