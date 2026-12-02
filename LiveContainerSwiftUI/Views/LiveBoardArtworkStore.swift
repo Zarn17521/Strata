@@ -2,6 +2,21 @@ import SwiftUI
 import ImageIO
 import Darwin
 
+/// Shared launcher policy: available-memory thresholds are headroom signals, not app limits.
+private enum ZNLauncherMemoryPressure {
+    static let criticalBytes: UInt64 = 256 * 1024 * 1024
+    static let warningBytes: UInt64 = 768 * 1024 * 1024
+
+    static func level(available: UInt64, thermal: ProcessInfo.ThermalState) -> Int {
+        if thermal == .critical { return 2 }
+        if thermal == .serious { return 1 }
+        guard available > 0 else { return 0 }
+        if available < criticalBytes { return 2 }
+        if available < warningBytes { return 1 }
+        return 0
+    }
+}
+
 /// User-owned artwork stays outside executable guest bundles.
 @MainActor final class LiveBoardArtworkStore: ObservableObject {
     enum Kind: String { case cover, portrait, background }
@@ -13,6 +28,7 @@ import Darwin
     private let thumbnailCache = NSCache<NSString, UIImage>()
     private let shelfCache = NSCache<NSString, UIImage>()
     private var requests: [String: UUID] = [:]
+    private var lastAppliedPressureLevel: Int?
     private struct DecodeJob {
         let id: String
         let token: UUID
@@ -21,10 +37,36 @@ import Darwin
     }
     private var pendingDecodes: [DecodeJob] = []
     private var activeDecodes: [UUID: Task<UIImage?, Never>] = [:]
+    private var currentPressureLevel: Int {
+        ZNLauncherMemoryPressure.level(
+            available: os_proc_available_memory(),
+            thermal: ProcessInfo.processInfo.thermalState
+        )
+    }
     private var constrained: Bool {
-        let available = os_proc_available_memory()
-        let thermal = ProcessInfo.processInfo.thermalState
-        return defaults.bool(forKey: "ZNBetaLowMemory") || thermal == .serious || thermal == .critical || (available > 0 && available < 512 * 1024 * 1024)
+        defaults.bool(forKey: "ZNBetaLowMemory") || currentPressureLevel >= 1
+    }
+
+    /// Called while the Switchboard is visible and before artwork requests.
+    /// Cache eviction is transition-based so a low-memory device is not thrashed
+    /// by repeatedly clearing the same caches on every polling interval.
+    func refreshMemoryPressure() {
+        let level = currentPressureLevel
+        guard level != lastAppliedPressureLevel else { return }
+        lastAppliedPressureLevel = level
+        if level >= 1 {
+            trimTransientImages(pause: false)
+        } else {
+            // Restore normal cache budgets and let any remaining valid work proceed.
+            cache.totalCostLimit = defaults.bool(forKey: "ZNBetaLowMemory") ? 4 * 1024 * 1024 : 8 * 1024 * 1024
+            cache.countLimit = defaults.bool(forKey: "ZNBetaLowMemory") ? 4 : 8
+            thumbnailCache.totalCostLimit = defaults.bool(forKey: "ZNBetaLowMemory") ? 512 * 1024 : 2 * 1024 * 1024
+            thumbnailCache.countLimit = defaults.bool(forKey: "ZNBetaLowMemory") ? 8 : 32
+            shelfCache.totalCostLimit = (defaults.bool(forKey: "ZNBetaLowMemory") ? 2 : 4) * 1024 * 1024
+            shelfCache.countLimit = defaults.bool(forKey: "ZNBetaLowMemory") ? 6 : 12
+            startPendingDecodes()
+            revision += 1
+        }
     }
     private var decodeConcurrencyLimit: Int {
         let thermal = ProcessInfo.processInfo.thermalState
@@ -116,6 +158,7 @@ import Darwin
         }
     }
     func image(for key: String, kind: Kind, mode: String = "bigPicture", thumbnail: Bool = false, shelf: Bool = false) -> UIImage? {
+        refreshMemoryPressure()
         let id = mode + ":" + kind.rawValue + ":" + key
         let requestID = shelf ? id + ":shelf" : (thumbnail ? id + ":thumbnail" : id)
         let targetCache = shelf ? shelfCache : (thumbnail ? thumbnailCache : cache)
@@ -137,7 +180,7 @@ import Darwin
             cache.totalCostLimit = (lowMemory ? 4 : 12) * 1024 * 1024
             cache.countLimit = lowMemory ? 4 : 12
         }
-        let queueLimit = lowMemory ? 8 : 24
+        let queueLimit = constrained ? 8 : 24
         guard pendingDecodes.count < queueLimit else { requests[requestID] = nil; return nil }
         pendingDecodes.append(DecodeJob(id: requestID, token: token, url: url, maximum: maximum))
         startPendingDecodes()
