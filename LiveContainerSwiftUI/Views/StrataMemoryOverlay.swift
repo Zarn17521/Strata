@@ -30,7 +30,6 @@ private struct StrataMemorySample: Identifiable, Equatable {
     let footprint: UInt64
     let available: UInt64
     var id: Int { pid }
-    var limit: UInt64 { footprint + available }
 }
 
 struct StrataMemoryOverlayView: View {
@@ -46,13 +45,18 @@ struct StrataMemoryOverlayView: View {
                     Circle().fill(color(sample.role)).frame(width: 6, height: 6)
                     Text(label(sample)).lineLimit(1)
                     Spacer(minLength: 6)
-                    Text("\(mb(sample.footprint)) / \(mb(sample.limit))").monospacedDigit()
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text("\(mb(sample.footprint)) used").monospacedDigit()
+                        Text(sample.available > 0 ? "\(mb(sample.available)) free" : "Free RAM —")
+                            .monospacedDigit()
+                            .foregroundStyle(pressureColor(sample.available))
+                    }
                     Text("pk \(mb(peaks[sample.pid] ?? sample.footprint))").monospacedDigit().foregroundStyle(.white.opacity(0.6))
                 }
             }
             Divider().overlay(Color.white.opacity(0.3))
             HStack {
-                Text("Total").bold()
+                Text("Total Used").bold()
                 Spacer()
                 Text(mb(samples.reduce(0) { $0 + $1.footprint })).monospacedDigit().bold()
                 Text("pk \(mb(peakTotal))").monospacedDigit().foregroundStyle(.white.opacity(0.6))
@@ -100,5 +104,13 @@ struct StrataMemoryOverlayView: View {
         }
     }
     private func color(_ role: String) -> Color { role == "helper" ? .orange : role == "app" ? .green : .cyan }
+    // os_proc_available_memory() reports current system headroom, not an app memory limit.
+    // Keep the HUD aligned with the sampler's 256 MB / 768 MB pressure thresholds.
+    private func pressureColor(_ available: UInt64) -> Color {
+        guard available > 0 else { return .white.opacity(0.6) }
+        if available < 256 * 1024 * 1024 { return .red }
+        if available < 768 * 1024 * 1024 { return .orange }
+        return .green
+    }
     private func mb(_ bytes: UInt64) -> String { bytes >= 1 << 30 ? String(format: "%.2f GB", Double(bytes) / 1_073_741_824) : "\(bytes >> 20) MB" }
 }
