@@ -997,3 +997,23 @@
 "zn.guest.returnHome.message" = "မသိမ်းရသေးသော ဂိမ်းတိုးတက်မှုများ ပျောက်ဆုံးနိုင်သည်။";
 "zn.guest.returnHome.title" = "ပင်မမျက်နှာပြင်သို့ ပြန်ထွက်မလား?";
 "Native GPU: %lld FPS\nGenerated GPU: %lld FPS\nComputed total: %lld FPS\nPresented: %lld FPS" = "မူရင်း GPU: %lld FPS\nဖန်တီးထားသော GPU: %lld FPS\nတွက်ချက်ရလဒ်: %lld FPS\nပြသပြီး: %lld FPS";
+
+/* Additional ZN interface translations */
+"ZN" = "ZN";
+"No settings match “\\(query)”။" = "“\\(query)” နှင့် ကိုက်ညီသော ဆက်တင်မရှိပါ။";
+"Selected: \\(activeTheme.title)" = "ရွေးထားသည် - \\(activeTheme.title)";
+"Touch mapping and press effects are shared by all built-in skins." = "ထိတွေ့ခလုတ် Mapping နှင့် နှိပ်သည့်အကျိုးသက်ရောက်မှုများကို Skin အားလုံးတွင် မျှဝေသုံးစွဲသည်။";
+"Choose one of the three built-in skins: Pearl Light, Dark AMOLED or Neon Switch. Restart NxNative to apply." = "ပါဝင်ပြီးသား Skin သုံးမျိုးဖြစ်သော Pearl Light၊ Dark AMOLED သို့မဟုတ် Neon Switch မှ တစ်ခုရွေးပါ။ အသုံးပြုရန် NxNative ကို ပြန်ဖွင့်ပါ။";
+"Orientation" = "မျက်နှာပြင်အနေအထား";
+"Button" = "ခလုတ်";
+"Low Memory Mode reduces optional launcher and NxNative skin artwork memory. RAM Optimization selects the NxNative shell artwork quality and memory path. Relaunch NxNative to apply changes." = "Low Memory Mode သည် Launcher နှင့် NxNative Skin ပုံများအသုံးပြုသည့် မှတ်ဉာဏ်ကို လျှော့ချပေးသည်။ RAM Optimization သည် NxNative Shell ပုံအရည်အသွေးနှင့် မှတ်ဉာဏ်အသုံးပြုမှုကို ရွေးချယ်ပေးသည်။ ပြောင်းလဲမှုများ အသုံးပြုရန် NxNative ကို ပြန်ဖွင့်ပါ။";
+"Tap the memory chip at the top right of ZN’s Library to switch modes. Both modes clean up launcher artwork before launching a game and use the same iOS memory limit." = "မုဒ်ပြောင်းရန် ZN’s Library ၏ ညာဘက်အပေါ်ထောင့်ရှိ Memory အညွှန်းကို နှိပ်ပါ။ မုဒ်နှစ်မျိုးစလုံးသည် ဂိမ်းမဖွင့်မီ Launcher ပုံများကို ရှင်းလင်းပြီး iOS ၏ တူညီသော Memory ကန့်သတ်ချက်ကို အသုံးပြုသည်။";
+"Classic, Soft and Arcade, with separate selection, confirmation and back samples. Original ZN sound synthesis; no ManicEMU audio code or dependency is bundled." = "Classic၊ Soft နှင့် Arcade အသံပုံစံများတွင် ရွေးချယ်ခြင်း၊ အတည်ပြုခြင်းနှင့် နောက်သို့ပြန်ခြင်း အသံများ သီးခြားပါဝင်သည်။ ZN ကိုယ်ပိုင်အသံဖန်တီးမှုကို အသုံးပြုပြီး ManicEMU အသံကုဒ် သို့မဟုတ် Dependency မပါဝင်ပါ။";
+"Custom profiles map Bluetooth controller buttons to library actions. Existing A/B and X/Y swaps remain the fallback. Guest input is not changed." = "စိတ်ကြိုက် Profile များဖြင့် Bluetooth Controller ခလုတ်များကို Library လုပ်ဆောင်ချက်များနှင့် ချိတ်ဆက်နိုင်သည်။ မူလ A/B နှင့် X/Y အပြန်အလှန်ပြောင်းလဲမှုကို အစားထိုးနည်းလမ်းအဖြစ် ဆက်လက်ထားရှိသည်။ Guest Input ကို မပြောင်းလဲပါ။";
+"ZN — Your games. Your library." = "ZN — သင့်ဂိမ်းများ၊ သင့် Library။";
+"Show \\(customization.name(app))" = "\\(customization.name(app)) ကို ပြပါ";
+"Remove \\(tool.title) widget" = "\\(tool.title) ဝစ်ဂျက်ကို ဖယ်ရှားပါ";
+"\\(mb(sample.footprint)) used" = "\\(mb(sample.footprint)) အသုံးပြုထားသည်";
+"pk \\(mb(peaks[sample.pid] ?? sample.footprint))" = "အမြင့်ဆုံး \\(mb(peaks[sample.pid] ?? sample.footprint))";
+"pk \\(mb(peakTotal))" = "အမြင့်ဆုံး \\(mb(peakTotal))";
+"Version " = "ဗားရှင်း ";
