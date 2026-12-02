@@ -197,6 +197,11 @@ struct StrataSwitchboard: View {
         .onChange(of: filtered.map(liveBoardAppKey)) { keys in
             reconcileSelection(keys)
         }
+        .onReceive(Timer.publish(every: 5, tolerance: 1, on: .main, in: .common).autoconnect()) { _ in
+            // Poll only while the launcher is foregrounded; guest-game RAM is not controlled here.
+            guard visible && phase == .active && !busy else { return }
+            artwork.refreshMemoryPressure()
+        }
         .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
             thermalConstrained = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
             if thermalConstrained {
