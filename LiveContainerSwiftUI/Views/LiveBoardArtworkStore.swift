@@ -39,7 +39,7 @@ private enum ZNLauncherMemoryPressure {
     private var activeDecodes: [UUID: Task<UIImage?, Never>] = [:]
     private var currentPressureLevel: Int {
         ZNLauncherMemoryPressure.level(
-            available: os_proc_available_memory(),
+            available: UInt64(max(0, os_proc_available_memory())),
             thermal: ProcessInfo.processInfo.thermalState
         )
     }
