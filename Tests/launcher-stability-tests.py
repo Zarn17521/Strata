@@ -10,6 +10,7 @@ icons = (ROOT / "LiveContainerSwiftUI/Views/LiveBoardIconStore.swift").read_text
 built_in_skins = (ROOT / "LiveContainerSwiftUI/Views/StrataNxBuiltInSkins.swift").read_text()
 guest_controls = (ROOT / "LiveContainer/StrataGuestControls.m").read_text()
 settings = (ROOT / "LiveContainerSwiftUI/Views/StrataSettingsApp.swift").read_text()
+memory_overlay = (ROOT / "LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").read_text()
 
 theme_ids = re.findall(r'\.init\(id: "([^"]+)"', built_in_skins)
 project = (ROOT / "LiveContainer.xcodeproj/project.pbxproj").read_text()
@@ -57,6 +58,10 @@ checks = {
     "controller presses glow and depress then release": all(key in guest_controls for key in ("zn.press.glow", "zn.press.down", "zn.press.lift")),
     "only Classic and Wide display layouts are offered": '("Classic", "classic")' in settings and '("Wide", "wide")' in settings and '("Full Screen", "full")' not in settings and '"StrataNxDisplayLayout"' in settings,
     "Switchboard is the only home presentation": 'presentation = "Switchboard"' in switchboard and 'if presentation != "Switchboard" { presentation = "Switchboard" }' in switchboard,
+    "memory overlay reports footprint instead of a fabricated limit": "sample.limit" not in memory_overlay and "used" in memory_overlay,
+    "memory overlay reports available headroom separately": '" free"' in memory_overlay and "Free RAM —" in memory_overlay,
+    "memory overlay pressure colors match 256 MB and 768 MB thresholds":
+        "256 * 1024 * 1024" in memory_overlay and "768 * 1024 * 1024" in memory_overlay,
 }
 
 failed = [name for name, passed in checks.items() if not passed]
