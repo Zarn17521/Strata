@@ -31,10 +31,10 @@ The goal is a supported, testable helper-process architecture. It must not claim
 
 ## Acceptance checks
 
-- [ ] Dedicated helper target is present in the Xcode project.
-- [ ] Host can launch the helper using a supported public API.
-- [ ] XPC connection completes and a versioned ping/pong succeeds.
-- [ ] Shared-memory region can be created, mapped by both parties, validated, and released.
+- [x] Dedicated helper target is present in the Xcode project.
+- [ ] Host can launch the helper using a supported public API (source added; build/runtime not yet verified).
+- [ ] XPC connection completes and a versioned ping/pong succeeds (diagnostic client source added; no build/runtime result yet).
+- [ ] Shared-memory region can be created, mapped by both parties, validated, and released (128 MiB proof source added; no build/runtime result yet).
 - [ ] Memory-pressure events trigger safe release and do not destabilize the host.
 - [ ] Resigned IPA contains correctly nested extension bundle identifiers and matching executable names.
 - [ ] Device tests pass on the target iPhone before feature claims or merge.
@@ -59,3 +59,18 @@ Reviewed the existing `codex/zn-ram-donor-port-v1` and `codex/zn-ram-donor-sideS
 ## Integration decision
 
 Use the SideStore binding-fix branch's exact-host-ID workflow approach. Port the helper target and diagnostic client only after reconciling the project-file changes with the current `beta/v1.0.0` base. Keep the 128 MiB allocation as a diagnostic cap, not as a user-facing RAM donation amount.
+
+
+## Implementation checkpoint (2026-12-03)
+
+Added to `codex/zn-ram-donor-hyperprocess-integration`:
+
+- A dedicated `MemoryHelperExtension` ExtensionKit target in `LiveContainer.xcodeproj/project.pbxproj`, embedded as an ExtensionKit extension and linked as a dependency of the host target.
+- Helper source, Info.plist, empty entitlements, and a narrow XPC shared-memory bridging header.
+- Host-side `ZNMemoryDonorClient` diagnostic source and the `ZNMemoryHelper` extension-point definition.
+- Build workflow support for an exact `installed_host_bundle_id` input. The workflow validates the expected SideStore-style bundle ID, rewrites the helper's host binding for that build, passes the same ID into the host archive build, and checks the archived host/helper identity and ExtensionKit registration.
+- The integration branch is included in the workflow's push filter and job condition.
+
+Important: these are source/project/workflow changes only. No Xcode build, archive inspection from a real runner, IPA installation, helper launch, or device XPC test has passed yet. The host diagnostic client is not yet exposed through a production UI action. The current shared-memory proof is still capped at 128 MiB and must not be presented as extra physical RAM or a production donor.
+
+For a SideStore-specific manual workflow dispatch, supply the exact final installed host bundle ID for the installed ZN's Library app. Do not reuse a different installation's Team ID or hardcode it in source.
