@@ -222,14 +222,15 @@ jobs:
               raise SystemExit(f"Archive host ID mismatch: expected {expected}, got {host_id}")
           if helper_id != expected + ".MemoryHelperExtension":
               raise SystemExit("Embedded helper bundle ID is not derived from the final host ID")
-          if not registrations or b"ZNMemoryHelper" not in payload:
-              raise SystemExit("Host .appexpt registration for ZNMemoryHelper is missing")
+          expected_extension_point = expected + ".ZNMemoryHelper"
+          if not registrations or b"ZNMemoryHelper" not in payload or expected.encode() not in payload:
+              raise SystemExit("Host .appexpt registration for the personalized ZNMemoryHelper extension point is missing")
           extension_attributes = helper_plist.get("EXAppExtensionAttributes")
           if not isinstance(extension_attributes, dict):
               raise SystemExit("ExtensionKit helper is missing EXAppExtensionAttributes; iOS install placeholder creation would fail")
           extension_point = extension_attributes.get("EXExtensionPointIdentifier")
-          if extension_point != "ZNMemoryHelper":
-              raise SystemExit(f"Unexpected ExtensionKit extension point identifier: {extension_point!r}")
+          if extension_point != expected_extension_point:
+              raise SystemExit(f"Unexpected ExtensionKit extension point identifier: expected {expected_extension_point!r}, got {extension_point!r}")
           legacy = helper_plist.get("NSExtension")
           if legacy:
               raise SystemExit("Legacy NSExtension metadata found in an ExtensionKit helper")
