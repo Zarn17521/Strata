@@ -318,21 +318,9 @@ struct StrataNxPortraitSkinSettings: View {
     private var displayLayout = "wide"
 
     private var dark: Bool { style == "amoled" }
-    private let originalSkins = [
-        StrataNxBuiltInSkin(id: "pearl", title: "Pearl Light"),
-        StrataNxBuiltInSkin(id: "amoled", title: "AMOLED Dark")
-    ]
-
-    private var availableSkins: [StrataNxBuiltInSkin] { originalSkins + StrataNxBuiltInSkin.all }
+    private var availableSkins: [StrataNxBuiltInSkin] { StrataNxBuiltInSkin.all }
     private var activeTheme: StrataNxBuiltInSkin {
-        availableSkins.first { $0.id == themeID } ?? originalSkins[dark ? 1 : 0]
-    }
-    private var finishSelection: Binding<String> {
-        Binding(get: { style }, set: { finish in
-            // Preserve the old default shell before changing the global keys.
-            if themeID.isEmpty { themeID = activeTheme.id }
-            style = finish
-        })
+        availableSkins.first { $0.id == themeID } ?? availableSkins[0]
     }
     private let themeGridColumns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
@@ -402,12 +390,8 @@ struct StrataNxPortraitSkinSettings: View {
             }
 
             Section {
-                Text("Button Style").font(.subheadline.weight(.semibold))
-                skinChoices([("Pearl Light", "pearl"), ("AMOLED Dark", "amoled")], selection: finishSelection)
-                .accessibilityIdentifier("settings.nxnative.builtinStyle")
-
                 HStack {
-                    Text("\(availableSkins.count) built-in skins")
+                    Text("3 built-in skins")
                         .font(.subheadline.weight(.semibold))
                     Spacer()
                     Text("Selected: \(activeTheme.title)")
@@ -427,7 +411,7 @@ struct StrataNxPortraitSkinSettings: View {
             } header: {
                 Text("Built-in Skin")
             } footer: {
-                Text("Button Style applies to all built-in skins without changing their artwork. Choose a picture to change the shell independently. Restart NxNative to apply.")
+                Text("Choose one of the three built-in skins: Pearl Light, Dark AMOLED or Neon Switch. Restart NxNative to apply.")
             }
         }
         .navigationTitle("NxNative Controller Skins")
@@ -437,6 +421,11 @@ struct StrataNxPortraitSkinSettings: View {
             if !availableSkins.contains(where: { $0.id == themeID }) {
                 themeID = style == "amoled" ? "amoled" : "pearl"
             }
+            if themeID.isEmpty {
+                themeID = style == "amoled" ? "amoled" : "pearl"
+            }
+            // Keep the legacy finish key in sync with the selected skin.
+            style = themeID == "pearl" ? "pearl" : "amoled"
             // Migrate legacy removed display values to Wide.
             if displayLayout == "full" || displayLayout == "edge" { displayLayout = "wide" }
         }
@@ -473,6 +462,7 @@ struct StrataNxPortraitSkinSettings: View {
         let selected = activeTheme.id == theme.id
         Button {
             themeID = theme.id
+            style = theme.id == "pearl" ? "pearl" : "amoled"
         } label: {
             VStack(spacing: 8) {
                 ZStack(alignment: .topTrailing) {
