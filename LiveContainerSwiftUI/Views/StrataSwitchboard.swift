@@ -20,7 +20,6 @@ struct StrataSwitchboard: View {
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
     @State private var selectedKey = ""
     @State private var category: String?
-    @State private var recentOnly = false
     @State private var editingLibrary = false
     @State private var newCategory = ""
     @State private var visible = false
@@ -63,7 +62,7 @@ struct StrataSwitchboard: View {
     private var filtered: [LCAppModel] {
         let state = library
         let visible = apps.filter { !state.hidden.contains(liveBoardAppKey($0)) && (category == nil || state.assignments[liveBoardAppKey($0)] == category) }
-        return recentOnly ? LiveBoardRecentGames.sorted(visible) : visible
+        return visible
     }
     private var selected: LCAppModel? {
         if selectedKey == addGameKey { return nil }
@@ -324,7 +323,6 @@ struct StrataSwitchboard: View {
         }
         .alert("Artwork", isPresented: Binding(get: { artworkError != nil }, set: { if !$0 { artworkError = nil } })) { Button("OK") { artworkError = nil } } message: { Text(artworkError ?? "") }
         .onChange(of: canAddGame) { _ in reconcileSelection(filtered.map(liveBoardAppKey)) }
-        .onReceive(NotificationCenter.default.publisher(for: LiveBoardRecentGames.changed)) { _ in reconcileSelection(filtered.map(liveBoardAppKey)) }
         .sheet(isPresented: $editingLibrary, onDismiss: bind) {
             NavigationView {
                 Form {
@@ -697,10 +695,9 @@ struct StrataSwitchboard: View {
         // Categories retain their own row; AMOLED controls live in the header.
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 18) {
-                Button("All") { category = nil; recentOnly = false }.opacity(category == nil && !recentOnly ? 1 : 0.55)
-                Button("Recently Played") { category = nil; recentOnly = true }.opacity(recentOnly ? 1 : 0.55)
+                Button("All") { category = nil }.opacity(category == nil ? 1 : 0.55)
                 ForEach(library.visibleCategories(apps), id: \.self) { value in
-                    Button(value) { category = value; recentOnly = false }.opacity(category == value && !recentOnly ? 1 : 0.55)
+                    Button(value) { category = value }.opacity(category == value ? 1 : 0.55)
                 }
             }
             .font(.subheadline.weight(.semibold))
@@ -930,11 +927,10 @@ struct StrataSwitchboard: View {
 
     private func changeCategory(_ delta: Int) {
         let categories = library.visibleCategories(apps)
-        let count = categories.count + 2
-        let current = category.flatMap { categories.firstIndex(of: $0).map { $0 + 2 } } ?? (recentOnly ? 1 : 0)
+        let count = categories.count + 1
+        let current = category.flatMap { categories.firstIndex(of: $0).map { $0 + 1 } } ?? 0
         let index = (current + delta + count) % count
-        recentOnly = index == 1
-        category = index >= 2 ? categories[index - 2] : nil
+        category = index > 0 ? categories[index - 1] : nil
     }
     private func openInformation(_ page: ZNLibraryInformationPage) {
         guard !busy else { return }
