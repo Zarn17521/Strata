@@ -19693,7 +19693,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "Team ID"
+            "value": "အဖွဲ့ ID"
           }
         }
       }
@@ -25594,7 +25594,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "UDID"
+            "value": "စက်ပစ္စည်း UDID"
           }
         }
       }
