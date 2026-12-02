@@ -299,7 +299,6 @@ struct StrataSwitchboard: View {
                             appOptionsApp = nil
                         })
                     }
-                    .scrollContentBackground(.hidden)
                     .background(background)
                     .tint(darkMode ? .white : .black)
                 }
@@ -308,13 +307,10 @@ struct StrataSwitchboard: View {
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { appOptionsApp = nil }
-                            .fontWeight(.semibold)
                     }
                 }
             }.navigationViewStyle(.stack)
                 .preferredColorScheme(darkMode ? .dark : .light)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
         }
         .sheet(item: $shortcutProfilesApp, onDismiss: bind) { selection in
             LiveBoardShortcutProfilesSheet(app: selection.app) { action in
