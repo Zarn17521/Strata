@@ -222,10 +222,16 @@ jobs:
               raise SystemExit("Embedded helper bundle ID is not derived from the final host ID")
           if not registrations or b"ZNMemoryHelper" not in payload:
               raise SystemExit("Host .appexpt registration for ZNMemoryHelper is missing")
+          extension_attributes = helper_plist.get("EXAppExtensionAttributes")
+          if not isinstance(extension_attributes, dict):
+              raise SystemExit("ExtensionKit helper is missing EXAppExtensionAttributes; iOS install placeholder creation would fail")
+          extension_point = extension_attributes.get("EXExtensionPointIdentifier")
+          if extension_point != "ZNMemoryHelper":
+              raise SystemExit(f"Unexpected ExtensionKit extension point identifier: {extension_point!r}")
           legacy = helper_plist.get("NSExtension")
           if legacy:
               raise SystemExit("Legacy NSExtension metadata found in an ExtensionKit helper")
-          print("PASS: host identity, embedded helper identity, and ExtensionKit registration are present.")
+          print("PASS: host identity, embedded helper identity, ExtensionKit placeholder metadata, and host registration are present.")
           PY
           helper="$(find "$archive_path.xcarchive/Products/Applications" -type d -name 'MemoryHelperExtension.appex' -print -quit)"
           if [[ -z "$helper" ]]; then
