@@ -268,25 +268,52 @@ struct StrataSwitchboard: View {
                 onlineArtwork = nil
             }
         }
-        .sheet(item: $appOptionsApp, onDismiss: {
+        .fullScreenCover(item: $appOptionsApp, onDismiss: {
             let action = pendingAppOptionsAction
             pendingAppOptionsAction = nil
             if let action { action() } else { bind() }
         }) { selection in
             NavigationView {
-                Form {
-                    appOptions(selection.app, perform: { action in
-                        pendingAppOptionsAction = action
-                        appOptionsApp = nil
-                    })
+                ZStack {
+                    background.ignoresSafeArea()
+                    Form {
+                        Section {
+                            HStack(spacing: 14) {
+                                LiveBoardIconImage(app: selection.app, dark: darkMode)
+                                    .frame(width: 58, height: 58)
+                                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(customization.name(selection.app))
+                                        .font(.title3.weight(.bold))
+                                    Text("GAME & APP CONTROLS")
+                                        .font(.caption2.weight(.semibold))
+                                        .tracking(1.1)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.vertical, 8)
+                            .listRowBackground(buttonSurface.opacity(0.55))
+                        }
+                        appOptions(selection.app, perform: { action in
+                            pendingAppOptionsAction = action
+                            appOptionsApp = nil
+                        })
+                    }
+                    .scrollContentBackground(.hidden)
+                    .background(background)
+                    .tint(darkMode ? .white : .black)
                 }
-                .navigationTitle(customization.name(selection.app))
+                .navigationTitle("App Controls")
+                .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { appOptionsApp = nil }
+                            .fontWeight(.semibold)
                     }
                 }
             }.navigationViewStyle(.stack)
+                .preferredColorScheme(darkMode ? .dark : .light)
         }
         .sheet(item: $shortcutProfilesApp, onDismiss: bind) { selection in
             LiveBoardShortcutProfilesSheet(app: selection.app) { action in
@@ -316,44 +343,51 @@ struct StrataSwitchboard: View {
     }
     /// Compact iOS-style app grid. App icons stay small and Manage Apps is always last.
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat) -> some View {
-        let spacing: CGFloat = 14
-        let columns = Array(repeating: GridItem(.flexible(), spacing: spacing), count: 4)
-        let iconSide = min(62, max(48, (width - spacing * 3) / 4 - 8))
+        let spacing: CGFloat = 16
+        let columnCount = width >= 620 ? 6 : (width >= 390 ? 4 : 3)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: spacing), count: columnCount)
+        let iconSide = min(64, max(48, (width - spacing * CGFloat(columnCount - 1)) / CGFloat(columnCount) - 10))
         ScrollView(.vertical, showsIndicators: false) {
             LazyVGrid(columns: columns, alignment: .center, spacing: 20) {
                 ForEach(items, id: \.self) { app in
                     let key = liveBoardAppKey(app)
-                    Button {
-                        selectedKey = key
-                        activate(app)
-                    } label: {
-                        VStack(spacing: 5) {
+                    VStack(spacing: 7) {
+                        ZStack {
                             LiveBoardIconImage(app: app, dark: darkMode)
                                 .frame(width: iconSide, height: iconSide)
-                                .clipShape(RoundedRectangle(cornerRadius: iconSide * 0.23, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: iconSide * 0.24, style: .continuous))
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: iconSide * 0.23, style: .continuous)
-                                        .strokeBorder(foreground.opacity(selectedKey == key ? 0.9 : 0), lineWidth: 2)
+                                    RoundedRectangle(cornerRadius: iconSide * 0.24, style: .continuous)
+                                        .strokeBorder(foreground.opacity(selectedKey == key ? 0.85 : 0.08), lineWidth: selectedKey == key ? 1.8 : 0.7)
                                 }
-                            Text(customization.name(app))
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(foreground)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
-                                .frame(maxWidth: .infinity)
+                                .shadow(color: .black.opacity(darkMode ? 0.28 : 0.10), radius: 7, y: 3)
                         }
-                        .contentShape(Rectangle())
+                        .frame(width: iconSide + 8, height: iconSide + 8)
+                        Text(customization.name(app))
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .foregroundStyle(foreground)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(busy)
+                    .padding(.vertical, 5)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        guard !busy else { return }
+                        selectedKey = key
+                        activate(app)
+                    }
+                    .onLongPressGesture(minimumDuration: 0.45) {
+                        guard !busy else { return }
+                        controller.stop()
+                        audio.stop()
+                        appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                    }
+                    .accessibilityElement()
+                    .accessibilityAddTraits(.isButton)
                     .accessibilityLabel(customization.name(app))
+                    .accessibilityHint("Tap to launch. Touch and hold to open app controls.")
                     .accessibilityIdentifier("switchboard.icon." + key)
-                    .contextMenu {
-                        Button("Options…", systemImage: "ellipsis.circle") {
-                            controller.stop()
-                            appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                        }
-                    }
                 }
                 if canAddGame {
                     Button(action: addGame) {
@@ -380,9 +414,9 @@ struct StrataSwitchboard: View {
                     .accessibilityIdentifier("switchboard.manageApps.last")
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.top, 12)
-            .padding(.bottom, 18)
+            .padding(.horizontal, 7)
+            .padding(.top, 14)
+            .padding(.bottom, 22)
         }
         .accessibilityIdentifier("switchboard.appGrid")
     }
