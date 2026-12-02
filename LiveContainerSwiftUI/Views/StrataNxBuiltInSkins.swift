@@ -3,8 +3,11 @@ import SwiftUI
 struct StrataNxBuiltInSkin: Identifiable {
     let id: String
     let title: String
+
+    // Keep the public picker intentionally small and stable.
     static let all: [StrataNxBuiltInSkin] = [
-        .init(id: "switch-neon", title: "Switch Neon Blue"),
-        .init(id: "link-awakening-gold", title: "For Link Aweanking")
+        .init(id: "pearl", title: "Pearl Light"),
+        .init(id: "amoled", title: "Dark AMOLED"),
+        .init(id: "switch-neon", title: "Neon Switch")
     ]
 }
