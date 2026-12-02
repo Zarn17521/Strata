@@ -42,8 +42,8 @@ checks = {
     )),
     "Custom skin layers persist in the shared app group": '"ZNCustomSkinMainLayersV1"' in (ROOT / "LiveContainer/StrataGuestControls.m").read_text(),
     "Guest skin renderer draws saved custom layers": '"ZNCustomSkinMainLayersV1"' in guest_controls and "drawCustomSkinLayersPortrait" in guest_controls,
-    "only Pearl Light, Dark AMOLED and Neon Switch are offered": re.findall(r'\.init\(id: "([^"]+)"', built_in_skins) == ["pearl", "amoled", "switch-neon"],
-    "only the three retained skins are active": len(theme_ids) == 3 and len(set(theme_ids)) == 3,
+    "Pearl Light, Dark AMOLED, Neon Switch and Blue & Red Switch are offered": re.findall(r'\.init\(id: "([^"]+)"', built_in_skins) == ["pearl", "amoled", "switch-neon", "switch-blue-red"],
+    "only the four retained skins are active": len(theme_ids) == 4 and len(set(theme_ids)) == 3,
     "shared framework packages the artwork folder":
         "path = Resources/NxThemeArtwork" in project
         and "NxThemeArtwork in Resources" in project.split("E1292BD42DCA3B660065E12D /* Resources */ = {", 1)[1].split("runOnlyForDeploymentPostprocessing", 1)[0],
@@ -53,7 +53,7 @@ checks = {
         and 'StrataNxLoadThemeArtwork(self.themeIdentifier, portrait, NO, lowMemory, NO)' in guest_controls
         and 'kCGImageSourceThumbnailMaxPixelSize: (thumbnail ? @640' in guest_controls,
     "theme colors are shared with the guest renderer": set(re.findall(r'\.init\(id: "([^"]+)"', built_in_skins)).issubset(set(re.findall(r'@"([^"]+)": @\[@', guest_controls))),
-    "Neon Switch uses the dark AMOLED shell": '[identifier isEqualToString:@"switch-neon"]' in guest_controls and 'style = theme.id == "pearl" ? "pearl" : "amoled"' in settings,
+    "Neon Switch and Blue & Red Switch use the dark AMOLED shell": '[identifier isEqualToString:@"switch-neon"]' in guest_controls and '[identifier isEqualToString:@"switch-blue-red"]' in guest_controls and 'style = theme.id == "pearl" ? "pearl" : "amoled"' in settings,
     "controller presses glow and depress then release": all(key in guest_controls for key in ("zn.press.glow", "zn.press.down", "zn.press.lift")),
     "only Classic and Wide display layouts are offered": '("Classic", "classic")' in settings and '("Wide", "wide")' in settings and '("Full Screen", "full")' not in settings and '"StrataNxDisplayLayout"' in settings,
     "Switchboard is the only home presentation": 'presentation = "Switchboard"' in switchboard and 'if presentation != "Switchboard" { presentation = "Switchboard" }' in switchboard,
