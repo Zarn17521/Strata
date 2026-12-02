@@ -2256,13 +2256,15 @@ UIImage *StrataNxSkinPreviewImageForTheme(BOOL portrait, BOOL dark, NSString *mo
             if (wide) StrataNxDrawWideArtwork(artwork,bounds,self.darkTheme,self.customThemeTint);
             else ZNDrawLandscapeReferenceArtwork(artwork,bounds,self.darkTheme,self.customThemeTint);
         } else {
-        UIColor *base = [self.themeIdentifier isEqualToString:@"switch-neon"] ? [UIColor colorWithWhite:.055 alpha:1] : StrataNxArtworkBacking(artwork,self.darkTheme,self.customThemeTint);
+        BOOL switchPlate = [self.themeIdentifier isEqualToString:@"switch-neon"] || [self.themeIdentifier isEqualToString:@"switch-blue-red"];
+        BOOL blueRedPlate = [self.themeIdentifier isEqualToString:@"switch-blue-red"];
+        UIColor *base = switchPlate ? [UIColor colorWithWhite:.055 alpha:1] : StrataNxArtworkBacking(artwork,self.darkTheme,self.customThemeTint);
         [base setFill]; UIRectFill(bounds);
-        if ([self.themeIdentifier isEqualToString:@"switch-neon"]) {
+        if (switchPlate) {
             CGRect left=CGRectMake(0,portrait?CGRectGetMaxY(opening):0,portrait?bounds.size.width*.49:MAX(0,CGRectGetMinX(opening)),portrait?MAX(0,bounds.size.height-CGRectGetMaxY(opening)):bounds.size.height);
             CGRect right=CGRectMake(portrait?bounds.size.width*.51:CGRectGetMaxX(opening),portrait?CGRectGetMaxY(opening):0,portrait?bounds.size.width*.49:MAX(0,bounds.size.width-CGRectGetMaxX(opening)),portrait?MAX(0,bounds.size.height-CGRectGetMaxY(opening)):bounds.size.height);
-            [[UIColor colorWithRed:0 green:.72 blue:.85 alpha:1] setFill]; UIRectFill(left);
-            [[UIColor colorWithRed:.95 green:.25 blue:.23 alpha:1] setFill]; UIRectFill(right);
+            [(blueRedPlate ? [UIColor colorWithRed:.18 green:.40 blue:.95 alpha:1] : [UIColor colorWithRed:0 green:.72 blue:.85 alpha:1]) setFill]; UIRectFill(left);
+            [(blueRedPlate ? [UIColor colorWithRed:.92 green:.12 blue:.16 alpha:1] : [UIColor colorWithRed:.95 green:.25 blue:.23 alpha:1]) setFill]; UIRectFill(right);
         }
         }
         CGRect footer=StrataNxControlFrame(bounds,artwork,wide,.5);
