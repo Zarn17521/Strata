@@ -1014,6 +1014,8 @@ static UIColor *StrataNxCustomThemeColor(NSString *identifier) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         palette = @{
+            @"pearl": @[@0.88,@0.88,@0.88],
+            @"amoled": @[@0.08,@0.08,@0.08],
             @"switch-neon": @[@0.08,@0.48,@0.62],
             @"switch-pearl-photo": @[@0.88,@0.88,@0.88],
             @"zelda": @[@0.20,@0.53,@0.29], @"mario": @[@0.88,@0.16,@0.14],
