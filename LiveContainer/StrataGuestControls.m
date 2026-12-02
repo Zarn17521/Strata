@@ -1412,7 +1412,7 @@ static NSData *ZNControllerClickData(BOOL release) {
 
     // A memory warning is also a chance to downsample the active cosmetic
     // artwork. This never changes NxNative's game framebuffer or render scale.
-    if (note.name != UIApplicationDidReceiveMemoryWarningNotification) return;
+    if (![note.name isEqualToString:UIApplicationDidReceiveMemoryWarningNotification]) return;
     NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:self.sharedGroup];
     NSString *memoryMode = [prefs stringForKey:@"ZNSkinMemoryModeV1"] ?: @"balanced";
     if (![prefs boolForKey:@"ZNAdaptiveSkinMemoryV1"] || [memoryMode isEqualToString:@"quality"]) return;
