@@ -40313,6 +40313,2097 @@
           }
         }
       }
+    },
+    "Turn your iPhone sideways": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn your iPhone sideways"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone ကို ဘေးတိုက်လှည့်ပါ"
+          }
+        }
+      }
+    },
+    "Play": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ကစားရန်"
+          }
+        }
+      }
+    },
+    "Tap to select · tap again to play": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to select · tap again to play"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရွေးရန် တစ်ချက်နှိပ်ပါ၊ ကစားရန် ထပ်နှိပ်ပါ"
+          }
+        }
+      }
+    },
+    "Remove favorite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove favorite"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အကြိုက်ဆုံးမှ ဖယ်ရှားရန်"
+          }
+        }
+      }
+    },
+    "Add favorite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add favorite"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အကြိုက်ဆုံးထဲ ထည့်ရန်"
+          }
+        }
+      }
+    },
+    "Choose background": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose background"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "နောက်ခံပုံ ရွေးရန်"
+          }
+        }
+      }
+    },
+    "Choose poster": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose poster"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poster ပုံ ရွေးရန်"
+          }
+        }
+      }
+    },
+    "Choose cover": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose cover"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မျက်နှာဖုံးပုံ ရွေးရန်"
+          }
+        }
+      }
+    },
+    "Search background on SteamGridDB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search background on SteamGridDB"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SteamGridDB တွင် နောက်ခံပုံ ရှာရန်"
+          }
+        }
+      }
+    },
+    "Move Left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Left"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဘယ်ဘက်သို့ ရွှေ့ရန်"
+          }
+        }
+      }
+    },
+    "Move Right": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Right"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ညာဘက်သို့ ရွှေ့ရန်"
+          }
+        }
+      }
+    },
+    "Move to Start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Start"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အစသို့ ရွှေ့ရန်"
+          }
+        }
+      }
+    },
+    "Close": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပိတ်ရန်"
+          }
+        }
+      }
+    },
+    "Categories and hidden apps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Categories and hidden apps"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမျိုးအစားများနှင့် ဖျောက်ထားသော အက်ပ်များ"
+          }
+        }
+      }
+    },
+    "Library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စာကြည့်တိုက်"
+          }
+        }
+      }
+    },
+    "Tap an app to add it to Strata. No Shortcut is created.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap an app to add it to Strata. No Shortcut is created."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strata ထဲသို့ ထည့်ရန် အက်ပ်တစ်ခုကို နှိပ်ပါ။ Shortcut အသစ် ဖန်တီးမည် မဟုတ်ပါ။"
+          }
+        }
+      }
+    },
+    "Showing the app list exported from your Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Showing the app list exported from your Mac"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac မှ Export လုပ်ထားသော အက်ပ်စာရင်းကို ပြသနေသည်။"
+          }
+        }
+      }
+    },
+    "iOS has restricted the installed-app list. Import an app list from a paired Mac to choose apps by name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS has restricted the installed-app list. Import an app list from a paired Mac to choose apps by name."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS က ထည့်သွင်းထားသော အက်ပ်စာရင်းကို ကန့်သတ်ထားသည်။ အမည်ဖြင့် ရွေးချယ်ရန် ချိတ်ဆက်ထားသော Mac မှ အက်ပ်စာရင်းကို Import လုပ်ပါ။"
+          }
+        }
+      }
+    },
+    "Not in the list?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in the list?"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စာရင်းထဲတွင် မပါဘူးလား။"
+          }
+        }
+      }
+    },
+    "Adds the app with its App Store name and icon. If iOS blocks opening it directly and it has no known app link, set an App URL or Shortcut for it under Advanced.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds the app with its App Store name and icon. If iOS blocks opening it directly and it has no known app link, set an App URL or Shortcut for it under Advanced."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store အမည်နှင့် အိုင်ကွန်ဖြင့် အက်ပ်ကို ထည့်မည်။ iOS က တိုက်ရိုက်ဖွင့်ခြင်းကို ပိတ်ထားပြီး App Link မရှိပါက Advanced မှ App URL သို့မဟုတ် Shortcut သတ်မှတ်ပါ။"
+          }
+        }
+      }
+    },
+    "Reload installed apps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload installed apps"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ထည့်သွင်းထားသော အက်ပ်များ ပြန်ဖတ်ရန်"
+          }
+        }
+      }
+    },
+    "Import app list from Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import app list from Mac"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac မှ အက်ပ်စာရင်း Import လုပ်ရန်"
+          }
+        }
+      }
+    },
+    "Choose iPhone Apps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose iPhone Apps"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone အက်ပ်များ ရွေးရန်"
+          }
+        }
+      }
+    },
+    "Added app name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added app name"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ထည့်ထားသော အက်ပ်အမည်"
+          }
+        }
+      }
+    },
+    "Choose the iPhone apps you want in ZN. They open normally in iOS; guest JIT, RAM and multitasking options do not apply.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the iPhone apps you want in ZN. They open normally in iOS; guest JIT, RAM and multitasking options do not apply."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN တွင် ထည့်လိုသော iPhone အက်ပ်များကို ရွေးပါ။ ၎င်းတို့သည် iOS တွင် ပုံမှန်အတိုင်း ဖွင့်မည်ဖြစ်ပြီး Guest JIT၊ RAM နှင့် Multitasking ရွေးချယ်မှုများ မသက်ဆိုင်ပါ။"
+          }
+        }
+      }
+    },
+    "Choose installed apps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose installed apps"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ထည့်သွင်းထားသော အက်ပ်များ ရွေးရန်"
+          }
+        }
+      }
+    },
+    "Advanced: App URL or Shortcut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced: App URL or Shortcut"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အဆင့်မြင့် - App URL သို့မဟုတ် Shortcut"
+          }
+        }
+      }
+    },
+    "Added apps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added apps"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ထည့်ထားသော အက်ပ်များ"
+          }
+        }
+      }
+    },
+    "Only apps you select are added. Removing an entry never uninstalls the iPhone app. Advanced URL and Shortcut entries remain available for apps that cannot open directly.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only apps you select are added. Removing an entry never uninstalls the iPhone app. Advanced URL and Shortcut entries remain available for apps that cannot open directly."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သင်ရွေးထားသော အက်ပ်များကိုသာ ထည့်မည်။ စာရင်းမှ ဖယ်ရှားခြင်းသည် iPhone အက်ပ်ကို Uninstall မလုပ်ပါ။ တိုက်ရိုက်မဖွင့်နိုင်သော အက်ပ်များအတွက် Advanced URL နှင့် Shortcut များကို ဆက်လက်အသုံးပြုနိုင်သည်။"
+          }
+        }
+      }
+    },
+    "Launcher entry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher entry"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launcher ထည့်သွင်းမှု"
+          }
+        }
+      }
+    },
+    "Open using": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open using"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖွင့်မည့်နည်းလမ်း"
+          }
+        }
+      }
+    },
+    "Shortcut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut"
+          }
+        }
+      }
+    },
+    "App URL": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App URL"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App URL"
+          }
+        }
+      }
+    },
+    "Exact Shortcut name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exact Shortcut name"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut အမည်အတိအကျ"
+          }
+        }
+      }
+    },
+    "Choose icon from Photos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose icon from Photos"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos မှ အိုင်ကွန်ရွေးရန်"
+          }
+        }
+      }
+    },
+    "Save": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သိမ်းရန်"
+          }
+        }
+      }
+    },
+    "Add iPhone App": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add iPhone App"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone အက်ပ် ထည့်ရန်"
+          }
+        }
+      }
+    },
+    "Games & apps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Games & apps"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းများနှင့် အက်ပ်များ"
+          }
+        }
+      }
+    },
+    "Latest guest measurement": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest guest measurement"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "နောက်ဆုံး Guest တိုင်းတာချက်"
+          }
+        }
+      }
+    },
+    "RAM/thermal protection active — native rendering": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RAM/thermal protection active — native rendering"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RAM/အပူချိန် ကာကွယ်မှု ဖွင့်ထားသည် — မူရင်း Rendering"
+          }
+        }
+      }
+    },
+    "Native GPU: %lld FPS\nGenerated GPU: %lld FPS\nComputed total: %lld FPS\nPresented: %lld FPS": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native GPU: %lld FPS\nGenerated GPU: %lld FPS\nComputed total: %lld FPS\nPresented: %lld FPS"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူရင်း GPU: %lld FPS\nဖန်တီးထားသော GPU: %lld FPS\nတွက်ချက်ရလဒ်: %lld FPS\nပြသပြီး: %lld FPS"
+          }
+        }
+      }
+    },
+    "Latest sample across guests; presented counts use Metal presentation callbacks. This is not a panel scanout measurement.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest sample across guests; presented counts use Metal presentation callbacks. This is not a panel scanout measurement."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest များအကြား နောက်ဆုံးတိုင်းတာချက်ဖြစ်သည်။ ပြသပြီးအရေအတွက်ကို Metal Presentation Callback များမှ ရယူထားပြီး Panel Scanout တိုင်းတာချက် မဟုတ်ပါ။"
+          }
+        }
+      }
+    },
+    "Launch an enabled guest to collect measurements. Non-Metal or unsupported presentation paths do not generate frames.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch an enabled guest to collect measurements. Non-Metal or unsupported presentation paths do not generate frames."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တိုင်းတာချက်ရယူရန် ဖွင့်ခွင့်ပြုထားသော Guest ကို စတင်ပါ။ Metal မဟုတ်သော သို့မဟုတ် မပံ့ပိုးထားသော Presentation လမ်းကြောင်းများတွင် Frame များ မဖန်တီးပါ။"
+          }
+        }
+      }
+    },
+    "Frame generation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame generation"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame Generation"
+          }
+        }
+      }
+    },
+    "Mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မုဒ်"
+          }
+        }
+      }
+    },
+    "Off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပိတ်"
+          }
+        }
+      }
+    },
+    "2× displayed (experimental)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2× displayed (experimental)"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2× ပြသမှု (စမ်းသပ်ဆဲ)"
+          }
+        }
+      }
+    },
+    "3× request (2× compatibility cap)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3× request (2× compatibility cap)"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3× တောင်းဆိုမှု (လိုက်ဖက်မှုအရ 2× အထိ)"
+          }
+        }
+      }
+    },
+    "4× request (2× compatibility cap)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4× request (2× compatibility cap)"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4× တောင်းဆိုမှု (လိုက်ဖက်မှုအရ 2× အထိ)"
+          }
+        }
+      }
+    },
+    "Uncapped 2× GPU benchmark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uncapped 2× GPU benchmark"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ကန့်သတ်မထားသော 2× GPU စမ်းသပ်မှု"
+          }
+        }
+      }
+    },
+    "Source cadence hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source cadence hint"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မူရင်း Frame Rate အညွှန်း"
+          }
+        }
+      }
+    },
+    "Use game setting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use game setting"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂိမ်းဆက်တင်ကို အသုံးပြုရန်"
+          }
+        }
+      }
+    },
+    "30 fps source": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 fps source"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 FPS မူရင်း"
+          }
+        }
+      }
+    },
+    "40 fps source": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 fps source"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 FPS မူရင်း"
+          }
+        }
+      }
+    },
+    "45 fps source": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "45 fps source"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "45 FPS မူရင်း"
+          }
+        }
+      }
+    },
+    "60 fps source": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "60 fps source"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "60 FPS မူရင်း"
+          }
+        }
+      }
+    },
+    "120 → 240 computed (benchmark)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "120 → 240 computed (benchmark)"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "120 → 240 တွက်ချက်မှု (စမ်းသပ်မှု)"
+          }
+        }
+      }
+    },
+    "Adaptive RAM & thermal protection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adaptive RAM & thermal protection"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RAM နှင့် အပူချိန် အလိုက်သင့် ကာကွယ်မှု"
+          }
+        }
+      }
+    },
+    "Three-finger tap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three-finger tap"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်ချောင်းသုံးချောင်းဖြင့် နှိပ်ခြင်း"
+          }
+        }
+      }
+    },
+    "Cards": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ကတ်ပုံစံ"
+          }
+        }
+      }
+    },
+    "Compact strip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compact strip"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ကျစ်လျစ်သော တန်းစီပုံစံ"
+          }
+        }
+      }
+    },
+    "Pinned apps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned apps"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပင်ထိုးထားသော အက်ပ်များ"
+          }
+        }
+      }
+    },
+    "Install LocalDevVPN and connect it once to add its VPN configuration. Keep its working addresses unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install LocalDevVPN and connect it once to add its VPN configuration. Keep its working addresses unchanged."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN Configuration ထည့်ရန် LocalDevVPN ကို Install လုပ်ပြီး တစ်ကြိမ် ချိတ်ဆက်ပါ။ အလုပ်လုပ်နေသော Address များကို မပြောင်းပါနှင့်။"
+          }
+        }
+      }
+    },
+    "Add premade Shortcut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add premade Shortcut"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသင့်ပြင်ထားသော Shortcut ထည့်ရန်"
+          }
+        }
+      }
+    },
+    "Choose Shortcuts from the share sheet, then Add Shortcut. A daily Personal Automation is optional. If an action is unavailable, use the manual recipe below.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Shortcuts from the share sheet, then Add Shortcut. A daily Personal Automation is optional. If an action is unavailable, use the manual recipe below."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share Sheet မှ Shortcuts ကို ရွေးပြီး Add Shortcut ကို နှိပ်ပါ။ နေ့စဉ် Personal Automation သည် ရွေးချယ်နိုင်သည်။ Action တစ်ခု မရရှိပါက အောက်ပါ Manual နည်းလမ်းကို အသုံးပြုပါ။"
+          }
+        }
+      }
+    },
+    "Simple shortcut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple shortcut"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရိုးရှင်းသော Shortcut"
+          }
+        }
+      }
+    },
+    "Optional daily automation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional daily automation"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "နေ့စဉ် Automation (ရွေးချယ်နိုင်သည်)"
+          }
+        }
+      }
+    },
+    "Before enabling": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before enabling"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မဖွင့်မီ"
+          }
+        }
+      }
+    },
+    "I added and checked the Set VPN Shortcut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I added and checked the Set VPN Shortcut"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set VPN Shortcut ကို ထည့်ပြီး စစ်ဆေးပြီးပါပြီ"
+          }
+        }
+      }
+    },
+    "Finish setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish setup"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပြင်ဆင်မှု ပြီးဆုံးရန်"
+          }
+        }
+      }
+    },
+    "VPN Shortcut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN Shortcut"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN Shortcut"
+          }
+        }
+      }
+    },
+    "Three-finger tap shows running apps and your pinned shortcuts. The same app strip is used in ZN and inside guests.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three-finger tap shows running apps and your pinned shortcuts. The same app strip is used in ZN and inside guests."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်ချောင်းသုံးချောင်းဖြင့် နှိပ်လျှင် လည်ပတ်နေသော အက်ပ်များနှင့် ပင်ထိုးထားသော Shortcut များကို ပြမည်။ ZN နှင့် Guest အတွင်းတွင် တူညီသော App Strip ကို အသုံးပြုသည်။"
+          }
+        }
+      }
+    },
+    "Style": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပုံစံ"
+          }
+        }
+      }
+    },
+    "Cards: tap to switch, swipe a card up to close it. Works in ZN and inside apps.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards: tap to switch, swipe a card up to close it. Works in ZN and inside apps."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ကတ်ပုံစံ - ပြောင်းရန် ကတ်ကို နှိပ်ပါ၊ ပိတ်ရန် အပေါ်သို့ ပွတ်ဆွဲပါ။ ZN နှင့် အက်ပ်များအတွင်းတွင် အလုပ်လုပ်သည်။"
+          }
+        }
+      }
+    },
+    "Memory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မှတ်ဉာဏ်"
+          }
+        }
+      }
+    },
+    "Installed memory permissions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed memory permissions"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ထည့်သွင်းထားသော Memory ခွင့်ပြုချက်များ"
+          }
+        }
+      }
+    },
+    "ZN: extra memory allowed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN: extra memory allowed"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN: အပို Memory ခွင့်ပြုထားသည်"
+          }
+        }
+      }
+    },
+    "ZN: standard memory permission": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN: standard memory permission"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN: ပုံမှန် Memory ခွင့်ပြုချက်"
+          }
+        }
+      }
+    },
+    "Guest process: extra memory requested in signature": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest process: extra memory requested in signature"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest Process: Signature တွင် အပို Memory တောင်းဆိုထားသည်"
+          }
+        }
+      }
+    },
+    "Guest process: standard memory signature": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest process: standard memory signature"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest Process: ပုံမှန် Memory Signature"
+          }
+        }
+      }
+    },
+    "ZN: RAM bypass (debugging limit) in signature": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN: RAM bypass (debugging limit) in signature"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN: RAM Bypass (Debugging Limit) ကို Signature တွင် ထည့်ထားသည်"
+          }
+        }
+      }
+    },
+    "ZN: RAM bypass not in signature": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN: RAM bypass not in signature"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN: RAM Bypass ကို Signature တွင် မထည့်ထားပါ"
+          }
+        }
+      }
+    },
+    "Guest process: RAM bypass in signature": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest process: RAM bypass in signature"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest Process: RAM Bypass ကို Signature တွင် ထည့်ထားသည်"
+          }
+        }
+      }
+    },
+    "Guest process: RAM bypass not in signature": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest process: RAM bypass not in signature"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest Process: RAM Bypass ကို Signature တွင် မထည့်ထားပါ"
+          }
+        }
+      }
+    },
+    "Latest running-app memory sample": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest running-app memory sample"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လက်ရှိလည်ပတ်နေသော အက်ပ်၏ နောက်ဆုံး Memory တိုင်းတာချက်"
+          }
+        }
+      }
+    },
+    "Normal launch: runs inside ZN's process": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal launch: runs inside ZN's process"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပုံမှန်ဖွင့်ခြင်း - ZN Process အတွင်းတွင် လည်ပတ်သည်"
+          }
+        }
+      }
+    },
+    "Runs in a separate guest process": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs in a separate guest process"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သီးခြား Guest Process တွင် လည်ပတ်သည်"
+          }
+        }
+      }
+    },
+    "Running process: extra memory entitlement present": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running process: extra memory entitlement present"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လည်ပတ်နေသော Process: အပို Memory ခွင့်ပြုချက် ရှိသည်"
+          }
+        }
+      }
+    },
+    "Running process: standard memory entitlement": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running process: standard memory entitlement"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လည်ပတ်နေသော Process: ပုံမှန် Memory ခွင့်ပြုချက်"
+          }
+        }
+      }
+    },
+    "iOS did not report memory headroom for this process.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS did not report memory headroom for this process."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS မှ ဤ Process အတွက် လက်ကျန် Memory ပမာဏကို မဖော်ပြခဲ့ပါ။"
+          }
+        }
+      }
+    },
+    "Copy app memory report": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy app memory report"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အက်ပ် Memory အစီရင်ခံစာ ကူးယူရန်"
+          }
+        }
+      }
+    },
+    "SideStore anisette server (HTTPS)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore anisette server (HTTPS)"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore Anisette Server (HTTPS)"
+          }
+        }
+      }
+    },
+    "Signing Apple ID": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing Apple ID"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing အတွက် Apple ID"
+          }
+        }
+      }
+    },
+    "Sign in to Apple": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Apple"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple သို့ ဝင်ရောက်ရန်"
+          }
+        }
+      }
+    },
+    "Choose registration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose registration"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registration ရွေးရန်"
+          }
+        }
+      }
+    },
+    "ZN registration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN registration"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZN Registration"
+          }
+        }
+      }
+    },
+    "Guest-process registration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest-process registration"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest Process Registration"
+          }
+        }
+      }
+    },
+    "Apply extra memory to selected registrations": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply extra memory to selected registrations"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ရွေးထားသော Registration များတွင် အပို Memory အသုံးပြုရန်"
+          }
+        }
+      }
+    },
+    "Apply RAM bypass (experimental)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply RAM bypass (experimental)"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RAM Bypass အသုံးပြုရန် (စမ်းသပ်ဆဲ)"
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ထွက်ရန်"
+          }
+        }
+      }
+    },
+    "Working…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working…"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လုပ်ဆောင်နေသည်…"
+          }
+        }
+      }
+    },
+    "Enable extra memory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable extra memory"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အပို Memory ဖွင့်ရန်"
+          }
+        }
+      }
+    },
+    "Apple verification code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple verification code"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple အတည်ပြုကုဒ်"
+          }
+        }
+      }
+    },
+    "6-digit code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6-digit code"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဂဏန်း ၆ လုံးပါ ကုဒ်"
+          }
+        }
+      }
+    },
+    "used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "used"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသုံးပြုထားသည်"
+          }
+        }
+      }
+    },
+    "free": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လွတ်နေသည်"
+          }
+        }
+      }
+    },
+    "Free RAM —": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free RAM —"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "လွတ်နေသော RAM —"
+          }
+        }
+      }
+    },
+    "Total Used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total Used"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "စုစုပေါင်း အသုံးပြုမှု"
+          }
+        }
+      }
+    },
+    "Waiting for samples…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for samples…"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တိုင်းတာချက်များကို စောင့်နေသည်…"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသွင်အပြင်"
+          }
+        }
+      }
+    },
+    "Remove %@ widget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@ widget"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Widget ကို ဖယ်ရှားရန်"
+          }
+        }
+      }
+    },
+    "Widget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget"
+          }
+        }
+      }
+    },
+    "New Home category": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Home category"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home အမျိုးအစားအသစ်"
+          }
+        }
+      }
+    },
+    "Category name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category name"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမျိုးအစားအမည်"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အမည်ပြောင်းရန်"
+          }
+        }
+      }
+    },
+    "New Folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Folder"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder အသစ်"
+          }
+        }
+      }
+    },
+    "Folder name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder name"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder အမည်"
+          }
+        }
+      }
+    },
+    "Create": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖန်တီးရန်"
+          }
+        }
+      }
+    },
+    "Image": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ပုံ"
+          }
+        }
+      }
+    },
+    "Launch options": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch options"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖွင့်ရန် ရွေးချယ်စရာများ"
+          }
+        }
+      }
+    },
+    "Advanced Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced Settings"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အဆင့်မြင့် ဆက်တင်များ"
+          }
+        }
+      }
+    },
+    "Keep alive plays silent audio while you're in another app so the game isn't suspended. Uses more battery. Seamless switching returns to a running app where you left it instead of restarting it. Turn off for apps that misbehave; HostJIT, Classic Mode and Request Game Mode always run inside Strata.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep alive plays silent audio while you're in another app so the game isn't suspended. Uses more battery. Seamless switching returns to a running app where you left it instead of restarting it. Turn off for apps that misbehave; HostJIT, Classic Mode and Request Game Mode always run inside Strata."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အခြားအက်ပ်ကို အသုံးပြုနေစဉ် ဂိမ်းရပ်ဆိုင်းမသွားစေရန် အသံမထွက်သော Audio ကို နောက်ခံတွင် ဖွင့်ထားသည်။ ဘက်ထရီ ပိုသုံးနိုင်သည်။ Seamless Switching သည် အက်ပ်ကို ပြန်စတင်မည့်အစား ယခင်နေရာသို့ ပြန်ရောက်စေသည်။ အလုပ်မမှန်သော အက်ပ်များတွင် ပိတ်ထားပါ။ HostJIT၊ Classic Mode နှင့် Request Game Mode တို့သည် Strata အတွင်းတွင်သာ လည်ပတ်သည်။"
+          }
+        }
+      }
+    },
+    "NxNative Controller Skins, Game Rotation, ZN’s HUD and Custom Layout apply only to NxNative games.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NxNative Controller Skins, Game Rotation, ZN’s HUD and Custom Layout apply only to NxNative games."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NxNative Controller Skin များ၊ Game Rotation၊ ZN’s HUD နှင့် Custom Layout တို့သည် NxNative ဂိမ်းများတွင်သာ သက်ရောက်သည်။"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
