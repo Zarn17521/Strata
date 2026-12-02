@@ -200,6 +200,8 @@ jobs:
               inventory = [str(p.relative_to(archive_root)) for p in archive_root.rglob("*.appex")] if archive_root.is_dir() else []
               raise SystemExit(f"MemoryHelperExtension.appex is missing from {app}; embedded appex inventory={inventory}")
           helper = helpers[0]
+          if helper.parent.name != "Extensions":
+              raise SystemExit(f"ExtensionKit helper must be embedded under Extensions/, not {helper.parent.relative_to(app)}")
           host_plist = plistlib.loads((app / "Info.plist").read_bytes())
           helper_plist = plistlib.loads((helper / "Info.plist").read_bytes())
           host_id = host_plist.get("CFBundleIdentifier", "")
