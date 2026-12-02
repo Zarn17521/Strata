@@ -76,6 +76,21 @@ checks = {
     "Switchboard polls pressure only while foreground and idle":
         "Timer.publish(every: 5" in switchboard and "guard visible && phase == .active && !busy" in switchboard
         and "artwork.refreshMemoryPressure()" in switchboard,
+    "guest adaptive skin starts downsampling at warning headroom":
+        "available < 768ULL * 1024 * 1024" in guest_controls
+        and '"ZNAdaptiveSkinMemoryV1"' in guest_controls,
+    "balanced and stable profiles can adapt cosmetic skin memory":
+        '[profile isEqualToString:@"stable"]' in guest_controls
+        and '[profile isEqualToString:@"balanced"]' in guest_controls,
+    "memory warning refreshes only cosmetic artwork without changing game render scale":
+        "UIApplicationDidReceiveMemoryWarningNotification" in guest_controls
+        and "self.activeArtwork = nil;" in guest_controls
+        and "StrataNxTrimSkinPreviewCache();" in guest_controls,
+    "skin preview cache has a bounded budget":
+        "previewCache.countLimit = 8" in guest_controls
+        and "previewCache.totalCostLimit = 2 * 1024 * 1024" in guest_controls
+        and "previewCache.countLimit = constrained ? 4 : 8" in guest_controls
+        and "if (result && !constrained)" in guest_controls,
 }
 
 failed = [name for name, passed in checks.items() if not passed]
