@@ -1408,8 +1408,29 @@ static NSData *ZNControllerClickData(BOOL release) {
     [self znRefreshControllerVisibility];
 }
 - (void)znTrimIdleSkinCache:(NSNotification *)note {
-    (void)note;
     StrataNxTrimSkinPreviewCache();
+
+    // A memory warning is also a chance to downsample the active cosmetic
+    // artwork. This never changes NxNative's game framebuffer or render scale.
+    if (note.name != UIApplicationDidReceiveMemoryWarningNotification) return;
+    NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:self.sharedGroup];
+    NSString *memoryMode = [prefs stringForKey:@"ZNSkinMemoryModeV1"] ?: @"balanced";
+    if (![prefs boolForKey:@"ZNAdaptiveSkinMemoryV1"] || [memoryMode isEqualToString:@"quality"]) return;
+
+    id profiles = [prefs dictionaryForKey:@"ZNGameOptimizationOverridesV1"];
+    NSString *identifier = NSUserDefaults.lcGuestAppId.lowercaseString ?: @"";
+    id override = profiles[identifier];
+    NSString *profile = [override isKindOfClass:NSString.class]
+        ? override : ([prefs stringForKey:@"ZNGameOptimizationProfileV1"] ?: @"balanced");
+    if (![profile isEqualToString:@"stable"] && ![profile isEqualToString:@"balanced"]) return;
+
+    size_t available = os_proc_available_memory();
+    NSProcessInfoThermalState thermal = NSProcessInfo.processInfo.thermalState;
+    if ((available > 0 && available < 768ULL * 1024 * 1024) ||
+        thermal >= NSProcessInfoThermalStateSerious) {
+        self.activeArtwork = nil;
+        [self setNeedsDisplay];
+    }
 }
 - (void)znControllerChanged:(NSNotification *)note {
     (void)note;
@@ -1599,10 +1620,15 @@ static NSData *ZNControllerClickData(BOOL release) {
     NSString *identifier=NSUserDefaults.lcGuestAppId.lowercaseString ?: @"";
     id override=profiles[identifier];
     NSString *profile=[override isKindOfClass:NSString.class] ? override : ([prefs stringForKey:@"ZNGameOptimizationProfileV1"] ?: @"balanced");
-    if ([prefs boolForKey:@"ZNAdaptiveSkinMemoryV1"] && [profile isEqualToString:@"stable"] && ![memoryMode isEqualToString:@"quality"]) {
-        size_t available=os_proc_available_memory();
-        NSProcessInfoThermalState thermal=NSProcessInfo.processInfo.thermalState;
-        if ((available>0 && available<512*1024*1024) || thermal>=NSProcessInfoThermalStateSerious) lowMemory=YES;
+    if ([prefs boolForKey:@"ZNAdaptiveSkinMemoryV1"] &&
+        ([profile isEqualToString:@"stable"] || [profile isEqualToString:@"balanced"]) &&
+        ![memoryMode isEqualToString:@"quality"]) {
+        size_t available = os_proc_available_memory();
+        NSProcessInfoThermalState thermal = NSProcessInfo.processInfo.thermalState;
+        // Begin cosmetic downsampling at Warning headroom; preserve the
+        // original 1x game render scale and all guest renderer settings.
+        if ((available > 0 && available < 768ULL * 1024 * 1024) ||
+            thermal >= NSProcessInfoThermalStateSerious) lowMemory = YES;
     }
     self.activeArtwork = StrataNxLoadThemeArtwork(self.themeIdentifier, portrait, NO, lowMemory, NO)
         ?: StrataNxBuiltinArtwork(portrait,self.darkTheme,NO);
@@ -2124,8 +2150,10 @@ static NSCache<NSString *, UIImage *> *StrataNxSkinPreviewCache(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         previewCache = [NSCache new];
-        previewCache.countLimit = 20;
-        previewCache.totalCostLimit = 5 * 1024 * 1024;
+        // Settings previews are disposable; keep their worst-case footprint
+        // small because the guest may be running while Settings is opened.
+        previewCache.countLimit = 8;
+        previewCache.totalCostLimit = 2 * 1024 * 1024;
     });
     return previewCache;
 }
@@ -2140,6 +2168,14 @@ UIImage *StrataNxSkinPreviewImageForTheme(BOOL portrait, BOOL dark, NSString *mo
     NSString *key = [NSString stringWithFormat:@"%@-%@-%@-%@", identifier,
                      portrait ? @"portrait" : @"landscape",
                      dark ? @"amoled" : @"pearl",wide ? @"wide" : @"classic"];
+    // Re-evaluate the cache budget on demand. Do not retain a gallery of
+    // previews while the device is already under memory pressure.
+    size_t available = os_proc_available_memory();
+    BOOL constrained = available > 0 && available < 768ULL * 1024 * 1024;
+    previewCache.countLimit = constrained ? 4 : 8;
+    previewCache.totalCostLimit = constrained ? 1 * 1024 * 1024 : 2 * 1024 * 1024;
+    if (constrained) [previewCache removeAllObjects];
+
     UIImage *cached = [previewCache objectForKey:key];
     if (cached) return cached;
 
@@ -2207,7 +2243,7 @@ UIImage *StrataNxSkinPreviewImageForTheme(BOOL portrait, BOOL dark, NSString *mo
         if (overlayKeys) ZNDrawControllerPreview(art,source,wide,buttonDark);
         CGContextRestoreGState(ctx);
     }];
-    if (result) [previewCache setObject:result forKey:key
+    if (result && !constrained) [previewCache setObject:result forKey:key
         cost:(NSUInteger)(result.size.width*result.size.height*4)];
     return result;
 }
