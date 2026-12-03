@@ -70,7 +70,16 @@ void StrataStartProcessMemoryDiagnostics(NSString *group, NSString *guestName, N
                 (available < 256ULL * 1024 * 1024 ? 2 : (available < 768ULL * 1024 * 1024 ? 1 : 0));
             BOOL starting = NSProcessInfo.processInfo.systemUptime < startupDeadline;
             uint64_t nextInterval = starting ? 1 : (pressure == 2 ? 2 : (pressure == 1 ? 5 : 10));
+            // This is an estimated tier derived from available-memory thresholds,
+            // not an OS-native dispatch memory-pressure notification.
             record[@"memoryPressureLevel"] = @(pressure);
+            record[@"memoryPressureKind"] = @"estimated";
+            record[@"memoryPressureSource"] = @"os_proc_available_memory_threshold";
+            record[@"memoryPressureNote"] = @"Estimated from availableBytes: <256 MiB = critical (2), <768 MiB = warning (1), >=768 MiB = normal (0). Not an OS-native memory-pressure notification.";
+            record[@"memoryPressureThresholds"] = @{
+                @"criticalBelowBytes": @(256ULL * 1024 * 1024),
+                @"warningBelowBytes": @(768ULL * 1024 * 1024)
+            };
             record[@"sampleIntervalSeconds"] = @(nextInterval);
             if (diagnosticsTimer && intervalSeconds != nextInterval) {
                 intervalSeconds = nextInterval;
