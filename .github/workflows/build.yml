@@ -187,14 +187,15 @@ jobs:
             "$archive_path.xcarchive/Products/Applications/LiveContainer.app" \
             "$scheme.ipa" \
             "$scheme+SideStore.ipa"
+          test -s "$GITHUB_WORKSPACE/zn-signed-entitlements-audit.txt"
 
       - name: Upload signed entitlement audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ZN-Signed-Entitlements-Audit
-          path: ${{ runner.temp }}/zn-signed-entitlements-audit.txt
-          if-no-files-found: warn
+          path: zn-signed-entitlements-audit.txt
+          if-no-files-found: error
           retention-days: 30
 
       - name: Upload a Build Artifact
