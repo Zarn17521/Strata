@@ -144,15 +144,15 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                guestMunmapPassed:(BOOL)guestMunmapPassed
                           reply:(void (^)(BOOL, BOOL, BOOL, uint64_t, NSString *))reply {
     NSDictionary *record = nil;
+    __block BOOL sizeMatches = NO;
     @synchronized (self) {
         record = self.sharedStages[stageToken];
-        if (record && [record[@"size"] unsignedLongLongValue] == (uint64_t)sizeMB * 1024u * 1024u) {
+        if (record) {
+            sizeMatches = [record[@"size"] unsignedLongLongValue] == (uint64_t)sizeMB * 1024u * 1024u;
             [self.sharedStages removeObjectForKey:stageToken];
-        } else if (record) {
-            record = nil;
         }
     }
-    if (!record) { reply(NO, NO, NO, 0, @"Unknown stage token or size mismatch during cleanup."); return; }
+    if (!record) { reply(NO, NO, NO, 0, @"Unknown stage token during cleanup."); return; }
     void *mapping = [record[@"mapping"] pointerValue];
     size_t size = [record[@"size"] unsignedLongLongValue];
     int fd = [record[@"fd"] intValue];
@@ -160,9 +160,11 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     BOOL hostUnmapped = mapping && munmap(mapping, size) == 0;
     if (fd >= 0) close(fd);
     BOOL unlinked = unlink(path.fileSystemRepresentation) == 0 || errno == ENOENT;
-    BOOL released = guestMunmapPassed && hostUnmapped && unlinked;
-    reply(hostUnmapped, unlinked, released, (uint64_t)(uintptr_t)mapping,
-          released ? nil : @"One or more Guest/Host unmap or backing-file cleanup checks failed.");
+    BOOL released = sizeMatches && guestMunmapPassed && hostUnmapped && unlinked;
+    NSString *cleanupError = released ? nil :
+        (sizeMatches ? @"One or more Guest/Host unmap or backing-file cleanup checks failed." :
+                       @"Stage size mismatch; cleanup was attempted but release is not verified.");
+    reply(hostUnmapped, unlinked, released, (uint64_t)(uintptr_t)mapping, cleanupError);
 }
 @end
 
