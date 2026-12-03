@@ -3,8 +3,12 @@ name: ZN Beta - Build
 on:
   workflow_dispatch:
     inputs:
+      team_id:
+        description: 'New Apple Personal Team ID (10 uppercase letters/digits; e.g. 8U62H4VW84)'
+        required: false
+        type: string
       installed_host_bundle_id:
-        description: 'Exact final installed host bundle ID (for example com.kdt.livecontainer.2N8YAYCZ53)'
+        description: 'Optional exact final host Bundle ID; if omitted it is derived from team_id'
         required: false
         type: string
   push:
@@ -36,18 +40,32 @@ jobs:
         with:
           submodules: recursive
       - name: Configure personalized ExtensionKit host binding
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.installed_host_bundle_id != '' }}
+        id: host_identity
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         shell: bash
         env:
+          ZN_TEAM_ID: ${{ inputs.team_id }}
           ZN_INSTALLED_HOST_ID: ${{ inputs.installed_host_bundle_id }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import os, re
           from pathlib import Path
-          host = os.environ["ZN_INSTALLED_HOST_ID"].strip()
-          if not re.fullmatch(r"com\.kdt\.livecontainer\.[A-Z0-9]{10}", host):
+          team = os.environ.get("ZN_TEAM_ID", "").strip()
+          supplied_host = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip()
+          if team and not re.fullmatch(r"[A-Z0-9]{10}", team):
+              raise SystemExit("Team ID must be exactly 10 uppercase letters/digits.")
+          derived_host = f"com.kdt.livecontainer.{team}" if team else ""
+          if supplied_host and not re.fullmatch(r"com\\.kdt\\.livecontainer\\.[A-Z0-9]{10}", supplied_host):
               raise SystemExit("Expected com.kdt.livecontainer.<10-character Team ID>.")
+          if supplied_host and derived_host and supplied_host != derived_host:
+              raise SystemExit("The supplied host Bundle ID does not match the supplied Team ID.")
+          host = supplied_host or derived_host
+          if not host:
+              print("No personalized Team ID supplied; keeping the default release host binding.")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("host_bundle_id=\n")
+              raise SystemExit(0)
           path = Path("MemoryHelperExtension/MemoryHelper.swift")
           source = path.read_text()
           old = 'AppExtensionPoint.Identifier(host: "com.kdt.livecontainer", name: "ZNMemoryHelper")'
@@ -55,9 +73,10 @@ jobs:
           if source.count(old) != 1:
               raise SystemExit("Expected exactly one default Release host binding in MemoryHelper.swift")
           path.write_text(source.replace(old, new, 1))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"host_bundle_id={host}\n")
           print(f"Configured ExtensionKit helper host binding for {host}")
           PY
-
       - name: Restore pinned upstream idevice FFI library for StikJIT
         shell: bash
         run: |
@@ -162,7 +181,7 @@ jobs:
           scheme: ${{ steps.scheme.outputs.scheme }}
           filetype_parameter: ${{ steps.filetype_parameter.outputs.filetype_parameter }}
           file_to_build: ${{ steps.file_to_build.outputs.file_to_build }}
-          ZN_INSTALLED_HOST_ID: ${{ inputs.installed_host_bundle_id }}
+          ZN_INSTALLED_HOST_ID: ${{ steps.host_identity.outputs.host_bundle_id }}
         run: |
           set +e
           # Preserve the raw compiler output; xcpretty often hides the exact Swift
@@ -183,7 +202,7 @@ jobs:
       - name: Validate archived ExtensionKit registration
         shell: bash
         env:
-          ZN_INSTALLED_HOST_ID: ${{ inputs.installed_host_bundle_id }}
+          ZN_INSTALLED_HOST_ID: ${{ steps.host_identity.outputs.host_bundle_id }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
