@@ -63,6 +63,10 @@ struct StrataMemoryOverlayView: View {
                 Text("pk \(mb(peakTotal))").monospacedDigit().foregroundStyle(.white.opacity(0.6))
             }
             if samples.isEmpty { Text("Waiting for process samples…").foregroundStyle(.white.opacity(0.7)) }
+            Text("Pressure indicator: estimated from available-memory thresholds; not an OS-native pressure notification.")
+                .font(.system(size: 8, weight: .regular))
+                .foregroundStyle(.white.opacity(0.65))
+                .fixedSize(horizontal: false, vertical: true)
             if let snapshot = bridgeSnapshot {
                 Divider().overlay(Color.white.opacity(0.3))
                 HStack {
