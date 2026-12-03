@@ -119,15 +119,18 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
     NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics/SharedMemoryProof" isDirectory:YES];
     NSString *filename = [NSString stringWithFormat:@"shared-mem-%@.bin", token];
     NSURL *fileURL = [directory URLByAppendingPathComponent:filename];
-    NSArray<NSString *> *directoryComponents = directory.URLByStandardizingPath.pathComponents;
-    NSArray<NSString *> *fileComponents = fileURL.URLByStandardizingPath.pathComponents;
-    BOOL pathSafe = fileComponents.count == directoryComponents.count + 1 &&
-        [[fileComponents subarrayWithRange:NSMakeRange(0, directoryComponents.count)] isEqualToArray:directoryComponents] &&
-        [fileComponents.lastObject isEqualToString:filename];
-    NSString *filePath = fileURL.URLByStandardizingPath.path;
-    int fd = pathSafe ? open(filePath.fileSystemRepresentation, O_RDWR | O_NOFOLLOW, 0) : -1;
+    NSString *filePath = fileURL.path;
+    // The stage token is generated locally as a UUID. Open the shared proof
+    // directory and address the exact child filename with openat.
+    int directoryFD = open(directory.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+    int fd = directoryFD >= 0
+        ? openat(directoryFD, filename.fileSystemRepresentation, O_RDWR | O_NOFOLLOW, 0)
+        : -1;
+    int openError = errno;
+    if (directoryFD >= 0) close(directoryFD);
     struct stat st = {0};
     BOOL fileValid = fd >= 0 && fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && (uint64_t)st.st_size == size;
+    if (fd < 0) stage[@"error"] = [NSString stringWithFormat:@"Backing file open failed: %d", openError];
     void *mapping = fileValid ? mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0) : MAP_FAILED;
     if (fd >= 0) close(fd);
     BOOL guestMapped = mapping != MAP_FAILED;
