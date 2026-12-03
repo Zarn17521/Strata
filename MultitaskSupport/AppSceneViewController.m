@@ -47,11 +47,31 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     (void)listener;
     newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNRAMDonorTestHost)];
     newConnection.exportedObject = self;
+    __weak typeof(self) weakSelf = self;
+    newConnection.invalidationHandler = ^{
+        [weakSelf cleanupAllSharedStages];
+    };
     [newConnection resume];
     return YES;
 }
 - (void)ping:(uint64_t)sequence reply:(void (^)(uint64_t, double))reply {
     reply(sequence, NSProcessInfo.processInfo.systemUptime);
+}
+- (void)cleanupAllSharedStages {
+    NSArray<NSDictionary *> *records = nil;
+    @synchronized (self) {
+        records = self.sharedStages.allValues;
+        [self.sharedStages removeAllObjects];
+    }
+    for (NSDictionary *record in records) {
+        void *mapping = [record[@"mapping"] pointerValue];
+        size_t size = [record[@"size"] unsignedLongLongValue];
+        int fd = [record[@"fd"] intValue];
+        NSString *path = record[@"path"];
+        if (mapping && mapping != MAP_FAILED) munmap(mapping, size);
+        if (fd >= 0) close(fd);
+        if (path.length) unlink(path.fileSystemRepresentation);
+    }
 }
 - (void)prepareSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
                            reply:(void (^)(BOOL, uint64_t, uint64_t, uint64_t, NSString *))reply {
@@ -124,8 +144,15 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                guestMunmapPassed:(BOOL)guestMunmapPassed
                           reply:(void (^)(BOOL, BOOL, BOOL, uint64_t, NSString *))reply {
     NSDictionary *record = nil;
-    @synchronized (self) { record = self.sharedStages[stageToken]; [self.sharedStages removeObjectForKey:stageToken]; }
-    if (!record) { reply(NO, NO, NO, 0, @"Unknown stage token during cleanup."); return; }
+    @synchronized (self) {
+        record = self.sharedStages[stageToken];
+        if (record && [record[@"size"] unsignedLongLongValue] == (uint64_t)sizeMB * 1024u * 1024u) {
+            [self.sharedStages removeObjectForKey:stageToken];
+        } else if (record) {
+            record = nil;
+        }
+    }
+    if (!record) { reply(NO, NO, NO, 0, @"Unknown stage token or size mismatch during cleanup."); return; }
     void *mapping = [record[@"mapping"] pointerValue];
     size_t size = [record[@"size"] unsignedLongLongValue];
     int fd = [record[@"fd"] intValue];
