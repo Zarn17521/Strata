@@ -307,6 +307,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         [self.znRAMDonorListener resume];
         userInfo[@"znRAMDonorTest"] = @YES;
         userInfo[@"znRAMDonorEndpoint"] = self.znRAMDonorListener.endpoint;
+        userInfo[@"strataDiagnosticsGroup"] = [LCSharedUtils appGroupID];
     }
     item.userInfo = userInfo;
     
