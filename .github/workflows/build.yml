@@ -6,11 +6,12 @@ on:
     branches:
       - beta/v1.0.0
       - codex/zn-signed-entitlement-audit
+      - codex/ram-donor-xpc-alloc-test
 
 jobs:
   build:
     name: Build using xcodebuild command
-    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-signed-entitlement-audit' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-signed-entitlement-audit' || github.ref == 'refs/heads/codex/ram-donor-xpc-alloc-test' || github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     env:
       scheme: LiveContainer
@@ -126,6 +127,13 @@ jobs:
               assert entry["localizations"]["my"]["stringUnit"]["value"]
           print("PASS: memory timer, bounded skin image decode, late skin retries, plist metadata and Burmese native UI strings.")
           PY
+
+      - name: Verify RAM Donor runtime harness source
+        if: startsWith(github.ref, 'refs/heads/codex/ram-donor-xpc-alloc-test')
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/verify_ram_donor_harness.py
 
       - name: Archive
         env:
