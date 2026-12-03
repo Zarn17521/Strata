@@ -11,6 +11,7 @@
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../LiveContainer/StrataRuntimePath.h"
 #import <UIKit/UIKit.h>
+#import <mach/mach.h>
 #import <mach-o/dyld.h>
 #import "../LiveContainer/utils.h"
 #import "../LiveContainer/Tweaks/Tweaks.h"
@@ -37,6 +38,45 @@ static NSDictionary *retrievedAppInfo;
 }
 @end
 
+
+// Publish a short-lived heartbeat into the same App Group suite used by the host.
+// Keep this Objective-C so LiveProcess does not need a second Swift runtime/target setup.
+static dispatch_source_t znMemoryHeartbeatTimer;
+static void ZNPublishLiveProcessMemorySnapshot(void) {
+    NSString *groupID = [LCSharedUtils appGroupID];
+    if (!groupID.length || [groupID isEqualToString:@"Unknown"]) return;
+    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:groupID];
+    if (!shared) return;
+
+    mach_task_basic_info info = {0};
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    kern_return_t result = task_info(mach_task_self(), MACH_TASK_BASIC_INFO,
+                                     (task_info_t)&info, &count);
+    uint64_t resident = result == KERN_SUCCESS ? (uint64_t)info.resident_size : 0;
+    NSDictionary *snapshot = @{
+        @"timestamp": @(NSDate.date.timeIntervalSinceReferenceDate),
+        @"origin": @"LiveProcess",
+        @"physicalBytes": @(NSProcessInfo.processInfo.physicalMemory),
+        @"residentBytes": @(resident),
+        @"helperActive": @YES,
+        @"statusNote": @"Active"
+    };
+    NSData *data = [NSJSONSerialization dataWithJSONObject:snapshot options:0 error:nil];
+    if (data) {
+        [shared setObject:data forKey:@"zn_library_memory_snapshot_v1"];
+        [shared synchronize];
+    }
+}
+
+static void ZNStartLiveProcessMemoryHeartbeat(void) {
+    if (znMemoryHeartbeatTimer) return;
+    znMemoryHeartbeatTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+    if (!znMemoryHeartbeatTimer) return;
+    dispatch_source_set_timer(znMemoryHeartbeatTimer, dispatch_time(DISPATCH_TIME_NOW, 0), 5 * NSEC_PER_SEC, NSEC_PER_SEC);
+    dispatch_source_set_event_handler(znMemoryHeartbeatTimer, ^{ ZNPublishLiveProcessMemorySnapshot(); });
+    dispatch_resume(znMemoryHeartbeatTimer);
+}
+
 extern int LiveContainerMain(int argc, char *argv[]);
 static char **_envp, **_apple = NULL;
 int LiveProcessMain(int argc, char *argv[]) {
@@ -45,6 +85,7 @@ int LiveProcessMain(int argc, char *argv[]) {
     // Ensure app info is delivered
     NSDictionary *appInfo = LiveProcessHandler.retrievedAppInfo;
     NSCAssert(appInfo, @"Failed to retrieve app info");
+    ZNStartLiveProcessMemoryHeartbeat();
     NSDictionary *guestExtension = appInfo[@"LCGuestExtension"];
     if (guestExtension) {
         return LCRunGuestExtension(guestExtension, LiveProcessHandler.extensionContext);
