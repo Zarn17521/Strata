@@ -1,3 +1,3 @@
 #import <Foundation/Foundation.h>
-void StrataStartProcessMemoryDiagnostics(NSString *group, NSString *guestName, NSString *executionMode, NSNumber *hostPID, NSNumber *helperPID, BOOL guestSharesProcess);
+void StrataStartProcessMemoryDiagnostics(NSString *group, NSString *guestName, NSString *executionMode, NSNumber *hostPID, NSNumber *helperPID);
 void StrataStartMemoryOverlaySampler(NSString *group, NSString *role, NSString *name);
