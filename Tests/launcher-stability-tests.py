@@ -74,7 +74,9 @@ checks = {
     "memory diagnostics API cannot be forced into a wrong co-location mode":
         "BOOL guestSharesProcess" not in memory_process_header,
     "memory overlay reports footprint instead of a fabricated limit": "sample.limit" not in memory_overlay and "used" in memory_overlay,
-    "memory overlay reports system headroom separately": "System Headroom" in memory_overlay and "sample.available" in memory_overlay and "Free RAM —" not in memory_overlay,
+    "memory overlay is exactly three honest rows": all(token in memory_overlay for token in (
+        'Text("FPS: —")', 'Text("RAM: "', 'Text("Donate RAM: —")'
+    )) and "System Headroom" not in memory_overlay and "Donate RAM: —" in memory_overlay,
     "memory overlay pressure colors match 256 MB and 768 MB thresholds":
         "256 * 1024 * 1024" in memory_overlay and "768 * 1024 * 1024" in memory_overlay,
     "launcher uses one shared 256 MB / 768 MB pressure policy":
