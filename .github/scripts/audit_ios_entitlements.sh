@@ -25,6 +25,44 @@ PROFILE_PLIST="${RUNNER_TEMP:-/tmp}/embedded-profile.plist"
   fi
   echo "Source plist: VALID"
 
+  # The host app and LiveProcess must request the exact same dynamic store groups.
+  python3 - "$REQUESTED" "$ROOT_DIR/LiveProcess/LiveProcess.entitlements" <<'PY'
+import plistlib, sys
+with open(sys.argv[1], "rb") as f:
+    host = plistlib.load(f)
+with open(sys.argv[2], "rb") as f:
+    helper = plistlib.load(f)
+key = "com.apple.security.application-groups"
+host_groups = host.get(key, [])
+helper_groups = helper.get(key, [])
+expected = ["$(APP_GROUP_SIDESTORE)", "$(APP_GROUP_ALTSTORE)"]
+if host_groups != expected or helper_groups != expected:
+    raise SystemExit("FAIL: host app and LiveProcess do not request the same SideStore/AltStore App Groups")
+print("App Group source entitlements: PASS — host app and LiveProcess request identical dynamic group IDs")
+PY
+
+  EXTENSION_PATH="$APP_PATH/PlugIns/LiveProcess.appex"
+  if [[ ! -d "$EXTENSION_PATH" ]]; then
+    echo "RESULT: FAIL — embedded LiveProcess.appex not found at $EXTENSION_PATH"
+    exit 1
+  fi
+  echo "Embedded LiveProcess extension: PRESENT"
+  if codesign -d --entitlements :- "$EXTENSION_PATH" > "$RUNNER_TEMP/liveprocess-entitlements.plist" 2>/dev/null && plutil -lint "$RUNNER_TEMP/liveprocess-entitlements.plist" >/dev/null 2>&1; then
+    python3 - "$RUNNER_TEMP/liveprocess-entitlements.plist" <<'PY'
+import plistlib, sys
+with open(sys.argv[1], "rb") as f:
+    signed = plistlib.load(f)
+groups = signed.get("com.apple.security.application-groups", [])
+required = {"$(APP_GROUP_SIDESTORE)", "$(APP_GROUP_ALTSTORE)"}
+if not required.issubset(set(groups)):
+    print("WARNING: archived LiveProcess signature does not expose both unresolved build-setting group IDs; inspect final signed IPA.")
+else:
+    print("LiveProcess signed App Group entitlements: PRESENT")
+PY
+  else
+    echo "LiveProcess signature entitlements: NOT EXTRACTABLE — verify final signed IPA after SideStore signing."
+  fi
+
   if codesign -d --entitlements :- "$APP_PATH" > "$SIGNED_PLIST" 2>/dev/null && plutil -lint "$SIGNED_PLIST" >/dev/null 2>&1; then
     echo "App signature entitlements: PRESENT"
     /usr/libexec/PlistBuddy -c Print "$SIGNED_PLIST" 2>/dev/null || true
