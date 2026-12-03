@@ -17,11 +17,32 @@
 #import "UIKitPrivate+MultitaskSupport.h"
 #import "../LiveProcess/StrataRAMDonorTest.h"
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <errno.h>
+
+static uint8_t ZNHostPatternByte(size_t offset) {
+    static const uint8_t magic[] = {'Z','N','M','A','P','S','H','R'};
+    if (offset < sizeof(magic)) return magic[offset];
+    return (uint8_t)((offset * 131u + (offset >> 8) * 17u + 0x5Au) & 0xFFu);
+}
+static uint8_t ZNGuestPatternByte(size_t offset) {
+    static const uint8_t magic[] = {'Z','N','G','U','E','S','T','2'};
+    if (offset < sizeof(magic)) return magic[offset];
+    return (uint8_t)((offset * 29u + (offset >> 7) * 11u + 0xA5u) & 0xFFu);
+}
 
 @interface ZNRAMDonorHost : NSObject <NSXPCListenerDelegate, ZNRAMDonorTestHost>
+@property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *sharedStages;
 @end
 
 @implementation ZNRAMDonorHost
+- (instancetype)init {
+    self = [super init];
+    if (self) _sharedStages = [NSMutableDictionary dictionary];
+    return self;
+}
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
     (void)listener;
     newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNRAMDonorTestHost)];
@@ -31,6 +52,90 @@
 }
 - (void)ping:(uint64_t)sequence reply:(void (^)(uint64_t, double))reply {
     reply(sequence, NSProcessInfo.processInfo.systemUptime);
+}
+- (void)prepareSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
+                           reply:(void (^)(BOOL, uint64_t, uint64_t, uint64_t, NSString *))reply {
+    NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:stageToken ?: @""];
+    if (!uuid || !(@[@16, @32, @64].containsObject(@(sizeMB)))) {
+        reply(NO, getpid(), 0, 0, @"Invalid UUID stage token or unsupported stage size.");
+        return;
+    }
+    NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
+    NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics/SharedMemoryProof" isDirectory:YES];
+    NSError *directoryError = nil;
+    if (!root || ![NSFileManager.defaultManager createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700} error:&directoryError]) {
+        reply(NO, getpid(), 0, 0, directoryError.localizedDescription ?: @"Cannot create App Group proof directory.");
+        return;
+    }
+    NSString *filename = [NSString stringWithFormat:@"shared-mem-%@.bin", uuid.UUIDString.lowercaseString];
+    NSURL *fileURL = [directory URLByAppendingPathComponent:filename];
+    NSString *rootPath = directory.URLByStandardizingPath.path;
+    NSString *filePath = fileURL.URLByStandardizingPath.path;
+    if (![filePath hasPrefix:[rootPath stringByAppendingString:@"/"]]) {
+        reply(NO, getpid(), 0, 0, @"Backing file escaped the proof directory.");
+        return;
+    }
+    size_t size = (size_t)sizeMB * 1024u * 1024u;
+    int fd = open(filePath.fileSystemRepresentation, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+    if (fd < 0) {
+        reply(NO, getpid(), 0, 0, [NSString stringWithFormat:@"Backing file open failed: %d", errno]);
+        return;
+    }
+    if (ftruncate(fd, (off_t)size) != 0) {
+        int saved = errno; close(fd); unlink(filePath.fileSystemRepresentation);
+        reply(NO, getpid(), 0, 0, [NSString stringWithFormat:@"ftruncate failed: %d", saved]);
+        return;
+    }
+    void *mapping = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (mapping == MAP_FAILED) {
+        int saved = errno; close(fd); unlink(filePath.fileSystemRepresentation);
+        reply(NO, getpid(), 0, 0, [NSString stringWithFormat:@"Host MAP_SHARED failed: %d", saved]);
+        return;
+    }
+    uint8_t *bytes = mapping;
+    for (size_t i = 0; i < size; i++) bytes[i] = ZNHostPatternByte(i);
+    if (msync(mapping, size, MS_SYNC) != 0) {
+        int saved = errno; munmap(mapping, size); close(fd); unlink(filePath.fileSystemRepresentation);
+        reply(NO, getpid(), 0, 0, [NSString stringWithFormat:@"Host msync failed: %d", saved]);
+        return;
+    }
+    NSDictionary *record = @{@"path":filePath, @"size":@(size), @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
+    @synchronized (self) { self.sharedStages[stageToken] = record; }
+    reply(YES, (uint64_t)getpid(), (uint64_t)(uintptr_t)mapping, (uint64_t)size, nil);
+}
+- (void)verifyGuestSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
+                guestToHostReadPassed:(BOOL)guestToHostReadPassed
+                       byteMismatches:(uint64_t)byteMismatches
+                                reply:(void (^)(BOOL, uint64_t, NSString *))reply {
+    NSDictionary *record = nil;
+    @synchronized (self) { record = self.sharedStages[stageToken]; }
+    size_t expectedSize = (size_t)sizeMB * 1024u * 1024u;
+    if (!record || [record[@"size"] unsignedLongLongValue] != expectedSize) {
+        reply(NO, 0, @"Unknown stage token or size mismatch.");
+        return;
+    }
+    uint8_t *bytes = [record[@"mapping"] pointerValue];
+    uint64_t mismatches = 0;
+    for (size_t i = 0; i < expectedSize; i++) if (bytes[i] != ZNGuestPatternByte(i)) mismatches++;
+    BOOL verified = guestToHostReadPassed && byteMismatches == 0 && mismatches == 0;
+    reply(verified, mismatches, verified ? nil : @"Guest response verification failed.");
+}
+- (void)finishSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
+               guestMunmapPassed:(BOOL)guestMunmapPassed
+                          reply:(void (^)(BOOL, BOOL, BOOL, uint64_t, NSString *))reply {
+    NSDictionary *record = nil;
+    @synchronized (self) { record = self.sharedStages[stageToken]; [self.sharedStages removeObjectForKey:stageToken]; }
+    if (!record) { reply(NO, NO, NO, 0, @"Unknown stage token during cleanup."); return; }
+    void *mapping = [record[@"mapping"] pointerValue];
+    size_t size = [record[@"size"] unsignedLongLongValue];
+    int fd = [record[@"fd"] intValue];
+    NSString *path = record[@"path"];
+    BOOL hostUnmapped = mapping && munmap(mapping, size) == 0;
+    if (fd >= 0) close(fd);
+    BOOL unlinked = unlink(path.fileSystemRepresentation) == 0 || errno == ENOENT;
+    BOOL released = guestMunmapPassed && hostUnmapped && unlinked;
+    reply(hostUnmapped, unlinked, released, (uint64_t)(uintptr_t)mapping,
+          released ? nil : @"One or more Guest/Host unmap or backing-file cleanup checks failed.");
 }
 @end
 
