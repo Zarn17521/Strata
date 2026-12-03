@@ -60,7 +60,7 @@ checks = {
     "only Classic and Wide display layouts are offered": '("Classic", "classic")' in settings and '("Wide", "wide")' in settings and '("Full Screen", "full")' not in settings and '"StrataNxDisplayLayout"' in settings,
     "Switchboard is the only home presentation": 'presentation = "Switchboard"' in switchboard and 'if presentation != "Switchboard" { presentation = "Switchboard" }' in switchboard,
     "memory overlay reports footprint instead of a fabricated limit": "sample.limit" not in memory_overlay and "used" in memory_overlay,
-    "memory overlay reports available headroom separately": ' free"' in memory_overlay and "Free RAM —" in memory_overlay,
+    "memory overlay reports system headroom separately": "System Headroom" in memory_overlay and "sample.available" in memory_overlay and "Free RAM —" not in memory_overlay,
     "memory overlay pressure colors match 256 MB and 768 MB thresholds":
         "256 * 1024 * 1024" in memory_overlay and "768 * 1024 * 1024" in memory_overlay,
     "launcher uses one shared 256 MB / 768 MB pressure policy":
