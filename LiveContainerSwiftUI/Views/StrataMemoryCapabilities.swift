@@ -135,6 +135,21 @@ struct StrataMemorySettings: View {
     }
     var body: some View {
         Form {
+            Section("RAM Donor runtime diagnostics") {
+                Button("Arm XPC + memory test for next guest launch") {
+                    LCUtils.appGroupUserDefault.set(true, forKey: "ZN_RAM_DONOR_TEST_ARMED")
+                }
+                Text("After arming, launch a guest using the normal multitask/seamless path. LiveProcess will run 100 XPC requests and bounded 16/32/64 MB allocate/release stages, then save a JSON report.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button("Copy latest RAM Donor test JSON") {
+                    guard let group = LCSharedUtils.appGroupID(),
+                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
+                    let url = root.appendingPathComponent("Library/StrataDiagnostics/ram-donor-test.json")
+                    guard let data = try? Data(contentsOf: url),
+                          let json = String(data: data, encoding: .utf8) else { return }
+                    UIPasteboard.general.string = json
+                }
+            }
             Section("Installed memory permissions") {
                 Label(snapshot["hostMemory"] as? Bool == true ? "ZN: extra memory allowed" : "ZN: standard memory permission", systemImage: "memorychip")
                 Label(snapshot["guestMemory"] as? Bool == true ? "Guest process: extra memory requested in signature" : "Guest process: standard memory signature", systemImage: "app.connected.to.app.below.fill")
