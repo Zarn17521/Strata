@@ -98,20 +98,21 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }
     NSString *filename = [NSString stringWithFormat:@"shared-mem-%@.bin", uuid.UUIDString.lowercaseString];
     NSURL *fileURL = [directory URLByAppendingPathComponent:filename];
-    NSArray<NSString *> *directoryComponents = directory.URLByStandardizingPath.pathComponents;
-    NSArray<NSString *> *fileComponents = fileURL.URLByStandardizingPath.pathComponents;
-    BOOL pathSafe = fileComponents.count == directoryComponents.count + 1 &&
-        [[fileComponents subarrayWithRange:NSMakeRange(0, directoryComponents.count)] isEqualToArray:directoryComponents] &&
-        [fileComponents.lastObject isEqualToString:filename];
-    NSString *filePath = fileURL.URLByStandardizingPath.path;
-    if (!pathSafe) {
-        reply(NO, getpid(), 0, 0, @"Backing file escaped the proof directory.");
+    NSString *filePath = fileURL.path;
+    size_t size = (size_t)sizeMB * 1024u * 1024u;
+    // Open the trusted proof directory first, then create only the UUID-named
+    // child through openat. This avoids fragile URL pathComponents comparisons.
+    int directoryFD = open(directory.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+    if (directoryFD < 0) {
+        reply(NO, getpid(), 0, 0, [NSString stringWithFormat:@"Proof directory open failed: %d", errno]);
         return;
     }
-    size_t size = (size_t)sizeMB * 1024u * 1024u;
-    int fd = open(filePath.fileSystemRepresentation, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+    int fd = openat(directoryFD, filename.fileSystemRepresentation,
+                    O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+    int openError = errno;
+    close(directoryFD);
     if (fd < 0) {
-        reply(NO, getpid(), 0, 0, [NSString stringWithFormat:@"Backing file open failed: %d", errno]);
+        reply(NO, getpid(), 0, 0, [NSString stringWithFormat:@"Backing file open failed: %d", openError]);
         return;
     }
     if (ftruncate(fd, (off_t)size) != 0) {
