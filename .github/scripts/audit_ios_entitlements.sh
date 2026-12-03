@@ -48,16 +48,28 @@ PY
   fi
   echo "Embedded LiveProcess extension: PRESENT"
   if codesign -d --entitlements :- "$EXTENSION_PATH" > "$RUNNER_TEMP/liveprocess-entitlements.plist" 2>/dev/null && plutil -lint "$RUNNER_TEMP/liveprocess-entitlements.plist" >/dev/null 2>&1; then
-    python3 - "$RUNNER_TEMP/liveprocess-entitlements.plist" <<'PY'
+    python3 - "$RUNNER_TEMP/SIGNED_HOST_PLIST" "$RUNNER_TEMP/liveprocess-entitlements.plist" <<'PY'
 import plistlib, sys
-with open(sys.argv[1], "rb") as f:
-    signed = plistlib.load(f)
-groups = signed.get("com.apple.security.application-groups", [])
-required = {"$(APP_GROUP_SIDESTORE)", "$(APP_GROUP_ALTSTORE)"}
-if not required.issubset(set(groups)):
-    print("WARNING: archived LiveProcess signature does not expose both unresolved build-setting group IDs; inspect final signed IPA.")
+def read(path):
+    try:
+        with open(path, "rb") as f:
+            return plistlib.load(f)
+    except Exception:
+        return {}
+host = read(sys.argv[1])
+helper = read(sys.argv[2])
+key = "com.apple.security.application-groups"
+host_groups = host.get(key, [])
+helper_groups = helper.get(key, [])
+if not helper_groups or not all(isinstance(g, str) and g.startswith("group.") for g in helper_groups):
+    raise SystemExit("FAIL: signed LiveProcess extension has no valid group.* App Group entitlement")
+if host_groups and host_groups != helper_groups:
+    raise SystemExit("FAIL: signed host app and LiveProcess App Group entitlements differ")
+print("LiveProcess signed App Group entitlements: PRESENT")
+if host_groups:
+    print("Signed host/LiveProcess App Group IDs: IDENTICAL")
 else:
-    print("LiveProcess signed App Group entitlements: PRESENT")
+    print("Host signature unavailable; verify final signed IPA after SideStore signing.")
 PY
   else
     echo "LiveProcess signature entitlements: NOT EXTRACTABLE — verify final signed IPA after SideStore signing."
