@@ -16,6 +16,7 @@
 #import "utils.h"
 #import "UIKitPrivate+MultitaskSupport.h"
 #import "../LiveProcess/StrataRAMDonorTest.h"
+#include <unistd.h>
 
 @interface ZNRAMDonorHost : NSObject <NSXPCListenerDelegate, ZNRAMDonorTestHost>
 @end
@@ -90,6 +91,7 @@
         @"bookmarks": bookmarks,
         @"lcHomePath": NSHomeDirectory(),
         @"strataDiagnosticsGroup": [LCSharedUtils appGroupID] ?: @"",
+        @"strataHostPID": @(getpid()),
     }.mutableCopy;
     
     NSString* launchAppUrlScheme = [NSUserDefaults.standardUserDefaults stringForKey:@"launchAppUrlScheme"];

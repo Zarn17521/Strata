@@ -986,7 +986,7 @@ int LiveContainerMain(int argc, char *argv[]) {
             [lcUserDefaults removeObjectForKey:@"launchAppUrlScheme"];
         }
         if (!isLiveProcess) {
-            StrataStartProcessMemoryDiagnostics([LCSharedUtils appGroupID], selectedApp ?: @"builtinSideStore", @"inProcess");
+            StrataStartProcessMemoryDiagnostics([LCSharedUtils appGroupID], selectedApp ?: @"builtinSideStore", @"inProcess", nil, NO);
         }
         bool controlsShared = false;
         NSBundle *controlsBundle = selectedApp ? [LCSharedUtils findBundleWithBundleId:selectedApp isSharedAppOut:&controlsShared] : nil;

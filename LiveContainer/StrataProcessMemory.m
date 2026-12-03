@@ -13,7 +13,7 @@ extern CFTypeRef SecTaskCopyValueForEntitlement(void *task, CFStringRef key, CFE
 
 // Capture the real process identity before the guest runtime replaces bundle/home metadata.
 // Samples contain no pairing data, account identifiers, paths, or game contents.
-void StrataStartProcessMemoryDiagnostics(NSString *group, NSString *guestName, NSString *executionMode) {
+void StrataStartProcessMemoryDiagnostics(NSString *group, NSString *guestName, NSString *executionMode, NSNumber *hostPID, BOOL guestSharesHelperProcess) {
     NSURL *root = group.length ? [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:group] : nil;
     if (!root) return;
     NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics" isDirectory:YES];
@@ -52,14 +52,28 @@ void StrataStartProcessMemoryDiagnostics(NSString *group, NSString *guestName, N
 #endif
             struct kinfo_proc process = {0}; size_t processSize = sizeof(process); int mib[] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, pid};
             BOOL attached = sysctl(mib, 4, &process, &processSize, NULL, 0) == 0 && (process.kp_proc.p_flag & P_TRACED);
+            NSNumber *validHostPID = ([hostPID isKindOfClass:NSNumber.class] && hostPID.intValue > 0) ? hostPID : nil;
             NSMutableDictionary *record = [@{@"schema":@1, @"pid":@(pid), @"guest":name, @"executionMode":executionMode ?: @"unknown",
+                @"hostPid": validHostPID ?: NSNull.null,
+                @"helperPid": guestSharesHelperProcess ? @(pid) : NSNull.null,
+                @"guestPid": @(pid),
+                @"coLocated": @(guestSharesHelperProcess),
+                @"guestFootprintSeparatelyAvailable": @(!guestSharesHelperProcess),
                 @"startedAt":@(startedAt), @"sampledAt":@(NSDate.date.timeIntervalSince1970),
                 @"increasedMemoryEntitlement":@(increased), @"debuggerAttached":@(attached), @"availableBytes":@(available),
-                @"availableReported":@(available > 0), @"footprintReported":@(hasFootprint)} mutableCopy];
+                @"availableReported":@(available > 0), @"footprintReported":@(!guestSharesHelperProcess && hasFootprint),
+                @"processFootprintReported":@(hasFootprint)} mutableCopy];
             if (hasFootprint) {
                 peakFootprint = MAX(peakFootprint, vm.phys_footprint);
-                record[@"footprintBytes"] = @(vm.phys_footprint);
-                record[@"peakFootprintBytes"] = @(peakFootprint);
+                record[@"footprintBytes"] = guestSharesHelperProcess ? NSNull.null : @(vm.phys_footprint);
+                record[@"processFootprintBytes"] = @(vm.phys_footprint);
+                record[@"peakFootprintBytes"] = guestSharesHelperProcess ? NSNull.null : @(peakFootprint);
+                record[@"peakProcessFootprintBytes"] = @(peakFootprint);
+            } else {
+                record[@"footprintBytes"] = NSNull.null;
+                record[@"processFootprintBytes"] = NSNull.null;
+                record[@"peakFootprintBytes"] = NSNull.null;
+                record[@"peakProcessFootprintBytes"] = NSNull.null;
             }
 #if !TARGET_OS_OSX
             if (available > 0) {
@@ -89,7 +103,8 @@ void StrataStartProcessMemoryDiagnostics(NSString *group, NSString *guestName, N
             NSNumber *elapsed = @(NSProcessInfo.processInfo.systemUptime - startedUptime);
             record[@"sessionSeconds"] = elapsed;
             NSMutableDictionary *point = [@{@"sessionSeconds": elapsed} mutableCopy];
-            if (hasFootprint) point[@"footprintBytes"] = @(vm.phys_footprint);
+            point[@"footprintBytes"] = guestSharesHelperProcess || !hasFootprint ? NSNull.null : @(vm.phys_footprint);
+            if (hasFootprint) point[@"processFootprintBytes"] = @(vm.phys_footprint);
             if (available > 0) point[@"availableBytes"] = @(available);
             if (recentSamples.count == recentSampleLimit) [recentSamples removeObjectAtIndex:0];
             [recentSamples addObject:point];

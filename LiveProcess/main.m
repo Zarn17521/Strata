@@ -190,7 +190,7 @@ int LiveProcessMain(int argc, char *argv[]) {
             return 1;
         }
     }
-    StrataStartGuestMemoryDiagnostics(appInfo[@"strataDiagnosticsGroup"], appInfo[@"selected"]);
+    StrataStartGuestMemoryDiagnostics(appInfo[@"strataDiagnosticsGroup"], appInfo[@"selected"], appInfo[@"strataHostPID"]);
     return LiveContainerMain(argc, argv);
 }
 

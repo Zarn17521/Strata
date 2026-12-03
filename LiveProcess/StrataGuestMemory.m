@@ -1,5 +1,5 @@
 #import "StrataGuestMemory.h"
 #import "../LiveContainer/StrataProcessMemory.h"
-void StrataStartGuestMemoryDiagnostics(NSString *group, NSString *guestName) {
-    StrataStartProcessMemoryDiagnostics(group, guestName, @"guestExtension");
+void StrataStartGuestMemoryDiagnostics(NSString *group, NSString *guestName, NSNumber *hostPID) {
+    StrataStartProcessMemoryDiagnostics(group, guestName, @"guestExtension", hostPID, YES);
 }
