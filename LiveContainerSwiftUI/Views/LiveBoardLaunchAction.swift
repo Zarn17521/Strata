@@ -3,7 +3,7 @@ import Foundation
 // Shared UI preflight extracted from LCAppBannerViewController. The runtime stays in runApp.
 extension LCAppModel {
     @MainActor
-    func launchFromLibrary(multitask: Bool? = nil, reuseExistingWindow: Bool = true, forceJIT: Bool = false, gameMode: Bool = false, metalHUD: Bool = false) async throws {
+    func launchFromLibrary(multitask: Bool? = nil, reuseExistingWindow: Bool = true, forceJIT: Bool = false, gameMode: Bool = false, metalHUD: Bool? = nil) async throws {
         if gameMode, #available(iOS 16.0, *), let folder = uiSelectedContainer?.folderName, MultitaskManager.isUsing(container: folder) {
             throw "Close this running app from Strata controls, then choose the launch option again."
         }
@@ -26,7 +26,8 @@ extension LCAppModel {
             try await signApp(force: true)
         }
         var hud = LCUtils.appGroupUserDefault.dictionary(forKey: "StrataMetalHUDApps") as? [String: Bool] ?? [:]
-        hud[liveBoardAppKey(self)] = false // Apple Metal HUD temporarily disabled
+        let hudKey = liveBoardAppKey(self)
+        hud[hudKey] = metalHUD ?? hud[hudKey] ?? false
         LCUtils.appGroupUserDefault.set(hud, forKey: "StrataMetalHUDApps")
         let previousLaunch = appInfo.lastLaunched
         do {
