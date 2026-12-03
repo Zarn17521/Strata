@@ -126,6 +126,7 @@ struct StrataMemorySettings: View {
     @StateObject private var capability = StrataMemoryCapabilities()
     @AppStorage("StrataAnisetteServer", store: LCUtils.appGroupUserDefault) private var server = ""
     @State private var snapshot: [String: Any] = [:]
+    @State private var ramDonorStatus = "Not armed."
     private var signingTeam: String { snapshot["teamID"] as? String ?? "" }
     private var hostIdentity: String {
         StrataMemoryRequestPolicy.bundleIdentity(signedID: snapshot["hostSignedID"] as? String ?? "", team: signingTeam, fallback: Bundle.main.bundleIdentifier ?? "")
@@ -135,20 +136,44 @@ struct StrataMemorySettings: View {
     }
     var body: some View {
         Form {
-            Section("RAM Donor runtime diagnostics") {
-                Button("Arm XPC + memory test for next guest launch") {
-                    LCUtils.appGroupUserDefault.set(true, forKey: "ZN_RAM_DONOR_TEST_ARMED")
-                }
-                Text("After arming, launch a guest using the normal multitask/seamless path. LiveProcess will run 100 XPC requests and bounded 16/32/64 MB allocate/release stages, then save a JSON report.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                Button("Copy latest RAM Donor test JSON") {
+            Section("ZN Shared Memory Test") {
+                Button {
                     guard let group = LCSharedUtils.appGroupID(),
-                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
+                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+                        ramDonorStatus = "Cannot access the Strata App Group container."
+                        return
+                    }
+                    let reportURL = root.appendingPathComponent("Library/StrataDiagnostics/ram-donor-test.json")
+                    try? FileManager.default.removeItem(at: reportURL)
+                    LCUtils.appGroupUserDefault.set(true, forKey: "ZN_RAM_DONOR_TEST_ARMED")
+                    LCUtils.appGroupUserDefault.synchronize()
+                    ramDonorStatus = "Armed. Now launch a guest through the normal multitask/seamless path."
+                } label: {
+                    Label("Run Shared Memory Test on next guest launch", systemImage: "arrow.triangle.2.circlepath")
+                }
+                Text("The next guest launch runs 100 XPC checks and 16/32/64 MB Host↔Guest MAP_SHARED read/write and cleanup proofs. The previous report is cleared when you arm the test.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button {
+                    guard let group = LCSharedUtils.appGroupID(),
+                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+                        ramDonorStatus = "Cannot access the Strata App Group container."
+                        return
+                    }
                     let url = root.appendingPathComponent("Library/StrataDiagnostics/ram-donor-test.json")
                     guard let data = try? Data(contentsOf: url),
-                          let json = String(data: data, encoding: .utf8) else { return }
+                          let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          (report["schemaVersion"] as? NSNumber)?.intValue == 2,
+                          report["testName"] as? String == "ZN Shared Memory Read Write Proof",
+                          let json = String(data: data, encoding: .utf8) else {
+                        ramDonorStatus = "No Schema v2 report yet. Arm the test and launch a guest first."
+                        return
+                    }
                     UIPasteboard.general.string = json
+                    ramDonorStatus = "Schema v2 Shared Memory Proof JSON copied."
+                } label: {
+                    Label("Copy Shared Memory Proof JSON", systemImage: "doc.on.doc")
                 }
+                Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
             }
             Section("Installed memory permissions") {
                 Label(snapshot["hostMemory"] as? Bool == true ? "ZN: extra memory allowed" : "ZN: standard memory permission", systemImage: "memorychip")
