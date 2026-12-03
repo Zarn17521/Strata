@@ -41,61 +41,19 @@ struct StrataMemoryOverlayView: View {
     private let timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 6) {
-                Image(systemName: "memorychip").foregroundStyle(.cyan)
-                Text("ZN MEMORY").font(.system(size: 10, weight: .bold, design: .rounded)).tracking(0.8)
-                Spacer()
-                Circle().fill(.green).frame(width: 6, height: 6)
-                Text("LIVE").font(.system(size: 8, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.7))
-            }
-            if let main = primarySample {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(main.name.isEmpty ? "Game Process" : shortName(main.name))
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.8))
-                        Text(main.footprint.map { mb($0) } ?? "—")
-                            .font(.system(size: 21, weight: .bold, design: .rounded)).monospacedDigit()
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("USED").font(.system(size: 8, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.55))
-                        Text(main.footprint == nil ? "Not available" : "Process RAM")
-                            .font(.system(size: 9, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.75))
-                    }
-                }
-            } else {
-                Text("Waiting for game memory…").font(.system(size: 10, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.7))
-            }
-            Divider().overlay(Color.white.opacity(0.25))
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("DEVICE AVAILABLE").font(.system(size: 8, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.6))
-                    Text(availableBytes > 0 ? mb(availableBytes) : "—")
-                        .font(.system(size: 16, weight: .bold, design: .rounded)).monospacedDigit()
-                        .foregroundStyle(pressureColor(availableBytes))
-                }
+                Text("FPS: —")
                 Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("PEAK USED").font(.system(size: 8, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.6))
-                    Text(mainPeak.map { mb($0) } ?? "—")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit()
-                }
+                Text("RAM: " + (primarySample?.footprint.map { mb($0) } ?? "—"))
+                    .monospacedDigit()
             }
-            if let snapshot = bridgeSnapshot {
-                HStack {
-                    Text("ZN App")
-                    Spacer()
-                    Text("Resident \(Int(snapshot.residentMB)) MB").monospacedDigit()
-                }
-                .font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.55))
-            }
+            Text("Donate RAM: —")
         }
-        .font(.system(size: 10, weight: .medium, design: .rounded))
+        .font(.system(size: 11, weight: .semibold, design: .rounded))
         .foregroundStyle(.white)
         .padding(9)
-        .frame(width: 190)
+        .frame(width: 190, alignment: .leading)
         .background(Color.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
         .padding(.top, 44).padding(.leading, 10)
