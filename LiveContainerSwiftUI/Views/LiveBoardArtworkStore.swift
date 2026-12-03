@@ -37,6 +37,7 @@ private enum ZNLauncherMemoryPressure {
     }
     private var pendingDecodes: [DecodeJob] = []
     private var activeDecodes: [UUID: Task<UIImage?, Never>] = [:]
+    private var notificationTokens: [NSObjectProtocol] = []
     private var currentPressureLevel: Int {
         ZNLauncherMemoryPressure.level(
             available: UInt64(max(0, os_proc_available_memory())),
@@ -95,7 +96,59 @@ private enum ZNLauncherMemoryPressure {
         thumbnailCache.countLimit = 32
         shelfCache.totalCostLimit = 4 * 1024 * 1024
         shelfCache.countLimit = 12
+        installLifecycleObservers()
         reloadFromDisk()
+    }
+
+    /// React to OS pressure and lifecycle changes even when the artwork shelf is not
+    /// currently requesting images. This keeps transient presentation work from
+    /// competing with a guest that is being launched or is already running.
+    private func installLifecycleObservers() {
+        let center = NotificationCenter.default
+        notificationTokens.append(center.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.trimTransientImages(pause: false)
+                self.lastAppliedPressureLevel = nil
+                self.refreshMemoryPressure()
+            }
+        })
+        notificationTokens.append(center.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.trimTransientImages(pause: true) }
+        })
+        notificationTokens.append(center.addObserver(
+            forName: UIApplication.willEnterForegroundNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.resumeDecoding()
+                self.lastAppliedPressureLevel = nil
+                self.refreshMemoryPressure()
+            }
+        })
+        notificationTokens.append(center.addObserver(
+            forName: ProcessInfo.thermalStateDidChangeNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.lastAppliedPressureLevel = nil
+                self.refreshMemoryPressure()
+            }
+        })
+        notificationTokens.append(center.addObserver(
+            forName: .NSProcessInfoPowerStateDidChange,
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.startPendingDecodes() }
+        })
     }
     private func imageCost(_ image: UIImage) -> Int {
         if let cg = image.cgImage { return cg.bytesPerRow * cg.height }
