@@ -98,9 +98,13 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }
     NSString *filename = [NSString stringWithFormat:@"shared-mem-%@.bin", uuid.UUIDString.lowercaseString];
     NSURL *fileURL = [directory URLByAppendingPathComponent:filename];
-    NSString *rootPath = directory.URLByStandardizingPath.path;
+    NSArray<NSString *> *directoryComponents = directory.URLByStandardizingPath.pathComponents;
+    NSArray<NSString *> *fileComponents = fileURL.URLByStandardizingPath.pathComponents;
+    BOOL pathSafe = fileComponents.count == directoryComponents.count + 1 &&
+        [[fileComponents subarrayWithRange:NSMakeRange(0, directoryComponents.count)] isEqualToArray:directoryComponents] &&
+        [fileComponents.lastObject isEqualToString:filename];
     NSString *filePath = fileURL.URLByStandardizingPath.path;
-    if (![filePath hasPrefix:[rootPath stringByAppendingString:@"/"]]) {
+    if (!pathSafe) {
         reply(NO, getpid(), 0, 0, @"Backing file escaped the proof directory.");
         return;
     }
