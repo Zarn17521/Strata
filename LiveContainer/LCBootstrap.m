@@ -374,8 +374,8 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     
     NSString *hudKey = [NSString stringWithFormat:@"%@:%@", isSharedBundle ? @"shared" : @"local", selectedApp ?: @"builtin:sidestore"];
     NSMutableDictionary *hudRequests = [[lcSharedDefaults dictionaryForKey:@"StrataMetalHUDApps"] mutableCopy] ?: [NSMutableDictionary new];
-    // Beta 1.0.0 temporarily disables Apple Metal HUD; keep the request path reversible.
-    const BOOL strataMetalHUD = NO;
+    // Consume the per-app opt-in once for this guest launch.
+    const BOOL strataMetalHUD = [hudRequests[hudKey] boolValue];
     [hudRequests removeObjectForKey:hudKey];
     [lcSharedDefaults setObject:hudRequests forKey:@"StrataMetalHUDApps"];
     setenv("MTL_HUD_ENABLED", strataMetalHUD ? "1" : "0", 1);
