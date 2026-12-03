@@ -14,10 +14,16 @@
 #import <UIKit/UIKit.h>
 #import <mach/mach.h>
 #import <mach-o/dyld.h>
-#import <Security/SecTask.h>
 #import "../LiveContainer/utils.h"
 #import "../LiveContainer/Tweaks/Tweaks.h"
 #import "../SideStoreSupport/XPCServer.h"
+
+// SecTask is documented by Apple, but its standalone header is not present in
+// every iOS SDK. Resolve the Security.framework entry points at runtime so the
+// diagnostic can compile against those SDKs without importing a missing header.
+typedef struct __SecTask *ZNSecTaskRef;
+typedef ZNSecTaskRef (*ZNSecTaskCreateFromSelfFn)(CFAllocatorRef allocator);
+typedef CFTypeRef (*ZNSecTaskCopyValueForEntitlementFn)(ZNSecTaskRef task, CFStringRef entitlement, CFErrorRef *error);
 
 @interface LiveProcessHandler : NSObject<NSExtensionRequestHandling>
 @end
@@ -80,10 +86,15 @@ static void ZNWriteAppGroupEntitlementDiagnostic(void) {
         BOOL entitlementArrayValid = NO;
         NSString *readError = nil;
 
-        SecTaskRef task = SecTaskCreateFromSelf(kCFAllocatorDefault);
-        if (task) {
+        void *securityFramework = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_NOW);
+        ZNSecTaskCreateFromSelfFn createTask = securityFramework
+            ? (ZNSecTaskCreateFromSelfFn)dlsym(securityFramework, "SecTaskCreateFromSelf") : NULL;
+        ZNSecTaskCopyValueForEntitlementFn copyEntitlement = securityFramework
+            ? (ZNSecTaskCopyValueForEntitlementFn)dlsym(securityFramework, "SecTaskCopyValueForEntitlement") : NULL;
+        ZNSecTaskRef task = createTask ? createTask(kCFAllocatorDefault) : NULL;
+        if (task && copyEntitlement) {
             CFErrorRef cfError = NULL;
-            CFTypeRef value = SecTaskCopyValueForEntitlement(
+            CFTypeRef value = copyEntitlement(
                 task, CFSTR("com.apple.security.application-groups"), &cfError);
             if (value) {
                 entitlementReadSucceeded = YES;
@@ -106,8 +117,9 @@ static void ZNWriteAppGroupEntitlementDiagnostic(void) {
             if (cfError) CFRelease(cfError);
             CFRelease(task);
         } else {
-            readError = @"SecTaskCreateFromSelf failed.";
+            readError = task ? @"SecTaskCopyValueForEntitlement is unavailable." : @"SecTaskCreateFromSelf is unavailable or failed.";
         }
+        if (securityFramework) dlclose(securityFramework);
 
         BOOL hasActiveGroup = activeGroupID.length > 0 && ![activeGroupID isEqualToString:@"Unknown"];
         BOOL matched = entitlementReadSucceeded && entitlementArrayValid && hasActiveGroup &&
