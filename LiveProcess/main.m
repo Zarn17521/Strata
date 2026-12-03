@@ -8,6 +8,7 @@
 #import <dlfcn.h>
 #import "StrataJITGuestGate.h"
 #import "StrataGuestMemory.h"
+#import "StrataRAMDonorTest.h"
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../LiveContainer/StrataRuntimePath.h"
 #import <UIKit/UIKit.h>
@@ -90,7 +91,19 @@ int LiveProcessMain(int argc, char *argv[]) {
     if (guestExtension) {
         return LCRunGuestExtension(guestExtension, LiveProcessHandler.extensionContext);
     }
-    
+
+    // The opt-in test is armed from ZN Memory settings and only runs when the host
+    // passes its one-shot anonymous XPC endpoint with this LiveProcess request.
+    if ([appInfo[@"znRAMDonorTest"] boolValue]) {
+        NSXPCListenerEndpoint *endpoint = appInfo[@"znRAMDonorEndpoint"];
+        NSString *group = appInfo[@"strataDiagnosticsGroup"];
+        if (endpoint && group.length) {
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+                ZNRunRAMDonorRuntimeTest(endpoint, group);
+            });
+        }
+    }
+
     // Check if we received a request to execute a custom payload
     NSString *customPayloadDylib = appInfo[@"customPayloadDylib"];
     if(customPayloadDylib) {
