@@ -15,6 +15,23 @@
 #import "LCSharedUtils.h"
 #import "utils.h"
 #import "UIKitPrivate+MultitaskSupport.h"
+#import "../LiveProcess/StrataRAMDonorTest.h"
+
+@interface ZNRAMDonorHost : NSObject <NSXPCListenerDelegate, ZNRAMDonorTestHost>
+@end
+
+@implementation ZNRAMDonorHost
+- (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
+    (void)listener;
+    newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNRAMDonorTestHost)];
+    newConnection.exportedObject = self;
+    [newConnection resume];
+    return YES;
+}
+- (void)ping:(uint64_t)sequence reply:(void (^)(uint64_t, double))reply {
+    reply(sequence, NSProcessInfo.processInfo.systemUptime);
+}
+@end
 
 @interface AppSceneViewController()
 @property int resizeDebounceToken;
@@ -31,6 +48,8 @@
 @property(nonatomic) NSString *sceneID;
 @property(nonatomic) NSExtension* extension;
 @property(nonatomic) bool isAppTerminationCleanUpCalled;
+@property(nonatomic, strong) NSXPCListener *znRAMDonorListener;
+@property(nonatomic, strong) ZNRAMDonorHost *znRAMDonorHost;
 @end
 
 @implementation AppSceneViewController
@@ -126,6 +145,18 @@
         userInfo[@"strataJITGroup"] = [LCSharedUtils appGroupID];
         NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
         self.strataJITRecordURL = [root URLByAppendingPathComponent:[NSString stringWithFormat:@"Library/StrataJITGuest/%@.json", jitToken]];
+    }
+
+    // One-shot Host <-> LiveProcess diagnostic channel. The listener is retained
+    // by this scene controller for the full lifetime of the guest extension.
+    NSUserDefaults *sharedDefaults = NSUserDefaults.lcSharedDefaults;
+    if ([sharedDefaults boolForKey:@"ZN_RAM_DONOR_TEST_ARMED"]) {
+        self.znRAMDonorHost = [ZNRAMDonorHost new];
+        self.znRAMDonorListener = [NSXPCListener anonymousListener];
+        self.znRAMDonorListener.delegate = self.znRAMDonorHost;
+        [self.znRAMDonorListener resume];
+        userInfo[@"znRAMDonorTest"] = @YES;
+        userInfo[@"znRAMDonorEndpoint"] = self.znRAMDonorListener.endpoint;
     }
     item.userInfo = userInfo;
     
