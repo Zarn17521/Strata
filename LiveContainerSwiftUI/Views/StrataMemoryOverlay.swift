@@ -41,13 +41,10 @@ struct StrataMemoryOverlayView: View {
     private let timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("FPS: —")
-                Spacer()
-                Text("RAM: " + (primarySample?.footprint.map { mb($0) } ?? "—"))
-                    .monospacedDigit()
-            }
+        VStack(alignment: .leading, spacing: 5) {
+            Text("FPS: —")
+            Text("RAM: " + (primarySample?.footprint.map { mb($0) } ?? "—"))
+                .monospacedDigit()
             Text("Donate RAM: —")
         }
         .font(.system(size: 11, weight: .semibold, design: .rounded))
