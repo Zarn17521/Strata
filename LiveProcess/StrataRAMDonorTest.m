@@ -145,6 +145,7 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
         BOOL verifyReply = ZNWaitForReply(verified, 30.0);
         stage[@"hostByteMismatches"] = @(hostMismatches == UINT64_MAX ? 0 : hostMismatches);
         stage[@"guestToHostReadPassed"] = @(verifyReply && hostVerified && hostMismatches == 0);
+        stage[@"sharedMemoryWritePassed"] = @(writeSynced && verifyReply && hostVerified && hostMismatches == 0);
         if (!verifyReply) stage[@"error"] = verifyError ?: @"Host verification timed out.";
     } else {
         stage[@"error"] = @"Guest could not safely open, validate, or MAP_SHARED the Host backing file.";
