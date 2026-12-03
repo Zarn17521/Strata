@@ -44,7 +44,25 @@ struct LCAppSettingsView: View {
         self.appInfo = model.appInfo
         self._model = ObservedObject(wrappedValue: model)
     }
-    
+
+    private var metalHUDPreferenceKey: String {
+        "\\(model.uiIsShared ? "shared" : "local"):\\(appInfo.relativeBundlePath ?? model.bundleIdentifier)"
+    }
+
+    private var launchWithMetalHUDBinding: Binding<Bool> {
+        Binding(
+            get: {
+                let preferences = LCUtils.appGroupUserDefault.dictionary(forKey: "StrataMetalHUDApps") as? [String: Bool] ?? [:]
+                return preferences[metalHUDPreferenceKey] ?? false
+            },
+            set: { enabled in
+                var preferences = LCUtils.appGroupUserDefault.dictionary(forKey: "StrataMetalHUDApps") as? [String: Bool] ?? [:]
+                preferences[metalHUDPreferenceKey] = enabled
+                LCUtils.appGroupUserDefault.set(preferences, forKey: "StrataMetalHUDApps")
+            }
+        )
+    }
+
     var body: some View {
         Form {
             Section {
@@ -149,6 +167,12 @@ struct LCAppSettingsView: View {
                 }
                 .disabled(model.uiIs32bit)
                 Text("Zn declares system Game Mode support for both host and guest processes. Request Game Mode uses a fullscreen launch; Game Mode + JIT also requests JIT. Turn system Game Mode on or off in Control Center while Zn is active. iOS controls activation for the host, not independently for each library item. This does not grant extra RAM.").font(.footnote).foregroundStyle(.secondary)
+                Toggle(isOn: launchWithMetalHUDBinding) {
+                    Label("Launch with Metal HUD", systemImage: "gauge.with.dots.needle.67percent")
+                }
+                Text("Launch this app with Apple's Metal HUD overlay. This is a per-app launch option and does not change the iPhone Developer setting.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 Toggle(isOn: $model.uiIsJITNeeded) {
                     Text("lc.appSettings.launchWithJit".loc)
                 }
