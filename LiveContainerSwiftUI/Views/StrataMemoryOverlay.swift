@@ -93,8 +93,9 @@ struct StrataMemoryOverlayView: View {
             origin: "ZN HUD",
             statusNote: "Resident set size for this process; physical memory is device RAM."
         )
-        ZNMemoryBridgeStore.shared.save(captured)
-        bridgeSnapshot = ZNMemoryBridgeStore.shared.latestSnapshot()
+        // Keep HUD samples local: they must not overwrite the LiveProcess heartbeat
+        // shared with Settings through the App Group container.
+        bridgeSnapshot = captured
 
         guard let group = LCSharedUtils.appGroupID(), let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
         let directory = root.appendingPathComponent("Library/StrataDiagnostics/Live", isDirectory: true)
