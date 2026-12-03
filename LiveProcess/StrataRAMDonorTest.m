@@ -49,48 +49,124 @@ static BOOL ZNPing(NSXPCConnection *connection, uint64_t sequence, double timeou
     return YES;
 }
 
-static NSDictionary *ZNRunAllocationStage(NSUInteger megabytes) {
-    const size_t size = (size_t)megabytes * 1024 * 1024;
-    NSDictionary *before = ZNMemorySample();
-    uint64_t availableBefore = [before[@"availableBytes"] unsignedLongLongValue];
+static uint8_t ZNHostPatternByte(size_t offset) {
+    static const uint8_t magic[] = {'Z','N','M','A','P','S','H','R'};
+    if (offset < sizeof(magic)) return magic[offset];
+    return (uint8_t)((offset * 131u + (offset >> 8) * 17u + 0x5Au) & 0xFFu);
+}
+static uint8_t ZNGuestPatternByte(size_t offset) {
+    static const uint8_t magic[] = {'Z','N','G','U','E','S','T','2'};
+    if (offset < sizeof(magic)) return magic[offset];
+    return (uint8_t)((offset * 29u + (offset >> 7) * 11u + 0xA5u) & 0xFFu);
+}
+
+static BOOL ZNWaitForReply(dispatch_semaphore_t semaphore, NSTimeInterval timeout) {
+    return dispatch_semaphore_wait(semaphore, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(timeout * NSEC_PER_SEC))) == 0;
+}
+
+static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, NSString *appGroupID,
+                                                     NSUInteger megabytes, uint64_t *hostPidOut) {
+    size_t size = (size_t)megabytes * 1024u * 1024u;
+    NSString *token = NSUUID.UUID.UUIDString.lowercaseString;
     NSMutableDictionary *stage = [@{
-        @"requestedMB": @(megabytes),
-        @"before": before,
-        @"allocationSucceeded": @NO,
-        @"releaseSucceeded": @NO,
-        @"status": @"not_started"
+        @"sizeMB":@(megabytes), @"regionSizeBytes":@(size),
+        @"hostMmapPassed":@NO, @"guestMmapPassed":@NO,
+        @"hostToGuestReadPassed":@NO, @"guestToHostReadPassed":@NO,
+        @"sharedMemoryWritePassed":@NO, @"hostMunmapPassed":@NO,
+        @"guestMunmapPassed":@NO, @"releasePassed":@NO,
+        @"byteMismatches":@0, @"hostByteMismatches":@0,
+        @"mappedAddress":@{@"host":[NSNull null], @"guest":[NSNull null]},
+        @"stageToken":token
     } mutableCopy];
 
-    // Keep at least 512 MiB of reported headroom before attempting each bounded stage.
-    if (availableBefore < 512ULL * 1024 * 1024) {
-        stage[@"status"] = @"skipped_low_headroom";
-        stage[@"skipReason"] = @"Available memory below 512 MiB safety threshold.";
-        stage[@"afterRelease"] = ZNMemorySample();
+    dispatch_semaphore_t prepared = dispatch_semaphore_create(0);
+    __block BOOL hostOK = NO;
+    __block uint64_t hostPID = 0, hostAddress = 0, hostSize = 0;
+    __block NSString *prepareError = nil;
+    id<ZNRAMDonorTestHost> proxy = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+        prepareError = error.localizedDescription ?: @"Host XPC prepare failed.";
+        dispatch_semaphore_signal(prepared);
+    }];
+    [proxy prepareSharedMemoryStage:token sizeMB:megabytes reply:^(BOOL ok, uint64_t pid, uint64_t address, uint64_t bytes, NSString *errorMessage) {
+        hostOK = ok; hostPID = pid; hostAddress = address; hostSize = bytes; prepareError = errorMessage;
+        dispatch_semaphore_signal(prepared);
+    }];
+    if (!ZNWaitForReply(prepared, 15.0) || !hostOK || hostSize != size) {
+        stage[@"error"] = prepareError ?: @"Host did not prepare a valid shared mapping.";
         return stage;
     }
+    stage[@"hostMmapPassed"] = @YES;
+    stage[@"mappedAddress"] = @{@"host":@(hostAddress), @"guest":[NSNull null]};
+    if (hostPidOut) *hostPidOut = hostPID;
 
-    void *region = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-    if (region == MAP_FAILED) {
-        stage[@"status"] = @"allocation_failed";
-        stage[@"allocationError"] = @"mmap returned MAP_FAILED";
-        stage[@"afterRelease"] = ZNMemorySample();
-        return stage;
+    NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:appGroupID];
+    NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics/SharedMemoryProof" isDirectory:YES];
+    NSString *filename = [NSString stringWithFormat:@"shared-mem-%@.bin", token];
+    NSURL *fileURL = [directory URLByAppendingPathComponent:filename];
+    NSString *rootPath = directory.URLByStandardizingPath.path;
+    NSString *filePath = fileURL.URLByStandardizingPath.path;
+    BOOL pathSafe = rootPath.length && [filePath hasPrefix:[rootPath stringByAppendingString:@"/"]];
+    int fd = pathSafe ? open(filePath.fileSystemRepresentation, O_RDWR | O_NOFOLLOW, 0) : -1;
+    struct stat st = {0};
+    BOOL fileValid = fd >= 0 && fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && (uint64_t)st.st_size == size;
+    void *mapping = fileValid ? mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0) : MAP_FAILED;
+    if (fd >= 0) close(fd);
+    BOOL guestMapped = mapping != MAP_FAILED;
+    stage[@"guestMmapPassed"] = @(guestMapped);
+    if (guestMapped) {
+        stage[@"mappedAddress"] = @{@"host":@(hostAddress), @"guest":@((uint64_t)(uintptr_t)mapping)};
+        uint8_t *bytes = mapping;
+        uint64_t mismatches = 0;
+        for (size_t i = 0; i < size; i++) if (bytes[i] != ZNHostPatternByte(i)) mismatches++;
+        stage[@"byteMismatches"] = @(mismatches);
+        BOOL hostToGuest = mismatches == 0;
+        stage[@"hostToGuestReadPassed"] = @(hostToGuest);
+        for (size_t i = 0; i < size; i++) bytes[i] = ZNGuestPatternByte(i);
+        BOOL writeSynced = msync(mapping, size, MS_SYNC) == 0;
+        stage[@"sharedMemoryWritePassed"] = @(writeSynced);
+        dispatch_semaphore_t verified = dispatch_semaphore_create(0);
+        __block BOOL hostVerified = NO;
+        __block uint64_t hostMismatches = UINT64_MAX;
+        __block NSString *verifyError = nil;
+        id<ZNRAMDonorTestHost> verifyProxy = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+            verifyError = error.localizedDescription ?: @"Host XPC verify failed.";
+            dispatch_semaphore_signal(verified);
+        }];
+        [verifyProxy verifyGuestSharedMemoryStage:token sizeMB:megabytes
+                            guestToHostReadPassed:writeSynced
+                                   byteMismatches:mismatches
+                                            reply:^(BOOL ok, uint64_t mismatchCount, NSString *errorMessage) {
+            hostVerified = ok; hostMismatches = mismatchCount; verifyError = errorMessage;
+            dispatch_semaphore_signal(verified);
+        }];
+        BOOL verifyReply = ZNWaitForReply(verified, 30.0);
+        stage[@"hostByteMismatches"] = @(hostMismatches == UINT64_MAX ? 0 : hostMismatches);
+        stage[@"guestToHostReadPassed"] = @(verifyReply && hostVerified && hostMismatches == 0);
+        if (!verifyReply) stage[@"error"] = verifyError ?: @"Host verification timed out.";
+    } else {
+        stage[@"error"] = @"Guest could not safely open, validate, or MAP_SHARED the Host backing file.";
     }
 
-    // Touch one byte per page so the test measures committed physical pages, not lazy virtual space.
-    const size_t pageSize = (size_t)getpagesize();
-    for (size_t offset = 0; offset < size; offset += pageSize) {
-        ((volatile uint8_t *)region)[offset] = (uint8_t)(offset / pageSize);
-    }
-    stage[@"allocationSucceeded"] = @YES;
-    stage[@"afterAllocation"] = ZNMemorySample();
-
-    BOOL released = munmap(region, size) == 0;
-    stage[@"releaseSucceeded"] = @(released);
-    usleep(250000);
-    stage[@"afterRelease"] = ZNMemorySample();
-    stage[@"status"] = released ? @"pass" : @"release_failed";
-    if (!released) stage[@"releaseError"] = @"munmap returned an error";
+    BOOL guestUnmapped = !guestMapped || munmap(mapping, size) == 0;
+    stage[@"guestMunmapPassed"] = @(guestUnmapped);
+    dispatch_semaphore_t finished = dispatch_semaphore_create(0);
+    __block BOOL hostUnmapped = NO, unlinked = NO, released = NO;
+    __block NSString *finishError = nil;
+    id<ZNRAMDonorTestHost> finishProxy = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+        finishError = error.localizedDescription ?: @"Host XPC cleanup failed.";
+        dispatch_semaphore_signal(finished);
+    }];
+    [finishProxy finishSharedMemoryStage:token sizeMB:megabytes guestMunmapPassed:guestUnmapped
+                                  reply:^(BOOL hostOK2, BOOL fileUnlinked, BOOL releaseOK, uint64_t address, NSString *errorMessage) {
+        (void)address;
+        hostUnmapped = hostOK2; unlinked = fileUnlinked; released = releaseOK; finishError = errorMessage;
+        dispatch_semaphore_signal(finished);
+    }];
+    BOOL finishReply = ZNWaitForReply(finished, 15.0);
+    stage[@"hostMunmapPassed"] = @(finishReply && hostUnmapped);
+    stage[@"releasePassed"] = @(finishReply && released && guestUnmapped && hostUnmapped && unlinked);
+    stage[@"fileUnlinked"] = @(finishReply && unlinked);
+    if (!finishReply || !released) stage[@"cleanupError"] = finishError ?: @"One or more cleanup operations failed.";
     return stage;
 }
 
