@@ -56,7 +56,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 - (void)prepareSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
                            reply:(void (^)(BOOL, uint64_t, uint64_t, uint64_t, NSString *))reply {
     NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:stageToken ?: @""];
-    if (!uuid || !(@[@16, @32, @64].containsObject(@(sizeMB)))) {
+    if (!uuid || ![@[@16, @32, @64] containsObject:@(sizeMB)]) {
         reply(NO, getpid(), 0, 0, @"Invalid UUID stage token or unsupported stage size.");
         return;
     }
