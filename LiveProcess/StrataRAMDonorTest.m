@@ -4,6 +4,7 @@
 #import <sys/mman.h>
 #import <unistd.h>
 #import <string.h>
+#import <float.h>
 
 static NSDictionary *ZNMemorySample(void) {
     task_vm_info_data_t vm = {0};
@@ -86,6 +87,7 @@ static NSDictionary *ZNRunAllocationStage(NSUInteger megabytes) {
 
     BOOL released = munmap(region, size) == 0;
     stage[@"releaseSucceeded"] = @(released);
+    usleep(250000);
     stage[@"afterRelease"] = ZNMemorySample();
     stage[@"status"] = released ? @"pass" : @"release_failed";
     if (!released) stage[@"releaseError"] = @"munmap returned an error";
