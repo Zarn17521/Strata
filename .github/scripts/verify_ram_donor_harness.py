@@ -9,13 +9,22 @@ ui = (root / "LiveContainerSwiftUI/Views/StrataMemoryCapabilities.swift").read_t
 main = (root / "LiveProcess/main.m").read_text()
 
 checks = {
-    "shared XPC protocol": "ZNRAMDonorTestHost" in header and "ping:(uint64_t)sequence" in header,
-    "100 sequential XPC requests": "sequence <= 100" in runner and '"requestsAttempted": @100' in runner,
-    "two-second request timeout": "2.0" in runner and "timeouts" in runner,
+    "shared XPC protocol": all(name in header for name in (
+        "ZNRAMDonorTestHost", "prepareSharedMemoryStage", "verifyGuestSharedMemoryStage",
+        "finishSharedMemoryStage", "ping:(uint64_t)sequence")),
+    "100 sequential XPC requests": "sequence <= 100" in runner and '"requestsAttempted":@100' in runner,
+    "two-second ping timeout": "2.0" in runner and "timeouts" in runner,
     "disconnect and reconnect diagnostics": "interruptionHandler" in runner and "reconnectPassed" in runner,
-    "bounded 16/32/64 MB stages": "@[@16, @32, @64]" in runner,
-    "real page commitment and release": "mmap(" in runner and "munmap(" in runner and "getpagesize()" in runner,
-    "helper footprint and headroom": "phys_footprint" in runner and "os_proc_available_memory()" in runner,
+    "16/32/64 MB shared-memory stages": "@[@16, @32, @64]" in runner,
+    "Host UUID backing file with exclusive no-follow create": "O_CREAT | O_EXCL | O_NOFOLLOW" in host and "shared-mem-%@" in host,
+    "Host ftruncate and MAP_SHARED": "ftruncate(fd" in host and "MAP_SHARED" in host,
+    "Guest safe open and file validation": "O_RDWR | O_NOFOLLOW" in runner and "S_ISREG(st.st_mode)" in runner,
+    "Guest MAP_SHARED mapping": "MAP_SHARED" in runner and "mmap(NULL, size" in runner,
+    "bidirectional byte-by-byte patterns": "ZNHostPatternByte" in runner and "ZNGuestPatternByte" in runner,
+    "Host independently verifies Guest response": "ZNGuestPatternByte(i)" in host and "hostMismatches" in host,
+    "both sides unmap and backing file cleanup": "munmap(mapping, size)" in runner and "munmap(mapping, size)" in host and "unlink(path.fileSystemRepresentation)" in host,
+    "Schema v2 and process proof gates": '"schemaVersion":@2' in runner and "sameProcessProof" in runner and "crossProcessVerified" in runner,
+    "helper PID is not fabricated": '"helperPid":[NSNull null]' in runner,
     "JSON export": 'ram-donor-test.json' in runner and "Copy latest RAM Donor test JSON" in ui,
     "host listener endpoint handoff": "anonymousListener" in host and "znRAMDonorEndpoint" in host,
     "LiveProcess test invocation": "ZNRunRAMDonorRuntimeTest" in main,
@@ -25,4 +34,4 @@ for label, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + label)
 if not all(checks.values()):
     raise SystemExit(1)
-print("PASS: RAM Donor harness source checks.")
+print("PASS: Shared-memory RAM Donor source checks.")
