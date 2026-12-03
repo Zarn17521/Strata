@@ -14,6 +14,7 @@
 #import <UIKit/UIKit.h>
 #import <mach/mach.h>
 #import <mach-o/dyld.h>
+#import <Security/SecTask.h>
 #import "../LiveContainer/utils.h"
 #import "../LiveContainer/Tweaks/Tweaks.h"
 #import "../SideStoreSupport/XPCServer.h"
@@ -69,6 +70,102 @@ static void ZNPublishLiveProcessMemorySnapshot(void) {
     }
 }
 
+// Record the entitlement actually attached to this running LiveProcess signature.
+// Source .entitlements files are only requests; SecTask reads the current process signature.
+static void ZNWriteAppGroupEntitlementDiagnostic(void) {
+    @autoreleasepool {
+        NSString *activeGroupID = [LCSharedUtils appGroupID] ?: @"Unknown";
+        NSMutableArray<NSString *> *signedGroups = [NSMutableArray array];
+        BOOL entitlementReadSucceeded = NO;
+        BOOL entitlementArrayValid = NO;
+        NSString *readError = nil;
+
+        SecTaskRef task = SecTaskCreateFromSelf(kCFAllocatorDefault);
+        if (task) {
+            CFErrorRef cfError = NULL;
+            CFTypeRef value = SecTaskCopyValueForEntitlement(
+                task, CFSTR("com.apple.security.application-groups"), &cfError);
+            if (value) {
+                entitlementReadSucceeded = YES;
+                if (CFGetTypeID(value) == CFArrayGetTypeID()) {
+                    entitlementArrayValid = YES;
+                    NSArray *groups = (__bridge NSArray *)value;
+                    for (id item in groups) {
+                        if ([item isKindOfClass:NSString.class]) [signedGroups addObject:item];
+                    }
+                } else {
+                    readError = [NSString stringWithFormat:@"Unexpected entitlement value type: %@",
+                                 CFBridgingRelease(CFCopyTypeIDDescription(CFGetTypeID(value)))];
+                }
+                CFRelease(value);
+            } else if (cfError) {
+                readError = [(__bridge NSError *)cfError localizedDescription] ?: @"Entitlement lookup returned NULL.";
+            } else {
+                readError = @"Entitlement lookup returned NULL (key may be absent).";
+            }
+            if (cfError) CFRelease(cfError);
+            CFRelease(task);
+        } else {
+            readError = @"SecTaskCreateFromSelf failed.";
+        }
+
+        BOOL hasActiveGroup = activeGroupID.length > 0 && ![activeGroupID isEqualToString:@"Unknown"];
+        BOOL matched = entitlementReadSucceeded && entitlementArrayValid && hasActiveGroup &&
+                       [signedGroups containsObject:activeGroupID];
+        NSString *status = !entitlementReadSucceeded ? @"UNREADABLE" :
+                           !entitlementArrayValid ? @"INVALID_TYPE" :
+                           !hasActiveGroup ? @"NO_ACTIVE_GROUP" :
+                           matched ? @"MATCH" : @"MISMATCH";
+        NSMutableDictionary *report = [@{
+            @"schemaVersion": @1,
+            @"testName": @"ZN LiveProcess Signed App Group Entitlement",
+            @"timestamp": @(NSDate.date.timeIntervalSince1970),
+            @"pid": @(getpid()),
+            @"bundleIdentifier": NSBundle.mainBundle.bundleIdentifier ?: @"Unknown",
+            @"executionMode": @"LiveProcess",
+            @"activeAppGroupID": activeGroupID,
+            @"signedApplicationGroups": [signedGroups copy],
+            @"entitlementReadSucceeded": @(entitlementReadSucceeded),
+            @"entitlementArrayValid": @(entitlementArrayValid),
+            @"appGroupEntitlementMatched": @(matched),
+            @"status": status
+        } mutableCopy];
+        if (readError.length) report[@"readError"] = readError;
+
+        NSError *jsonError = nil;
+        NSData *json = [NSJSONSerialization dataWithJSONObject:report
+                                                       options:NSJSONWritingPrettyPrinted
+                                                         error:&jsonError];
+        if (!json) {
+            NSLog(@"[ZNAppGroupEntitlement] JSON serialization failed: %@", jsonError);
+            return;
+        }
+
+        NSURL *groupRoot = hasActiveGroup
+            ? [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:activeGroupID]
+            : nil;
+        NSURL *directory = groupRoot
+            ? [groupRoot URLByAppendingPathComponent:@"Library/StrataDiagnostics" isDirectory:YES]
+            : [NSURL fileURLWithPath:[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches/StrataDiagnostics"] isDirectory:YES];
+        NSError *directoryError = nil;
+        [NSFileManager.defaultManager createDirectoryAtURL:directory
+                              withIntermediateDirectories:YES
+                                               attributes:nil
+                                                    error:&directoryError];
+        NSURL *reportURL = [directory URLByAppendingPathComponent:@"app-group-entitlement.json"];
+        NSError *writeError = nil;
+        BOOL written = [json writeToURL:reportURL options:NSDataWritingAtomic error:&writeError];
+        report[@"diagnosticWritten"] = @(written);
+        report[@"diagnosticPath"] = reportURL.path ?: @"Unknown";
+        if (!written) report[@"writeError"] = writeError.localizedDescription ?: @"Unable to write diagnostic file.";
+
+        // Log the complete small JSON record as a fallback when the App Group
+        // container is unavailable and the extension-local cache cannot be browsed.
+        NSString *jsonText = [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
+        NSLog(@"[ZNAppGroupEntitlement] %@", jsonText ?: @"JSON unavailable");
+    }
+}
+
 static void ZNStartLiveProcessMemoryHeartbeat(void) {
     if (znMemoryHeartbeatTimer) return;
     znMemoryHeartbeatTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
@@ -87,6 +184,7 @@ int LiveProcessMain(int argc, char *argv[]) {
     NSDictionary *appInfo = LiveProcessHandler.retrievedAppInfo;
     NSCAssert(appInfo, @"Failed to retrieve app info");
     ZNStartLiveProcessMemoryHeartbeat();
+    ZNWriteAppGroupEntitlementDiagnostic();
     NSDictionary *guestExtension = appInfo[@"LCGuestExtension"];
     if (guestExtension) {
         return LCRunGuestExtension(guestExtension, LiveProcessHandler.extensionContext);
