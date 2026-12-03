@@ -94,7 +94,11 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
         hostOK = ok; hostPID = pid; hostAddress = address; hostSize = bytes; prepareError = errorMessage;
         dispatch_semaphore_signal(prepared);
     }];
-    if (!ZNWaitForReply(prepared, 15.0) || !hostOK || hostSize != size) {
+    BOOL prepareReply = ZNWaitForReply(prepared, 15.0);
+    // Preserve the Host PID from a failure reply for diagnostics. Assign only
+    // after the wait so a late XPC callback cannot write through this stack pointer.
+    if (hostPidOut && hostPID) *hostPidOut = hostPID;
+    if (!prepareReply || !hostOK || hostSize != size) {
         // The Host may have completed creation just as the reply timed out.
         // Ask it to dispose of this token even when Guest never received the mapping metadata.
         dispatch_semaphore_t abortSignal = dispatch_semaphore_create(0);
