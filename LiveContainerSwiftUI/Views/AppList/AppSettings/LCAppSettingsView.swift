@@ -46,7 +46,7 @@ struct LCAppSettingsView: View {
     }
 
     private var metalHUDPreferenceKey: String {
-        "\\(model.uiIsShared ? "shared" : "local"):\\(appInfo.relativeBundlePath ?? model.bundleIdentifier)"
+        "\(model.uiIsShared ? "shared" : "local"):\(appInfo.relativeBundlePath ?? model.bundleIdentifier)"
     }
 
     private var launchWithMetalHUDBinding: Binding<Bool> {
