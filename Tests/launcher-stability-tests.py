@@ -12,6 +12,10 @@ guest_controls = (ROOT / "LiveContainer/StrataGuestControls.m").read_text()
 settings = (ROOT / "LiveContainerSwiftUI/Views/StrataSettingsApp.swift").read_text()
 memory_overlay = (ROOT / "LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").read_text()
 memory_store = (ROOT / "LiveContainerSwiftUI/Views/LiveBoardArtworkStore.swift").read_text()
+memory_process = (ROOT / "LiveContainer/StrataProcessMemory.m").read_text()
+memory_process_header = (ROOT / "LiveContainer/StrataProcessMemory.h").read_text()
+guest_memory = (ROOT / "LiveProcess/StrataGuestMemory.m").read_text()
+bootstrap = (ROOT / "LiveContainer/LCBootstrap.m").read_text()
 
 theme_ids = re.findall(r'\.init\(id: "([^"]+)"', built_in_skins)
 project = (ROOT / "LiveContainer.xcodeproj/project.pbxproj").read_text()
@@ -59,6 +63,16 @@ checks = {
     "controller presses glow and depress then release": all(key in guest_controls for key in ("zn.press.glow", "zn.press.down", "zn.press.lift")),
     "only Classic and Wide display layouts are offered": '("Classic", "classic")' in settings and '("Wide", "wide")' in settings and '("Full Screen", "full")' not in settings and '"StrataNxDisplayLayout"' in settings,
     "Switchboard is the only home presentation": 'presentation = "Switchboard"' in switchboard and 'if presentation != "Switchboard" { presentation = "Switchboard" }' in switchboard,
+    "memory co-location is derived from Host PID versus current Guest PID":
+        "validHostPID.intValue == pid" in memory_process
+        and '"coLocated": @(guestSharesHostProcess)' in memory_process
+        and "guestSharesProcess" not in memory_process,
+    "guestExtension records its own helper PID and receives the Host PID":
+        '@"guestExtension", hostPID, @(getpid())' in guest_memory,
+    "inProcess records the Host PID as the current process":
+        '@"inProcess", @(getpid()), nil' in bootstrap,
+    "memory diagnostics API cannot be forced into a wrong co-location mode":
+        "BOOL guestSharesProcess" not in memory_process_header,
     "memory overlay reports footprint instead of a fabricated limit": "sample.limit" not in memory_overlay and "used" in memory_overlay,
     "memory overlay reports system headroom separately": "System Headroom" in memory_overlay and "sample.available" in memory_overlay and "Free RAM —" not in memory_overlay,
     "memory overlay pressure colors match 256 MB and 768 MB thresholds":
