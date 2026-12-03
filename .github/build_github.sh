@@ -1,84 +1,94 @@
-# copy lc
-wget https://github.com/LiveContainer/dylibify/releases/download/1.0/dylibify
+#!/bin/bash
+set -euo pipefail
+
+ARCHIVE_APP="$archive_path.xcarchive/Products/Applications/LiveContainer.app"
+PACKAGE_APP="Payload/LiveContainer.app"
+HOST_ENTITLEMENTS="$RUNNER_TEMP/zn-host-signed-entitlements.plist"
+HELPER_ENTITLEMENTS="$RUNNER_TEMP/zn-helper-signed-entitlements.plist"
+WIDGET_ENTITLEMENTS=".github/sidelc/LiveWidgetExtension_adhoc.xml"
+
+wget --https-only https://github.com/LiveContainer/dylibify/releases/download/1.0/dylibify
 chmod +x dylibify
 brew install ldid
 
-# Copy the archived app into the IPA staging folder.
-# Keep the original .xcarchive intact so the signed-entitlement audit can
-# inspect the archive after both IPA variants have been packaged.
+# Capture resolved signed entitlements before modifying the staged app.
+codesign -d --entitlements :- "$ARCHIVE_APP" > "$HOST_ENTITLEMENTS" 2>/dev/null
+codesign -d --entitlements :- "$ARCHIVE_APP/PlugIns/LiveProcess.appex" > "$HELPER_ENTITLEMENTS" 2>/dev/null
+plutil -lint "$HOST_ENTITLEMENTS"
+plutil -lint "$HELPER_ENTITLEMENTS"
+
 mkdir -p Payload
-ditto "$archive_path.xcarchive/Products/Applications/LiveContainer.app" "Payload/LiveContainer.app"
+ditto "$ARCHIVE_APP" "$PACKAGE_APP"
+python3 .github/scripts/prepare_zn_icon.py --package "$PACKAGE_APP"
 
-# Install and validate loose primary PNGs before either IPA is packaged.
-python3 .github/scripts/prepare_zn_icon.py --package Payload/LiveContainer.app || exit 1
-
-# temporarily move sidestore support framrwork to tmp before zip
-mkdir tmp
-mv Payload/LiveContainer.app/Frameworks/SideStoreSupport.framework ./tmp
-
+# Standalone IPA intentionally omits SideStoreSupport.framework. Sign after
+# moving it so the Host resource seal matches the exact packaged contents.
+mkdir -p tmp
+mv "$PACKAGE_APP/Frameworks/SideStoreSupport.framework" ./tmp/
+codesign --force --sign - --entitlements "$HOST_ENTITLEMENTS" "$PACKAGE_APP"
+codesign --verify --deep --strict "$PACKAGE_APP"
 zip -r "$scheme.ipa" "Payload" -x "._*" -x ".DS_Store" -x "__MACOSX"
 
-mv ./tmp/SideStoreSupport.framework Payload/LiveContainer.app/Frameworks
+# Restore SideStore support and perform all SideStore-specific edits first.
+mv ./tmp/SideStoreSupport.framework "$PACKAGE_APP/Frameworks/"
 
-# put sidestore related keys into Info.plist and settings bundle
-/usr/libexec/PlistBuddy -c 'Add :ALTAppGroups array' ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c 'Add :ALTAppGroups: string group.com.SideStore.SideStore' ./Payload/LiveContainer.app/Info.plist
+/usr/libexec/PlistBuddy -c 'Add :ALTAppGroups array' "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c 'Add :ALTAppGroups: string group.com.SideStore.SideStore' "$PACKAGE_APP/Info.plist"
 
-/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1 dict" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLName string com.kdt.livecontainer.sidestoreurlscheme" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes array" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes:0 string sidestore" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:2 dict" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:2:CFBundleURLName string com.kdt.livecontainer.sidestorebackupurlscheme" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:2:CFBundleURLSchemes array" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:2:CFBundleURLSchemes:0 string sidestore-com.kdt.livecontainer" ./Payload/LiveContainer.app/Info.plist
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1 dict" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLName string com.kdt.livecontainer.sidestoreurlscheme" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes array" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes:0 string sidestore" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:2 dict" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:2:CFBundleURLName string com.kdt.livecontainer.sidestorebackupurlscheme" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:2:CFBundleURLSchemes array" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:2:CFBundleURLSchemes:0 string sidestore-com.kdt.livecontainer" "$PACKAGE_APP/Info.plist"
 
-/usr/libexec/PlistBuddy -c "Add :INIntentsSupported array" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :INIntentsSupported:0 string RefreshAllIntent" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :INIntentsSupported:1 string ViewAppIntent" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :NSUserActivityTypes array" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :NSUserActivityTypes:0 string RefreshAllIntent" ./Payload/LiveContainer.app/Info.plist
-/usr/libexec/PlistBuddy -c "Add :NSUserActivityTypes:1 string ViewAppIntent" ./Payload/LiveContainer.app/Info.plist
+/usr/libexec/PlistBuddy -c "Add :INIntentsSupported array" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :INIntentsSupported:0 string RefreshAllIntent" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :INIntentsSupported:1 string ViewAppIntent" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :NSUserActivityTypes array" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :NSUserActivityTypes:0 string RefreshAllIntent" "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :NSUserActivityTypes:1 string ViewAppIntent" "$PACKAGE_APP/Info.plist"
 
-/usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:Type string PSToggleSwitchSpecifier" ./Payload/LiveContainer.app/Settings.bundle/Root.plist
-/usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:Title string Open SideStore" ./Payload/LiveContainer.app/Settings.bundle/Root.plist
-/usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:Key string LCOpenSideStore" ./Payload/LiveContainer.app/Settings.bundle/Root.plist
-/usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:DefaultValue bool false" ./Payload/LiveContainer.app/Settings.bundle/Root.plist
+/usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:Type string PSToggleSwitchSpecifier" "$PACKAGE_APP/Settings.bundle/Root.plist"
+/usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:Title string Open SideStore" "$PACKAGE_APP/Settings.bundle/Root.plist"
+/usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:Key string LCOpenSideStore" "$PACKAGE_APP/Settings.bundle/Root.plist"
+/usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:DefaultValue bool false" "$PACKAGE_APP/Settings.bundle/Root.plist"
 
-# download SideStore
 cd tmp
 wget https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa
-unzip SideStore.ipa
+unzip -q SideStore.ipa
 cd ..
 
-# SideStore
-mv ./tmp/Payload/SideStore.app ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework
-./dylibify ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore.dylib
-rm ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
-mv ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore.dylib ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
-ldid -S"" ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
-cp ./.github/sidelc/LCAppInfo.plist ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/
+mv ./tmp/Payload/SideStore.app "$PACKAGE_APP/Frameworks/SideStoreApp.framework"
+./dylibify "$PACKAGE_APP/Frameworks/SideStoreApp.framework/SideStore" "$PACKAGE_APP/Frameworks/SideStoreApp.framework/SideStore.dylib"
+rm "$PACKAGE_APP/Frameworks/SideStoreApp.framework/SideStore"
+mv "$PACKAGE_APP/Frameworks/SideStoreApp.framework/SideStore.dylib" "$PACKAGE_APP/Frameworks/SideStoreApp.framework/SideStore"
+ldid -S"" "$PACKAGE_APP/Frameworks/SideStoreApp.framework/SideStore"
+cp ./.github/sidelc/LCAppInfo.plist "$PACKAGE_APP/Frameworks/SideStoreApp.framework/"
 
-# copy intents
-cp ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Intents.intentdefinition ./Payload/LiveContainer.app/
-cp ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/ViewApp.intentdefinition ./Payload/LiveContainer.app/
-cp -r ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Metadata.appintents ./Payload/LiveContainer.app/Metadata.appintents
-sed -i '' 's/9SideStore20RefreshAllAppsIntentV/16SideStoreSupport20RefreshAllAppsIntentV/g' ./Payload/LiveContainer.app/Metadata.appintents/extract.actionsdata
-sed -i '' 's/9SideStore26RefreshAllAppsWidgetIntentV/16SideStoreSupport26RefreshAllAppsWidgetIntentV/g' ./Payload/LiveContainer.app/Metadata.appintents/extract.actionsdata
+cp "$PACKAGE_APP/Frameworks/SideStoreApp.framework/Intents.intentdefinition" "$PACKAGE_APP/"
+cp "$PACKAGE_APP/Frameworks/SideStoreApp.framework/ViewApp.intentdefinition" "$PACKAGE_APP/"
+cp -r "$PACKAGE_APP/Frameworks/SideStoreApp.framework/Metadata.appintents" "$PACKAGE_APP/Metadata.appintents"
+sed -i '' 's/9SideStore20RefreshAllAppsIntentV/16SideStoreSupport20RefreshAllAppsIntentV/g' "$PACKAGE_APP/Metadata.appintents/extract.actionsdata"
+sed -i '' 's/9SideStore26RefreshAllAppsWidgetIntentV/16SideStoreSupport26RefreshAllAppsWidgetIntentV/g' "$PACKAGE_APP/Metadata.appintents/extract.actionsdata"
 
-# AltWidgetExtension
-mv ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/PlugIns/AltWidgetExtension.appex ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex
+mv "$PACKAGE_APP/Frameworks/SideStoreApp.framework/PlugIns/AltWidgetExtension.appex" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex"
 widget_host_id="${ZN_INSTALLED_HOST_ID:-com.kdt.livecontainer}"
 widget_bundle_id="${widget_host_id}.LiveWidget"
-/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $widget_bundle_id"  ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Info.plist
-/usr/libexec/PlistBuddy -c "Set :CFBundleExecutable LiveWidgetExtension"  ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Info.plist
-mv ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/AltWidgetExtension ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/LiveWidgetExtension
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $widget_bundle_id" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleExecutable LiveWidgetExtension" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/Info.plist"
+mv "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/AltWidgetExtension" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/LiveWidgetExtension"
 
-# Sign
-rm -r .zsign_cache
-find payloadlc/Payload -type d -name "_CodeSignature" -exec rm -r {} +
+# Existing Xcode-signed LiveProcess.appex is untouched. Re-sign the changed
+# SideStore framework and widget, then seal the Host app last.
+codesign --force --sign - "$PACKAGE_APP/Frameworks/SideStoreApp.framework"
+codesign --force --sign - --entitlements "$WIDGET_ENTITLEMENTS" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex"
+codesign --force --sign - --entitlements "$HOST_ENTITLEMENTS" "$PACKAGE_APP"
+codesign --verify --deep --strict "$PACKAGE_APP"
+plutil -lint "$PACKAGE_APP/Info.plist"
+plutil -lint "$PACKAGE_APP/Settings.bundle/Root.plist"
 
-ldid -S.github/sidelc/LiveWidgetExtension_adhoc.xml ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/LiveWidgetExtension
-
-# package
+# No plist/resource/executable changes are allowed after Host signing.
 zip -r "$scheme+SideStore.ipa" "Payload" -x "._*" -x ".DS_Store" -x "__MACOSX"

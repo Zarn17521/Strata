@@ -153,6 +153,9 @@ audit_app() {
   log "- Embedded profile status is reported independently for host and extension."
   log "- An absent profile in an ad-hoc/SideStore-targeted artifact does not prove the final SideStore-installed signature state."
   log "- Runtime memory behavior and entitlement authorization are separate checks."
+  log "- In-process Guest code executes inside the Host process; process-level entitlements are the Host executable signature entitlements."
+  log "- The Guest source app executable is not embedded in this Host IPA, so its independent code signature is not audited by this artifact."
+  log "- An absent embedded.mobileprovision means profile authorization cannot be established from this IPA; the final SideStore-installed signing state must be audited separately."
 }
 
 log ""

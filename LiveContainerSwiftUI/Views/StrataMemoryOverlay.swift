@@ -27,7 +27,8 @@ private struct StrataMemorySample: Identifiable, Equatable {
     let pid: Int
     let role: String
     let name: String
-    let footprint: UInt64
+    let footprint: UInt64?
+    let footprintLabel: String
     let available: UInt64
     var id: Int { pid }
 }
@@ -47,23 +48,27 @@ struct StrataMemoryOverlayView: View {
                     Text(label(sample)).lineLimit(1)
                     Spacer(minLength: 6)
                     VStack(alignment: .trailing, spacing: 1) {
-                        Text("\(mb(sample.footprint)) used").monospacedDigit()
-                        Text(sample.available > 0 ? "\(mb(sample.available)) free" : "Free RAM —")
+                        Text(sample.footprint.map { "\(mb($0)) \(sample.footprintLabel)" } ?? "Footprint —").monospacedDigit()
+                        Text(sample.available > 0 ? "\(mb(sample.available)) System Headroom" : "System Headroom —")
                             .monospacedDigit()
                             .foregroundStyle(pressureColor(sample.available))
                     }
-                    Text("pk \(mb(peaks[sample.pid] ?? sample.footprint))").monospacedDigit().foregroundStyle(.white.opacity(0.6))
+                    Text(sample.footprint.map { "pk \(mb(peaks[sample.pid] ?? $0))" } ?? "pk —").monospacedDigit().foregroundStyle(.white.opacity(0.6))
                 }
             }
             Divider().overlay(Color.white.opacity(0.3))
             HStack {
                 Text("Total Used").bold()
                 Spacer()
-                Text(mb(samples.reduce(0) { $0 + $1.footprint })).monospacedDigit().bold()
+                Text(mb(samples.reduce(UInt64(0)) { $0 + ($1.footprint ?? 0) })).monospacedDigit().bold()
                 Text("pk \(mb(peakTotal))").monospacedDigit().foregroundStyle(.white.opacity(0.6))
             }
             if samples.isEmpty { Text("Waiting for process samples…").foregroundStyle(.white.opacity(0.7)) }
-            Text("Pressure indicator: estimated from available-memory thresholds; not an OS-native pressure notification.")
+            Text("Total Used may count shared memory more than once when multiple processes map the same pages.")
+                .font(.system(size: 8, weight: .regular))
+                .foregroundStyle(.white.opacity(0.65))
+                .fixedSize(horizontal: false, vertical: true)
+            Text("System Headroom is reported by os_proc_available_memory(); pressure is estimated from thresholds, not an OS-native notification.")
                 .font(.system(size: 8, weight: .regular))
                 .foregroundStyle(.white.opacity(0.65))
                 .fixedSize(horizontal: false, vertical: true)
@@ -105,31 +110,70 @@ struct StrataMemoryOverlayView: View {
         let directory = root.appendingPathComponent("Library/StrataDiagnostics/Live", isDirectory: true)
         let now = Date().timeIntervalSince1970
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        var next: [StrataMemorySample] = []
+        var byPID: [Int: StrataMemorySample] = [:]
         for file in files where file.lastPathComponent.hasPrefix("proc-") {
             guard let data = try? Data(contentsOf: file), let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let pid = value["pid"] as? Int, let time = value["time"] as? Double else { continue }
-            if now - time > 4 { try? FileManager.default.removeItem(at: file); continue }   // process gone
-            next.append(StrataMemorySample(pid: pid, role: value["role"] as? String ?? "process", name: value["name"] as? String ?? "",
-                                           footprint: (value["footprint"] as? NSNumber)?.uint64Value ?? 0, available: (value["available"] as? NSNumber)?.uint64Value ?? 0))
+            if now - time > 4 { try? FileManager.default.removeItem(at: file); continue }
+            byPID[pid] = StrataMemorySample(
+                pid: pid, role: value["role"] as? String ?? "process",
+                name: value["name"] as? String ?? "",
+                footprint: (value["footprint"] as? NSNumber)?.uint64Value,
+                footprintLabel: "process used",
+                available: (value["available"] as? NSNumber)?.uint64Value ?? 0
+            )
         }
+
+        // Guest telemetry is authoritative for Guest-only footprint. Merge by PID
+        // so an in-process Guest and Host/Helper process are represented only once.
+        let guestFile = root.appendingPathComponent("Library/StrataDiagnostics/guest-memory.json")
+        if let data = try? Data(contentsOf: guestFile),
+           let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let pid = (value["guestPid"] as? Int) ?? (value["pid"] as? Int),
+           let sampledAt = value["sampledAt"] as? Double,
+           now - sampledAt <= 35 {
+            let guestFootprint = (value["footprintBytes"] as? NSNumber)?.uint64Value
+            let available = (value["availableBytes"] as? NSNumber)?.uint64Value ?? byPID[pid]?.available ?? 0
+            let guestName = value["guest"] as? String ?? "Guest"
+            if let guestFootprint {
+                byPID[pid] = StrataMemorySample(
+                    pid: pid, role: "guest", name: guestName,
+                    footprint: guestFootprint, footprintLabel: "guest used",
+                    available: available
+                )
+            } else if byPID[pid] == nil {
+                // Null means no Guest-only footprint; do not relabel the process
+                // footprint as memory owned exclusively by the Guest.
+                byPID[pid] = StrataMemorySample(
+                    pid: pid, role: "guest", name: guestName,
+                    footprint: nil, footprintLabel: "guest used",
+                    available: available
+                )
+            }
+        }
+        let next = Array(byPID.values)
         let order = ["Strata": 0, "Strata + app": 0, "app": 1, "helper": 2]
         let sorted = next.sorted { (order[$0.role] ?? 3, $0.pid) < (order[$1.role] ?? 3, $1.pid) }
         if samples != sorted { samples = sorted }
         var nextPeaks: [Int: UInt64] = [:]
-        for sample in sorted { nextPeaks[sample.pid] = max(peaks[sample.pid] ?? 0, sample.footprint) }
+        for sample in sorted {
+            if let footprint = sample.footprint {
+                nextPeaks[sample.pid] = max(peaks[sample.pid] ?? 0, footprint)
+            }
+        }
         if peaks != nextPeaks { peaks = nextPeaks }
-        let total = sorted.reduce(UInt64(0)) { $0 + $1.footprint }
+        let total = sorted.reduce(UInt64(0)) { $0 + ($1.footprint ?? 0) }
         if total > peakTotal { peakTotal = total }
     }
     private func label(_ s: StrataMemorySample) -> String {
         switch s.role {
         case "helper": return "Helper · " + s.name
         case "app": return s.name.isEmpty ? "App" : s.name
+        case "guest": return "Guest · " + s.name
         default: return s.name.isEmpty || s.name == "Strata" || s.name == "ZN" ? "ZN" : "ZN · " + s.name
         }
     }
-    private func color(_ role: String) -> Color { role == "helper" ? .orange : role == "app" ? .green : .cyan }
+    private func color(_ role: String) -> Color { role == "helper" ? .orange : role == "app" ? .green : role == "guest" ? .purple : .cyan }
     // os_proc_available_memory() reports current system headroom, not an app memory limit.
     // Keep the HUD aligned with the sampler's 256 MB / 768 MB pressure thresholds.
     private func pressureColor(_ available: UInt64) -> Color {
