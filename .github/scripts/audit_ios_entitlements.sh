@@ -48,7 +48,7 @@ PY
   fi
   echo "Embedded LiveProcess extension: PRESENT"
   if codesign -d --entitlements :- "$EXTENSION_PATH" > "$RUNNER_TEMP/liveprocess-entitlements.plist" 2>/dev/null && plutil -lint "$RUNNER_TEMP/liveprocess-entitlements.plist" >/dev/null 2>&1; then
-    python3 - "$RUNNER_TEMP/SIGNED_HOST_PLIST" "$RUNNER_TEMP/liveprocess-entitlements.plist" <<'PY'
+    python3 - "$SIGNED_PLIST" "$RUNNER_TEMP/liveprocess-entitlements.plist" <<'PY'
 import plistlib, sys
 def read(path):
     try:
