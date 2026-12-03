@@ -95,7 +95,20 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
         dispatch_semaphore_signal(prepared);
     }];
     if (!ZNWaitForReply(prepared, 15.0) || !hostOK || hostSize != size) {
+        // The Host may have completed creation just as the reply timed out.
+        // Ask it to dispose of this token even when Guest never received the mapping metadata.
+        dispatch_semaphore_t abortSignal = dispatch_semaphore_create(0);
+        id<ZNRAMDonorTestHost> abortProxy = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+            (void)error; dispatch_semaphore_signal(abortSignal);
+        }];
+        [abortProxy finishSharedMemoryStage:token sizeMB:megabytes guestMunmapPassed:YES
+                                     reply:^(BOOL hostUnmapped, BOOL unlinked, BOOL released, uint64_t address, NSString *message) {
+            (void)hostUnmapped; (void)unlinked; (void)released; (void)address; (void)message;
+            dispatch_semaphore_signal(abortSignal);
+        }];
+        (void)ZNWaitForReply(abortSignal, 5.0);
         stage[@"error"] = prepareError ?: @"Host did not prepare a valid shared mapping.";
+        stage[@"releasePassed"] = @NO;
         return stage;
     }
     stage[@"hostMmapPassed"] = @YES;
