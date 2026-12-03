@@ -21,7 +21,7 @@ checks = {
     "Guest safe open and file validation": "O_RDWR | O_NOFOLLOW" in runner and "S_ISREG(st.st_mode)" in runner,
     "Guest MAP_SHARED mapping": "MAP_SHARED" in runner and "mmap(NULL, size" in runner,
     "bidirectional byte-by-byte patterns": "ZNHostPatternByte" in runner and "ZNGuestPatternByte" in runner,
-    "Host independently verifies Guest response": "ZNGuestPatternByte(i)" in host and "hostMismatches" in host,
+    "Host independently verifies Guest response": "ZNGuestPatternByte(i)" in host and "uint64_t mismatches" in host and "reply(verified, mismatches" in host,
     "both sides unmap and backing file cleanup": "munmap(mapping, size)" in runner and "munmap(mapping, size)" in host and "unlink(path.fileSystemRepresentation)" in host,
     "Host cleanup on XPC invalidation": "newConnection.invalidationHandler" in host and "cleanupAllSharedStages" in host,
     "Host stale-stage timeout cleanup": "cleanupExpiredSharedStage" in host and "300 * NSEC_PER_SEC" in host,
