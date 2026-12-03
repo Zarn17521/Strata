@@ -119,9 +119,12 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
     NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics/SharedMemoryProof" isDirectory:YES];
     NSString *filename = [NSString stringWithFormat:@"shared-mem-%@.bin", token];
     NSURL *fileURL = [directory URLByAppendingPathComponent:filename];
-    NSString *rootPath = directory.URLByStandardizingPath.path;
+    NSArray<NSString *> *directoryComponents = directory.URLByStandardizingPath.pathComponents;
+    NSArray<NSString *> *fileComponents = fileURL.URLByStandardizingPath.pathComponents;
+    BOOL pathSafe = fileComponents.count == directoryComponents.count + 1 &&
+        [[fileComponents subarrayWithRange:NSMakeRange(0, directoryComponents.count)] isEqualToArray:directoryComponents] &&
+        [fileComponents.lastObject isEqualToString:filename];
     NSString *filePath = fileURL.URLByStandardizingPath.path;
-    BOOL pathSafe = rootPath.length && [filePath hasPrefix:[rootPath stringByAppendingString:@"/"]];
     int fd = pathSafe ? open(filePath.fileSystemRepresentation, O_RDWR | O_NOFOLLOW, 0) : -1;
     struct stat st = {0};
     BOOL fileValid = fd >= 0 && fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && (uint64_t)st.st_size == size;
