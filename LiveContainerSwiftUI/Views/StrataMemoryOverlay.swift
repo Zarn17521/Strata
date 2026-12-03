@@ -41,60 +41,83 @@ struct StrataMemoryOverlayView: View {
     private let timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            ForEach(samples) { sample in
-                HStack(spacing: 6) {
-                    Circle().fill(color(sample.role)).frame(width: 6, height: 6)
-                    Text(label(sample)).lineLimit(1)
-                    Spacer(minLength: 6)
-                    VStack(alignment: .trailing, spacing: 1) {
-                        Text(sample.footprint.map { "\(mb($0)) \(sample.footprintLabel)" } ?? "Footprint —").monospacedDigit()
-                        Text(sample.available > 0 ? "\(mb(sample.available)) System Headroom" : "System Headroom —")
-                            .monospacedDigit()
-                            .foregroundStyle(pressureColor(sample.available))
-                    }
-                    Text(sample.footprint.map { "pk \(mb(peaks[sample.pid] ?? $0))" } ?? "pk —").monospacedDigit().foregroundStyle(.white.opacity(0.6))
-                }
-            }
-            Divider().overlay(Color.white.opacity(0.3))
-            HStack {
-                Text("Total Used").bold()
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 6) {
+                Image(systemName: "memorychip").foregroundStyle(.cyan)
+                Text("ZN MEMORY").font(.system(size: 10, weight: .bold, design: .rounded)).tracking(0.8)
                 Spacer()
-                Text(mb(samples.reduce(UInt64(0)) { $0 + ($1.footprint ?? 0) })).monospacedDigit().bold()
-                Text("pk \(mb(peakTotal))").monospacedDigit().foregroundStyle(.white.opacity(0.6))
+                Circle().fill(.green).frame(width: 6, height: 6)
+                Text("LIVE").font(.system(size: 8, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.7))
             }
-            if samples.isEmpty { Text("Waiting for process samples…").foregroundStyle(.white.opacity(0.7)) }
-            Text("Total Used may count shared memory more than once when multiple processes map the same pages.")
-                .font(.system(size: 8, weight: .regular))
-                .foregroundStyle(.white.opacity(0.65))
-                .fixedSize(horizontal: false, vertical: true)
-            Text("System Headroom is reported by os_proc_available_memory(); pressure is estimated from thresholds, not an OS-native notification.")
-                .font(.system(size: 8, weight: .regular))
-                .foregroundStyle(.white.opacity(0.65))
-                .fixedSize(horizontal: false, vertical: true)
+            if let main = primarySample {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(main.name.isEmpty ? "Game Process" : shortName(main.name))
+                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.8))
+                        Text(main.footprint.map { mb($0) } ?? "—")
+                            .font(.system(size: 21, weight: .bold, design: .rounded)).monospacedDigit()
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("USED").font(.system(size: 8, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.55))
+                        Text(main.footprint == nil ? "Not available" : "Process RAM")
+                            .font(.system(size: 9, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.75))
+                    }
+                }
+            } else {
+                Text("Waiting for game memory…").font(.system(size: 10, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.7))
+            }
+            Divider().overlay(Color.white.opacity(0.25))
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("DEVICE AVAILABLE").font(.system(size: 8, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.6))
+                    Text(availableBytes > 0 ? mb(availableBytes) : "—")
+                        .font(.system(size: 16, weight: .bold, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(pressureColor(availableBytes))
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("PEAK USED").font(.system(size: 8, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.6))
+                    Text(mainPeak.map { mb($0) } ?? "—")
+                        .font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit()
+                }
+            }
             if let snapshot = bridgeSnapshot {
-                Divider().overlay(Color.white.opacity(0.3))
                 HStack {
-                    Text("ZN Memory")
+                    Text("ZN App")
                     Spacer()
-                    Text("Physical \(Int(snapshot.physicalMB)) MB").monospacedDigit()
+                    Text("Resident \(Int(snapshot.residentMB)) MB").monospacedDigit()
                 }
-                HStack {
-                    Text("Resident")
-                    Spacer()
-                    Text("\(Int(snapshot.residentMB)) MB").monospacedDigit()
-                }
+                .font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.55))
             }
         }
         .font(.system(size: 10, weight: .medium, design: .rounded))
         .foregroundStyle(.white)
-        .padding(8)
-        .frame(width: 250)
-        .background(Color.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(9)
+        .frame(width: 190)
+        .background(Color.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
         .padding(.top, 44).padding(.leading, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onReceive(timer) { _ in refresh() }
         .onAppear(perform: refresh)
+    }
+
+    private var primarySample: StrataMemorySample? {
+        samples.first(where: { $0.role == "guest" }) ?? samples.first(where: { $0.role == "helper" || $0.role == "app" }) ?? samples.first
+    }
+    private var availableBytes: UInt64 {
+        primarySample?.available ?? samples.map { $0.available }.max() ?? 0
+    }
+    private var mainPeak: UInt64? {
+        guard let sample = primarySample else { return nil }
+        return peaks[sample.pid]
+    }
+    private func shortName(_ value: String) -> String {
+        if value.contains("01007ef00011e000") { return "BOTW" }
+        if value.lowercased().contains("nxnative") { return "NxNative Game" }
+        return value.components(separatedBy: ".").last ?? value
     }
 
     private func refresh() {
@@ -133,6 +156,7 @@ struct StrataMemoryOverlayView: View {
            let sampledAt = value["sampledAt"] as? Double,
            now - sampledAt <= 35 {
             let guestFootprint = (value["footprintBytes"] as? NSNumber)?.uint64Value
+            let processFootprint = (value["processFootprintBytes"] as? NSNumber)?.uint64Value
             let available = (value["availableBytes"] as? NSNumber)?.uint64Value ?? byPID[pid]?.available ?? 0
             let guestName = value["guest"] as? String ?? "Guest"
             if let guestFootprint {
@@ -141,12 +165,17 @@ struct StrataMemoryOverlayView: View {
                     footprint: guestFootprint, footprintLabel: "guest used",
                     available: available
                 )
-            } else if byPID[pid] == nil {
-                // Null means no Guest-only footprint; do not relabel the process
-                // footprint as memory owned exclusively by the Guest.
+            } else if let processFootprint {
+                // Show process footprint without labeling it as Guest-only memory.
                 byPID[pid] = StrataMemorySample(
                     pid: pid, role: "guest", name: guestName,
-                    footprint: nil, footprintLabel: "guest used",
+                    footprint: processFootprint, footprintLabel: "process used",
+                    available: available
+                )
+            } else if byPID[pid] == nil {
+                byPID[pid] = StrataMemorySample(
+                    pid: pid, role: "guest", name: guestName,
+                    footprint: nil, footprintLabel: "process used",
                     available: available
                 )
             }
