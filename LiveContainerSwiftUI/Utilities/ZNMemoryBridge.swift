@@ -1,6 +1,5 @@
 import Foundation
 import Darwin
-import Mach
 
 public struct ZNMemorySnapshot: Codable, Sendable {
     public let timestamp: Date
