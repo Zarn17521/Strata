@@ -73,7 +73,7 @@ checks = {
         and "self.trimTransientImages(pause: false)" in memory_store,
     "background pauses artwork decode and foreground resumes it":
         "UIApplication.didEnterBackgroundNotification" in memory_store
-        and "self.trimTransientImages(pause: true)" in memory_store
+        and "self?.trimTransientImages(pause: true)" in memory_store
         and "UIApplication.willEnterForegroundNotification" in memory_store
         and "self.resumeDecoding()" in memory_store,
     "thermal changes re-evaluate adaptive memory pressure":
