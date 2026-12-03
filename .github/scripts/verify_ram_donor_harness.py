@@ -27,7 +27,7 @@ checks = {
     "Host stale-stage timeout cleanup": "cleanupExpiredSharedStage" in host and "300 * NSEC_PER_SEC" in host,
     "finish size mismatch still attempts cleanup": "sizeMatches" in host and "Stage size mismatch; cleanup was attempted" in host,
     "Guest resolves same App Group container": "containerURLForSecurityApplicationGroupIdentifier:appGroupID" in runner and "SharedMemoryProof" in runner,
-    "Guest rejects path escape before open": "pathSafe" in runner and "pathSafe ? open(filePath.fileSystemRepresentation" in runner,
+    "Guest opens only the UUID backing file through a no-follow proof-directory FD": "open(directory.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)" in runner and "openat(directoryFD, filename.fileSystemRepresentation, O_RDWR | O_NOFOLLOW, 0)" in runner and 'NSString *filename = [NSString stringWithFormat:@"shared-mem-%@.bin", token];' in runner,
     "Guest cleanup failure remains a failed release": "guestMunmapPassed" in runner and "releasePassed" in runner and "finishReply && released" in runner,
     "Schema v2 and process proof gates": '"schemaVersion":@2' in runner and "sameProcessProof" in runner and "crossProcessVerified" in runner,
     "helper PID is not fabricated": '"helperPid":[NSNull null]' in runner,
