@@ -3,8 +3,11 @@ wget https://github.com/LiveContainer/dylibify/releases/download/1.0/dylibify
 chmod +x dylibify
 brew install ldid
 
-# move lc to working folder
-mv "$archive_path.xcarchive/Products/Applications" Payload
+# Copy the archived app into the IPA staging folder.
+# Keep the original .xcarchive intact so the signed-entitlement audit can
+# inspect the archive after both IPA variants have been packaged.
+mkdir -p Payload
+ditto "$archive_path.xcarchive/Products/Applications/LiveContainer.app" "Payload/LiveContainer.app"
 
 # Install and validate loose primary PNGs before either IPA is packaged.
 python3 .github/scripts/prepare_zn_icon.py --package Payload/LiveContainer.app || exit 1
