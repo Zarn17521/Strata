@@ -149,7 +149,7 @@ audit_app() {
   log "- Embedded profile status is reported independently for host and extension."
   log "- An absent profile in an ad-hoc/SideStore-targeted artifact does not prove the final SideStore-installed signature state."
   log "- Runtime memory behavior and entitlement authorization are separate checks."
-} 2>&1 | tee -a "$REPORT"
+}
 
 log ""
 log "REPORT PATH: $REPORT"
