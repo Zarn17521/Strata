@@ -2,6 +2,9 @@
 #import <mach/mach.h>
 #import <os/proc.h>
 #import <sys/mman.h>
+#import <fcntl.h>
+#import <sys/stat.h>
+#import <errno.h>
 #import <unistd.h>
 #import <string.h>
 #import <float.h>
@@ -173,92 +176,97 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
 void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGroupID) {
     @autoreleasepool {
         NSDate *startedAt = NSDate.date;
-        __block NSUInteger timeouts = 0;
-        __block NSUInteger disconnects = 0;
-        __block NSUInteger unexpectedInterruptions = 0;
+        __block NSUInteger timeouts = 0, disconnects = 0, unexpectedInterruptions = 0;
         NSMutableArray<NSNumber *> *latencies = [NSMutableArray arrayWithCapacity:100];
-        BOOL initialConnected = endpoint != nil;
-        BOOL allRequestsPassed = NO;
-        BOOL reconnectPassed = NO;
-
+        BOOL initialConnected = endpoint != nil, allRequestsPassed = NO, reconnectPassed = NO;
         NSXPCConnection *(^makeConnection)(void) = ^NSXPCConnection *{
             NSXPCConnection *connection = [[NSXPCConnection alloc] initWithListenerEndpoint:endpoint];
             connection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNRAMDonorTestHost)];
-            connection.interruptionHandler = ^{
-                @synchronized (latencies) { unexpectedInterruptions++; }
-            };
+            connection.interruptionHandler = ^{ @synchronized (latencies) { unexpectedInterruptions++; } };
+            connection.invalidationHandler = ^{};
             [connection resume];
             return connection;
         };
 
-        if (endpoint) {
-            NSXPCConnection *connection = makeConnection();
+        NSXPCConnection *connection = endpoint ? makeConnection() : nil;
+        if (connection) {
             NSUInteger passed = 0;
             for (uint64_t sequence = 1; sequence <= 100; sequence++) {
                 double latency = 0;
                 if (ZNPing(connection, sequence, 2.0, &latency, &timeouts, &disconnects)) {
-                    passed++;
-                    [latencies addObject:@(latency)];
+                    passed++; [latencies addObject:@(latency)];
                 }
             }
             allRequestsPassed = passed == 100;
             [connection invalidate];
-
-            // Verify a fresh connection can be established after an intentional close.
             NSXPCConnection *reconnected = makeConnection();
             double reconnectLatency = 0;
             reconnectPassed = ZNPing(reconnected, 101, 2.0, &reconnectLatency, &timeouts, &disconnects);
             [reconnected invalidate];
         }
 
+        NSMutableArray<NSDictionary *> *stages = [NSMutableArray arrayWithCapacity:3];
+        uint64_t hostPid = 0;
+        if (endpoint) {
+            NSXPCConnection *stageConnection = makeConnection();
+            for (NSNumber *size in @[@16, @32, @64]) {
+                uint64_t stageHostPid = 0;
+                NSDictionary *stage = ZNRunSharedMemoryStage(stageConnection, appGroupID,
+                                                              size.unsignedIntegerValue, &stageHostPid);
+                if (!hostPid && stageHostPid) hostPid = stageHostPid;
+                [stages addObject:stage];
+            }
+            [stageConnection invalidate];
+        }
+        BOOL stagesPassed = stages.count == 3;
+        for (NSDictionary *stage in stages) {
+            NSArray *required = @[@"hostMmapPassed", @"guestMmapPassed", @"hostToGuestReadPassed",
+                                  @"guestToHostReadPassed", @"sharedMemoryWritePassed",
+                                  @"hostMunmapPassed", @"guestMunmapPassed", @"releasePassed"];
+            for (NSString *key in required) if (![stage[key] boolValue]) stagesPassed = NO;
+            if ([stage[@"byteMismatches"] unsignedLongLongValue] != 0 ||
+                [stage[@"hostByteMismatches"] unsignedLongLongValue] != 0) stagesPassed = NO;
+        }
+        uint64_t guestPid = (uint64_t)getpid();
+        BOOL coLocated = hostPid != 0 && hostPid == guestPid;
+        BOOL sameProcessProof = coLocated && stagesPassed;
+        BOOL crossProcessVerified = hostPid != 0 && hostPid != guestPid && stagesPassed;
+
         double minLatency = 0, maxLatency = 0, averageLatency = 0;
         if (latencies.count) {
-            double total = 0;
-            minLatency = DBL_MAX;
+            double total = 0; minLatency = DBL_MAX;
             for (NSNumber *value in latencies) {
-                double ms = value.doubleValue;
-                minLatency = MIN(minLatency, ms);
-                maxLatency = MAX(maxLatency, ms);
-                total += ms;
+                double ms = value.doubleValue; minLatency = MIN(minLatency, ms);
+                maxLatency = MAX(maxLatency, ms); total += ms;
             }
             averageLatency = total / (double)latencies.count;
         }
-
-        NSMutableArray *stages = [NSMutableArray arrayWithCapacity:3];
-        for (NSNumber *size in @[@16, @32, @64]) {
-            [stages addObject:ZNRunAllocationStage(size.unsignedIntegerValue)];
-        }
-        BOOL allocationsPassed = YES;
-        for (NSDictionary *stage in stages) {
-            if (![stage[@"status"] isEqual:@"pass"]) allocationsPassed = NO;
-        }
-
         NSDictionary *xpc = @{
-            @"initialConnectionAvailable": @(initialConnected),
-            @"requestsAttempted": @100,
-            @"requestsPassed": @(latencies.count),
-            @"timeouts": @(timeouts),
-            @"responseOrDisconnectErrors": @(disconnects),
-            @"unexpectedInterruptions": @(unexpectedInterruptions),
-            @"reconnectPassed": @(reconnectPassed),
-            @"latencyMilliseconds": @{
-                @"min": @(latencies.count ? minLatency : 0),
-                @"average": @(averageLatency),
-                @"max": @(maxLatency)
-            }
+            @"initialConnectionAvailable":@(initialConnected), @"requestsAttempted":@100,
+            @"requestsPassed":@(latencies.count), @"timeouts":@(timeouts),
+            @"responseOrDisconnectErrors":@(disconnects),
+            @"unexpectedInterruptions":@(unexpectedInterruptions),
+            @"reconnectPassed":@(reconnectPassed),
+            @"latencyMilliseconds":@{@"min":@(latencies.count ? minLatency : 0),
+                                     @"average":@(averageLatency), @"max":@(maxLatency)}
         };
+        BOOL runtimePassed = initialConnected && allRequestsPassed && timeouts == 0 &&
+            disconnects == 0 && unexpectedInterruptions == 0 && reconnectPassed &&
+            stagesPassed && (sameProcessProof || crossProcessVerified);
         NSDictionary *report = @{
-            @"schemaVersion": @1,
-            @"testName": @"ZN RAM Donor XPC + bounded allocation runtime test",
-            @"startedAt": @(startedAt.timeIntervalSince1970),
-            @"finishedAt": @(NSDate.date.timeIntervalSince1970),
-            @"processSurvivedThroughReport": @YES,
-            @"xpc": xpc,
-            @"allocationStages": stages,
-            @"allocationStagesPassed": @(allocationsPassed),
-            @"runtimeChecksPassed": @(initialConnected && allRequestsPassed && timeouts == 0 && disconnects == 0 && unexpectedInterruptions == 0 && reconnectPassed && allocationsPassed),
-            @"jetsamStatus": @"NOT_VERIFIABLE_IN_PROCESS",
-            @"jetsamNote": @"The helper survived through report creation. iOS does not expose a definitive in-process confirmation that no later jetsam event occurred; inspect device/system diagnostics for that final check."
+            @"schemaVersion":@2,
+            @"testName":@"ZN Shared Memory Read Write Proof",
+            @"startedAt":@(startedAt.timeIntervalSince1970),
+            @"finishedAt":@(NSDate.date.timeIntervalSince1970),
+            @"executionMode":coLocated ? @"inProcess" : @"separateProcess",
+            @"hostPid":@(hostPid), @"guestPid":@(guestPid), @"helperPid":[NSNull null],
+            @"coLocated":@(coLocated), @"sameProcessProof":@(sameProcessProof),
+            @"crossProcessVerified":@(crossProcessVerified),
+            @"xpc":xpc, @"stages":stages,
+            @"allStagesPassed":@(stagesPassed), @"runtimeChecksPassed":@(runtimePassed),
+            @"processSurvivedThroughReport":@YES,
+            @"jetsamStatus":@"NOT_VERIFIABLE_IN_PROCESS",
+            @"jetsamNote":@"Inspect device/system diagnostics for final jetsam confirmation."
         };
 
         NSURL *root = appGroupID.length ? [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:appGroupID] : nil;
@@ -266,7 +274,8 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics" isDirectory:YES];
             [NSFileManager.defaultManager createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:nil];
             NSURL *url = [directory URLByAppendingPathComponent:@"ram-donor-test.json"];
-            NSData *json = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];
+            NSError *jsonError = nil;
+            NSData *json = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:&jsonError];
             if (json) [json writeToURL:url options:NSDataWritingAtomic error:nil];
             NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:appGroupID];
             [shared setBool:NO forKey:@"ZN_RAM_DONOR_TEST_ARMED"];
