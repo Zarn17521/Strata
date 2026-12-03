@@ -41,6 +41,14 @@ if host_groups != expected or helper_groups != expected:
 print("App Group source entitlements: PASS — host app and LiveProcess request identical dynamic group IDs")
 PY
 
+  if codesign -d --entitlements :- "$APP_PATH" > "$SIGNED_PLIST" 2>/dev/null && plutil -lint "$SIGNED_PLIST" >/dev/null 2>&1; then
+    echo "App signature entitlements: PRESENT"
+    /usr/libexec/PlistBuddy -c Print "$SIGNED_PLIST" 2>/dev/null || true
+  else
+    echo "App signature entitlements: NOT EXTRACTABLE"
+    echo "This archive may be unsigned/ad-hoc. The final signer (for example SideStore) must apply only entitlements allowed by its provisioning profile."
+  fi
+
   EXTENSION_PATH="$APP_PATH/PlugIns/LiveProcess.appex"
   if [[ ! -d "$EXTENSION_PATH" ]]; then
     echo "RESULT: FAIL — embedded LiveProcess.appex not found at $EXTENSION_PATH"
@@ -75,13 +83,6 @@ PY
     echo "LiveProcess signature entitlements: NOT EXTRACTABLE — verify final signed IPA after SideStore signing."
   fi
 
-  if codesign -d --entitlements :- "$APP_PATH" > "$SIGNED_PLIST" 2>/dev/null && plutil -lint "$SIGNED_PLIST" >/dev/null 2>&1; then
-    echo "App signature entitlements: PRESENT"
-    /usr/libexec/PlistBuddy -c Print "$SIGNED_PLIST" 2>/dev/null || true
-  else
-    echo "App signature entitlements: NOT EXTRACTABLE"
-    echo "This archive may be unsigned/ad-hoc. The final signer (for example SideStore) must apply only entitlements allowed by its provisioning profile."
-  fi
 
   PROFILE="$APP_PATH/embedded.mobileprovision"
   if [[ -f "$PROFILE" ]] && security cms -D -i "$PROFILE" > "$PROFILE_PLIST" 2>/dev/null; then
