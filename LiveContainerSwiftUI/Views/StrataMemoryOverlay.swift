@@ -68,12 +68,12 @@ struct StrataMemoryOverlayView: View {
                 HStack {
                     Text("ZN Memory")
                     Spacer()
-                    Text("Physical \\(Int(snapshot.physicalMB)) MB").monospacedDigit()
+                    Text("Physical \(Int(snapshot.physicalMB)) MB").monospacedDigit()
                 }
                 HStack {
                     Text("Resident")
                     Spacer()
-                    Text("\\(Int(snapshot.residentMB)) MB").monospacedDigit()
+                    Text("\(Int(snapshot.residentMB)) MB").monospacedDigit()
                 }
             }
         }
