@@ -1,13 +1,17 @@
 #!/bin/bash
 set -uo pipefail
 
-ARCHIVE_APP="\${1:?Usage: audit_signed_entitlements.sh <archive.app> <main.ipa> <sidestore.ipa>}"
-MAIN_IPA="\${2:?Missing main IPA}"
-SIDESTORE_IPA="\${3:?Missing SideStore IPA}"
+ARCHIVE_APP="${1:?Usage: audit_signed_entitlements.sh <archive.app> <main.ipa> <sidestore.ipa>}"
+MAIN_IPA="${2:?Missing main IPA}"
+SIDESTORE_IPA="${3:?Missing SideStore IPA}"
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-REPORT="\${RUNNER_TEMP:-/tmp}/zn-signed-entitlements-audit.txt"
-WORK="$(mktemp -d "\${TMPDIR:-/tmp}/zn-entitlements.XXXXXX")"
+REPORT="${GITHUB_WORKSPACE:-$ROOT_DIR}/zn-signed-entitlements-audit.txt"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/zn-entitlements.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
+
+[[ -d "$ARCHIVE_APP" ]] || { echo "::error::Archive app not found: $ARCHIVE_APP"; exit 2; }
+[[ -f "$MAIN_IPA" ]] || { echo "::error::Main IPA not found: $MAIN_IPA"; exit 2; }
+[[ -f "$SIDESTORE_IPA" ]] || { echo "::error::SideStore IPA not found: $SIDESTORE_IPA"; exit 2; }
 
 mkdir -p "$(dirname "$REPORT")"
 : > "$REPORT"
@@ -125,8 +129,8 @@ audit_app() {
 
 {
   log "ZN'S LIBRARY — SIGNED ENTITLEMENTS AUDIT"
-  log "Commit: \${GITHUB_SHA:-unknown}"
-  log "Runner: \${RUNNER_OS:-unknown}"
+  log "Commit: ${GITHUB_SHA:-unknown}"
+  log "Runner: ${RUNNER_OS:-unknown}"
   log "This report distinguishes source requests, code-signature entitlements and embedded profiles."
   audit_app "Xcode archive" "$ARCHIVE_APP"
   for ipa in "$MAIN_IPA" "$SIDESTORE_IPA"; do
