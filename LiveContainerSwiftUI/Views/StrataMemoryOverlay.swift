@@ -36,6 +36,7 @@ struct StrataMemoryOverlayView: View {
     @State private var samples: [StrataMemorySample] = []
     @State private var peaks: [Int: UInt64] = [:]
     @State private var peakTotal: UInt64 = 0
+    @State private var bridgeSnapshot: ZNMemorySnapshot?
     private let timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -61,7 +62,20 @@ struct StrataMemoryOverlayView: View {
                 Text(mb(samples.reduce(0) { $0 + $1.footprint })).monospacedDigit().bold()
                 Text("pk \(mb(peakTotal))").monospacedDigit().foregroundStyle(.white.opacity(0.6))
             }
-            if samples.isEmpty { Text("Waiting for samples…").foregroundStyle(.white.opacity(0.7)) }
+            if samples.isEmpty { Text("Waiting for process samples…").foregroundStyle(.white.opacity(0.7)) }
+            if let snapshot = bridgeSnapshot {
+                Divider().overlay(Color.white.opacity(0.3))
+                HStack {
+                    Text("ZN Memory")
+                    Spacer()
+                    Text("Physical \(Int(snapshot.physicalMB)) MB").monospacedDigit()
+                }
+                HStack {
+                    Text("Resident")
+                    Spacer()
+                    Text("\(Int(snapshot.residentMB)) MB").monospacedDigit()
+                }
+            }
         }
         .font(.system(size: 10, weight: .medium, design: .rounded))
         .foregroundStyle(.white)
@@ -75,6 +89,14 @@ struct StrataMemoryOverlayView: View {
     }
 
     private func refresh() {
+        let captured = ZNMemoryProbe.capture(
+            origin: "ZN HUD",
+            statusNote: "Resident set size for this process; physical memory is device RAM."
+        )
+        // Keep HUD samples local: they must not overwrite the LiveProcess heartbeat
+        // shared with Settings through the App Group container.
+        bridgeSnapshot = captured
+
         guard let group = LCSharedUtils.appGroupID(), let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
         let directory = root.appendingPathComponent("Library/StrataDiagnostics/Live", isDirectory: true)
         let now = Date().timeIntervalSince1970

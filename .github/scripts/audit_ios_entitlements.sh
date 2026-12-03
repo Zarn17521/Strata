@@ -25,6 +25,22 @@ PROFILE_PLIST="${RUNNER_TEMP:-/tmp}/embedded-profile.plist"
   fi
   echo "Source plist: VALID"
 
+  # The host app and LiveProcess must request the exact same dynamic store groups.
+  python3 - "$REQUESTED" "$ROOT_DIR/LiveProcess/LiveProcess.entitlements" <<'PY'
+import plistlib, sys
+with open(sys.argv[1], "rb") as f:
+    host = plistlib.load(f)
+with open(sys.argv[2], "rb") as f:
+    helper = plistlib.load(f)
+key = "com.apple.security.application-groups"
+host_groups = host.get(key, [])
+helper_groups = helper.get(key, [])
+expected = ["$(APP_GROUP_SIDESTORE)", "$(APP_GROUP_ALTSTORE)"]
+if host_groups != expected or helper_groups != expected:
+    raise SystemExit("FAIL: host app and LiveProcess do not request the same SideStore/AltStore App Groups")
+print("App Group source entitlements: PASS — host app and LiveProcess request identical dynamic group IDs")
+PY
+
   if codesign -d --entitlements :- "$APP_PATH" > "$SIGNED_PLIST" 2>/dev/null && plutil -lint "$SIGNED_PLIST" >/dev/null 2>&1; then
     echo "App signature entitlements: PRESENT"
     /usr/libexec/PlistBuddy -c Print "$SIGNED_PLIST" 2>/dev/null || true
@@ -32,6 +48,41 @@ PROFILE_PLIST="${RUNNER_TEMP:-/tmp}/embedded-profile.plist"
     echo "App signature entitlements: NOT EXTRACTABLE"
     echo "This archive may be unsigned/ad-hoc. The final signer (for example SideStore) must apply only entitlements allowed by its provisioning profile."
   fi
+
+  EXTENSION_PATH="$APP_PATH/PlugIns/LiveProcess.appex"
+  if [[ ! -d "$EXTENSION_PATH" ]]; then
+    echo "RESULT: FAIL — embedded LiveProcess.appex not found at $EXTENSION_PATH"
+    exit 1
+  fi
+  echo "Embedded LiveProcess extension: PRESENT"
+  if codesign -d --entitlements :- "$EXTENSION_PATH" > "$RUNNER_TEMP/liveprocess-entitlements.plist" 2>/dev/null && plutil -lint "$RUNNER_TEMP/liveprocess-entitlements.plist" >/dev/null 2>&1; then
+    python3 - "$SIGNED_PLIST" "$RUNNER_TEMP/liveprocess-entitlements.plist" <<'PY'
+import plistlib, sys
+def read(path):
+    try:
+        with open(path, "rb") as f:
+            return plistlib.load(f)
+    except Exception:
+        return {}
+host = read(sys.argv[1])
+helper = read(sys.argv[2])
+key = "com.apple.security.application-groups"
+host_groups = host.get(key, [])
+helper_groups = helper.get(key, [])
+if not helper_groups or not all(isinstance(g, str) and g.startswith("group.") for g in helper_groups):
+    raise SystemExit("FAIL: signed LiveProcess extension has no valid group.* App Group entitlement")
+if host_groups and host_groups != helper_groups:
+    raise SystemExit("FAIL: signed host app and LiveProcess App Group entitlements differ")
+print("LiveProcess signed App Group entitlements: PRESENT")
+if host_groups:
+    print("Signed host/LiveProcess App Group IDs: IDENTICAL")
+else:
+    print("Host signature unavailable; verify final signed IPA after SideStore signing.")
+PY
+  else
+    echo "LiveProcess signature entitlements: NOT EXTRACTABLE — verify final signed IPA after SideStore signing."
+  fi
+
 
   PROFILE="$APP_PATH/embedded.mobileprovision"
   if [[ -f "$PROFILE" ]] && security cms -D -i "$PROFILE" > "$PROFILE_PLIST" 2>/dev/null; then

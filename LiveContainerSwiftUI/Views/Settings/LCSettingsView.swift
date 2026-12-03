@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import UserNotifications
+import Combine
 
 enum JITEnablerType : Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
@@ -209,6 +210,7 @@ struct LCSettingsView: View {
                 Section {
                     NavigationLink("Automatic refresh") { StrataAutoRefreshSettings() }
                     NavigationLink("Memory and signing permissions") { StrataMemorySettings() }
+                    ZNMemoryHelperStatusRow()
                 }
                 Section {
                     Picker(selection: $selected32BitEmulator) {
@@ -798,5 +800,46 @@ struct ZNWhatsNewView: View {
                 Text("ZN — Your games. Your library.").font(.footnote).foregroundStyle(.secondary)
             }
         }.navigationTitle("What’s New").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+
+private struct ZNMemoryHelperStatusRow: View {
+    @State private var snapshot: ZNMemorySnapshot?
+    private let timer = Timer.publish(every: 5, tolerance: 1, on: .main, in: .common).autoconnect()
+
+    private var isConnected: Bool {
+        guard let snapshot, snapshot.origin == "LiveProcess", snapshot.helperActive else { return false }
+        return Date().timeIntervalSince(snapshot.timestamp) <= 15
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Label("LiveProcess Helper", systemImage: "memorychip")
+                Spacer()
+                Text(isConnected ? "Connected" : "Standby")
+                    .foregroundStyle(isConnected ? Color.green : Color.secondary)
+                    .fontWeight(.semibold)
+            }
+            if let snapshot, snapshot.origin == "LiveProcess" {
+                Text("Last update: \(snapshot.timestamp.formatted(date: .omitted, time: .standard)) · \(snapshot.statusNote)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text("RAM \(Int(snapshot.physicalMB)) MB · Resident \(Int(snapshot.residentMB)) MB")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Waiting for a LiveProcess heartbeat")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .onAppear(perform: refresh)
+        .onReceive(timer) { _ in refresh() }
+    }
+
+    private func refresh() {
+        snapshot = ZNMemoryBridgeStore.shared.latestSnapshot()
     }
 }

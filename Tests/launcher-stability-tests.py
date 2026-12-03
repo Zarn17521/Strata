@@ -68,6 +68,20 @@ checks = {
         and "warningBytes: UInt64 = 768 * 1024 * 1024" in memory_store,
     "runtime pressure refresh is transition-based":
         "lastAppliedPressureLevel" in memory_store and "guard level != lastAppliedPressureLevel else { return }" in memory_store,
+    "memory warnings immediately trim transient artwork":
+        "UIApplication.didReceiveMemoryWarningNotification" in memory_store
+        and "self.trimTransientImages(pause: false)" in memory_store,
+    "background pauses artwork decode and foreground resumes it":
+        "UIApplication.didEnterBackgroundNotification" in memory_store
+        and "self?.trimTransientImages(pause: true)" in memory_store
+        and "UIApplication.willEnterForegroundNotification" in memory_store
+        and "self.resumeDecoding()" in memory_store,
+    "thermal changes re-evaluate adaptive memory pressure":
+        "ProcessInfo.thermalStateDidChangeNotification" in memory_store
+        and "self.lastAppliedPressureLevel = nil" in memory_store,
+    "low-power changes re-evaluate artwork decode concurrency":
+        "NSProcessInfoPowerStateDidChange" in memory_store
+        and "self.startPendingDecodes()" in memory_store,
     "pressure trims only transient launcher artwork caches":
         "trimTransientImages(pause: false)" in memory_store and "cache.removeAllObjects()" in memory_store
         and "thumbnailCache.removeAllObjects()" in memory_store and "shelfCache.removeAllObjects()" in memory_store,
