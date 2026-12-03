@@ -56,7 +56,7 @@ jobs:
           if team and not re.fullmatch(r"[A-Z0-9]{10}", team):
               raise SystemExit("Team ID must be exactly 10 uppercase letters/digits.")
           derived_host = f"com.kdt.livecontainer.{team}" if team else ""
-          if supplied_host and not re.fullmatch(r"com\\.kdt\\.livecontainer\\.[A-Z0-9]{10}", supplied_host):
+          if supplied_host and not (supplied_host.startswith("com.kdt.livecontainer.") and re.fullmatch(r"[A-Z0-9]{10}", supplied_host.rsplit(".", 1)[-1])):
               raise SystemExit("Expected com.kdt.livecontainer.<10-character Team ID>.")
           if supplied_host and derived_host and supplied_host != derived_host:
               raise SystemExit("The supplied host Bundle ID does not match the supplied Team ID.")
