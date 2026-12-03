@@ -57,21 +57,30 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 - (void)ping:(uint64_t)sequence reply:(void (^)(uint64_t, double))reply {
     reply(sequence, NSProcessInfo.processInfo.systemUptime);
 }
+- (void)cleanupRecord:(NSDictionary *)record {
+    void *mapping = [record[@"mapping"] pointerValue];
+    size_t size = [record[@"size"] unsignedLongLongValue];
+    int fd = [record[@"fd"] intValue];
+    NSString *path = record[@"path"];
+    if (mapping && mapping != MAP_FAILED) munmap(mapping, size);
+    if (fd >= 0) close(fd);
+    if (path.length) unlink(path.fileSystemRepresentation);
+}
+- (void)cleanupExpiredSharedStage:(NSString *)stageToken {
+    NSDictionary *record = nil;
+    @synchronized (self) {
+        record = self.sharedStages[stageToken];
+        if (record) [self.sharedStages removeObjectForKey:stageToken];
+    }
+    if (record) [self cleanupRecord:record];
+}
 - (void)cleanupAllSharedStages {
     NSArray<NSDictionary *> *records = nil;
     @synchronized (self) {
         records = self.sharedStages.allValues;
         [self.sharedStages removeAllObjects];
     }
-    for (NSDictionary *record in records) {
-        void *mapping = [record[@"mapping"] pointerValue];
-        size_t size = [record[@"size"] unsignedLongLongValue];
-        int fd = [record[@"fd"] intValue];
-        NSString *path = record[@"path"];
-        if (mapping && mapping != MAP_FAILED) munmap(mapping, size);
-        if (fd >= 0) close(fd);
-        if (path.length) unlink(path.fileSystemRepresentation);
-    }
+    for (NSDictionary *record in records) [self cleanupRecord:record];
 }
 - (void)prepareSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
                            reply:(void (^)(BOOL, uint64_t, uint64_t, uint64_t, NSString *))reply {
@@ -121,6 +130,11 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }
     NSDictionary *record = @{@"path":filePath, @"size":@(size), @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
     @synchronized (self) { self.sharedStages[stageToken] = record; }
+    // A lost XPC connection or Guest timeout must not leave an App Group file indefinitely.
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_SEC), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        [weakSelf cleanupExpiredSharedStage:stageToken];
+    });
     reply(YES, (uint64_t)getpid(), (uint64_t)(uintptr_t)mapping, (uint64_t)size, nil);
 }
 - (void)verifyGuestSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
