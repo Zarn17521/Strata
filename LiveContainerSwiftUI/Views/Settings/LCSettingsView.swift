@@ -820,7 +820,7 @@ private struct ZNMemoryHelperStatusRow: View {
                 Spacer()
                 Text(isConnected ? "Connected" : "Standby")
                     .foregroundStyle(isConnected ? Color.green : Color.secondary)
-                    .fontWeight(.semibold)
+    
             }
             if let snapshot, snapshot.origin == "LiveProcess" {
                 Text("Last update: \(snapshot.timestamp.formatted(date: .omitted, time: .standard)) · \(snapshot.statusNote)")
