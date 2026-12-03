@@ -84,7 +84,10 @@ public enum ZNMemoryProbe {
 }
 
 public final class ZNMemoryBridgeStore {
-    public static let shared = ZNMemoryBridgeStore(suiteName: LCSharedUtils.appGroupID())
+    public static let shared: ZNMemoryBridgeStore = {
+        let groupID = LCSharedUtils.appGroupID()
+        return ZNMemoryBridgeStore(suiteName: groupID == "Unknown" ? nil : groupID)
+    }()
 
     private let defaults: UserDefaults
     private let key = "zn_library_memory_snapshot_v1"
