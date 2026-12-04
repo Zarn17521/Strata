@@ -29,9 +29,9 @@
 @end
 
 
-// Versioned production bridge contract. This is an API definition only; the
-// diagnostic ZNRAMDonorTestHost protocol below remains separate until the
-// Host session manager and Guest adapter implement this contract end-to-end.
+// Versioned Guest Bridge contract. The Host implements this contract on the
+// opt-in diagnostic endpoint; LiveProcess exercises it with a bounded smoke test.
+// It is not yet the always-on production channel or an NxNative allocator adapter.
 static const NSUInteger ZNDonorGuestBridgeProtocolVersion = 1;
 
 @protocol ZNDonorGuestBridgeV1 <ZNRAMDonorTestHost>
