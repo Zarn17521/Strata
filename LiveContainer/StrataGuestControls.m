@@ -995,12 +995,12 @@ static void StrataEnableNxSkinTouchMapping(UIView *pad) {
     NSLog(@"[Strata] NxNative white art touch targets mapped to native DmGamepad");
 }
 
+// Controller skin rendering is disabled. NxNative keeps its native gamepad and
+// physical-controller input path; legacy artwork code below is unreachable.
 static NSString * const StrataNxSkinStyleKey = @"StrataNxSkinStyle";
 static BOOL StrataNxSkinIsEnabled(NSString *group) {
-    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]];
-    id saved = [defaults objectForKey:@"StrataNxSkinEnabled"];
-    BOOL enabled = saved ? [saved boolValue] : YES;
-    return group.length > 0 && enabled;
+    (void)group;
+    return NO;
 }
 static const NSInteger StrataNxSkinViewTag = 877144;
 

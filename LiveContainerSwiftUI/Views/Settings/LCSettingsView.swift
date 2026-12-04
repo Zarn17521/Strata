@@ -752,7 +752,7 @@ struct ZNWhatsNewView: View {
             }
             Section {
                 Label("Optimize ON", systemImage: "memorychip")
-                Text("Uses smaller artwork caches and reduces controller visual updates. Illustrated NxNative skins use fewer pixels after you relaunch NxNative.")
+                Text("Uses smaller launcher artwork caches and reduces background visual work. Relaunch NxNative games to apply the lower-memory profile.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Label("Optimize OFF", systemImage: "memorychip")
                 Text("Uses standard artwork quality and normal controller visual updates. Automatic memory pressure cleanup still runs.")
@@ -793,7 +793,7 @@ struct ZNWhatsNewView: View {
                 Label("Controller navigation, favorites and custom categories", systemImage: "arrow.left.arrow.right")
             }
             Section("Compatibility") {
-                Text("Existing JIT, Game Mode, Metal HUD, graphics settings and Bundle ID remain unchanged.")
+                Text("Existing JIT, Game Mode, Apple Metal HUD, graphics settings and Bundle ID remain unchanged.")
             }
             Section("Beta Notice") {
                 Text("Long-session stability and performance improvements are still being evaluated.")

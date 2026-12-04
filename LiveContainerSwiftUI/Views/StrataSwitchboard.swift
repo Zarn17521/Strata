@@ -626,17 +626,14 @@ struct StrataSwitchboard: View {
         busy = true
         controller.stop()
         audio.stop()
-        let before = LCUtils.appGroupUserDefault.bool(forKey: StrataMemoryOverlay.key)
-            ? LCUtils.strataLauncherMemorySample() : nil
+        let before = LCUtils.strataLauncherMemorySample()
         trimPresentationCaches(pause: true)
         pendingLaunch = Task { @MainActor in
             let remaining = await artwork.waitForLaunchDecodeDrain()
             guard !Task.isCancelled else { return }
             pendingLaunch = nil
-            if let before {
-                let after = LCUtils.strataLauncherMemorySample()
-                saveLaunchMemorySample(before: before, after: after, pendingDecodes: remaining)
-            }
+            let after = LCUtils.strataLauncherMemorySample()
+            saveLaunchMemorySample(before: before, after: after, pendingDecodes: remaining)
             // Decode stays paused until the existing return or failure signal.
             action(app)
         }
@@ -859,45 +856,3 @@ private struct ZNLinkCap: Shape {
 }
 
 
-// Monochrome two-arrow phone rotation glyph, matching the header reference.
-// Only the phone rotates to show the current library orientation.
-private struct ZNLibraryRotateIcon: View {
-    let landscape: Bool
-
-    var body: some View {
-        GeometryReader { geo in
-            let side = min(geo.size.width, geo.size.height)
-            ZStack {
-                Path { p in
-                    // Upper clockwise arrow.
-                    p.move(to: CGPoint(x: 7, y: 7))
-                    p.addQuadCurve(to: CGPoint(x: 28, y: 12), control: CGPoint(x: 21, y: -3))
-                    p.move(to: CGPoint(x: 23, y: 9))
-                    p.addLine(to: CGPoint(x: 28, y: 12))
-                    p.addLine(to: CGPoint(x: 30, y: 6))
-                    // Lower clockwise arrow.
-                    p.move(to: CGPoint(x: 25, y: 25))
-                    p.addQuadCurve(to: CGPoint(x: 4, y: 20), control: CGPoint(x: 11, y: 35))
-                    p.move(to: CGPoint(x: 9, y: 23))
-                    p.addLine(to: CGPoint(x: 4, y: 20))
-                    p.addLine(to: CGPoint(x: 2, y: 26))
-                }
-                .stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-                .frame(width: 32, height: 32)
-                VStack(spacing: 0) {
-                    RoundedRectangle(cornerRadius: 2.7)
-                        .strokeBorder(lineWidth: 1.8)
-                        .frame(width: 12, height: 19)
-                        .overlay(alignment: .bottom) {
-                            Capsule().frame(width: 4.5, height: 1.5).padding(.bottom, 3)
-                        }
-                }
-                .rotationEffect(.degrees(landscape ? 90 : 0))
-            }
-            .frame(width: 32, height: 32)
-            .scaleEffect(side / 32)
-            .frame(width: geo.size.width, height: geo.size.height)
-        }
-        .accessibilityHidden(true)
-    }
-}

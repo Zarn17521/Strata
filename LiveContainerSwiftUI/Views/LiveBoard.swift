@@ -11,7 +11,7 @@ struct LiveBoardRootView: View {
 
     var body: some View {
         LCAppListView(openInterface: { presentSettings(destination: nil) })
-        .onAppear { if mode != "switchboard" { mode = "switchboard" }; StrataMemoryOverlay.shared.apply() }
+        .onAppear { if mode != "switchboard" { mode = "switchboard" } }
         .preferredColorScheme(switchboardDark ? .dark : .light)
         .sheet(isPresented: $destinationPresented, onDismiss: { sharedModel.selectedTab = .apps; NotificationCenter.default.post(name: LiveBoardControllerInput.resumeNotification, object: nil) }) {
             VStack(spacing: 0) {

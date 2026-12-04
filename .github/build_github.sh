@@ -19,7 +19,6 @@ plutil -lint "$HELPER_ENTITLEMENTS"
 
 mkdir -p Payload
 ditto "$ARCHIVE_APP" "$PACKAGE_APP"
-python3 .github/scripts/prepare_zn_icon.py --package "$PACKAGE_APP"
 
 # Standalone IPA intentionally omits SideStoreSupport.framework. Sign after
 # moving it so the Host resource seal matches the exact packaged contents.

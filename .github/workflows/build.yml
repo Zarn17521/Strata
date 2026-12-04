@@ -83,7 +83,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/strata-skin-venv"
+          python3 -m venv "$RUNNER_TEMP/strata-image-venv"
           "$RUNNER_TEMP/strata-skin-venv/bin/python" -m pip install --disable-pip-version-check "opencv-python-headless==4.13.0.92"
       - name: Prepare ZN game boot intro
         shell: bash
@@ -112,6 +112,17 @@ jobs:
           assert "dispatch_source_set_cancel_handler(timer, ^{ diagnosticsTimer = nil; });" not in memory
           guest = Path("LiveContainer/StrataGuestControls.m").read_text()
           assert "Controller skin rendering is disabled" in guest
+          home = Path("LiveContainerSwiftUI/Views/LiveBoardHomeScreen.swift").read_text()
+          console = Path("LiveContainerSwiftUI/Views/LiveBoardConsoleScreen.swift").read_text()
+          settings = Path("LiveContainerSwiftUI/Views/StrataSettingsApp.swift").read_text()
+          launcher = Path("LiveContainerSwiftUI/Views/LiveBoard.swift").read_text()
+          switchboard = Path("LiveContainerSwiftUI/Views/StrataSwitchboard.swift").read_text()
+          assert "LiveBoardOrientationLock(mask: .landscape)" not in home
+          assert "LiveBoardLandscapeLock(" not in console
+          assert "LiveBoardOrientation.setLandscape(false" not in console
+          assert "StrataMemoryOverlay" not in settings + launcher + switchboard
+          assert not Path("LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").exists()
+          assert "prepare_zn_icon.py" not in Path(".github/build_github.sh").read_text()
           assert "ZNInstallStandaloneHUD" not in guest
           assert "ZNCompactPerformanceHUD.h" not in guest
           assert 'unsetenv("DM_ROTATION")' in guest

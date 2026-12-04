@@ -159,8 +159,7 @@ struct LiveBoardConsoleScreen: View {
                 .ignoresSafeArea()
                 .accessibilityIdentifier("console.backdrop")
         }
-        .background(LiveBoardLandscapeLock(enabled: !launching && !launchReturned))
-        .preferredColorScheme(.dark)
+                .preferredColorScheme(.dark)
         .sheet(isPresented: $layoutSettings, onDismiss: bindController) { consoleLayoutSettings }
         .sheet(item: $appearanceApp, onDismiss: bindController) { app in LiveBoardAppAppearance(app: app.app) }
         .sheet(isPresented: $jitSetup, onDismiss: bindController) { LiveBoardJITSetup() }
@@ -574,9 +573,6 @@ struct LiveBoardConsoleScreen: View {
     }
     private func activate(_ app: LCAppModel, forceJIT: Bool = false, gameMode: Bool = false) {
         guard !launching, !movingLaunchButton else { return }
-        let launcherWindow = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            .flatMap { $0.windows }.first { $0.isKeyWindow }
-        LiveBoardOrientation.setLandscape(false, window: launcherWindow)
         controller.stop(); audio.stop(); launching = true
         Task { @MainActor in
             if gameMode, let launchInGameMode { await launchInGameMode(app) }
