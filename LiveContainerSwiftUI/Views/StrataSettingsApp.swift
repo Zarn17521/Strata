@@ -339,7 +339,6 @@ struct ZNRealControllerSettings: View {
     static func cleanNow() {
         NotificationCenter.default.post(name: LiveBoardArtworkStore.trimNotification, object: nil)
         LiveBoardIconStore.invalidate()
-        StrataNxTrimSkinPreviewCache()
         sweepOldSnapshots(force: true)
     }
     static func sweepOldSnapshots(force: Bool = false) {
