@@ -10,7 +10,7 @@ guest = (ROOT / "LiveContainer/StrataGuestControls.m").read_text()
 artwork = (ROOT / "LiveContainerSwiftUI/Views/LiveBoardArtworkStore.swift").read_text()
 
 checks = {
-    "Home screen does not force launcher rotation": "LiveBoardOrientationLock(mask: .landscape)" not in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardHomeScreen.swift").read_text() and "LiveBoardLandscapeLock(" not in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardConsoleScreen.swift").read_text(),
+    "Home screen remains landscape-locked without a rotation setting": "LiveBoardOrientationLock(mask: .landscape)" in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardHomeScreen.swift").read_text() and "homeLandscape" not in switchboard and "Game Rotation" not in switchboard,
     "About ZN is available from Settings": 'Entry(id: "about", title: "About ZN"' in settings,
     "Nintendo-style horizontal game shelf exists": 'accessibilityIdentifier("switchboard.gameShelf")' in switchboard and "ScrollView(.horizontal" in switchboard,
     "game tiles launch and expose app options": "activate(app)" in switchboard and 'Button("Options…"' in switchboard,

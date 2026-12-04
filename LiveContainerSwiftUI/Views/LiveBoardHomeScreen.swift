@@ -153,6 +153,7 @@ struct LiveBoardHomeScreen: View {
             }
         }
         .onChange(of: scenePhase) { phase in if phase == .active { wallpapers.reload() } }
+        .background(LiveBoardOrientationLock(mask: .landscape))
                 .onChange(of: categories) { _ in LiveBoardSharedCategories.importFromHome() }
         .onChange(of: homeCategories) { _ in LiveBoardSharedCategories.importFromHome() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
