@@ -136,7 +136,7 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 
 ### Next implementation sequence
 
-1. Add a host-side runtime App Group entitlement diagnostic and compare its active group with the host's signed groups.
+1. **Host diagnostic source added** on this feature branch: Memory settings now has “Run & Copy Host App Entitlement Check”, which reads the running host process's signed App Group entitlement, compares it with the active group, and copies a JSON report. This still requires a successful Xcode build and on-device execution; it is not yet validated.
 2. Harden the shared-region proof lifecycle tests (interruption, timeout, abnormal guest exit, stale backing file, repeated launch/release).
 3. Only after those checks pass, design the production donor session protocol and guest bridge API.
 4. Integrate a small isolated NxNative allocator experiment; do not redirect ordinary allocations or modify BOTW/TOTK yet.
