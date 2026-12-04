@@ -582,7 +582,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }
 
     // The Host retains the authenticated Donor listener for this guest scene.
-    // Diagnostic runs and the explicit Launcher opt-in share the same bounded service.
+    // Diagnostic runs and the explicit ZN Memory settings opt-in share the same bounded service.
     NSUserDefaults *sharedDefaults = NSUserDefaults.lcSharedDefaults;
     BOOL donorTestArmed = [sharedDefaults boolForKey:@"ZN_RAM_DONOR_TEST_ARMED"];
     BOOL donorEnabled = [sharedDefaults boolForKey:@"ZN_RAM_DONOR_ENABLED"];
