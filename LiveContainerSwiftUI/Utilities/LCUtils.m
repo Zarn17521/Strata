@@ -74,6 +74,80 @@
              @"footprintReported": @(reported), @"availableBytes": @(available),
              @"availableReported": @(available > 0), @"pid": @(getpid())};
 }
+
++ (NSDictionary *)strataWriteHostAppGroupEntitlementDiagnostic {
+    NSString *activeGroupID = [LCSharedUtils appGroupID] ?: @"Unknown";
+    NSMutableArray<NSString *> *signedGroups = [NSMutableArray array];
+    BOOL entitlementReadSucceeded = NO;
+    BOOL entitlementArrayValid = NO;
+
+    SecTaskRef task = SecTaskCreateFromSelf(kCFAllocatorDefault);
+    if (task) {
+        CFErrorRef entitlementError = NULL;
+        CFTypeRef value = SecTaskCopyValueForEntitlement(
+            task, CFSTR("com.apple.security.application-groups"), &entitlementError);
+        if (value) {
+            entitlementReadSucceeded = YES;
+            if (CFGetTypeID(value) == CFArrayGetTypeID()) {
+                entitlementArrayValid = YES;
+                for (id item in (__bridge NSArray *)value) {
+                    if ([item isKindOfClass:NSString.class]) [signedGroups addObject:item];
+                }
+            }
+            CFRelease(value);
+        }
+        if (entitlementError) CFRelease(entitlementError);
+        CFRelease(task);
+    }
+
+    BOOL hasActiveGroup = activeGroupID.length > 0 && ![activeGroupID isEqualToString:@"Unknown"];
+    BOOL matched = entitlementReadSucceeded && entitlementArrayValid && hasActiveGroup &&
+                   [signedGroups containsObject:activeGroupID];
+    NSString *status = !entitlementReadSucceeded ? @"UNREADABLE" :
+                       !entitlementArrayValid ? @"INVALID_TYPE" :
+                       !hasActiveGroup ? @"NO_ACTIVE_GROUP" :
+                       matched ? @"MATCH" : @"MISMATCH";
+    NSMutableDictionary *report = [@{
+        @"schemaVersion": @1,
+        @"testName": @"ZN Host App Signed App Group Entitlement",
+        @"timestamp": @(NSDate.date.timeIntervalSince1970),
+        @"pid": @(getpid()),
+        @"bundleIdentifier": NSBundle.mainBundle.bundleIdentifier ?: @"Unknown",
+        @"executionMode": @"HostApp",
+        @"activeAppGroupID": activeGroupID,
+        @"signedApplicationGroups": [signedGroups copy],
+        @"entitlementReadSucceeded": @(entitlementReadSucceeded),
+        @"entitlementArrayValid": @(entitlementArrayValid),
+        @"appGroupEntitlementMatched": @(matched),
+        @"status": status
+    } mutableCopy];
+
+    NSURL *groupRoot = hasActiveGroup
+        ? [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:activeGroupID]
+        : nil;
+    NSURL *directory = groupRoot
+        ? [groupRoot URLByAppendingPathComponent:@"Library/StrataDiagnostics" isDirectory:YES]
+        : [NSURL fileURLWithPath:[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches/StrataDiagnostics"] isDirectory:YES];
+    NSError *directoryError = nil;
+    [NSFileManager.defaultManager createDirectoryAtURL:directory
+                          withIntermediateDirectories:YES
+                                           attributes:nil
+                                                error:&directoryError];
+    NSURL *reportURL = [directory URLByAppendingPathComponent:@"host-app-group-entitlement.json"];
+    report[@"diagnosticPath"] = reportURL.path ?: @"Unknown";
+    NSError *jsonError = nil;
+    NSData *json = [NSJSONSerialization dataWithJSONObject:report
+                                                   options:NSJSONWritingPrettyPrinted
+                                                     error:&jsonError];
+    NSError *writeError = nil;
+    BOOL written = json && [json writeToURL:reportURL options:NSDataWritingAtomic error:&writeError];
+    report[@"diagnosticWritten"] = @(written);
+    if (!written) {
+        report[@"writeError"] = writeError.localizedDescription ?: jsonError.localizedDescription ?: directoryError.localizedDescription ?: @"Unable to write host entitlement diagnostic.";
+    }
+    return [report copy];
+}
+
 + (NSDictionary *)strataMemoryStatus {
     void *task = SecTaskCreateFromSelf(NULL);
     BOOL (^flag)(NSString *) = ^BOOL(NSString *key) {
