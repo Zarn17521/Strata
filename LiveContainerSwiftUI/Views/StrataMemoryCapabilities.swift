@@ -152,7 +152,7 @@ struct StrataMemorySettings: View {
                 } label: {
                     Label("Run Shared Memory Test on next guest launch", systemImage: "arrow.triangle.2.circlepath")
                 }
-                Text("The next guest launch runs 100 XPC checks, 16/32/64 MB Host↔Guest proofs, five repeated 16 MB map/release cycles, and a Guest-disconnect cleanup test. The previous report is cleared when you arm the test.")
+                Text("The next guest launch runs 100 XPC checks, 16/32/64 MB Host↔Guest proofs, five repeated 16 MB map/release cycles, a 64 MB Donor Manager capacity-limit test, and a Guest-disconnect cleanup test. The previous report is cleared when you arm the test.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button {
                     guard let group = LCSharedUtils.appGroupID(),
@@ -163,14 +163,14 @@ struct StrataMemorySettings: View {
                     let url = root.appendingPathComponent("Library/StrataDiagnostics/ram-donor-test.json")
                     guard let data = try? Data(contentsOf: url),
                           let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                          (report["schemaVersion"] as? NSNumber)?.intValue == 3,
+                          (report["schemaVersion"] as? NSNumber)?.intValue == 4,
                           report["testName"] as? String == "ZN Shared Memory Read Write Proof",
                           let json = String(data: data, encoding: .utf8) else {
-                        ramDonorStatus = "No Schema v3 report yet. Arm the test and launch a guest first."
+                        ramDonorStatus = "No Schema v4 report yet. Arm the test and launch a guest first."
                         return
                     }
                     UIPasteboard.general.string = json
-                    ramDonorStatus = "Schema v3 Shared Memory Lifecycle Proof JSON copied."
+                    ramDonorStatus = "Schema v4 Donor Manager Lifecycle Proof JSON copied."
                 } label: {
                     Label("Copy Shared Memory Proof JSON", systemImage: "doc.on.doc")
                 }
