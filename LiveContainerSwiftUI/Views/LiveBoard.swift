@@ -27,9 +27,6 @@ struct LiveBoardRootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .strataOpenSettings)) { _ in
             presentSettings(destination: nil)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .strataOpenNxNativeSkinSettings)) { _ in
-            presentSettings(destination: "portraitskin")
-        }
         .fullScreenCover(isPresented: $settingsPresented, onDismiss: { NotificationCenter.default.post(name: LiveBoardControllerInput.resumeNotification, object: nil) }) {
             StrataSettingsApp(close: { settingsPresented = false },
                               initialDestination: settingsInitialDestination)

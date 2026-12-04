@@ -404,7 +404,7 @@ struct StrataSwitchboard: View {
             } label: {
                 ZStack {
                     tilePlaceholder
-                    tileArtwork(app, key: key)
+                    LiveBoardCoverImage(store: artwork, key: key, app: app, darkMode: darkMode)
                 }
                 .frame(width: tile, height: tile)
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
