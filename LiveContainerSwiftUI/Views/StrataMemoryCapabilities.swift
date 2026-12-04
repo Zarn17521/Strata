@@ -165,7 +165,7 @@ struct StrataMemorySettings: View {
                           let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                           (report["schemaVersion"] as? NSNumber)?.intValue == 2,
                           report["testName"] as? String == "ZN Shared Memory Read Write Proof",
-                          String(data: data, encoding: .utf8) != nil else {
+                          let json = String(data: data, encoding: .utf8) else {
                         ramDonorStatus = "No Schema v2 report yet. Arm the test and launch a guest first."
                         return
                     }
