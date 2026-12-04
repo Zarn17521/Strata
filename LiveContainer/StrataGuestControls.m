@@ -2724,15 +2724,13 @@ static void StrataNxHookRootLayout(UIViewController *root, NSString *group) {
 }
 
 static void StrataInstallNxSkin(UIWindow *window, NSString *group) {
-    // Controller artwork/skin injection has been retired from ZN's Library.
-    // Keep the call site as a no-op so existing guest lifecycle code stays stable.
+    // Controller skin rendering is disabled; keep this lifecycle hook inert.
     (void)window;
     (void)group;
 }
 
 static void StrataApplyNxGameOrientation(UIWindow *window, NSString *group) {
-    // ZN no longer overrides per-game orientation. Restore the guest's native
-    // orientation policy and clear any legacy forced-rotation environment flag.
+    // ZN no longer forces per-game orientation; restore native guest behavior.
     if (!window || !window.windowScene || !group.length) return;
     if (![NSUserDefaults.lcGuestAppId.lowercaseString hasPrefix:@"org.nxnative"]) return;
     unsetenv("DM_ROTATION");
@@ -2742,11 +2740,10 @@ static void StrataApplyNxGameOrientation(UIWindow *window, NSString *group) {
         void (*call)(id, SEL) = (void *)[bridge methodForSelector:restoreAuto];
         call(bridge, restoreAuto);
     }
-    if (@available(iOS 16.0, *)) {
+    if (@available(iOS 16.0, *))
         [window.rootViewController setNeedsUpdateOfSupportedInterfaceOrientations];
-    } else {
+    else
         [UIViewController attemptRotationToDeviceOrientation];
-    }
 }
 
 @interface StrataControlsWindow : UIWindow
