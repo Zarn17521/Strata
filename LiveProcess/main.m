@@ -209,7 +209,7 @@ int LiveProcessMain(int argc, char *argv[]) {
         NSString *group = appInfo[@"strataDiagnosticsGroup"];
         if (endpoint && group.length) {
             dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-                ZNRunRAMDonorRuntimeTest(endpoint, group);
+                ZNRunRAMDonorRuntimeTest(endpoint, group, appInfo[@"selected"]);
             });
         }
     }
