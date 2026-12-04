@@ -229,7 +229,9 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             [reconnected invalidate];
         }
 
+
         NSMutableArray<NSDictionary *> *stages = [NSMutableArray arrayWithCapacity:3];
+        NSMutableArray<NSDictionary *> *repeatedCycles = [NSMutableArray arrayWithCapacity:5];
         uint64_t hostPid = 0;
         if (endpoint) {
             NSXPCConnection *stageConnection = makeConnection();
@@ -240,17 +242,79 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                 if (!hostPid && stageHostPid) hostPid = stageHostPid;
                 [stages addObject:stage];
             }
+            // Repeated create/map/read/write/unmap/unlink cycles catch stale
+            // tokens, leaked descriptors, and state retained between stages.
+            for (NSUInteger cycle = 1; cycle <= 5; cycle++) {
+                uint64_t cycleHostPid = 0;
+                NSDictionary *raw = ZNRunSharedMemoryStage(stageConnection, appGroupID, 16, &cycleHostPid);
+                NSMutableDictionary *cycleReport = [raw mutableCopy];
+                cycleReport[@"cycle"] = @(cycle);
+                [repeatedCycles addObject:cycleReport];
+                if (!hostPid && cycleHostPid) hostPid = cycleHostPid;
+            }
             [stageConnection invalidate];
         }
         BOOL stagesPassed = stages.count == 3;
-        for (NSDictionary *stage in stages) {
-            NSArray *required = @[@"hostMmapPassed", @"guestMmapPassed", @"hostToGuestReadPassed",
-                                  @"guestToHostReadPassed", @"sharedMemoryWritePassed",
-                                  @"hostMunmapPassed", @"guestMunmapPassed", @"releasePassed"];
-            for (NSString *key in required) if (![stage[key] boolValue]) stagesPassed = NO;
-            if ([stage[@"byteMismatches"] unsignedLongLongValue] != 0 ||
-                [stage[@"hostByteMismatches"] unsignedLongLongValue] != 0) stagesPassed = NO;
+        NSArray *requiredStageKeys = @[@"hostMmapPassed", @"guestMmapPassed", @"hostToGuestReadPassed",
+                                       @"guestToHostReadPassed", @"sharedMemoryWritePassed",
+                                       @"hostMunmapPassed", @"guestMunmapPassed", @"releasePassed"];
+        BOOL (^stagePassed)(NSDictionary *) = ^BOOL(NSDictionary *stage) {
+            for (NSString *key in requiredStageKeys) if (![stage[key] boolValue]) return NO;
+            return [stage[@"byteMismatches"] unsignedLongLongValue] == 0 &&
+                   [stage[@"hostByteMismatches"] unsignedLongLongValue] == 0;
+        };
+        for (NSDictionary *stage in stages) if (!stagePassed(stage)) stagesPassed = NO;
+        BOOL repeatedCyclesPassed = repeatedCycles.count == 5;
+        for (NSDictionary *cycle in repeatedCycles) if (!stagePassed(cycle)) repeatedCyclesPassed = NO;
+
+        // Simulate Guest disappearance while a Host mapping is live: invalidate
+        // the Guest XPC connection without sending finish(). The Host invalidation
+        // handler must unmap, close, and unlink the backing file.
+        NSMutableDictionary *disconnectCleanup = [@{
+            @"preparePassed": @NO, @"connectionInvalidated": @NO,
+            @"backingFileRemoved": @NO, @"passed": @NO
+        } mutableCopy];
+        if (endpoint && appGroupID.length) {
+            NSXPCConnection *disconnectConnection = makeConnection();
+            NSString *disconnectToken = NSUUID.UUID.UUIDString.lowercaseString;
+            size_t disconnectSize = 16u * 1024u * 1024u;
+            NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:appGroupID];
+            NSURL *proofDirectory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics/SharedMemoryProof" isDirectory:YES];
+            NSString *filename = [NSString stringWithFormat:@"shared-mem-%@.bin", disconnectToken];
+            NSString *path = [proofDirectory URLByAppendingPathComponent:filename].path;
+            dispatch_semaphore_t prepared = dispatch_semaphore_create(0);
+            __block BOOL hostPrepared = NO;
+            __block uint64_t disconnectHostPID = 0, disconnectRegionSize = 0;
+            __block NSString *prepareError = nil;
+            id<ZNRAMDonorTestHost> disconnectProxy = [disconnectConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+                prepareError = error.localizedDescription ?: @"Disconnect test XPC prepare failed.";
+                dispatch_semaphore_signal(prepared);
+            }];
+            [disconnectProxy prepareSharedMemoryStage:disconnectToken sizeMB:16
+                                                reply:^(BOOL ok, uint64_t pid, uint64_t address, uint64_t bytes, NSString *message) {
+                (void)address;
+                hostPrepared = ok; disconnectHostPID = pid; disconnectRegionSize = bytes; prepareError = message;
+                dispatch_semaphore_signal(prepared);
+            }];
+            BOOL prepareReply = ZNWaitForReply(prepared, 15.0);
+            BOOL validPrepare = prepareReply && hostPrepared && disconnectRegionSize == disconnectSize;
+            disconnectCleanup[@"preparePassed"] = @(validPrepare);
+            if (!hostPid && disconnectHostPID) hostPid = disconnectHostPID;
+            [disconnectConnection invalidate];
+            disconnectCleanup[@"connectionInvalidated"] = @YES;
+            BOOL fileRemoved = NO;
+            if (validPrepare) {
+                for (NSUInteger attempt = 0; attempt < 50; attempt++) {
+                    if (![NSFileManager.defaultManager fileExistsAtPath:path]) { fileRemoved = YES; break; }
+                    usleep(100 * 1000);
+                }
+            }
+            disconnectCleanup[@"backingFileRemoved"] = @(fileRemoved);
+            disconnectCleanup[@"passed"] = @(validPrepare && fileRemoved);
+            if (!validPrepare) disconnectCleanup[@"error"] = prepareError ?: @"Host did not create the disconnect-test mapping.";
+            else if (!fileRemoved) disconnectCleanup[@"error"] = @"Backing file remained after Guest XPC invalidation.";
         }
+        BOOL lifecycleChecksPassed = repeatedCyclesPassed && [disconnectCleanup[@"passed"] boolValue];
         uint64_t guestPid = (uint64_t)getpid();
         BOOL coLocated = hostPid != 0 && hostPid == guestPid;
         BOOL sameProcessProof = coLocated && stagesPassed;
@@ -276,9 +340,9 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
         };
         BOOL runtimePassed = initialConnected && allRequestsPassed && timeouts == 0 &&
             disconnects == 0 && unexpectedInterruptions == 0 && reconnectPassed &&
-            stagesPassed && (sameProcessProof || crossProcessVerified);
+            stagesPassed && lifecycleChecksPassed && (sameProcessProof || crossProcessVerified);
         NSDictionary *report = @{
-            @"schemaVersion":@2,
+            @"schemaVersion":@3,
             @"testName":@"ZN Shared Memory Read Write Proof",
             @"startedAt":@(startedAt.timeIntervalSince1970),
             @"finishedAt":@(NSDate.date.timeIntervalSince1970),
@@ -287,6 +351,9 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             @"coLocated":@(coLocated), @"sameProcessProof":@(sameProcessProof),
             @"crossProcessVerified":@(crossProcessVerified),
             @"xpc":xpc, @"stages":stages,
+            @"lifecycle":@{@"repeatedCyclesAttempted":@5, @"repeatedCyclesPassed":@(repeatedCyclesPassed),
+                           @"repeatedCycles":repeatedCycles, @"disconnectCleanup":disconnectCleanup,
+                           @"lifecycleChecksPassed":@(lifecycleChecksPassed)},
             @"allStagesPassed":@(stagesPassed), @"runtimeChecksPassed":@(runtimePassed),
             @"processSurvivedThroughReport":@YES,
             @"jetsamStatus":@"NOT_VERIFIABLE_IN_PROCESS",
