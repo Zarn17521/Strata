@@ -120,8 +120,10 @@ jobs:
           assert "LiveBoardOrientationLock(mask: .landscape)" not in home
           assert "LiveBoardLandscapeLock(" not in console
           assert "LiveBoardOrientation.setLandscape(false" not in console
-          assert "StrataMemoryOverlay" not in settings + launcher + switchboard
-          assert not Path("LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").exists()
+          overlay = Path("LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").read_text()
+          assert "StrataMemoryOverlay.shared.apply()" in launcher
+          assert all(label in overlay for label in ("FPS", "Used RAM", "Free RAM", "Donate RAM", "DragGesture"))
+          assert "Color.black.opacity(0.90)" in overlay and "foregroundStyle(Color.white)" in overlay
           assert "prepare_zn_icon.py" not in Path(".github/build_github.sh").read_text()
           assert "ZNInstallStandaloneHUD" not in guest
           assert "ZNCompactPerformanceHUD.h" not in guest

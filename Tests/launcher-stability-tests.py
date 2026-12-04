@@ -25,7 +25,7 @@ checks = {
     "ZN HUD runtime injection is removed": "ZNInstallStandaloneHUD" not in guest and "ZNLayoutCompactPerformanceHUD" not in guest,
     "controller skin runtime is inert": "Controller skin rendering is disabled" in guest,
     "legacy game rotation is reset to native": 'unsetenv("DM_ROTATION")' in guest and "applyAuto" in guest,
-    "ZN Memory Overlay is removed": "Memory overlay" not in settings and "StrataMemoryOverlay" not in settings and not (ROOT / "LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").exists(),
+    "ZN Memory Overlay has draggable four-metric black-and-white HUD": "StrataMemoryOverlay.shared.apply()" in settings and all(label in (ROOT / "LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").read_text() for label in ("FPS", "Used RAM", "Free RAM", "Donate RAM", "DragGesture", "Color.black.opacity(0.90)", "foregroundStyle(Color.white)")),
     "real controller engine settings remain available": "ZN Real Controller Engine" in settings and "Bluetooth Auto-Hide" in settings,
     "iPhone and iPad supported orientations are landscape-only": all(x not in __import__("plistlib").loads((ROOT / "LiveContainer/Info.plist").read_bytes())["UISupportedInterfaceOrientations"] for x in ("UIInterfaceOrientationPortrait",)) and all(x not in __import__("plistlib").loads((ROOT / "LiveContainer/Info.plist").read_bytes())["UISupportedInterfaceOrientations~ipad"] for x in ("UIInterfaceOrientationPortrait", "UIInterfaceOrientationPortraitUpsideDown")),
     "artwork thumbnail decoding remains bounded": "thumbnail ? 192" in artwork and "thumbnailCache.totalCostLimit" in artwork,

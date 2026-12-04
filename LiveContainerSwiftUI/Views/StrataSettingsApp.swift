@@ -30,6 +30,7 @@ struct StrataSettingsApp: View {
     @AppStorage("StrataKeepGuestAlive", store: LCUtils.appGroupUserDefault) private var keepGuestAlive = false
     @AppStorage("StrataSeamlessSwitching", store: LCUtils.appGroupUserDefault) private var seamlessSwitching = true
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
+    @AppStorage(StrataMemoryOverlay.key, store: LCUtils.appGroupUserDefault) private var memoryOverlay = false
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
 
     private struct Entry: Identifiable {
@@ -153,6 +154,9 @@ struct StrataSettingsApp: View {
         } header: { Text("Multitasking") } footer: { Text("Keep alive plays silent audio while you're in another app so the game isn't suspended. Uses more battery. Seamless switching returns to a running app where you left it instead of restarting it. Turn off for apps that misbehave; HostJIT, Classic Mode and Request Game Mode always run inside Strata.") }
         Section {
             link("jit"); link("memory")
+            Toggle(isOn: Binding(get: { memoryOverlay }, set: { memoryOverlay = $0; StrataMemoryOverlay.shared.apply() })) {
+                row("Memory overlay", symbol: "gauge.with.needle", tint: .green)
+            }
             link("gameoptimization"); link("storage")
         } header: { Text("Performance") } footer: { Text("Low Memory Mode reduces artwork memory. The Memory Overlay shows usage, limits and peaks for each process.") }
         Section("System") { link("runtime"); link("refresh"); link("identity"); link("framegen"); link("advanced") }
