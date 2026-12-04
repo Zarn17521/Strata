@@ -78,7 +78,7 @@ struct StrataSwitchboard: View {
     }
     private func reconcileSelection(_ keys: [String], preferNewGame: Bool = false) {
         let orderedKeys = [launcherKey] + keys + (canAddGame ? [addGameKey] : [])
-        if !orderedKeys.contains(selectedKey) {
+        if !keys.contains(selectedKey) && selectedKey != launcherKey && !(canAddGame && selectedKey == addGameKey) {
             selectedKey = orderedKeys.first ?? ""
         }
     }

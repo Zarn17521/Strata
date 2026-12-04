@@ -12,13 +12,14 @@
     BOOL stick=ZNIsStickSprite(kind);
     BOOL shoulder=kind==StrataArtL||kind==StrataArtR||kind==StrataArtZL||kind==StrataArtZR;
     NSString *shape=stick?@"stick":kind==StrataArtDpad?@"dpad":shoulder?@"shoulder":@"round";
-    NSString *bodyKey=[NSString stringWithFormat:@"body/%@/%d/%.4f/%.4f/%.4f/%.4f/%.2f",shape,dark,pixels.width,pixels.height,textureSize.width,textureSize.height,fmt.scale];
+    NSString *variant=kind==StrataArtFace ? label : @"";
+    NSString *bodyKey=[NSString stringWithFormat:@"body/%@/%@/%d/%.4f/%.4f/%.4f/%.4f/%.2f",shape,variant,dark,pixels.width,pixels.height,textureSize.width,textureSize.height,fmt.scale];
     UIImage *bitmap=cache[bodyKey];
     if (!bitmap) {
         UIGraphicsImageRenderer *renderer=[[UIGraphicsImageRenderer alloc] initWithSize:textureSize format:fmt];
         bitmap=[renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
             CGContextScaleCTM(context.CGContext,textureSize.width/pixels.width,textureSize.height/pixels.height);
-            ZNDrawControllerSpriteBody(pixels,kind,@"",dark);
+            ZNDrawControllerSpriteBody(pixels,kind,label,dark);
         }];
         if (bitmap) cache[bodyKey]=bitmap;
     }
@@ -30,7 +31,7 @@
     layer.shadowColor=UIColor.blackColor.CGColor; layer.shadowOpacity=.25;
     layer.shadowRadius=1.4; layer.shadowOffset=CGSizeMake(0,1.6);
     layer.actions=@{@"position":[NSNull null],@"bounds":[NSNull null],@"transform":[NSNull null],@"hidden":[NSNull null],@"shadowOpacity":[NSNull null],@"shadowOffset":[NSNull null]};
-    if (label.length && !stick && kind!=StrataArtDpad) {
+    if (label.length && !stick && kind!=StrataArtDpad && kind!=StrataArtFace) {
         CGSize body=CGSizeMake(pixels.width-5,pixels.height-5);
         UIFont *font=[UIFont systemFontOfSize:MAX(11,MIN(body.height*.40,body.width*.52)) weight:UIFontWeightSemibold];
         NSDictionary *attrs=@{NSFontAttributeName:font,NSForegroundColorAttributeName:dark?UIColor.whiteColor:[UIColor colorWithWhite:.36 alpha:1]};

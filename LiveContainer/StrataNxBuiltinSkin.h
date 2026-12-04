@@ -2,7 +2,7 @@
 // Included by StrataGuestControls.m only.
 // These shapes are rendered once on installation and cached.  All positions
 // use the ORIGINAL 923x2000 / 1792x1008 reference coordinate system,
-// with the requested FINAL mapping (look stick above, ABXY below).
+// with the requested landscape mapping (left stick above D-pad; original ABXY diamond above right stick).
 #pragma once
 
 // When the supplied portrait PNG / landscape JPG (and their graphite dark
@@ -187,25 +187,24 @@ static UIImage *StrataNxBuildArtworkWithDrawing(BOOL portrait, BOOL dark, UIImag
                             CGSizeMake(shoulderW,shoulderH),labels[i],dark,NO);
 
         CGPoint dpad=CGPointMake(size.width*(portrait?0.2490:0.1590),
-                                  size.height*(portrait?0.6460:0.3620));
+                                  size.height*(portrait?0.6460:0.6161));
         StrataNxBuiltDPad(dpad,portrait?91:65,dark);
         CGPoint leftStick=CGPointMake(size.width*(portrait?0.2438:0.1590),
-                                      size.height*(portrait?0.8379:0.6161));
+                                      size.height*(portrait?0.8379:0.3620));
         CGPoint look=CGPointMake(size.width*(portrait?0.7466:0.8401),
-                                 size.height*(portrait?0.6449:0.3613));
+                                 size.height*(portrait?0.6449:0.6185));
         StrataNxBuiltAnalog(leftStick,portrait?70:57,dark);
         StrataNxBuiltAnalog(look,portrait?70:57,dark);
 
-        // FINAL layout: ABXY below right look stick, exactly matching
-        // StrataArtFaceCentre()'s moved hit targets.
+        // ABXY stays in the original diamond position above the right stick.
         CGFloat bx[4],by[4];
         if (portrait) {
-            CGFloat xs[]={0.857,0.747,0.748,0.638};
-            CGFloat ys[]={0.817,0.868,0.766,0.817};
+            CGFloat xs[]={0.8743,0.7469,0.7482,0.6169};
+            CGFloat ys[]={0.6459,0.7041,0.5817,0.6459};
             for (int i=0;i<4;i++) { bx[i]=xs[i];by[i]=ys[i]; }
         } else {
-            CGFloat xs[]={0.8836,0.8381,0.8381,0.7925};
-            CGFloat ys[]={0.6185,0.6983,0.5376,0.6185};
+            CGFloat xs[]={0.8856,0.8401,0.8401,0.7945};
+            CGFloat ys[]={0.3613,0.4411,0.2804,0.3613};
             for (int i=0;i<4;i++) { bx[i]=xs[i];by[i]=ys[i]; }
         }
         NSArray<NSString *> *face=@[@"A",@"B",@"X",@"Y"];

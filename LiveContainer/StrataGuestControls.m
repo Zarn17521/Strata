@@ -192,20 +192,15 @@ static CGPoint StrataArtOriginalRightStickCentre(BOOL landscape) {
                      : CGPointMake(0.7469, 0.8361);
 }
 static CGPoint StrataArtFaceCentre(BOOL landscape, int b) {
-    // Portrait diamond is slightly smaller and raised to preserve the + / gear row.
-    static const CGFloat px[4] = {0.857, 0.747, 0.748, 0.638};
-    static const CGFloat py[4] = {0.817, 0.868, 0.766, 0.817};
-    static const CGFloat lx[4] = {0.8836, 0.8381, 0.8381, 0.7925};
-    static const CGFloat ly[4] = {0.6185, 0.6983, 0.5376, 0.6185};
-    b = MAX(0, MIN(b, 3));
-    return CGPointMake(landscape ? lx[b] : px[b], landscape ? ly[b] : py[b]);
+    // Preserve the original ABXY diamond in the supplied landscape artwork.
+    return StrataArtOriginalFaceCentre(landscape, b);
 }
 static CGPoint StrataArtDpadCentre(BOOL landscape) {
-    return landscape ? CGPointMake(0.1590, 0.3620) : CGPointMake(0.2490, 0.6460);
+    return landscape ? CGPointMake(0.1590, 0.6161) : CGPointMake(0.2490, 0.6460);
 }
 static CGPoint StrataArtStickCentre(BOOL landscape, BOOL right) {
-    if (right) return StrataArtOriginalFaceGroupCentre(landscape);
-    return landscape ? CGPointMake(0.1590, 0.6161)
+    if (right) return StrataArtOriginalRightStickCentre(landscape);
+    return landscape ? CGPointMake(0.1590, 0.3620)
                      : CGPointMake(0.2438, 0.8379);
 }
 static CGPoint StrataArtGearCentre(BOOL landscape) {
@@ -1099,7 +1094,7 @@ static UIImage *StrataNxLoadThemeArtwork(NSString *identifier, BOOL portrait, BO
         return image;
     }
     NSArray<NSString *> *world=identifier.length?ZNGameWorldProfiles()[identifier]:nil;
-    if (world.count==8) {
+    if ([identifier isEqualToString:@"link-awakening-gold"] && world.count==8) {
         CGFloat scale=thumbnail?.32:(lowMemory?.75:1.0);
         UIImage *image=StrataNxBuildArtworkWithDrawing(portrait,YES,nil,scale,controls,^(CGRect all){
             ZNDrawGameWorldPlate(world,portrait,all);
@@ -1143,7 +1138,12 @@ static UIImage *StrataNxLoadThemeArtwork(NSString *identifier, BOOL portrait, BO
         // is downsampled. Draw the real keys over both representations.
         CGFloat scale = thumbnail ? 0.32 : (lowMemory ? 0.75 : 1.0);
         UIImage *image = StrataNxBuildArtwork(portrait, YES, plate, scale, controls);
-        if (image) objc_setAssociatedObject(image, &StrataNxThemeImageKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (image) {
+            objc_setAssociatedObject(image, &StrataNxThemeImageKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            // Mark supplied game-theme JPGs as complete shell artwork so the
+            // landscape renderer displays the original frame, not a generic shell.
+            objc_setAssociatedObject(image, &ZNGameWorldArtworkKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
         return image;
     }
 }
@@ -1226,6 +1226,35 @@ static void ZNDrawControllerSpriteBody(CGSize pixels, NSInteger kind, NSString *
     BOOL shoulder=kind==StrataArtL||kind==StrataArtR||kind==StrataArtZL||kind==StrataArtZR;
     if (kind==StrataArtDpad) {
         StrataNxBuiltDPad(mid,MIN(pixels.width,pixels.height)*.46,dark);
+    } else if (kind==StrataArtFace) {
+        static NSDictionary<NSString *, NSArray<NSNumber *> *> *faceColors;
+        static dispatch_once_t once;
+        dispatch_once(&once, ^{
+            faceColors = @{
+                @"A": @[@0.86,@0.20,@0.23], @"B": @[@0.20,@0.58,@0.32],
+                @"X": @[@0.20,@0.46,@0.82], @"Y": @[@0.88,@0.66,@0.16]
+            };
+        });
+        NSArray<NSNumber *> *rgb = faceColors[label] ?: @[@0.35,@0.42,@0.55];
+        UIColor *base = [UIColor colorWithRed:rgb[0].doubleValue green:rgb[1].doubleValue blue:rgb[2].doubleValue alpha:1];
+        UIColor *top = [base colorWithAlphaComponent:(dark ? 0.96 : 1.0)];
+        UIColor *bottom = [UIColor colorWithRed:rgb[0].doubleValue*0.58 green:rgb[1].doubleValue*0.58 blue:rgb[2].doubleValue*0.58 alpha:1];
+        CGRect rect = CGRectInset((CGRect){CGPointZero,pixels},3,3);
+        UIBezierPath *face = [UIBezierPath bezierPathWithOvalInRect:rect];
+        StrataNxBuiltGradient(face,top,bottom);
+        face.lineWidth = 2.4;
+        [[UIColor colorWithWhite:(dark ? 0.72 : 1.0) alpha:0.88] setStroke];
+        [face stroke];
+        UIBezierPath *shine = [UIBezierPath bezierPathWithOvalInRect:CGRectInset(rect,4,4)];
+        shine.lineWidth = 1.2;
+        [[UIColor colorWithWhite:1 alpha:(dark ? 0.28 : 0.55)] setStroke];
+        [shine stroke];
+        NSDictionary *attrs = @{
+            NSFontAttributeName: [UIFont systemFontOfSize:MIN(pixels.width,pixels.height)*0.39 weight:UIFontWeightBold],
+            NSForegroundColorAttributeName: UIColor.whiteColor
+        };
+        CGSize textSize = [label sizeWithAttributes:attrs];
+        [label drawAtPoint:CGPointMake(mid.x-textSize.width*0.5,mid.y-textSize.height*0.5) withAttributes:attrs];
     } else if (ZNIsStickSprite(kind)) {
         CGRect rim=CGRectInset((CGRect){CGPointZero,pixels},3,3);
         UIBezierPath *ring=[UIBezierPath bezierPathWithOvalInRect:rim];
@@ -1557,8 +1586,11 @@ static NSData *ZNControllerClickData(BOOL release) {
     self.customSkinImages = @[];
     if (!self.sharedGroup.length) return;
     NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:self.sharedGroup];
-    self.buttonDark = [[defaults stringForKey:StrataNxSkinStyleKey] isEqualToString:@"amoled"];
     self.themeIdentifier = [defaults stringForKey:@"ZNCustomSkinThemeID"];
+    // AMOLED is a complete skin preset: its controls must stay dark even when
+    // the legacy global button-finish preference is still set to Pearl.
+    self.buttonDark = [[defaults stringForKey:StrataNxSkinStyleKey] isEqualToString:@"amoled"] ||
+                      [self.themeIdentifier isEqualToString:@"amoled"];
     self.customThemeTint = StrataNxCustomThemeColor(self.themeIdentifier);
     self.darkTheme = ZNUsesAMOLEDShell(self.themeIdentifier,self.buttonDark);
     if (self.fullScreenMode) { [self setDarkTheme:self.darkTheme]; return; }

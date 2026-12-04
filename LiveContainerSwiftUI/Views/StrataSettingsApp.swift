@@ -54,7 +54,7 @@ struct StrataSettingsApp: View {
             Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
             Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "System", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
             Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Performance", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
-            Entry(id: "portraitskin", title: "NxNative Controller Skins", symbol: "gamecontroller.fill", tint: .gray, section: "Interface", keywords: "portrait landscape pearl light amoled dark black graphite glass built-in nxnative controller skin") { AnyView(StrataNxPortraitSkinSettings()) },
+            Entry(id: "portraitskin", title: "NxNative Controller Skins", symbol: "gamecontroller.fill", tint: .gray, section: "Interface", keywords: "landscape pearl light amoled dark black graphite glass built-in nxnative controller skin") { AnyView(StrataNxSkinSettings()) },
             Entry(id: "recentgames", title: "Recently Played", symbol: "clock.arrow.circlepath", tint: .orange, section: "Interface", keywords: "recent played history last launched clear") { AnyView(LiveBoardRecentGamesSettings()) },
             Entry(id: "sounds", title: "Navigation Sounds", symbol: "speaker.wave.2.fill", tint: .pink, section: "Interface", keywords: "classic soft arcade selection confirm back preview sound effects") { AnyView(StrataNavigationSoundSettings()) },
             Entry(id: "realcontroller", title: "ZN Real Controller Engine", symbol: "gamecontroller.fill", tint: .blue, section: "Interface", keywords: "controller haptic mechanical click animation bluetooth touch neon") { AnyView(ZNRealControllerSettings()) },
@@ -93,7 +93,7 @@ struct StrataSettingsApp: View {
                 // Switchboard Skin long-press lands DIRECTLY on the built-in
                 // skin selector. Never briefly show the generic Settings list.
                 NavigationStack {
-                    StrataNxPortraitSkinSettings()
+                    StrataNxSkinSettings()
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button("Done") { close() }
@@ -114,7 +114,7 @@ struct StrataSettingsApp: View {
         } else if initialDestination == "portraitskin" {
             // iOS 15 fallback: open the requested detail screen directly.
             NavigationView {
-                StrataNxPortraitSkinSettings()
+                StrataNxSkinSettings()
                     .navigationTitle("NxNative Controller Skins")
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
@@ -308,7 +308,7 @@ final class StrataSettingsAppInfo: StrataPhoneAppInfo {
 
  
 // Built-in skin variants are available without importing a portrait or landscape PNG.
-struct StrataNxPortraitSkinSettings: View {
+struct StrataNxSkinSettings: View {
     @AppStorage("StrataNxSkinEnabled", store: LCUtils.appGroupUserDefault) private var nxSkinEnabled = true
     @AppStorage("StrataNxSkinStyle", store: LCUtils.appGroupUserDefault)
     private var style = "pearl"
@@ -353,6 +353,13 @@ struct StrataNxPortraitSkinSettings: View {
                 Text("Move and resize individual skin buttons. Portrait and Landscape layouts are saved separately. Restart NxNative to apply.")
             }
 
+            Section("Controller Finish") {
+                skinChoices([("Pearl Light", "pearl"), ("AMOLED Dark", "amoled")], selection: $style)
+                    .accessibilityIdentifier("settings.nxnative.controllerFinish")
+            } footer: {
+                Text("Choose the controller button finish independently from the selected game-themed artwork. Restart NxNative to apply.")
+            }
+
             Section {
                 VStack(spacing: 6) {
                     skinChoices([("Classic", "classic"), ("Wide", "wide")], selection: $displayLayout)
@@ -364,34 +371,16 @@ struct StrataNxPortraitSkinSettings: View {
                 Text("Classic and Wide use themed shells with native touch controls. Relaunch NxNative to apply. Render scale is unchanged.")
             }
 
-            Section("Portrait & Landscape") {
-                Group {
-                 HStack(alignment: .center, spacing: 16) {
-                    VStack(spacing: 6) {
-                        StrataNxBuiltInSkinPreview(dark: dark, landscape: false, layout: displayLayout, theme: activeTheme)
-                            .frame(width: 96, height: 208)
-                        Text("Portrait")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                    VStack(spacing: 6) {
-                        StrataNxBuiltInSkinPreview(dark: dark, landscape: true, layout: displayLayout, theme: activeTheme)
-                            .frame(maxWidth: 232)
-                            .aspectRatio(displayLayout == "wide" ? 852.0/393.0 : 1792.0/1008.0, contentMode: .fit)
-                        Text("Landscape")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .padding(.vertical, 6)
-                }
-                .frame(height: 240)
+            Section("Landscape Preview") {
+                StrataNxBuiltInSkinPreview(dark: dark, landscape: true, layout: displayLayout, theme: activeTheme)
+                    .frame(maxWidth: .infinity)
+                    .aspectRatio(displayLayout == "wide" ? 852.0/393.0 : 1792.0/1008.0, contentMode: .fit)
+                    .padding(.vertical, 6)
             }
 
             Section {
                 HStack {
-                    Text("3 built-in skins")
+                    Text("\(availableSkins.count) built-in skins")
                         .font(.subheadline.weight(.semibold))
                     Spacer()
                     Text("Selected: \(activeTheme.title)")
@@ -411,7 +400,7 @@ struct StrataNxPortraitSkinSettings: View {
             } header: {
                 Text("Built-in Skin")
             } footer: {
-                Text("Choose one of the three built-in skins: Pearl Light, Dark AMOLED or Neon Switch. Restart NxNative to apply.")
+                Text("Choose from 26 original landscape game-themed skins. Restart NxNative to apply.")
             }
         }
         .navigationTitle("NxNative Controller Skins")
@@ -419,13 +408,11 @@ struct StrataNxPortraitSkinSettings: View {
             // Migrate previously selected themes that are no longer offered
             // to the closest retained original finish.
             if !availableSkins.contains(where: { $0.id == themeID }) {
-                themeID = style == "amoled" ? "amoled" : "pearl"
+                themeID = availableSkins.first?.id ?? ""
             }
             if themeID.isEmpty {
-                themeID = style == "amoled" ? "amoled" : "pearl"
+                themeID = availableSkins.first?.id ?? ""
             }
-            // Keep the legacy finish key in sync with the selected skin.
-            style = themeID == "pearl" ? "pearl" : "amoled"
             // Migrate legacy removed display values to Wide.
             if displayLayout == "full" || displayLayout == "edge" { displayLayout = "wide" }
         }
@@ -462,17 +449,11 @@ struct StrataNxPortraitSkinSettings: View {
         let selected = activeTheme.id == theme.id
         Button {
             themeID = theme.id
-            style = theme.id == "pearl" ? "pearl" : "amoled"
         } label: {
             VStack(spacing: 8) {
                 ZStack(alignment: .topTrailing) {
-                    HStack(spacing: 5) {
-                        StrataNxBuiltInSkinPreview(dark: cardDark, landscape: false, layout: "classic",
-                                                  theme: theme)
-                            .aspectRatio(923.0 / 2000.0, contentMode: .fit)
-                        StrataNxBuiltInSkinPreview(dark: cardDark, landscape: true, layout: "classic", theme: theme)
-                            .aspectRatio(16.0 / 9.0, contentMode: .fit)
-                    }
+                    StrataNxBuiltInSkinPreview(dark: cardDark, landscape: true, layout: "classic", theme: theme)
+                        .aspectRatio(16.0 / 9.0, contentMode: .fit)
                     .padding(5)
                     if selected {
                         Image(systemName: "checkmark.circle.fill")
@@ -518,7 +499,7 @@ private struct StrataNxCustomLayoutEditor: View {
         var id: String { key }
     }
 
-    @State private var orientation = "portrait"
+    @State private var orientation = "landscape"
     @State private var selectedKey = "role2"
     @State private var layouts: [String: ButtonLayout] = [:]
     @State private var saved = false
@@ -580,16 +561,10 @@ private struct StrataNxCustomLayoutEditor: View {
         Form {
             Section("Skin Preview") {
                 VStack(spacing: 12) {
-                    Picker("Orientation", selection: $orientation) {
-                        Text("Portrait").tag("portrait")
-                        Text("Landscape").tag("landscape")
-                    }
-                    .pickerStyle(.segmented)
                     controllerPreview
-                        .frame(height: orientation == "portrait" ? 260 : 150)
+                        .frame(height: 150)
                         .frame(maxWidth: .infinity)
                 }
-                .onChange(of: orientation) { _ in loadProfile() }
             }
 
             Section("Select Button") {
@@ -633,7 +608,7 @@ private struct StrataNxCustomLayoutEditor: View {
                 }
                 .buttonStyle(.borderedProminent)
             } footer: {
-                Text("Only the selected skin button's visual position and size change. Native button actions and mapping remain unchanged. Portrait and Landscape are stored independently. Restart NxNative after saving.")
+                Text("Only the selected skin button's visual position and size change. Native button actions and mapping remain unchanged. Only the landscape layout is used. Restart NxNative after saving.")
             }
         }
         .navigationTitle("Custom Layout")
@@ -645,18 +620,18 @@ private struct StrataNxCustomLayoutEditor: View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let height = geometry.size.height
-            let aspect: CGFloat = orientation == "portrait" ? 923.0 / 2000.0 : 852.0 / 393.0
+            let aspect: CGFloat = 852.0 / 393.0
             let artWidth = min(width, height * aspect)
             let artHeight = min(height, width / aspect)
             let originX = (width - artWidth) * 0.5
             let originY = (height - artHeight) * 0.5
             ZStack {
-                StrataNxBuiltInSkinPreview(dark: dark, landscape: orientation == "landscape",
+                StrataNxBuiltInSkinPreview(dark: dark, landscape: true,
                                            layout: displayLayout, theme: theme)
                     .frame(width: artWidth, height: artHeight)
                     .position(x: originX + artWidth * 0.5, y: originY + artHeight * 0.5)
                 ForEach(controls) { item in
-                    let value = layouts[item.key] ?? Self.defaultLayout(for: item.key, orientation: orientation, displayLayout: displayLayout)
+                    let value = layouts[item.key] ?? Self.defaultLayout(for: item.key, orientation: "landscape", displayLayout: displayLayout)
                     let isSelected = selectedKey == item.key
                     Circle()
                         .fill(isSelected ? Color.accentColor.opacity(0.88) : Color.black.opacity(0.52))
@@ -719,25 +694,16 @@ private struct StrataNxCustomLayoutEditor: View {
     }
 
     private static func defaultLayout(for key: String, orientation: String, displayLayout: String) -> ButtonLayout {
-        let portrait: [String: (Double, Double)] = [
-            "role5": (0.119, 0.504), "role6": (0.283, 0.504),
-            "role8": (0.719, 0.504), "role7": (0.879, 0.504),
-            "role9": (0.3452, 0.9357), "role10": (0.6559, 0.9339),
-            "role2": (0.249, 0.646), "role3": (0.2438, 0.8379),
-            "role4": (0.7466, 0.6449),
-            "face0": (0.857, 0.817), "face1": (0.747, 0.868),
-            "face2": (0.748, 0.766), "face3": (0.638, 0.817)
-        ]
         let landscape: [String: (Double, Double)] = [
             "role5": (0.1318, 0.1827), "role6": (0.2038, 0.1827),
             "role8": (0.8006, 0.1827), "role7": (0.8757, 0.1827),
             "role9": (0.4122, 0.7982), "role10": (0.5869, 0.7994),
-            "role2": (0.159, 0.362), "role3": (0.159, 0.6161),
-            "role4": (0.8401, 0.3613),
-            "face0": (0.8836, 0.6185), "face1": (0.8381, 0.6983),
-            "face2": (0.8381, 0.5376), "face3": (0.7925, 0.6185)
+            "role2": (0.159, 0.6161), "role3": (0.159, 0.362),
+            "role4": (0.8381, 0.6185),
+            "face0": (0.8856, 0.3613), "face1": (0.8401, 0.4411),
+            "face2": (0.8401, 0.2804), "face3": (0.7945, 0.3613)
         ]
-        var point = (orientation == "portrait" ? portrait : landscape)[key] ?? (0.5, 0.5)
+        var point = landscape[key] ?? (0.5, 0.5)
         if orientation == "landscape" {
             if displayLayout == "wide" {
                 if ["role5", "role6", "role2", "role3"].contains(key) {

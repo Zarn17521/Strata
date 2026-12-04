@@ -30,7 +30,7 @@ checks = {
     "switchboard reconciles selection after appearance and filtering": "reconcileSelection(filtered.map(liveBoardAppKey))" in switchboard and ".onChange(of: filtered.map(liveBoardAppKey))" in switchboard,
     "library selection is preserved while still valid": "if !keys.contains(selectedKey)" in switchboard and "return filtered.first { liveBoardAppKey($0) == selectedKey } ?? filtered.first" in switchboard,
     "filter changes repair only invalid selections": ".onChange(of: filtered.map(liveBoardAppKey))" in switchboard,
-    "app grid keeps a stable per-game identity": "ForEach(pageItems, id: \\.self) { app in" in switchboard and "let key = liveBoardAppKey(app)" in switchboard and 'accessibilityIdentifier("switchboard.icon." + key)' in switchboard,
+    "app grid keeps stable slot and per-game identity": "ForEach(pageSlots, id: \.self) { slot in" in switchboard and "let key = liveBoardAppKey(app)" in switchboard and 'accessibilityIdentifier("switchboard.icon." + key)' in switchboard,
     "launcher work does not restart on a fixed timer": "DispatchQueue.main.asyncAfter" not in switchboard,
     "failed launches have an explicit recovery signal": "launchFailedNotification" in switchboard and "launchFailedNotification" in (ROOT / "LiveContainerSwiftUI/Views/AppList/LCAppListView.swift").read_text(),
     "custom app icon still takes precedence": icons.index("if let custom = LiveBoardAppCustomization.shared.image(app)") < icons.index("if let sideStore = app.appInfo as? BuiltInSideStoreAppInfo"),
@@ -39,8 +39,8 @@ checks = {
     "icon cache falls back when bundle path is unavailable": "bundlePath ?? app.bundleIdentifier" in icons,
     "Shelf long-press opens scrollable options": 'Button("Options…"' in switchboard and 'appOptionsApp = LiveBoardAppearanceSelection(app: app)' in switchboard and '.sheet(item: $appOptionsApp' in switchboard and 'Form {' in switchboard and 'appOptions(selection.app' in switchboard,
     "Skin Collection and Skin Studio are removed": "Skin Collections" not in settings and "Strata Custom Skin Studio" not in settings and "customskin" not in settings and not (ROOT / "LiveContainerSwiftUI/Views/StrataCustomSkinStudio.swift").exists(),
-    "Built-in skin page follows the requested section order": settings.index('Toggle("Enable NxNative Skin"') < settings.index('Text("Game Display")') < settings.index('Section("Portrait & Landscape")') < settings.index('Text("Built-in Skin")'),
-    "Built-in skin grid shows exactly three supported themes": 'LazyVGrid(columns: themeGridColumns' in settings and 'Image(uiImage: image)' in settings and 'ForEach(availableSkins)' in settings and 'static let all: [StrataNxBuiltInSkin]' in built_in_skins,
+    "Built-in skin page follows the requested section order": settings.index('Toggle("Enable NxNative Skin"') < settings.index('Text("Game Display")') < settings.index('Section("Landscape Preview")') < settings.index('Text("Built-in Skin")'),
+    "Built-in skin grid shows all supported themes": 'LazyVGrid(columns: themeGridColumns' in settings and 'Image(uiImage: image)' in settings and 'ForEach(availableSkins)' in settings and 'static let all: [StrataNxBuiltInSkin]' in built_in_skins and len(theme_ids) == 26,
     "Custom Skin Main templates exist": all((ROOT / path).is_file() for path in (
         "LiveContainerSwiftUI/Assets.xcassets/MainLandscape.imageset/MainLandscape.jpg",
         "LiveContainerSwiftUI/Assets.xcassets/MainPortrait.imageset/MainPortrait.jpg",
@@ -48,8 +48,9 @@ checks = {
     )),
     "Custom skin layers persist in the shared app group": '"ZNCustomSkinMainLayersV1"' in (ROOT / "LiveContainer/StrataGuestControls.m").read_text(),
     "Guest skin renderer draws saved custom layers": '"ZNCustomSkinMainLayersV1"' in guest_controls and "drawCustomSkinLayersPortrait" in guest_controls,
-    "Pearl Light, Dark AMOLED, Neon Switch and Blue & Red Switch are offered": re.findall(r'\.init\(id: "([^"]+)"', built_in_skins) == ["pearl", "amoled", "switch-neon", "switch-blue-red"],
-    "only the four retained skins are active": len(theme_ids) == 4 and len(set(theme_ids)) == 4,
+    "26 original landscape game themes are offered": len(theme_ids) == 26 and len(set(theme_ids)) == 26,
+    "portrait picker and previews are removed": "Section(\"Portrait & Landscape\")" not in settings and "Picker(\"Orientation\"" not in settings and "landscape: false" not in settings,
+    "portrait theme artwork is not packaged": not list((ROOT / "Resources/NxThemeArtwork").glob("*-portrait.jpg")),
     "shared framework packages the artwork folder":
         "path = Resources/NxThemeArtwork" in project
         and "NxThemeArtwork in Resources" in project.split("E1292BD42DCA3B660065E12D /* Resources */ = {", 1)[1].split("runOnlyForDeploymentPostprocessing", 1)[0],
@@ -59,7 +60,10 @@ checks = {
         and 'StrataNxLoadThemeArtwork(self.themeIdentifier, portrait, NO, lowMemory, NO)' in guest_controls
         and 'kCGImageSourceThumbnailMaxPixelSize: (thumbnail ? @640' in guest_controls,
     "theme colors are shared with the guest renderer": set(re.findall(r'\.init\(id: "([^"]+)"', built_in_skins)).issubset(set(re.findall(r'@"([^"]+)": @\[@', guest_controls))),
-    "Neon Switch and Blue & Red Switch use the dark AMOLED shell": '[identifier isEqualToString:@"switch-neon"]' in guest_controls and '[identifier isEqualToString:@"switch-blue-red"]' in guest_controls and 'style = theme.id == "pearl" ? "pearl" : "amoled"' in settings,
+    "original landscape theme artwork is rendered as a complete shell": "ZNGameWorldArtworkKey" in guest_controls and "complete shell artwork" in guest_controls,
+    "landscape controller layout preserves diamond and requested stick order": "StrataArtOriginalFaceCentre(landscape, b)" in guest_controls and "CGPointMake(0.1590, 0.3620)" in guest_controls and "CGPointMake(0.1590, 0.6161)" in guest_controls and "StrataArtOriginalRightStickCentre(landscape)" in guest_controls,
+    "ABXY textures keep their individual colors in the sprite cache": 'NSString *variant=kind==StrataArtFace ? label : @"";' in (ROOT / "LiveContainer/ZNRealControllerSprites.h").read_text(),
+    "Pearl Light and AMOLED Dark finishes remain selectable": 'skinChoices([("Pearl Light", "pearl"), ("AMOLED Dark", "amoled")], selection: $style)' in settings and 'self.buttonDark = [[defaults stringForKey:StrataNxSkinStyleKey] isEqualToString:@"amoled"]' in guest_controls,
     "controller presses glow and depress then release": all(key in guest_controls for key in ("zn.press.glow", "zn.press.down", "zn.press.lift")),
     "only Classic and Wide display layouts are offered": '("Classic", "classic")' in settings and '("Wide", "wide")' in settings and '("Full Screen", "full")' not in settings and '"StrataNxDisplayLayout"' in settings,
     "Switchboard is the only home presentation": 'presentation = "Switchboard"' in switchboard and 'if presentation != "Switchboard" { presentation = "Switchboard" }' in switchboard,
