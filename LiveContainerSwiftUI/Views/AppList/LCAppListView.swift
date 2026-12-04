@@ -166,7 +166,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 // are retired from the active route. Keep the standard
                 // management flow for installing and configuring apps.
                 if !manageLibrary {
-                    StrataSwitchboard(apps: launcherApps, openZNLauncher: { znLauncherPresented = true }, launch: { app in Task { await launchFromLiveBoard(app) } }, manage: manageLauncherApp, openInterface: openInterface, openManagement: { manageLibrary = true }, launchWithJIT: { app in Task { await launchFromLiveBoard(app, forceJIT: true, useDockLaunchPreferences: false) } }, launchMultitask: { app in Task { await launchFromLiveBoard(app, multitask: true, useDockLaunchPreferences: false) } }, launchInGameMode: { app in Task { await launchFromLiveBoard(app, gameMode: true, useDockLaunchPreferences: false) } }, launchInGameModeWithJIT: { app in Task { await launchFromLiveBoard(app, forceJIT: true, gameMode: true, useDockLaunchPreferences: false) } }, launchWithMetalHUD: { app in Task { await launchFromLiveBoard(app, metalHUD: true, useDockLaunchPreferences: false) } })
+                    StrataSwitchboard(apps: launcherApps, openZNLauncher: {}, launch: { app in Task { await launchFromLiveBoard(app) } }, manage: manageLauncherApp, openInterface: openInterface, openManagement: { manageLibrary = true }, launchWithJIT: { app in Task { await launchFromLiveBoard(app, forceJIT: true, useDockLaunchPreferences: false) } }, launchMultitask: { app in Task { await launchFromLiveBoard(app, multitask: true, useDockLaunchPreferences: false) } }, launchInGameMode: { app in Task { await launchFromLiveBoard(app, gameMode: true, useDockLaunchPreferences: false) } }, launchInGameModeWithJIT: { app in Task { await launchFromLiveBoard(app, forceJIT: true, gameMode: true, useDockLaunchPreferences: false) } }, launchWithMetalHUD: { app in Task { await launchFromLiveBoard(app, metalHUD: true, useDockLaunchPreferences: false) } })
                 } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -263,7 +263,6 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("StrataLaunchFromControls"))) { _ in consumeControlsLaunch() }
             .onReceive(NotificationCenter.default.publisher(for: .strataOpenAppManagement)) { _ in manageLibrary = true }
-            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("ZNLauncherOpenRequested"))) { _ in znLauncherPresented = true }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 StrataControlsLibrary.publish(launcherApps); consumeControlsLaunch()
             }
@@ -343,7 +342,6 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
-        .sheet(isPresented: $znLauncherPresented) { ZNLauncherView() }
         .alert("lc.common.error".loc, isPresented: $errorShow){
             Button("lc.common.ok".loc, action: {
             })
