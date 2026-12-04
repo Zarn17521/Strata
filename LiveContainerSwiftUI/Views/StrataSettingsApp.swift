@@ -13,8 +13,6 @@ enum StrataVersion {
 extension Notification.Name {
     /// Any interface posts this to open the Settings app.
     static let strataOpenSettings = Notification.Name("StrataOpenSettings")
-    /// Switchboard skin long-press opens the actual NxNative Skin settings page.
-    static let strataOpenNxNativeSkinSettings = Notification.Name("StrataOpenNxNativeSkinSettings")
     /// Settings posts this to show the app-management list.
     static let strataOpenAppManagement = Notification.Name("StrataOpenAppManagement")
 }
@@ -54,7 +52,6 @@ struct StrataSettingsApp: View {
             Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
             Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "System", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
             Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Performance", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
-            Entry(id: "portraitskin", title: "NxNative Controller Skins", symbol: "gamecontroller.fill", tint: .gray, section: "Interface", keywords: "landscape pearl light amoled dark black graphite glass built-in nxnative controller skin") { AnyView(StrataNxSkinSettings()) },
             Entry(id: "recentgames", title: "Recently Played", symbol: "clock.arrow.circlepath", tint: .orange, section: "Interface", keywords: "recent played history last launched clear") { AnyView(LiveBoardRecentGamesSettings()) },
             Entry(id: "sounds", title: "Navigation Sounds", symbol: "speaker.wave.2.fill", tint: .pink, section: "Interface", keywords: "classic soft arcade selection confirm back preview sound effects") { AnyView(StrataNavigationSoundSettings()) },
             Entry(id: "realcontroller", title: "ZN Real Controller Engine", symbol: "gamecontroller.fill", tint: .blue, section: "Interface", keywords: "controller haptic mechanical click animation bluetooth touch neon") { AnyView(ZNRealControllerSettings()) },
@@ -89,42 +86,16 @@ struct StrataSettingsApp: View {
 
     var body: some View {
         if #available(iOS 16.0, *) {
-            if initialDestination == "portraitskin" {
-                // Switchboard Skin long-press lands DIRECTLY on the built-in
-                // skin selector. Never briefly show the generic Settings list.
-                NavigationStack {
-                    StrataNxSkinSettings()
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") { close() }
-                            }
-                        }
-                }
-                .environment(\.locale, Locale(identifier: strataLanguage))
-            } else {
-                // Ordinary Settings opens on its searchable root page.
-                NavigationStack(path: $path) {
-                    content.navigationDestination(for: String.self) { id in destination(id) }
-                }
-                .onAppear {
-                    if let initialDestination, path.isEmpty { path = [initialDestination] }
-                }
-                .environment(\.locale, Locale(identifier: strataLanguage))
+            NavigationStack(path: $path) {
+                content.navigationDestination(for: String.self) { id in destination(id) }
             }
-        } else if initialDestination == "portraitskin" {
-            // iOS 15 fallback: open the requested detail screen directly.
-            NavigationView {
-                StrataNxSkinSettings()
-                    .navigationTitle("NxNative Controller Skins")
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { close() }
-                        }
-                    }
-            }.navigationViewStyle(.stack)
-                .environment(\.locale, Locale(identifier: strataLanguage))
+            .onAppear {
+                if let initialDestination, path.isEmpty { path = [initialDestination] }
+            }
+            .environment(\.locale, Locale(identifier: strataLanguage))
         } else {
-            NavigationView { content }.navigationViewStyle(.stack)
+            NavigationView { content }
+                .navigationViewStyle(.stack)
                 .environment(\.locale, Locale(identifier: strataLanguage))
         }
     }
@@ -166,12 +137,11 @@ struct StrataSettingsApp: View {
         Section {
             link("sounds")
             link("steamgriddb")
-            link("portraitskin")
             link("recentgames")
         } header: {
             Text("Interface")
         } footer: {
-            Text("NxNative Controller Skins, Game Rotation, ZN’s HUD and Custom Layout apply only to NxNative games.")
+            Text("Navigation Sounds and ZN Real Controller Engine customize the library and controller experience.")
         }
         Section("Apps") {
             actionRow("Manage Apps", symbol: "square.stack.3d.up", tint: .blue, id: "settings.manage") { openManagement() }
@@ -186,7 +156,7 @@ struct StrataSettingsApp: View {
             link("jit"); link("memory")
             Toggle(isOn: Binding(get: { memoryOverlay }, set: { memoryOverlay = $0; StrataMemoryOverlay.shared.apply() })) { row("Memory overlay", symbol: "gauge.with.needle", tint: .green) }
             link("gameoptimization"); link("storage")
-        } header: { Text("Performance") } footer: { Text("Low Memory Mode reduces artwork memory. Relaunch NxNative to apply the skin change. The overlay shows memory usage, limits and peaks for each process.") }
+        } header: { Text("Performance") } footer: { Text("Low Memory Mode reduces artwork memory. The Memory Overlay shows usage, limits and peaks for each process.") }
         Section("System") { link("runtime"); link("refresh"); link("identity"); link("framegen"); link("advanced") }
         Section("About") {
             link("about")
@@ -307,454 +277,6 @@ final class StrataSettingsAppInfo: StrataPhoneAppInfo {
 }
 
  
-// Built-in skin variants are available without importing a portrait or landscape PNG.
-struct StrataNxSkinSettings: View {
-    @AppStorage("StrataNxSkinEnabled", store: LCUtils.appGroupUserDefault) private var nxSkinEnabled = true
-    @AppStorage("StrataNxSkinStyle", store: LCUtils.appGroupUserDefault)
-    private var style = "pearl"
-    @AppStorage("ZNCustomSkinThemeID", store: LCUtils.appGroupUserDefault)
-    private var themeID = ""
-    @AppStorage("StrataNxDisplayLayout", store: LCUtils.appGroupUserDefault)
-    private var displayLayout = "wide"
-
-    private var dark: Bool { style == "amoled" }
-    private var availableSkins: [StrataNxBuiltInSkin] { StrataNxBuiltInSkin.all }
-    private var activeTheme: StrataNxBuiltInSkin {
-        availableSkins.first { $0.id == themeID } ?? availableSkins[0]
-    }
-    private let themeGridColumns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-
-    var body: some View {
-        Form {
-            Section {
-                Toggle("Enable NxNative Skin", isOn: $nxSkinEnabled)
-                    .accessibilityIdentifier("settings.nxnative.skinEnabled")
-            } footer: {
-                Text("Enable or hide the built-in controller skin for NxNative games. Relaunch the game to apply.")
-            }
-            Section {
-                NavigationLink(destination: ZNRealControllerSettings()) {
-                    Label("ZN Real Controller Engine", systemImage: "gamecontroller.fill")
-                        .foregroundStyle(.primary)
-                }
-                .accessibilityIdentifier("settings.nxnative.realControllerEngine")
-            } footer: {
-                Text("Customize button animation, haptic feedback, mechanical click sounds and physical controller auto-hide.")
-            }
-
-            Section {
-                NavigationLink(destination: StrataNxCustomLayoutEditor(displayLayout: displayLayout, dark: dark, theme: activeTheme)) {
-                    Label("Custom Layout", systemImage: "arrow.up.left.and.arrow.down.right")
-                        .foregroundStyle(.primary)
-                }
-                .accessibilityIdentifier("settings.nxnative.customLayout")
-
-            } footer: {
-                Text("Move and resize individual skin buttons. Portrait and Landscape layouts are saved separately. Restart NxNative to apply.")
-            }
-
-            Section {
-                skinChoices([("Pearl Light", "pearl"), ("AMOLED Dark", "amoled")], selection: $style)
-                    .accessibilityIdentifier("settings.nxnative.controllerFinish")
-            } header: {
-                Text("Controller Finish")
-            } footer: {
-                Text("Choose the controller button finish independently from the selected game-themed artwork. Restart NxNative to apply.")
-            }
-
-            Section {
-                VStack(spacing: 6) {
-                    skinChoices([("Classic", "classic"), ("Wide", "wide")], selection: $displayLayout)
-                }
-                .accessibilityIdentifier("settings.nxnative.displayLayout")
-            } header: {
-                Text("Game Display")
-            } footer: {
-                Text("Classic and Wide use themed shells with native touch controls. Relaunch NxNative to apply. Render scale is unchanged.")
-            }
-
-            Section("Landscape Preview") {
-                StrataNxBuiltInSkinPreview(dark: dark, landscape: true, layout: displayLayout, theme: activeTheme)
-                    .frame(maxWidth: .infinity)
-                    .aspectRatio(displayLayout == "wide" ? 852.0/393.0 : 1792.0/1008.0, contentMode: .fit)
-                    .padding(.vertical, 6)
-            }
-
-            Section {
-                HStack {
-                    Text("\(availableSkins.count) built-in skins")
-                        .font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Text("Selected: \(activeTheme.title)")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-
-                LazyVGrid(columns: themeGridColumns, spacing: 10) {
-                    ForEach(availableSkins) { item in
-                        builtInThemeCard(item)
-                    }
-                }
-
-                Label("Touch mapping and press effects are shared by all built-in skins.",
-                      systemImage: "gamecontroller.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text("Built-in Skin")
-            } footer: {
-                Text("Choose from 26 original landscape game-themed skins. Restart NxNative to apply.")
-            }
-        }
-        .navigationTitle("NxNative Controller Skins")
-        .onAppear {
-            // Migrate previously selected themes that are no longer offered
-            // to the closest retained original finish.
-            if !availableSkins.contains(where: { $0.id == themeID }) {
-                themeID = availableSkins.first?.id ?? ""
-            }
-            if themeID.isEmpty {
-                themeID = availableSkins.first?.id ?? ""
-            }
-            // Migrate legacy removed display values to Wide.
-            if displayLayout == "full" || displayLayout == "edge" { displayLayout = "wide" }
-        }
-    }
-
-    private func skinChoices(_ options: [(String, String)], selection: Binding<String>) -> some View {
-        HStack(spacing: 4) {
-            ForEach(options.indices, id: \.self) { index in
-                let (label, value) = options[index]
-                let selected = selection.wrappedValue == value
-                Button {
-                    selection.wrappedValue = value
-                } label: {
-                    Text(label)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                        .background(selected ? Color.accentColor.opacity(0.22) : Color.clear,
-                                    in: RoundedRectangle(cornerRadius: 8))
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-        }
-        .padding(4)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    @ViewBuilder
-    private func builtInThemeCard(_ theme: StrataNxBuiltInSkin) -> some View {
-        let cardDark = dark
-        let selected = activeTheme.id == theme.id
-        Button {
-            themeID = theme.id
-        } label: {
-            VStack(spacing: 8) {
-                ZStack(alignment: .topTrailing) {
-                    StrataNxBuiltInSkinPreview(dark: cardDark, landscape: true, layout: "classic", theme: theme)
-                        .aspectRatio(16.0 / 9.0, contentMode: .fit)
-                    .padding(5)
-                    if selected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(Color.accentColor)
-                            .padding(7)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: 150)
-                .background(Color.black.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
-
-                Text(theme.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 36)
-            }
-            .padding(9)
-            .frame(maxWidth: .infinity)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(selected ? Color.accentColor : Color.gray.opacity(0.20), lineWidth: selected ? 2 : 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("settings.nxnative.theme." + theme.id)
-    }
-}
-
-
-private struct StrataNxCustomLayoutEditor: View {
-    private struct ButtonLayout: Equatable {
-        var x: Double
-        var y: Double
-        var scale: Double
-        var moved: Bool
-    }
-    private struct ControlItem: Identifiable {
-        let key: String
-        let title: String
-        var id: String { key }
-    }
-
-    @State private var orientation = "landscape"
-    @State private var selectedKey = "role2"
-    @State private var layouts: [String: ButtonLayout] = [:]
-    @State private var saved = false
-
-    let displayLayout: String
-    let dark: Bool
-    let theme: StrataNxBuiltInSkin
-    private let controls = [
-        ControlItem(key: "role5", title: "L"),
-        ControlItem(key: "role6", title: "ZL"),
-        ControlItem(key: "role8", title: "R"),
-        ControlItem(key: "role7", title: "ZR"),
-        ControlItem(key: "role9", title: "−"),
-        ControlItem(key: "role10", title: "+"),
-        ControlItem(key: "role2", title: "D-Pad"),
-        ControlItem(key: "role3", title: "Left Stick"),
-        ControlItem(key: "role4", title: "Right Stick"),
-        ControlItem(key: "face0", title: "A"),
-        ControlItem(key: "face1", title: "B"),
-        ControlItem(key: "face2", title: "X"),
-        ControlItem(key: "face3", title: "Y")
-    ]
-
-    private var profileKey: String { "\(orientation).\(displayLayout == "classic" ? "classic" : "wide")" }
-    private var selectedLayout: Binding<ButtonLayout> {
-        Binding(
-            get: { layouts[selectedKey] ?? Self.defaultLayout(for: selectedKey, orientation: orientation, displayLayout: displayLayout) },
-            set: { layouts[selectedKey] = $0; saved = false }
-        )
-    }
-    private var positionX: Binding<Double> {
-        Binding(get: { selectedLayout.wrappedValue.x }, set: {
-            var value = selectedLayout.wrappedValue
-            value.x = $0
-            value.moved = true
-            layouts[selectedKey] = value
-            saved = false
-        })
-    }
-    private var positionY: Binding<Double> {
-        Binding(get: { selectedLayout.wrappedValue.y }, set: {
-            var value = selectedLayout.wrappedValue
-            value.y = $0
-            value.moved = true
-            layouts[selectedKey] = value
-            saved = false
-        })
-    }
-    private var sizeScale: Binding<Double> {
-        Binding(get: { selectedLayout.wrappedValue.scale }, set: {
-            var value = selectedLayout.wrappedValue
-            value.scale = $0
-            layouts[selectedKey] = value
-            saved = false
-        })
-    }
-
-    var body: some View {
-        Form {
-            Section("Skin Preview") {
-                VStack(spacing: 12) {
-                    controllerPreview
-                        .frame(height: 150)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-
-            Section("Select Button") {
-                Picker("Button", selection: $selectedKey) {
-                    ForEach(controls) { item in
-                        Text(item.title).tag(item.key)
-                    }
-                }
-                .onChange(of: selectedKey) { _ in saved = false }
-            }
-
-            Section("Position") {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack { Text("Horizontal"); Spacer(); Text("\(Int(selectedLayout.wrappedValue.x * 100))%").monospacedDigit().foregroundStyle(.secondary) }
-                    Slider(value: positionX, in: 0.04...0.96)
-                    HStack { Text("Vertical"); Spacer(); Text("\(Int(selectedLayout.wrappedValue.y * 100))%").monospacedDigit().foregroundStyle(.secondary) }
-                    Slider(value: positionY, in: 0.04...0.96)
-                }
-            }
-
-            Section("Size") {
-                HStack {
-                    Text("Button Size")
-                    Spacer()
-                    Text("\(Int(selectedLayout.wrappedValue.scale * 100))%")
-                        .monospacedDigit().foregroundStyle(.secondary)
-                }
-                Slider(value: sizeScale, in: 0.5...1.5)
-            }
-
-            Section {
-                Button("Reset Selected Button", role: .destructive) {
-                    layouts.removeValue(forKey: selectedKey)
-                    saved = false
-                }
-                Button {
-                    saveProfile()
-                } label: {
-                    Label(saved ? "Saved" : "Save Layout", systemImage: saved ? "checkmark.circle.fill" : "square.and.arrow.down")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-            } footer: {
-                Text("Only the selected skin button's visual position and size change. Native button actions and mapping remain unchanged. Only the landscape layout is used. Restart NxNative after saving.")
-            }
-        }
-        .navigationTitle("Custom Layout")
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear(perform: loadProfile)
-    }
-
-    private var controllerPreview: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            let height = geometry.size.height
-            let aspect: CGFloat = 852.0 / 393.0
-            let artWidth = min(width, height * aspect)
-            let artHeight = min(height, width / aspect)
-            let originX = (width - artWidth) * 0.5
-            let originY = (height - artHeight) * 0.5
-            ZStack {
-                StrataNxBuiltInSkinPreview(dark: dark, landscape: true,
-                                           layout: displayLayout, theme: theme)
-                    .frame(width: artWidth, height: artHeight)
-                    .position(x: originX + artWidth * 0.5, y: originY + artHeight * 0.5)
-                ForEach(controls) { item in
-                    let value = layouts[item.key] ?? Self.defaultLayout(for: item.key, orientation: "landscape", displayLayout: displayLayout)
-                    let isSelected = selectedKey == item.key
-                    Circle()
-                        .fill(isSelected ? Color.accentColor.opacity(0.88) : Color.black.opacity(0.52))
-                        .overlay(Circle().stroke(Color.white.opacity(0.9), lineWidth: isSelected ? 2 : 1))
-                        .overlay(Text(item.title).font(.system(size: 9, weight: .bold)).foregroundStyle(.white).lineLimit(1))
-                        .frame(width: CGFloat(max(18.0, 22.0 * value.scale)),
-                               height: CGFloat(max(18.0, 22.0 * value.scale)))
-                        .position(x: originX + artWidth * CGFloat(value.x),
-                                  y: originY + artHeight * CGFloat(value.y))
-                }
-            }
-        }
-    }
-
-    private func loadProfile() {
-        let defaults = LCUtils.appGroupUserDefault
-        guard let data = defaults.data(forKey: "ZNCustomControlLayoutsV1"),
-              let all = (try? JSONSerialization.jsonObject(with: data)) as? [String: [String: Any]],
-              let profile = all[profileKey] else {
-            layouts = [:]
-            saved = false
-            return
-        }
-        var loaded: [String: ButtonLayout] = [:]
-        for (key, rawValue) in profile {
-            guard let raw = rawValue as? [String: Any],
-                  let x = raw["x"] as? Double,
-                  let y = raw["y"] as? Double,
-                  let scale = raw["scale"] as? Double else { continue }
-            let moved = raw["moved"] as? Bool ?? true
-            loaded[key] = ButtonLayout(x: x, y: y, scale: scale, moved: moved)
-        }
-        layouts = loaded
-        saved = false
-    }
-
-    private func saveProfile() {
-        let defaults = LCUtils.appGroupUserDefault
-        var all = (defaults.data(forKey: "ZNCustomControlLayoutsV1")
-            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: [String: Any]] }) ?? [:]
-        var profile = all[profileKey] ?? [:]
-        for item in controls {
-            guard let value = layouts[item.key] else {
-                profile.removeValue(forKey: item.key)
-                continue
-            }
-            profile[item.key] = [
-                "x": min(0.96, max(0.04, value.x)),
-                "y": min(0.96, max(0.04, value.y)),
-                "scale": min(1.5, max(0.5, value.scale)),
-                "opacity": 1.0,
-                "moved": value.moved
-            ]
-        }
-        all[profileKey] = profile
-        guard JSONSerialization.isValidJSONObject(all),
-              let data = try? JSONSerialization.data(withJSONObject: all) else { return }
-        defaults.set(data, forKey: "ZNCustomControlLayoutsV1")
-        saved = true
-    }
-
-    private static func defaultLayout(for key: String, orientation: String, displayLayout: String) -> ButtonLayout {
-        let landscape: [String: (Double, Double)] = [
-            "role5": (0.1318, 0.1827), "role6": (0.2038, 0.1827),
-            "role8": (0.8006, 0.1827), "role7": (0.8757, 0.1827),
-            "role9": (0.4122, 0.7982), "role10": (0.5869, 0.7994),
-            "role2": (0.159, 0.6161), "role3": (0.159, 0.362),
-            "role4": (0.8381, 0.6185),
-            "face0": (0.8856, 0.3613), "face1": (0.8401, 0.4411),
-            "face2": (0.8401, 0.2804), "face3": (0.7945, 0.3613)
-        ]
-        var point = landscape[key] ?? (0.5, 0.5)
-        if orientation == "landscape" {
-            if displayLayout == "wide" {
-                if ["role5", "role6", "role2", "role3"].contains(key) {
-                    point = (0.17 * (point.0 - 0.068) / 0.179,
-                             (point.1 - 0.135) / 0.620)
-                } else if ["role8", "role7", "role4", "face0", "face1", "face2", "face3"].contains(key) {
-                    point = (0.83 + 0.17 * (point.0 - 0.748) / 0.194,
-                             (point.1 - 0.135) / 0.620)
-                } else if key == "role9" || key == "role10" {
-                    point = (0.5 + (point.0 - 0.5) * 0.786,
-                             0.1687 + point.1 * 0.959)
-                }
-            } else {
-                point = (-0.06 + 1.12 * point.0,
-                         -0.183 + 1.365 * point.1)
-            }
-        }
-        return ButtonLayout(x: min(0.96, max(0.04, point.0)),
-                            y: min(0.96, max(0.04, point.1)),
-                            scale: 1, moved: false)
-    }
-}
-
-private struct StrataNxBuiltInSkinPreview: View {
-    let dark: Bool
-    let landscape: Bool
-    let layout: String
-    let theme: StrataNxBuiltInSkin
-
-    var body: some View {
-        Group {
-            if let image = StrataNxSkinPreviewImageForTheme(!landscape, dark, layout, theme.id) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(dark ? Color.black : Color(white: 0.96))
-                    .overlay(Text("Skin image unavailable")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary))
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(theme.title), \(landscape ? "Landscape" : "Portrait") controller skin preview")
-    }
-}
-
-
 // Guest settings are read once when the NxNative skin is installed.
 struct ZNRealControllerSettings: View {
     @AppStorage("ZNRealAnimate", store: LCUtils.appGroupUserDefault) private var animate = true
@@ -764,7 +286,6 @@ struct ZNRealControllerSettings: View {
     @AppStorage("ZNRealAutoHide", store: LCUtils.appGroupUserDefault) private var autoHide = true
     @AppStorage("ZNRealIntensity", store: LCUtils.appGroupUserDefault) private var intensity = 0.65
     @AppStorage("ZNRealVolume", store: LCUtils.appGroupUserDefault) private var volume = 0.25
-    @AppStorage("ZNCompactPerformanceHUD", store: LCUtils.appGroupUserDefault) private var compactHUD = true
     var body: some View {
         Form {
             Section {
@@ -787,12 +308,6 @@ struct ZNRealControllerSettings: View {
                 Toggle("Bluetooth Auto-Hide", isOn: $autoHide)
             } header: { Text("Physical controller") } footer: {
                 Text("Enabled by default. When a supported physical gamepad connects, Classic and Wide hide the independent buttons while preserving the selected shell and Settings gear. Touch controls return after the last controller disconnects. Relaunch NxNative to apply changed settings.")
-            }
-            Section {
-                Toggle("Compact Performance HUD", isOn: $compactHUD)
-                    .accessibilityIdentifier("settings.nxnative.compactHUD")
-            } header: { Text("Performance HUD") } footer: {
-                Text("Show Metal presented FPS and available process RAM, independently of the game's FPS toggle. Uses the black strip on supported skins or a safe-corner overlay. Native FPS is a fallback when available; unsupported renderers show —. Tap for source, RAM usage and thermal state. Restart the game to apply. Apple Metal HUD remains disabled.")
             }
         }.navigationTitle("ZN Real Controller Engine")
     }
@@ -864,9 +379,7 @@ struct ZNGameOptimizationSettings: View {
     @AppStorage("ZNGameOptimizationProfileV1", store: LCUtils.appGroupUserDefault) private var globalProfile = "balanced"
     @AppStorage("ZNAutoCacheCleanupV1", store: LCUtils.appGroupUserDefault) private var cleanup = true
     @AppStorage("ZNOptimizationAutoGameModeV1", store: LCUtils.appGroupUserDefault) private var requestGameMode = false
-    @AppStorage("ZNAdaptiveSkinMemoryV1", store: LCUtils.appGroupUserDefault) private var adaptive = false
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
-    @AppStorage("ZNSkinMemoryModeV1", store: LCUtils.appGroupUserDefault) private var memoryMode = "balanced"
     @State private var localProfile = "inherit"
     private var selection: Binding<String> {
         guard let id = gameID?.lowercased() else { return $globalProfile }
@@ -894,20 +407,14 @@ struct ZNGameOptimizationSettings: View {
                     
                     Toggle("Low Memory Mode", isOn: $lowMemory)
                         .accessibilityIdentifier("settings.lowMemoryMode")
-                    Picker("RAM Optimization", selection: $memoryMode) {
-                        Text("Performance").tag("performance")
-                        Text("Balanced").tag("balanced")
-                        Text("Quality").tag("quality")
-                    }
-                } header: { Text("Power & Memory") } footer: { Text("Low Memory Mode reduces optional launcher and NxNative skin artwork memory. RAM Optimization selects the NxNative shell artwork quality and memory path. Relaunch NxNative to apply changes.") }
+                } header: { Text("Power & Memory") } footer: { Text("Low Memory Mode reduces optional artwork and cache memory.") }
                 Section {
                     Toggle("Auto Cache Cleanup", isOn: $cleanup)
                     Button("Clean ZN Cache Now") { ZNGameOptimization.cleanNow() }
                 } footer: { Text("Clears recreatable launcher caches and removes switcher previews older than 7 days. Game data, saves, shader caches, installed apps and artwork originals are not deleted. Existing safety cleanup still runs when this option is off.") }
                 Section {
                     Toggle("Auto Request iOS Game Mode", isOn: $requestGameMode)
-                    Toggle("Adaptive Skin Memory", isOn: $adaptive)
-                } footer: { Text("Game Mode uses the existing iOS request path, may change the launch mode, and is not guaranteed to activate. Adaptive Skin Memory is optional and only lowers shell artwork resolution under pressure at load time in Stable mode, unless Quality is selected. Real Controller effects are preserved.") }
+                } footer: { Text("Game Mode uses the existing iOS request path, may change the launch mode, and is not guaranteed to activate.") }
             }
             Section { Text("Use the existing Memory Overlay to inspect available RAM and Frame Generation settings for compatible Metal surfaces. No FPS or memory-limit increase is guaranteed.") }
         }
