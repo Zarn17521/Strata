@@ -214,6 +214,19 @@ struct StrataMemorySettings: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                Button {
+                    guard let report = LCUtils.strataWriteHostAppGroupEntitlementDiagnostic() as? [String: Any],
+                          let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]),
+                          let json = String(data: data, encoding: .utf8) else {
+                        ramDonorStatus = "Could not create the Host App entitlement diagnostic."
+                        return
+                    }
+                    UIPasteboard.general.string = json
+                    let status = report["status"] as? String ?? "UNKNOWN"
+                    ramDonorStatus = "Host App entitlement report copied. Runtime status: \(status)."
+                } label: {
+                    Label("Run & Copy Host App Entitlement Check", systemImage: "checkmark.shield")
+                }
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
             }
             Section("Installed memory permissions") {
