@@ -1,6 +1,6 @@
 # ZN Universal RAM Donor — Architecture
 
-Status: bounded Host-side shared-region manager foundation is implemented on the feature branch and awaiting Build/device verification; no guest allocator adapter is implemented.
+Status: bounded Host-side shared-region manager foundation and a versioned Guest Bridge v1 interface contract are present on the feature branch. The Guest Bridge contract is not yet wired to a production session manager; no guest allocator adapter is implemented.
 
 ## Goal
 
@@ -141,7 +141,8 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 
 1. **Host diagnostic source added** on this feature branch: Memory settings now has “Run & Copy Host App Entitlement Check”, which reads the running host process's signed App Group entitlement, compares it with the active group, and copies a JSON report. This still requires a successful Xcode build and on-device execution; it is not yet validated.
 2. Validate the bounded Host Donor Manager capacity policy and lifecycle cleanup on-device using the Schema v4 report.
-3. After those checks pass, add authenticated per-guest donor sessions and a reusable Guest Bridge API with explicit map-ready and release acknowledgements.
-4. Integrate a small isolated NxNative allocator experiment; do not redirect ordinary allocations or modify BOTW/TOTK yet.
+3. **Guest Bridge v1 contract added** to the shared LiveProcess header. It defines version negotiation, session tokens, bounded region requests, relative-path descriptors, map acknowledgements, release acknowledgements, and session close. This is an interface-only milestone; it is not yet connected to the Host manager.
+4. Implement connection-bound session ownership, guest identity validation, per-session/global quotas, and session-scoped cleanup; then wire the Guest Bridge into the Host service.
+5. Integrate a small isolated NxNative allocator experiment; do not redirect ordinary allocations or modify BOTW/TOTK yet.
 
 The current implementation is still a proof harness and design stage, not a usable RAM donor allocator. Keep all work on `codex/ram-donor-shared-memory-ui`; do not modify Stable/Main or NxNative `no-bc`.
