@@ -149,6 +149,22 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             }
         }
     }
+
+    private var visibleAppCount: Int {
+        sharedModel.isHiddenAppUnlocked
+            ? filteredApps.count + filteredHiddenApps.count
+            : filteredApps.count
+    }
+
+    private var visibleAppCountMessage: String {
+        if visibleAppCount > 0 || !searchContext.debouncedQuery.isEmpty {
+            return "lc.appList.appCounter %lld".localizeWithFormat(visibleAppCount)
+        }
+        if sharedModel.multiLCStatus == 2 {
+            return "lc.appList.convertToSharedToShowInLC2".loc
+        }
+        return "lc.appList.installTip".loc
+    }
     
     let openInterface: () -> Void
 
@@ -232,11 +248,10 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                         .animation(searchContext.isTyping ? nil : .easeInOut, value: filteredHiddenApps)
                     }
 
-                    let appCount = sharedModel.isHiddenAppUnlocked ? filteredApps.count + filteredHiddenApps.count : filteredApps.count
-                    Text(appCount > 0 || searchContext.debouncedQuery != "" ? "lc.appList.appCounter %lld".localizeWithFormat(appCount) : (sharedModel.multiLCStatus == 2 ? "lc.appList.convertToSharedToShowInLC2".loc : "lc.appList.installTip".loc))
+                    Text(visibleAppCountMessage)
                         .padding(.horizontal)
                         .foregroundStyle(.gray)
-                        .animation(searchContext.isTyping ? nil : .easeInOut, value: appCount)
+                        .animation(searchContext.isTyping ? nil : .easeInOut, value: visibleAppCount)
                         .onTapGesture(count: 3) {
                             Task { await authenticateUser() }
                         }
