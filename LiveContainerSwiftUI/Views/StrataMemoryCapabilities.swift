@@ -127,6 +127,7 @@ struct StrataMemorySettings: View {
     @AppStorage("StrataAnisetteServer", store: LCUtils.appGroupUserDefault) private var server = ""
     @State private var snapshot: [String: Any] = [:]
     @State private var ramDonorStatus = "Not armed."
+    @State private var entitlementReportURL: URL?
     private var signingTeam: String { snapshot["teamID"] as? String ?? "" }
     private var hostIdentity: String {
         StrataMemoryRequestPolicy.bundleIdentity(signedID: snapshot["hostSignedID"] as? String ?? "", team: signingTeam, fallback: Bundle.main.bundleIdentifier ?? "")
@@ -172,6 +173,41 @@ struct StrataMemorySettings: View {
                     ramDonorStatus = "Schema v2 Shared Memory Proof JSON copied."
                 } label: {
                     Label("Copy Shared Memory Proof JSON", systemImage: "doc.on.doc")
+                }
+                Button {
+                    guard let group = LCSharedUtils.appGroupID(),
+                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+                        ramDonorStatus = "Cannot access the Strata App Group container."
+                        entitlementReportURL = nil
+                        return
+                    }
+                    let reportURL = root.appendingPathComponent("Library/StrataDiagnostics/app-group-entitlement.json")
+                    guard let data = try? Data(contentsOf: reportURL),
+                          let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          report["testName"] as? String == "ZN LiveProcess Signed App Group Entitlement",
+                          let json = String(data: data, encoding: .utf8) else {
+                        ramDonorStatus = "No App Group entitlement report yet. Launch a guest through the normal path, return here, then try again."
+                        entitlementReportURL = nil
+                        return
+                    }
+                    let exportURL = FileManager.default.temporaryDirectory
+                        .appendingPathComponent("app-group-entitlement-\\(UUID().uuidString).json")
+                    do {
+                        try data.write(to: exportURL, options: .atomic)
+                        entitlementReportURL = exportURL
+                        let status = report["status"] as? String ?? "UNKNOWN"
+                        ramDonorStatus = "Entitlement report ready. Runtime status: \\(status)."
+                    } catch {
+                        entitlementReportURL = nil
+                        ramDonorStatus = "Could not prepare entitlement report: \\(error.localizedDescription)"
+                    }
+                } label: {
+                    Label("Prepare App Group Entitlement JSON", systemImage: "doc.badge.arrow.up")
+                }
+                if let entitlementReportURL {
+                    ShareLink(item: entitlementReportURL) {
+                        Label("Export App Group Entitlement JSON", systemImage: "square.and.arrow.up")
+                    }
                 }
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
             }
