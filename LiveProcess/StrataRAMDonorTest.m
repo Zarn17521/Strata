@@ -408,7 +408,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                     NSString *fullPath = [groupRoot URLByAppendingPathComponent:relativePath].path;
                     regionFD = open(fullPath.fileSystemRepresentation, O_RDWR | O_NOFOLLOW);
                     struct stat st = {0};
-                    BOOL fileOK = regionFD >= 0 && fstat(regionFD, &st) == 0 && (uint64_t)st.st_size == regionBytes;
+                    BOOL fileOK = regionFD >= 0 && fstat(regionFD, &st) == 0 && S_ISREG(st.st_mode) && (uint64_t)st.st_size == regionBytes;
                     if (fileOK) {
                         regionMapping = mmap(NULL, (size_t)regionBytes, PROT_READ | PROT_WRITE, MAP_SHARED, regionFD, 0);
                         mapOK = regionMapping != MAP_FAILED;
