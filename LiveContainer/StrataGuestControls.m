@@ -2724,171 +2724,26 @@ static void StrataNxHookRootLayout(UIViewController *root, NSString *group) {
 }
 
 static void StrataInstallNxSkin(UIWindow *window, NSString *group) {
-    if (!window || window.isHidden || ![NSUserDefaults.lcGuestAppId.lowercaseString hasPrefix:@"org.nxnative"]) return;
-    if (!group.length) return;
-    NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:group];
-    NSString *mode=StrataNxDisplayMode(prefs);
-    BOOL edgeToEdge=[mode isEqualToString:@"edge"];
-    if (!edgeToEdge) ZNNxPendingEdgeGroup=nil;
-    if (!edgeToEdge && !StrataNxSkinIsEnabled(group)) return;
-    UIViewController *gameRoot=StrataNxFindGameController(window.rootViewController,0);
-    if (edgeToEdge) {
-        // Install the hook before the actual game/pad is constructed.
-        ZNNxPendingEdgeGroup=[group copy];
-        StrataNxHookRootLayout(gameRoot,group);
-        if (!gameRoot) return;
-        BOOL wasEdge=[objc_getAssociatedObject(gameRoot,&ZNNxEdgeToEdgeRootKey) boolValue];
-        objc_setAssociatedObject(gameRoot,&ZNNxEdgeToEdgeRootKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        objc_setAssociatedObject(window,NSSelectorFromString(@"znEdgeToEdgeControllerOnly"),@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [[window.rootViewController.view viewWithTag:877147] removeFromSuperview];
-        if (!wasEdge) [gameRoot.view setNeedsLayout];
-        StrataNxFitGameToImportedArt(gameRoot);
-        return;
-    }
-    // Observe DmRootVC layout before the pad exists; NxNative may create
-    // DmGamepad after the window's bounded install retries have run.
-    if (gameRoot) StrataNxHookRootLayout(gameRoot, group);
-    UIView *host = StrataFindNxPadHost(window.rootViewController.view, 0);
-    if (!host || [host viewWithTag:StrataNxSkinViewTag]) return;
-    UIView *pad = nil;
-    for (UIView *child in host.subviews) {
-        if ([NSStringFromClass(child.class) isEqualToString:@"DmGamepad"]) { pad = child; break; }
-    }
-    if (!pad) return;
-    if ([mode isEqualToString:@"full"]) {
-        if (!gameRoot || [objc_getAssociatedObject(gameRoot,&StrataNxFullScreenRootKey) boolValue]) return;
-        objc_setAssociatedObject(gameRoot,&StrataNxFullScreenRootKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-         StrataNxSkinView *feedback = [[StrataNxSkinView alloc] initWithFrame:host.bounds];
-        feedback.fullScreenMode = YES;
-        feedback.mappedPad = pad;
-        feedback.sharedGroup = group;
-        [feedback znLoadFeedback];
-        feedback.buttonDark = [[prefs stringForKey:StrataNxSkinStyleKey] isEqualToString:@"amoled"];
-        [feedback loadCustomSkinLayers];
-        [feedback setDarkTheme:feedback.darkTheme];
-        feedback.layer.zPosition = pad.layer.zPosition + 1; // feedback over native controls; no input interception
-        UIView *gameView = StrataNxChildOfClass(host,@"DmGameView");
-        if (gameView) [host insertSubview:feedback aboveSubview:gameView];
-        else [host insertSubview:feedback belowSubview:pad];
-        StrataNxHookPadVisualEvents(); // native positions and native touch mapping remain intact
-        StrataNxHookRootLayout(gameRoot,group);
-        [gameRoot.view setNeedsLayout];
-        [gameRoot.view layoutIfNeeded];
-        StrataNxFitGameToImportedArt(gameRoot);
-        return;
-    }
-    StrataNxSkinView *skin = [[StrataNxSkinView alloc] initWithFrame:host.bounds];
-    skin.mappedPad = pad;
-    skin.sharedGroup = group;
-    [skin znLoadFeedback];
-    skin.buttonDark = [[prefs stringForKey:StrataNxSkinStyleKey] isEqualToString:@"amoled"];
-    [skin loadCustomSkinLayers];
-    [skin setDarkTheme:skin.darkTheme];
-    // The same immutable preset drives drawing, hit testing and press layers.
-    objc_setAssociatedObject(skin,&StrataNxWideSkinKey,@([mode isEqualToString:@"wide"]),OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    // Keep only this orientation in the overlay. Rotation replaces it through
-    // the same geometry path used for the display and touch mapping.
-    BOOL portrait=host.bounds.size.height>host.bounds.size.width;
-    BOOL hasArtwork=[skin artworkForPortrait:portrait]!=nil;
-    if (hasArtwork) StrataEnableNxSkinTouchMapping(pad);
-    // The shell must cover aspect-FILL side overscan while staying under
-    // the active DmGamepad touch view. Never reparent DmGameView.
-    UIView *gameView = StrataNxChildOfClass(host, @"DmGameView");
-    if (gameView) [host insertSubview:skin aboveSubview:gameView];
-    else [host insertSubview:skin belowSubview:pad];
-    if (hasArtwork) {
-        StrataNxKeepNativeInputButHideDrawing(pad);
-        if (gameRoot) {
-            StrataNxHookRootLayout(gameRoot, group);
-            [gameRoot.view setNeedsLayout];
-            [gameRoot.view layoutIfNeeded];
-            StrataNxFitGameToImportedArt(gameRoot);
-        } else {
-            NSLog(@"[Strata][NxSkin] DmRootVC not found; leaving native picture size unchanged");
-        }
-    }
-    [skin znLayoutSprites];
-    [skin setNeedsDisplay];
-    NSLog(@"[Strata][NxSkin] built-in %@ %@ loaded=%@; other orientation loaded on demand",
-          skin.buttonDark ? @"AMOLED Dark" : @"Pearl Light",
-          portrait ? @"portrait" : @"landscape",hasArtwork ? @"YES" : @"NO");
+    // Controller artwork/skin injection has been retired from ZN's Library.
+    // Keep the call site as a no-op so existing guest lifecycle code stays stable.
+    (void)window;
+    (void)group;
 }
 
-// Apply the PER-APP Orientation Lock selected in App Settings or the
-// Switchboard Rotation shortcut. This is read directly from the guest's
-// LCAppInfo.plist (NSUserDefaults.guestAppInfo), not from a global preference.
-// Values: 0 = Disabled / system default, 1 = Landscape, 2 = Portrait.
-// Do not rotate the launcher or interfere with another game's preference.
 static void StrataApplyNxGameOrientation(UIWindow *window, NSString *group) {
+    // ZN no longer overrides per-game orientation. Restore the guest's native
+    // orientation policy and clear any legacy forced-rotation environment flag.
     if (!window || !window.windowScene || !group.length) return;
     if (![NSUserDefaults.lcGuestAppId.lowercaseString hasPrefix:@"org.nxnative"]) return;
-    // The guest can be nested in a LiveContainer hosting controller.
-    // Looking only at the window's immediate root missed those launches.
-    UIViewController *root = StrataNxFindGameController(window.rootViewController, 0);
-    if (!root) return;
-
-    // LCAppModel.uiOrientationLock writes LCOrientationLock into the app's
-    // LCAppInfo.plist. LCBootstrap loads that exact plist for the current guest.
-    // Therefore Settings Picker and Rotation shortcut always agree, even
-    // when multiple NxNative games have different orientation preferences.
-    id orientationSetting = NSUserDefaults.guestAppInfo[@"LCOrientationLock"];
-    NSInteger orientation = [orientationSetting respondsToSelector:@selector(integerValue)]
-        ? [orientationSetting integerValue] : 0;
-    NSUserDefaults *prefs=[[NSUserDefaults alloc] initWithSuiteName:group];
-    // Sync the guest mask with the explicit ZN lock before asking UIKit.
-    // Auto leaves the guest's own preference alone outside immersive mode.
-    if (orientation==1) setenv("DM_ROTATION","landscape",1);
-    else if (orientation==2) setenv("DM_ROTATION","portrait",1);
-    if (orientation != 1 && orientation != 2) {
-        // Disabled/Auto: do not force rotation, but CLEAR the launcher's
-        // portrait-only supported-orientation mask. Otherwise Auto stays
-        // portrait-locked in the same process even with device rotation on.
-        Class bridge = NSClassFromString(@"StrataNxGameOrientationBridge");
-        SEL restoreAuto = NSSelectorFromString(@"applyAuto");
-        if (bridge && [bridge respondsToSelector:restoreAuto]) {
-            void (*call)(id, SEL) = (void *)[bridge methodForSelector:restoreAuto];
-            call(bridge, restoreAuto);
-            if (@available(iOS 16.0, *)) {
-                [window.rootViewController setNeedsUpdateOfSupportedInterfaceOrientations];
-                if (window.rootViewController != root)
-                    [root setNeedsUpdateOfSupportedInterfaceOrientations];
-            } else {
-                [UIViewController attemptRotationToDeviceOrientation];
-            }
-        }
-        return;
-    }
-    BOOL landscape = orientation == 1;
-
-    // AppDelegate supportedInterfaceOrientationsForWindow reads the shared
-    // LiveBoardOrientation mask. Clear the launcher's portrait lock only for
-    // this actual NxNative guest before requesting UIWindowScene geometry.
+    unsetenv("DM_ROTATION");
     Class bridge = NSClassFromString(@"StrataNxGameOrientationBridge");
-    SEL apply = NSSelectorFromString(@"apply:");
-    if (bridge && [bridge respondsToSelector:apply]) {
-        void (*call)(id, SEL, NSNumber *) = (void *)[bridge methodForSelector:apply];
-        call(bridge, apply, @(landscape));
+    SEL restoreAuto = NSSelectorFromString(@"applyAuto");
+    if (bridge && [bridge respondsToSelector:restoreAuto]) {
+        void (*call)(id, SEL) = (void *)[bridge methodForSelector:restoreAuto];
+        call(bridge, restoreAuto);
     }
-    UIWindowScene *scene = window.windowScene;
-    BOOL satisfied = landscape ? UIInterfaceOrientationIsLandscape(scene.interfaceOrientation)
-                               : (scene.interfaceOrientation == UIInterfaceOrientationPortrait);
-    // Invalidate UIKit's cached mask even when the scene is already in the
-    // requested orientation. The scheduled launch retries are bounded; do
-    // not permanently suppress a later request if UIKit did not rotate.
-    NSString *requested = landscape ? @"landscape" : @"portrait";
     if (@available(iOS 16.0, *)) {
-        UIInterfaceOrientationMask mask = landscape ? UIInterfaceOrientationMaskLandscape
-                                                   : UIInterfaceOrientationMaskPortrait;
-        [root setNeedsUpdateOfSupportedInterfaceOrientations];
-        if (window.rootViewController != root) {
-            [window.rootViewController setNeedsUpdateOfSupportedInterfaceOrientations];
-        }
-        if (satisfied) return;
-        UIWindowSceneGeometryPreferencesIOS *geometry =
-            [[UIWindowSceneGeometryPreferencesIOS alloc] initWithInterfaceOrientations:mask];
-        [scene requestGeometryUpdateWithPreferences:geometry errorHandler:^(NSError *error) {
-            NSLog(@"[Strata] NxNative guest orientation %@ rejected: %@", requested, error.localizedDescription);
-        }];
+        [window.rootViewController setNeedsUpdateOfSupportedInterfaceOrientations];
     } else {
         [UIViewController attemptRotationToDeviceOrientation];
     }
@@ -2968,14 +2823,12 @@ static void ZNConfirmReturnHome(UIControl *gear) {
     StrataApplyNxGameOrientation(window, self.group);
     StrataInstallNxSkin(window, self.group);
     if (!self.hostMode && ![window isKindOfClass:StrataControlsWindow.class]) {
-        ZNInstallStandaloneHUD(window,self.group);
         ZNBootInstall(window,self.group,self.currentKey);
     }
     // The guest's Metal view can be created after the window becomes visible.
     // Retry while NxNative finishes constructing its root and native gamepad. The root-layout hook takes over once attached.
     __weak UIWindow *weakWindow = window;
     NSString *group = [self.group copy];
-    BOOL guestHUD=!self.hostMode && ![window isKindOfClass:StrataControlsWindow.class];
     for (NSNumber *delay in @[@1, @4, @12, @24, @40, @60]) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
@@ -2983,7 +2836,6 @@ static void ZNConfirmReturnHome(UIControl *gear) {
             if (liveWindow) {
                 StrataApplyNxGameOrientation(liveWindow, group);
                 StrataInstallNxSkin(liveWindow, group);
-                if (guestHUD) ZNInstallStandaloneHUD(liveWindow,group);
             }
         });
     }
