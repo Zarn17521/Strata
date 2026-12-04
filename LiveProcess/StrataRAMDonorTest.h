@@ -34,7 +34,7 @@
 // Host session manager and Guest adapter implement this contract end-to-end.
 FOUNDATION_EXPORT const NSUInteger ZNDonorGuestBridgeProtocolVersion;
 
-@protocol ZNDonorGuestBridgeV1
+@protocol ZNDonorGuestBridgeV1 <ZNRAMDonorTestHost>
 - (void)openDonorSessionForGuestBundleID:(NSString *)guestBundleID
                          protocolVersion:(NSUInteger)protocolVersion
                       requestedFeatures:(NSArray<NSString *> *)requestedFeatures
