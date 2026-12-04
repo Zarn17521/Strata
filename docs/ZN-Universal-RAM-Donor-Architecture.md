@@ -92,6 +92,9 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 ### Gate B — production shared-region lifecycle
 - Separate host and guest PIDs.
 - Verify App Group access, file identity, MAP_SHARED visibility in both directions, bounds, and alignment.
+- The diagnostic harness now includes five repeated 16 MiB create/map/read/write/unmap/unlink cycles and a Guest-XPC-disconnect test that deliberately omits the normal finish call; it checks whether the Host invalidation handler removes the backing file.
+- Host scene teardown now explicitly invalidates the diagnostic listener and cleans outstanding proof mappings.
+- These are source-level additions only until the updated build and device-generated Schema v3 report pass.
 - Verify orderly unmap/release and cleanup on normal exit, timeout, interruption, and guest crash.
 - Repeat under memory pressure.
 
