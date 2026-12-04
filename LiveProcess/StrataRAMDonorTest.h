@@ -32,7 +32,7 @@
 // Versioned production bridge contract. This is an API definition only; the
 // diagnostic ZNRAMDonorTestHost protocol below remains separate until the
 // Host session manager and Guest adapter implement this contract end-to-end.
-FOUNDATION_EXPORT const NSUInteger ZNDonorGuestBridgeProtocolVersion;
+static const NSUInteger ZNDonorGuestBridgeProtocolVersion = 1;
 
 @protocol ZNDonorGuestBridgeV1 <ZNRAMDonorTestHost>
 - (void)openDonorSessionForGuestBundleID:(NSString *)guestBundleID
