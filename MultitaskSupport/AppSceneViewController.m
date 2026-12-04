@@ -22,6 +22,8 @@
 #include <sys/stat.h>
 #include <errno.h>
 
+static const uint64_t ZNDonorManagerMaximumActiveBytes = 64ull * 1024ull * 1024ull;
+
 static uint8_t ZNHostPatternByte(size_t offset) {
     static const uint8_t magic[] = {'Z','N','M','A','P','S','H','R'};
     if (offset < sizeof(magic)) return magic[offset];
@@ -135,7 +137,27 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         return;
     }
     NSDictionary *record = @{@"path":filePath, @"size":@(size), @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
-    @synchronized (self) { self.sharedStages[stageToken] = record; }
+    BOOL managerAccepted = NO;
+    uint64_t activeBytes = 0;
+    @synchronized (self) {
+        for (NSDictionary *activeRecord in self.sharedStages.allValues) {
+            activeBytes += [activeRecord[@"size"] unsignedLongLongValue];
+        }
+        // Keep the Host Donor Manager bounded even if a Guest issues concurrent
+        // requests. A rejected mapping is fully unwound before the XPC reply.
+        if (!self.sharedStages[stageToken] &&
+            size <= ZNDonorManagerMaximumActiveBytes &&
+            activeBytes <= ZNDonorManagerMaximumActiveBytes - size) {
+            self.sharedStages[stageToken] = record;
+            managerAccepted = YES;
+        }
+    }
+    if (!managerAccepted) {
+        [self cleanupRecord:record];
+        reply(NO, getpid(), 0, 0,
+              @"ZN Donor Manager capacity limit reached (64 MiB) or duplicate stage token.");
+        return;
+    }
     // A lost XPC connection or Guest timeout must not leave an App Group file indefinitely.
     __weak typeof(self) weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_SEC), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
