@@ -7,6 +7,7 @@ struct ZNLauncherView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var searchText = ""
     @StateObject private var store = ZNLauncherLibraryStore()
+    @AppStorage("ZN_RAM_DONOR_ENABLED", store: LCUtils.appGroupUserDefault) private var donorEnabled = false
 
     private var filteredProfiles: [ZNLauncherGameProfile] {
         guard !searchText.isEmpty else { return ZNLauncherProfileCatalog.profiles }
@@ -19,6 +20,11 @@ struct ZNLauncherView: View {
     var body: some View {
         NavigationView {
             List {
+                Section("RAM Donor (Experimental)") {
+                    Toggle("Enable for NxNative launches", isOn: $donorEnabled)
+                    Text("Uses the built-in NxNative Unreal Engine allocator adapter when available. This does not add physical RAM; allocations outside the Donor pool continue using the normal allocator.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 if !store.games.isEmpty {
                     Section("My Games") {
                         ForEach(store.games) { game in

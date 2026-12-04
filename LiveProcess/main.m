@@ -58,17 +58,20 @@ static BOOL gZNDonorDiagnosticsCompleted;
     @synchronized (self) { gZNDonorDiagnosticsCompleted = YES; }
 }
 + (NSDictionary *)copyBootstrap {
-    @synchronized (self) {
-        if (!gZNDonorDiagnosticsCompleted) return nil;
-    }
     NSDictionary *info = LiveProcessHandler.retrievedAppInfo;
+    BOOL testArmed = [info[@"znRAMDonorTest"] boolValue];
+    BOOL donorEnabled = [info[@"znRAMDonorEnabled"] boolValue];
+    @synchronized (self) {
+        if (!donorEnabled && (!testArmed || !gZNDonorDiagnosticsCompleted)) return nil;
+    }
     NSXPCListenerEndpoint *endpoint = info[@"znRAMDonorEndpoint"];
     NSString *group = info[@"strataDiagnosticsGroup"];
     NSString *guest = info[@"selected"];
-    if (![info[@"znRAMDonorTest"] boolValue] ||
+    if ((!testArmed && !donorEnabled) ||
         ![endpoint isKindOfClass:NSXPCListenerEndpoint.class] ||
         !group.length || !guest.length) return nil;
     return @{@"endpoint":endpoint, @"group":group, @"guest":guest,
+             @"test":@(testArmed), @"enabled":@(donorEnabled),
              @"protocolVersion":@1};
 }
 @end

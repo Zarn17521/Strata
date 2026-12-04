@@ -581,15 +581,18 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         self.strataJITRecordURL = [root URLByAppendingPathComponent:[NSString stringWithFormat:@"Library/StrataJITGuest/%@.json", jitToken]];
     }
 
-    // One-shot Host <-> LiveProcess diagnostic channel. The listener is retained
-    // by this scene controller for the full lifetime of the guest extension.
+    // The Host retains the authenticated Donor listener for this guest scene.
+    // Diagnostic runs and the explicit Launcher opt-in share the same bounded service.
     NSUserDefaults *sharedDefaults = NSUserDefaults.lcSharedDefaults;
-    if ([sharedDefaults boolForKey:@"ZN_RAM_DONOR_TEST_ARMED"]) {
+    BOOL donorTestArmed = [sharedDefaults boolForKey:@"ZN_RAM_DONOR_TEST_ARMED"];
+    BOOL donorEnabled = [sharedDefaults boolForKey:@"ZN_RAM_DONOR_ENABLED"];
+    if (donorTestArmed || donorEnabled) {
         self.znRAMDonorHost = [[ZNRAMDonorHost alloc] initWithExpectedGuestBundleID:bundleId];
         self.znRAMDonorListener = [NSXPCListener anonymousListener];
         self.znRAMDonorListener.delegate = self.znRAMDonorHost;
         [self.znRAMDonorListener resume];
-        userInfo[@"znRAMDonorTest"] = @YES;
+        if (donorTestArmed) userInfo[@"znRAMDonorTest"] = @YES;
+        if (donorEnabled) userInfo[@"znRAMDonorEnabled"] = @YES;
         userInfo[@"znRAMDonorEndpoint"] = self.znRAMDonorListener.endpoint;
         userInfo[@"strataDiagnosticsGroup"] = [LCSharedUtils appGroupID];
     }
