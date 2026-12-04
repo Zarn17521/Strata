@@ -240,7 +240,6 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 - (void)closeDonorSession:(NSString *)sessionToken
                     reply:(void (^)(BOOL, NSString *))reply {
     NSString *owner = [self currentConnectionKey];
-    NSMutableArray<NSDictionary *> *records = [NSMutableArray array];
     BOOL closed = NO;
     @synchronized (self) {
         NSDictionary *session = self.donorSessions[sessionToken];
@@ -256,7 +255,6 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
             }
         }
     }
-    for (NSDictionary *record in records) [self cleanupRecord:record];
     reply(closed, closed ? nil : @"Unknown session or release every Guest region before closing the session.");
 }
 - (void)cleanupRecord:(NSDictionary *)record {
