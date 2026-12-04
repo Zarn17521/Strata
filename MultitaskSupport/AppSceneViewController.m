@@ -42,6 +42,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 @property(nonatomic, copy) NSString *expectedGuestBundleID;
 - (instancetype)initWithExpectedGuestBundleID:(NSString *)bundleID;
 - (void)cleanupAllSharedStages;
+- (void)cleanupRecord:(NSDictionary *)record;
 - (void)cleanupDonorResourcesForConnectionKey:(NSString *)connectionKey;
 @end
 
