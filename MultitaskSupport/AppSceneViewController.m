@@ -42,6 +42,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 @property(nonatomic, copy) NSString *expectedGuestBundleID;
 - (instancetype)initWithExpectedGuestBundleID:(NSString *)bundleID;
 - (void)cleanupAllSharedStages;
+- (void)cleanupSharedStagesForConnectionKey:(NSString *)connectionKey;
 - (void)cleanupRecord:(NSDictionary *)record;
 - (void)cleanupDonorResourcesForConnectionKey:(NSString *)connectionKey;
 @end
@@ -93,7 +94,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     __weak typeof(self) weakSelf = self;
     NSString *connectionKey = [NSString stringWithFormat:@"%p", newConnection];
     newConnection.invalidationHandler = ^{
-        [weakSelf cleanupAllSharedStages];
+        // A peer may release only its own diagnostic stages and donor regions.
+        [weakSelf cleanupSharedStagesForConnectionKey:connectionKey];
         [weakSelf cleanupDonorResourcesForConnectionKey:connectionKey];
     };
     [newConnection resume];
@@ -124,7 +126,24 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }
     NSString *token = NSUUID.UUID.UUIDString.lowercaseString;
     NSDictionary *session = @{@"owner":owner, @"guest":guestBundleID, @"created":NSDate.date, @"regions":@0};
-    @synchronized (self) { self.donorSessions[token] = session; }
+    BOOL sessionAccepted = NO;
+    @synchronized (self) {
+        BOOL connectionAlreadyHasSession = NO;
+        for (NSDictionary *active in self.donorSessions.allValues) {
+            if ([active[@"owner"] isEqualToString:owner]) { connectionAlreadyHasSession = YES; break; }
+        }
+        // One authenticated Bridge session per XPC peer. Check and insert under
+        // the same lock so simultaneous open requests cannot create duplicates.
+        if (!connectionAlreadyHasSession) {
+            self.donorSessions[token] = session;
+            sessionAccepted = YES;
+        }
+    }
+    if (!sessionAccepted) {
+        reply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil,
+              @"This Guest connection already owns an active Donor session.");
+        return;
+    }
     reply(YES, token, ZNDonorGuestBridgeProtocolVersion,
           32ull * 1024ull * 1024ull, enabled, nil);
 }
@@ -210,15 +229,22 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                            guestMappedBytes:(uint64_t)guestMappedBytes
                                       reply:(void (^)(BOOL, NSString *))reply {
     NSString *owner = [self currentConnectionKey];
-    NSDictionary *record = nil;
-    @synchronized (self) { record = self.donorRegions[regionID]; }
-    BOOL valid = record && [record[@"session"] isEqualToString:sessionToken] &&
-                 [record[@"owner"] isEqualToString:owner] &&
-                 [record[@"size"] unsignedLongLongValue] == guestMappedBytes;
-    if (!valid) { reply(NO, @"Region/session mismatch or mapped-size mismatch."); return; }
-    NSMutableDictionary *updated = [record mutableCopy]; updated[@"mapped"] = @YES;
-    @synchronized (self) { self.donorRegions[regionID] = updated; }
-    reply(YES, nil);
+    BOOL accepted = NO;
+    @synchronized (self) {
+        NSDictionary *session = self.donorSessions[sessionToken];
+        NSDictionary *record = self.donorRegions[regionID];
+        BOOL valid = owner.length && session && [session[@"owner"] isEqualToString:owner] &&
+                     record && [record[@"session"] isEqualToString:sessionToken] &&
+                     [record[@"owner"] isEqualToString:owner] &&
+                     [record[@"size"] unsignedLongLongValue] == guestMappedBytes;
+        if (valid) {
+            NSMutableDictionary *updated = [record mutableCopy];
+            updated[@"mapped"] = @YES;
+            self.donorRegions[regionID] = updated;
+            accepted = YES;
+        }
+    }
+    reply(accepted, accepted ? nil : @"Region/session mismatch, disconnected session, or mapped-size mismatch.");
 }
 - (void)releaseDonorRegionForSession:(NSString *)sessionToken
                             regionID:(NSString *)regionID
@@ -266,13 +292,32 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     if (fd >= 0) close(fd);
     if (path.length) unlink(path.fileSystemRepresentation);
 }
-- (void)cleanupExpiredSharedStage:(NSString *)stageToken {
+- (void)cleanupExpiredSharedStage:(NSString *)stageToken expectedRecord:(NSDictionary *)expectedRecord {
     NSDictionary *record = nil;
     @synchronized (self) {
-        record = self.sharedStages[stageToken];
-        if (record) [self.sharedStages removeObjectForKey:stageToken];
+        NSDictionary *current = self.sharedStages[stageToken];
+        // A delayed timeout from an earlier stage must never remove a newer
+        // stage that happens to reuse the same caller-supplied UUID.
+        if (current && current == expectedRecord) {
+            record = current;
+            [self.sharedStages removeObjectForKey:stageToken];
+        }
     }
     if (record) [self cleanupRecord:record];
+}
+- (void)cleanupSharedStagesForConnectionKey:(NSString *)connectionKey {
+    if (!connectionKey.length) return;
+    NSMutableArray<NSDictionary *> *records = [NSMutableArray array];
+    @synchronized (self) {
+        for (NSString *token in [self.sharedStages.allKeys copy]) {
+            NSDictionary *record = self.sharedStages[token];
+            if ([record[@"owner"] isEqualToString:connectionKey]) {
+                [records addObject:record];
+                [self.sharedStages removeObjectForKey:token];
+            }
+        }
+    }
+    for (NSDictionary *record in records) [self cleanupRecord:record];
 }
 - (void)cleanupAllSharedStages {
     NSArray<NSDictionary *> *records = nil;
@@ -333,7 +378,14 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         reply(NO, getpid(), 0, 0, [NSString stringWithFormat:@"Host msync failed: %d", saved]);
         return;
     }
-    NSDictionary *record = @{@"path":filePath, @"size":@(size), @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
+    NSString *owner = [self currentConnectionKey];
+    if (!owner.length) {
+        munmap(mapping, size); close(fd); unlink(filePath.fileSystemRepresentation);
+        reply(NO, getpid(), 0, 0, @"Shared-memory stage requires an active Host connection.");
+        return;
+    }
+    NSDictionary *record = @{@"owner":owner, @"path":filePath, @"size":@(size),
+                             @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
     BOOL managerAccepted = NO;
     uint64_t activeBytes = 0;
     @synchronized (self) {
@@ -358,7 +410,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     // A lost XPC connection or Guest timeout must not leave an App Group file indefinitely.
     __weak typeof(self) weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_SEC), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-        [weakSelf cleanupExpiredSharedStage:stageToken];
+        [weakSelf cleanupExpiredSharedStage:stageToken expectedRecord:record];
     });
     reply(YES, (uint64_t)getpid(), (uint64_t)(uintptr_t)mapping, (uint64_t)size, nil);
 }
@@ -366,32 +418,39 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                 guestToHostReadPassed:(BOOL)guestToHostReadPassed
                        byteMismatches:(uint64_t)byteMismatches
                                 reply:(void (^)(BOOL, uint64_t, NSString *))reply {
-    NSDictionary *record = nil;
-    @synchronized (self) { record = self.sharedStages[stageToken]; }
-    size_t expectedSize = (size_t)sizeMB * 1024u * 1024u;
-    if (!record || [record[@"size"] unsignedLongLongValue] != expectedSize) {
-        reply(NO, 0, @"Unknown stage token or size mismatch.");
-        return;
-    }
-    uint8_t *bytes = [record[@"mapping"] pointerValue];
+    NSString *owner = [self currentConnectionKey];
     uint64_t mismatches = 0;
-    for (size_t i = 0; i < expectedSize; i++) if (bytes[i] != ZNGuestPatternByte(i)) mismatches++;
-    BOOL verified = guestToHostReadPassed && byteMismatches == 0 && mismatches == 0;
+    BOOL verified = NO, found = NO;
+    @synchronized (self) {
+        NSDictionary *record = self.sharedStages[stageToken];
+        size_t expectedSize = (size_t)sizeMB * 1024u * 1024u;
+        found = record && owner.length && [record[@"owner"] isEqualToString:owner] &&
+                [record[@"size"] unsignedLongLongValue] == expectedSize;
+        if (found) {
+            // Hold the manager lock while reading so finish/disconnect cannot unmap concurrently.
+            uint8_t *bytes = [record[@"mapping"] pointerValue];
+            for (size_t i = 0; i < expectedSize; i++) if (bytes[i] != ZNGuestPatternByte(i)) mismatches++;
+            verified = guestToHostReadPassed && byteMismatches == 0 && mismatches == 0;
+        }
+    }
+    if (!found) { reply(NO, 0, @"Unknown stage token, connection ownership mismatch, or size mismatch."); return; }
     reply(verified, mismatches, verified ? nil : @"Guest response verification failed.");
 }
 - (void)finishSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
                guestMunmapPassed:(BOOL)guestMunmapPassed
                           reply:(void (^)(BOOL, BOOL, BOOL, uint64_t, NSString *))reply {
+    NSString *owner = [self currentConnectionKey];
     NSDictionary *record = nil;
     __block BOOL sizeMatches = NO;
     @synchronized (self) {
-        record = self.sharedStages[stageToken];
-        if (record) {
+        NSDictionary *candidate = self.sharedStages[stageToken];
+        if (candidate && owner.length && [candidate[@"owner"] isEqualToString:owner]) {
+            record = candidate;
             sizeMatches = [record[@"size"] unsignedLongLongValue] == (uint64_t)sizeMB * 1024u * 1024u;
             [self.sharedStages removeObjectForKey:stageToken];
         }
     }
-    if (!record) { reply(NO, NO, NO, 0, @"Unknown stage token during cleanup."); return; }
+    if (!record) { reply(NO, NO, NO, 0, @"Unknown stage token or connection ownership mismatch during cleanup."); return; }
     void *mapping = [record[@"mapping"] pointerValue];
     size_t size = [record[@"size"] unsignedLongLongValue];
     int fd = [record[@"fd"] intValue];

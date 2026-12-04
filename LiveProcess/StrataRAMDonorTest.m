@@ -69,7 +69,9 @@ static BOOL ZNWaitForReply(dispatch_semaphore_t semaphore, NSTimeInterval timeou
 }
 
 static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, NSString *appGroupID,
-                                                     NSUInteger megabytes, uint64_t *hostPidOut) {
+                                                     NSUInteger megabytes, uint64_t *hostPidOut,
+                                                     NSXPCConnection *intruderConnection,
+                                                     NSMutableDictionary *connectionIsolation) {
     size_t size = (size_t)megabytes * 1024u * 1024u;
     NSString *token = NSUUID.UUID.UUIDString.lowercaseString;
     NSMutableDictionary *stage = [@{
@@ -114,6 +116,7 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
         (void)ZNWaitForReply(abortSignal, 5.0);
         stage[@"error"] = prepareError ?: @"Host did not prepare a valid shared mapping.";
         stage[@"releasePassed"] = @NO;
+        if (intruderConnection) [intruderConnection invalidate];
         return stage;
     }
     stage[@"hostMmapPassed"] = @YES;
@@ -151,6 +154,33 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
         for (size_t i = 0; i < size; i++) bytes[i] = ZNGuestPatternByte(i);
         BOOL writeSynced = msync(mapping, size, MS_SYNC) == 0;
         stage[@"sharedMemoryWritePassed"] = @(writeSynced);
+        if (intruderConnection && connectionIsolation) {
+            // A second XPC peer must neither finish another Guest's stage nor
+            // trigger cleanup of that still-live stage when it disconnects.
+            dispatch_semaphore_t intruderFinish = dispatch_semaphore_create(0);
+            __block BOOL intruderHostUnmapped = NO, intruderUnlinked = NO, intruderReleased = NO;
+            __block BOOL intruderXPCError = NO;
+            id<ZNRAMDonorTestHost> intruderProxy = [intruderConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+                (void)error; intruderXPCError = YES; dispatch_semaphore_signal(intruderFinish);
+            }];
+            [intruderProxy finishSharedMemoryStage:token sizeMB:megabytes guestMunmapPassed:YES
+                                             reply:^(BOOL hostOK2, BOOL fileUnlinked, BOOL releaseOK, uint64_t address, NSString *message) {
+                (void)address; (void)message;
+                intruderHostUnmapped = hostOK2; intruderUnlinked = fileUnlinked; intruderReleased = releaseOK;
+                dispatch_semaphore_signal(intruderFinish);
+            }];
+            BOOL intruderReply = ZNWaitForReply(intruderFinish, 10.0);
+            BOOL wrongPeerRejected = intruderReply && !intruderXPCError &&
+                                     !intruderHostUnmapped && !intruderUnlinked && !intruderReleased;
+            connectionIsolation[@"wrongPeerFinishRejected"] = @(wrongPeerRejected);
+            dispatch_semaphore_t peerInvalidated = dispatch_semaphore_create(0);
+            intruderConnection.invalidationHandler = ^{ dispatch_semaphore_signal(peerInvalidated); };
+            [intruderConnection invalidate];
+            BOOL peerInvalidationObserved = ZNWaitForReply(peerInvalidated, 5.0);
+            connectionIsolation[@"peerInvalidationObserved"] = @(peerInvalidationObserved);
+            BOOL primaryFileSurvived = [NSFileManager.defaultManager fileExistsAtPath:filePath];
+            connectionIsolation[@"primaryFileSurvivedPeerDisconnect"] = @(primaryFileSurvived);
+        }
         dispatch_semaphore_t verified = dispatch_semaphore_create(0);
         __block BOOL hostVerified = NO;
         __block uint64_t hostMismatches = UINT64_MAX;
@@ -170,11 +200,20 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
         stage[@"hostByteMismatches"] = @(hostMismatches == UINT64_MAX ? 0 : hostMismatches);
         stage[@"guestToHostReadPassed"] = @(verifyReply && hostVerified && hostMismatches == 0);
         stage[@"sharedMemoryWritePassed"] = @(writeSynced && verifyReply && hostVerified && hostMismatches == 0);
+        if (connectionIsolation) {
+            BOOL isolated = [connectionIsolation[@"wrongPeerFinishRejected"] boolValue] &&
+                            [connectionIsolation[@"peerInvalidationObserved"] boolValue] &&
+                            [connectionIsolation[@"primaryFileSurvivedPeerDisconnect"] boolValue] &&
+                            verifyReply && hostVerified && hostMismatches == 0;
+            connectionIsolation[@"primaryStageSurvivedPeerDisconnect"] = @(verifyReply && hostVerified && hostMismatches == 0);
+            connectionIsolation[@"passed"] = @(isolated);
+        }
         if (!verifyReply) stage[@"error"] = verifyError ?: @"Host verification timed out.";
     } else {
         stage[@"error"] = @"Guest could not safely open, validate, or MAP_SHARED the Host backing file.";
     }
 
+    if (intruderConnection) [intruderConnection invalidate];
     BOOL guestUnmapped = !guestMapped || munmap(mapping, size) == 0;
     stage[@"guestMunmapPassed"] = @(guestUnmapped);
     dispatch_semaphore_t finished = dispatch_semaphore_create(0);
@@ -233,13 +272,22 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
 
         NSMutableArray<NSDictionary *> *stages = [NSMutableArray arrayWithCapacity:3];
         NSMutableArray<NSDictionary *> *repeatedCycles = [NSMutableArray arrayWithCapacity:5];
+        NSMutableDictionary *connectionIsolation = [@{
+            @"wrongPeerFinishRejected":@NO, @"peerInvalidationObserved":@NO,
+            @"primaryFileSurvivedPeerDisconnect":@NO,
+            @"primaryStageSurvivedPeerDisconnect":@NO, @"passed":@NO
+        } mutableCopy];
         uint64_t hostPid = 0;
         if (endpoint) {
             NSXPCConnection *stageConnection = makeConnection();
             for (NSNumber *size in @[@16, @32, @64]) {
                 uint64_t stageHostPid = 0;
+                BOOL isolateThisStage = size.unsignedIntegerValue == 16;
+                NSXPCConnection *intruderConnection = isolateThisStage ? makeConnection() : nil;
                 NSDictionary *stage = ZNRunSharedMemoryStage(stageConnection, appGroupID,
-                                                              size.unsignedIntegerValue, &stageHostPid);
+                                                              size.unsignedIntegerValue, &stageHostPid,
+                                                              intruderConnection,
+                                                              isolateThisStage ? connectionIsolation : nil);
                 if (!hostPid && stageHostPid) hostPid = stageHostPid;
                 [stages addObject:stage];
             }
@@ -247,7 +295,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             // tokens, leaked descriptors, and state retained between stages.
             for (NSUInteger cycle = 1; cycle <= 5; cycle++) {
                 uint64_t cycleHostPid = 0;
-                NSDictionary *raw = ZNRunSharedMemoryStage(stageConnection, appGroupID, 16, &cycleHostPid);
+                NSDictionary *raw = ZNRunSharedMemoryStage(stageConnection, appGroupID, 16, &cycleHostPid, nil, nil);
                 NSMutableDictionary *cycleReport = [raw mutableCopy];
                 cycleReport[@"cycle"] = @(cycle);
                 [repeatedCycles addObject:cycleReport];
@@ -364,8 +412,10 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
         // endpoint. The guest maps the Host-created App Group file before it is
         // marked usable, then unmaps before the Host releases it.
         NSMutableDictionary *bridgeSession = [@{
-            @"openPassed":@NO, @"regionCreated":@NO, @"guestMapPassed":@NO,
-            @"mapAcknowledged":@NO, @"guestUnmapPassed":@NO,
+            @"openPassed":@NO, @"duplicateSessionRejected":@NO,
+            @"wrongPeerRequestRejected":@NO, @"bridgeIntruderDisconnectObserved":@NO,
+            @"primarySessionSurvivedPeerDisconnect":@NO, @"regionCreated":@NO,
+            @"guestMapPassed":@NO, @"mapAcknowledged":@NO, @"guestUnmapPassed":@NO,
             @"regionReleased":@NO, @"sessionClosed":@NO, @"passed":@NO
         } mutableCopy];
         if (endpoint && appGroupID.length && guestBundleID.length) {
@@ -385,6 +435,40 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             }];
             BOOL openReply = ZNWaitForReply(opened, 15.0);
             bridgeSession[@"openPassed"] = @(openReply && openOK && sessionToken.length);
+            if (openReply && openOK && sessionToken.length) {
+                dispatch_semaphore_t duplicateOpen = dispatch_semaphore_create(0);
+                __block BOOL duplicateAccepted = NO;
+                [bridgeProxy openDonorSessionForGuestBundleID:guestBundleID
+                                              protocolVersion:ZNDonorGuestBridgeProtocolVersion
+                                           requestedFeatures:@[@"shared-region-v1"]
+                                                       reply:^(BOOL accepted, NSString *token, NSUInteger version, uint64_t maxBytes, NSArray<NSString *> *features, NSString *errorMessage) {
+                    (void)token; (void)version; (void)maxBytes; (void)features; (void)errorMessage;
+                    duplicateAccepted = accepted; dispatch_semaphore_signal(duplicateOpen);
+                }];
+                BOOL duplicateReply = ZNWaitForReply(duplicateOpen, 10.0);
+                bridgeSession[@"duplicateSessionRejected"] = @(duplicateReply && !duplicateAccepted);
+                NSXPCConnection *bridgeIntruder = makeConnection();
+                dispatch_semaphore_t intruderRequest = dispatch_semaphore_create(0);
+                __block BOOL intruderAccepted = NO, intruderXPCError = NO;
+                id<ZNDonorGuestBridgeV1> intruderBridge = [bridgeIntruder remoteObjectProxyWithErrorHandler:^(NSError *error) {
+                    (void)error; intruderXPCError = YES; dispatch_semaphore_signal(intruderRequest);
+                }];
+                [intruderBridge requestDonorRegionForSession:sessionToken minimumBytes:16ull * 1024ull * 1024ull
+                                             preferredBytes:16ull * 1024ull * 1024ull alignment:4096
+                                                    purpose:@"cross-peer-negative-test"
+                                                      reply:^(BOOL accepted, NSString *rid, NSString *path, uint64_t bytes, NSString *errorMessage) {
+                    (void)rid; (void)path; (void)bytes; (void)errorMessage;
+                    intruderAccepted = accepted; dispatch_semaphore_signal(intruderRequest);
+                }];
+                BOOL intruderRequestReply = ZNWaitForReply(intruderRequest, 10.0);
+                BOOL wrongPeerRejected = intruderRequestReply && !intruderXPCError && !intruderAccepted;
+                bridgeSession[@"wrongPeerRequestRejected"] = @(wrongPeerRejected);
+                dispatch_semaphore_t intruderInvalidated = dispatch_semaphore_create(0);
+                bridgeIntruder.invalidationHandler = ^{ dispatch_semaphore_signal(intruderInvalidated); };
+                [bridgeIntruder invalidate];
+                BOOL disconnectObserved = ZNWaitForReply(intruderInvalidated, 5.0);
+                bridgeSession[@"bridgeIntruderDisconnectObserved"] = @(disconnectObserved);
+            }
             __block NSString *regionID = nil, *relativePath = nil;
             __block uint64_t regionBytes = 0;
             __block BOOL regionOK = NO, mapOK = NO, ackOK = NO, unmapOK = NO, releaseOK = NO, closeOK = NO;
@@ -404,6 +488,8 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                            [relativePath hasPrefix:@"Library/StrataDonor/Regions/"] &&
                            ![relativePath containsString:@".."] && ![relativePath hasPrefix:@"/"];
                 bridgeSession[@"regionCreated"] = @(regionOK);
+                bridgeSession[@"primarySessionSurvivedPeerDisconnect"] =
+                    @([bridgeSession[@"bridgeIntruderDisconnectObserved"] boolValue] && regionOK);
                 if (regionOK) {
                     NSURL *groupRoot = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:appGroupID];
                     NSString *fullPath = [groupRoot URLByAppendingPathComponent:relativePath].path;
@@ -452,13 +538,19 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             if (regionFD >= 0) close(regionFD);
             if (regionMapping != MAP_FAILED) munmap(regionMapping, (size_t)regionBytes);
             bridgeSession[@"passed"] = @([bridgeSession[@"openPassed"] boolValue] &&
+                [bridgeSession[@"duplicateSessionRejected"] boolValue] &&
+                [bridgeSession[@"wrongPeerRequestRejected"] boolValue] &&
+                [bridgeSession[@"bridgeIntruderDisconnectObserved"] boolValue] &&
+                [bridgeSession[@"primarySessionSurvivedPeerDisconnect"] boolValue] &&
                 [bridgeSession[@"regionCreated"] boolValue] && [bridgeSession[@"guestMapPassed"] boolValue] &&
                 [bridgeSession[@"mapAcknowledged"] boolValue] && [bridgeSession[@"guestUnmapPassed"] boolValue] &&
                 [bridgeSession[@"regionReleased"] boolValue] && [bridgeSession[@"sessionClosed"] boolValue]);
             [bridgeConnection invalidate];
         }
 
-        BOOL lifecycleChecksPassed = repeatedCyclesPassed && [managerCapacity[@"passed"] boolValue] && [disconnectCleanup[@"passed"] boolValue] && [bridgeSession[@"passed"] boolValue];
+        BOOL lifecycleChecksPassed = repeatedCyclesPassed && [managerCapacity[@"passed"] boolValue] &&
+            [disconnectCleanup[@"passed"] boolValue] && [bridgeSession[@"passed"] boolValue] &&
+            [connectionIsolation[@"passed"] boolValue];
         uint64_t guestPid = (uint64_t)getpid();
         BOOL coLocated = hostPid != 0 && hostPid == guestPid;
         BOOL sameProcessProof = coLocated && stagesPassed;
@@ -496,7 +588,8 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             @"crossProcessVerified":@(crossProcessVerified),
             @"xpc":xpc, @"stages":stages,
             @"lifecycle":@{@"repeatedCyclesAttempted":@5, @"repeatedCyclesPassed":@(repeatedCyclesPassed), @"managerCapacity":managerCapacity,
-                           @"repeatedCycles":repeatedCycles, @"disconnectCleanup":disconnectCleanup, @"bridgeSession":bridgeSession,
+                           @"repeatedCycles":repeatedCycles, @"disconnectCleanup":disconnectCleanup,
+                           @"connectionIsolation":connectionIsolation, @"bridgeSession":bridgeSession,
                            @"lifecycleChecksPassed":@(lifecycleChecksPassed)},
             @"allStagesPassed":@(stagesPassed), @"runtimeChecksPassed":@(runtimePassed),
             @"processSurvivedThroughReport":@YES,

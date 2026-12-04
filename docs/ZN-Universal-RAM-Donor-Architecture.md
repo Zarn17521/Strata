@@ -1,6 +1,6 @@
 # ZN Universal RAM Donor — Architecture
 
-Status: bounded Host-side shared-region manager foundation and a versioned Guest Bridge v1 interface contract are present on the feature branch. The Guest Bridge v1 contract is wired to a connection-bound Host session/region service and an on-device LiveProcess smoke test. No NxNative guest allocator adapter is implemented yet.
+Status: the Host-side shared-region manager and versioned Guest Bridge v1 service are implemented in draft source. A separate NxNative branch now contains an opt-in LiveProcess bootstrap client and isolated Donor pool allocator smoke test. Neither draft has been built or device-verified yet; no normal game or GPU allocations are redirected.
 
 ## Goal
 
@@ -56,7 +56,8 @@ The API must define ownership, alignment, lifetime, concurrency, failure, and fa
 
 Adapters connect a specific runtime allocator to the Guest Bridge SDK.
 
-- NxNative adapter (first): integrate at a documented guest allocator boundary. Keep donor regions separate from the existing heap, alias mapping, guest-file backing, page punching, zeroing, and guest_release lifecycle until a complete ownership model is proven.
+- NxNative adapter (first): the draft now consumes the LiveProcess-provided XPC endpoint, maps a Host-created App Group region, confirms mapping/release, and exercises an isolated allocator. It deliberately does not redirect the existing heap, alias mapping, guest-file backing, page punching, zeroing, guest_release, NVN, or Metal allocations. Keep those separate until a complete ownership and GPU lifetime model is proven.
+- NxNative source audit (`dm/host/hle_svc.c`, `no-bc`, read-only): `SetHeapSize` grows/shrinks one contiguous `g_heap` range, checks the application-pool budget, and calls `guest_release` on shrink. The guest address block may already be backed by MAP_SHARED guest files; released pages can be punched and zeroed on reuse. Alias-region mappings have separate tracking and accounting. Therefore, a Donor region cannot safely be inserted by merely changing the heap base, increasing `SetHeapSize`, or reusing an alias pointer. A future adapter must be a separately owned pool with explicit allocation call sites, bounded accounting, and GPU/no-copy lifetime rules.
 - Other runtimes/apps: require their own adapter or embedded SDK integration. No universal injection into arbitrary apps is assumed.
 
 ### 5. ZN Memory HUD
@@ -93,13 +94,15 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 - Separate host and guest PIDs.
 - Verify App Group access, file identity, MAP_SHARED visibility in both directions, bounds, and alignment.
 - The diagnostic harness now includes five repeated 16 MiB create/map/read/write/unmap/unlink cycles, a bounded-capacity test, and a Guest-XPC-disconnect test that deliberately omits the normal finish call; it checks whether the Host invalidation handler removes the backing file.
-- Host scene teardown now explicitly invalidates the diagnostic listener and cleans outstanding proof mappings. The Host-side region manager also enforces a 64 MiB maximum aggregate active mapping budget and rejects duplicate tokens or requests exceeding that budget; rejected mappings are immediately unmapped, closed, and unlinked.
+- Host scene teardown now explicitly invalidates the diagnostic listener and cleans outstanding proof mappings. The Host-side region manager also enforces a 64 MiB maximum aggregate active mapping budget and rejects duplicate tokens or requests exceeding that budget; rejected mappings are immediately unmapped, closed, and unlinked. XPC disconnect cleanup is connection-scoped so one guest cannot clear another guest's active proof stages; stage verification holds the manager lock while reading mapped bytes, map acknowledgement validates session/region ownership atomically, and delayed stage timeout cleanup is bound to the exact record to prevent an old timer from deleting a later stage that reuses the same UUID.
 - These are source-level additions only until the updated build and device-generated Schema v4 report pass. The 64 MiB cap is a conservative mapped-region limit for the manager proof, not extra physical RAM and not a claim that a game allocator is using those bytes.
 - Verify orderly unmap/release and cleanup on normal exit, timeout, interruption, and guest crash.
 - Repeat under memory pressure.
 
 ### Gate C — first runtime adapter
-- Integrate one NxNative test runtime at its allocator boundary.
+- Draft implementation now exists on NxNative branch codex/zn-universal-ram-donor-adapter: an opt-in LiveProcess bootstrap handoff plus a separate 16 MiB region allocator smoke test. The existing 16/32/64 MiB Host diagnostics are made to complete before this second test starts, avoiding overlap under the Host's 64 MiB cap.
+- Build both draft branches and run the opt-in on-device bridge/allocator smoke test before treating this gate as passed.
+- Integrate one NxNative test runtime at a documented allocator boundary.
 - Prove that allocations are actually served from the donor region and that deallocations return to the correct owner.
 - Keep ordinary guest heap and donor allocations separately accounted.
 - Test fragmentation, concurrency, failure fallback, and repeated launch/exit cycles.
@@ -127,22 +130,25 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 
 ### Gate B — shared-region lifecycle
 
-- The Stage 1 Host↔Guest proof previously passed for 16/32/64 MiB with separate PIDs, bidirectional byte verification, and release/cleanup checks.
-- This is a test harness proof. It does not yet establish a production Donor Manager, authenticated long-lived sessions, crash recovery, memory-pressure behavior, or allocator ownership.
-- The current proof code must be extended with explicit interruption/timeout/guest-crash cleanup tests and repeated-cycle validation before Gate B can pass.
+- The user-provided Schema v4 device report passed with `allStagesPassed: true`, `runtimeChecksPassed: true`, `crossProcessVerified: true`, and `processSurvivedThroughReport: true`. Host and Guest ran as separate processes (host PID 9535, guest PID 9577).
+- The 16/32/64 MiB stages passed Host/Guest mmap, bidirectional byte verification, and unmap/release checks with zero byte mismatches. The XPC test passed 100/100 requests with zero timeouts/errors and a successful reconnect; five repeated 16 MiB lifecycle cycles also passed.
+- The Bridge v1 session smoke test passed open/create/map/ack/unmap/release/close. The capacity test accepted the bounded 64 MiB limit and rejected over-limit allocation; disconnect cleanup removed the backing file and invalidated the connection.
+- The report returned `jetsamStatus: NOT_VERIFIABLE_IN_PROCESS`; this is not proof that iOS jetsam will permit larger workloads. The evidence validates the shared-region transport/lifecycle only, not NxNative allocator use or extra physical RAM.
+- The current draft adds connection-scoped cleanup, atomic map acknowledgement, mapping-read lifetime protection, record-bound timeout cleanup, one session per XPC peer, and two-peer harness cases that reject a duplicate session on one peer, reject a cross-owner diagnostic-stage finish and Donor-region request, disconnect the second peer, then verify the first peer's mapping/session remains usable. These source changes still require a new build and on-device regression run; they are not part of the user's already-passed Schema v4 report.
 
 ### Gates C and D — runtime adapter and device validation
 
-- No NxNative allocator adapter has been implemented or validated.
-- No donor-backed allocations have been demonstrated inside a guest allocator. The existing guest heap remains separate.
+- An NxNative LiveProcess bridge client and isolated Donor pool allocator smoke test now exist in draft source on codex/zn-universal-ram-donor-adapter; they have not been compiled or run on-device.
+- No donor-backed allocations have been demonstrated inside the Switch guest allocator. The existing guest heap remains separate.
 - No sustained in-game donor test, jetsam validation, or donor-specific frame-pacing test has passed.
 
 ### Next implementation sequence
 
 1. **Host diagnostic source added** on this feature branch: Memory settings now has “Run & Copy Host App Entitlement Check”, which reads the running host process's signed App Group entitlement, compares it with the active group, and copies a JSON report. This still requires a successful Xcode build and on-device execution; it is not yet validated.
 2. Validate the bounded Host Donor Manager capacity policy and lifecycle cleanup on-device using the Schema v4 report.
-3. **Guest Bridge v1 Host service wired** on the feature branch: connection-bound sessions, selected guest bundle ID check, 32 MiB per-session and 64 MiB global caps, shared-region creation, map acknowledgement, guest-confirmed release, and session close.
+3. **Guest Bridge v1 Host service wired** on the feature branch: connection-bound sessions (one active session per XPC peer), selected guest bundle ID check, 32 MiB per-session and 64 MiB global caps, shared-region creation, map acknowledgement, guest-confirmed release, and session close.
 4. **LiveProcess Guest Bridge smoke test added**: open session, request/map a 16 MiB region, acknowledge mapping, unmap, release, and close; the result is included in the Schema v4 lifecycle report.
-5. Implement the NxNative guest-side bridge client and isolated allocator experiment on a separate branch from `no-bc`; do not redirect ordinary allocations or change BOTW/TOTK defaults until allocator ownership and fallback are proven.
+5. **Drafted, not yet verified:** implement the NxNative guest-side bridge client and isolated allocator experiment on `codex/zn-universal-ram-donor-adapter`; it uses the LiveProcess endpoint and App Group entitlement already held by the LiveProcess process, not a guessed standalone app group.
+6. Build both feature branches, run source regression and host tests, then run the existing Host diagnostic suite followed by the NxNative 16 MiB bridge/allocator smoke test on-device. Do not redirect ordinary allocations or change BOTW/TOTK defaults until allocator ownership, fallback, and GPU lifetime are proven.
 
 The current implementation is still a proof harness and design stage, not a usable RAM donor allocator. Keep all work on `codex/ram-donor-shared-memory-ui`; do not modify Stable/Main or NxNative `no-bc`.

@@ -46,6 +46,33 @@ static NSDictionary *retrievedAppInfo;
 }
 @end
 
+// A process-local handoff for the embedded game host. The guest executable is
+// loaded by LiveProcess in this process; it can ask this class for the endpoint
+// instead of guessing an App Group path or relying on an environment variable.
+static BOOL gZNDonorDiagnosticsCompleted;
+
+@interface ZNLiveProcessDonorBootstrap : NSObject
+@end
+@implementation ZNLiveProcessDonorBootstrap
++ (void)markDiagnosticsCompleted {
+    @synchronized (self) { gZNDonorDiagnosticsCompleted = YES; }
+}
++ (NSDictionary *)copyBootstrap {
+    @synchronized (self) {
+        if (!gZNDonorDiagnosticsCompleted) return nil;
+    }
+    NSDictionary *info = LiveProcessHandler.retrievedAppInfo;
+    NSXPCListenerEndpoint *endpoint = info[@"znRAMDonorEndpoint"];
+    NSString *group = info[@"strataDiagnosticsGroup"];
+    NSString *guest = info[@"selected"];
+    if (![info[@"znRAMDonorTest"] boolValue] ||
+        ![endpoint isKindOfClass:NSXPCListenerEndpoint.class] ||
+        !group.length || !guest.length) return nil;
+    return @{@"endpoint":endpoint, @"group":group, @"guest":guest,
+             @"protocolVersion":@1};
+}
+@end
+
 
 // Publish a short-lived heartbeat into the same App Group suite used by the host.
 // Keep this Objective-C so LiveProcess does not need a second Swift runtime/target setup.
@@ -208,9 +235,20 @@ int LiveProcessMain(int argc, char *argv[]) {
         NSXPCListenerEndpoint *endpoint = appInfo[@"znRAMDonorEndpoint"];
         NSString *group = appInfo[@"strataDiagnosticsGroup"];
         if (endpoint && group.length) {
+            dispatch_semaphore_t diagnosticsDone = dispatch_semaphore_create(0);
             dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
                 ZNRunRAMDonorRuntimeTest(endpoint, group, appInfo[@"selected"]);
+                dispatch_semaphore_signal(diagnosticsDone);
             });
+            // Run the existing 16/32/64 MiB and lifecycle suite before NxNative's
+            // 16 MiB pool smoke test, so the Host's 64 MiB active cap is never
+            // contested by overlapping diagnostic reservations.
+            if (dispatch_semaphore_wait(diagnosticsDone,
+                    dispatch_time(DISPATCH_TIME_NOW, 180 * NSEC_PER_SEC)) == 0) {
+                [ZNLiveProcessDonorBootstrap markDiagnosticsCompleted];
+            } else {
+                NSLog(@"[ZN Donor] diagnostics timed out; skipping the NxNative pool smoke test.");
+            }
         }
     }
 
