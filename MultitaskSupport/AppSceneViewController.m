@@ -35,6 +35,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 
 @interface ZNRAMDonorHost : NSObject <NSXPCListenerDelegate, ZNRAMDonorTestHost>
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *sharedStages;
+- (void)cleanupAllSharedStages;
 @end
 
 @implementation ZNRAMDonorHost
@@ -633,6 +634,12 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         return;
     }
     _isAppTerminationCleanUpCalled = true;
+    // Tear down the diagnostic listener and outstanding proof mappings on
+    // explicit Guest scene termination or interruption.
+    [self.znRAMDonorHost cleanupAllSharedStages];
+    [self.znRAMDonorListener invalidate];
+    self.znRAMDonorListener = nil;
+    self.znRAMDonorHost = nil;
     dispatch_async(dispatch_get_main_queue(), ^{
         if(self.sceneID) {
             [[PrivClass(FBSceneManager) sharedInstance] destroyScene:self.sceneID withTransitionContext:nil];
