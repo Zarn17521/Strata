@@ -184,8 +184,7 @@ struct StrataMemorySettings: View {
                     let reportURL = root.appendingPathComponent("Library/StrataDiagnostics/app-group-entitlement.json")
                     guard let data = try? Data(contentsOf: reportURL),
                           let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                          report["testName"] as? String == "ZN LiveProcess Signed App Group Entitlement",
-                          let json = String(data: data, encoding: .utf8) else {
+                          report["testName"] as? String == "ZN LiveProcess Signed App Group Entitlement" else {
                         ramDonorStatus = "No App Group entitlement report yet. Launch a guest through the normal path, return here, then try again."
                         entitlementReportURL = nil
                         return
@@ -205,8 +204,14 @@ struct StrataMemorySettings: View {
                     Label("Prepare App Group Entitlement JSON", systemImage: "doc.badge.arrow.up")
                 }
                 if let entitlementReportURL {
-                    ShareLink(item: entitlementReportURL) {
-                        Label("Export App Group Entitlement JSON", systemImage: "square.and.arrow.up")
+                    if #available(iOS 16.0, *) {
+                        ShareLink(item: entitlementReportURL) {
+                            Label("Export App Group Entitlement JSON", systemImage: "square.and.arrow.up")
+                        }
+                    } else {
+                        Text("JSON export sharing requires iOS 16 or newer.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
