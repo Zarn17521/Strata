@@ -152,7 +152,7 @@ struct StrataMemorySettings: View {
                 } label: {
                     Label("Run Shared Memory Test on next guest launch", systemImage: "arrow.triangle.2.circlepath")
                 }
-                Text("The next guest launch runs 100 XPC checks, 16/32/64 MB Host↔Guest proofs, five repeated 16 MB map/release cycles, a 64 MB Donor Manager capacity-limit test, and a Guest-disconnect cleanup test. The previous report is cleared when you arm the test.")
+                Text("The next guest launch runs the shared-memory lifecycle suite plus a Guest Bridge v1 session smoke test: version negotiation, session open, 16 MB region request, guest MAP_SHARED, map acknowledgement, guest unmap, Host release, and session close. The previous report is cleared when you arm the test.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button {
                     guard let group = LCSharedUtils.appGroupID(),
