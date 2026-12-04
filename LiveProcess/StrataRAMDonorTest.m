@@ -9,6 +9,8 @@
 #import <string.h>
 #import <float.h>
 
+const NSUInteger ZNDonorGuestBridgeProtocolVersion = 1;
+
 static NSDictionary *ZNMemorySample(void) {
     task_vm_info_data_t vm = {0};
     mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
