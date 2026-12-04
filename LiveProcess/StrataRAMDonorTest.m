@@ -198,7 +198,7 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
     return stage;
 }
 
-void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGroupID) {
+void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGroupID, NSString *guestBundleID) {
     @autoreleasepool {
         NSDate *startedAt = NSDate.date;
         __block NSUInteger timeouts = 0, disconnects = 0, unexpectedInterruptions = 0;
@@ -206,7 +206,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
         BOOL initialConnected = endpoint != nil, allRequestsPassed = NO, reconnectPassed = NO;
         NSXPCConnection *(^makeConnection)(void) = ^NSXPCConnection *{
             NSXPCConnection *connection = [[NSXPCConnection alloc] initWithListenerEndpoint:endpoint];
-            connection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNRAMDonorTestHost)];
+            connection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)];
             connection.interruptionHandler = ^{ @synchronized (latencies) { unexpectedInterruptions++; } };
             connection.invalidationHandler = ^{};
             [connection resume];
@@ -359,7 +359,105 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             if (!validPrepare) disconnectCleanup[@"error"] = prepareError ?: @"Host did not create the disconnect-test mapping.";
             else if (!fileRemoved) disconnectCleanup[@"error"] = @"Backing file remained after Guest XPC invalidation.";
         }
-        BOOL lifecycleChecksPassed = repeatedCyclesPassed && [managerCapacity[@"passed"] boolValue] && [disconnectCleanup[@"passed"] boolValue];
+
+        // Exercise the versioned production bridge through the same per-scene XPC
+        // endpoint. The guest maps the Host-created App Group file before it is
+        // marked usable, then unmaps before the Host releases it.
+        NSMutableDictionary *bridgeSession = [@{
+            @"openPassed":@NO, @"regionCreated":@NO, @"guestMapPassed":@NO,
+            @"mapAcknowledged":@NO, @"guestUnmapPassed":@NO,
+            @"regionReleased":@NO, @"sessionClosed":@NO, @"passed":@NO
+        } mutableCopy];
+        if (endpoint && appGroupID.length && guestBundleID.length) {
+            NSXPCConnection *bridgeConnection = makeConnection();
+            id<ZNDonorGuestBridgeV1> bridgeProxy = [bridgeConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+                NSLog(@"[ZNDonorBridge] XPC error: %@", error);
+            }];
+            dispatch_semaphore_t opened = dispatch_semaphore_create(0);
+            __block NSString *sessionToken = nil; __block BOOL openOK = NO;
+            [bridgeProxy openDonorSessionForGuestBundleID:guestBundleID
+                                          protocolVersion:ZNDonorGuestBridgeProtocolVersion
+                                       requestedFeatures:@[@"shared-region-v1", @"explicit-map-ack", @"explicit-release-ack"]
+                                                   reply:^(BOOL accepted, NSString *token, NSUInteger version, uint64_t maxBytes, NSArray<NSString *> *features, NSString *errorMessage) {
+                (void)maxBytes; (void)features; (void)errorMessage;
+                openOK = accepted && version == ZNDonorGuestBridgeProtocolVersion;
+                sessionToken = token; dispatch_semaphore_signal(opened);
+            }];
+            BOOL openReply = ZNWaitForReply(opened, 15.0);
+            bridgeSession[@"openPassed"] = @(openReply && openOK && sessionToken.length);
+            NSString *regionID = nil, *relativePath = nil; uint64_t regionBytes = 0;
+            BOOL regionOK = NO, mapOK = NO, ackOK = NO, unmapOK = NO, releaseOK = NO, closeOK = NO;
+            void *regionMapping = MAP_FAILED; int regionFD = -1;
+            if (openReply && openOK && sessionToken.length) {
+                dispatch_semaphore_t requested = dispatch_semaphore_create(0);
+                [bridgeProxy requestDonorRegionForSession:sessionToken minimumBytes:16ull * 1024ull * 1024ull
+                                           preferredBytes:16ull * 1024ull * 1024ull alignment:4096
+                                                  purpose:@"allocator-smoke-test"
+                                                    reply:^(BOOL accepted, NSString *rid, NSString *path, uint64_t bytes, NSString *errorMessage) {
+                    (void)errorMessage; regionOK = accepted; regionID = rid; relativePath = path; regionBytes = bytes;
+                    dispatch_semaphore_signal(requested);
+                }];
+                BOOL requestReply = ZNWaitForReply(requested, 15.0);
+                regionOK = requestReply && regionOK && regionID.length &&
+                           regionBytes == 16ull * 1024ull * 1024ull &&
+                           [relativePath hasPrefix:@"Library/StrataDonor/Regions/"] &&
+                           ![relativePath containsString:@".."] && ![relativePath hasPrefix:@"/"];
+                bridgeSession[@"regionCreated"] = @(regionOK);
+                if (regionOK) {
+                    NSURL *groupRoot = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:appGroupID];
+                    NSString *fullPath = [groupRoot URLByAppendingPathComponent:relativePath].path;
+                    regionFD = open(fullPath.fileSystemRepresentation, O_RDWR | O_NOFOLLOW);
+                    struct stat st = {0};
+                    BOOL fileOK = regionFD >= 0 && fstat(regionFD, &st) == 0 && (uint64_t)st.st_size == regionBytes;
+                    if (fileOK) {
+                        regionMapping = mmap(NULL, (size_t)regionBytes, PROT_READ | PROT_WRITE, MAP_SHARED, regionFD, 0);
+                        mapOK = regionMapping != MAP_FAILED;
+                    }
+                    bridgeSession[@"guestMapPassed"] = @(mapOK);
+                    if (mapOK) {
+                        memset(regionMapping, 0x5A, (size_t)regionBytes);
+                        BOOL syncOK = msync(regionMapping, (size_t)regionBytes, MS_SYNC) == 0;
+                        dispatch_semaphore_t acknowledged = dispatch_semaphore_create(0);
+                        [bridgeProxy confirmDonorRegionMappedForSession:sessionToken regionID:regionID
+                                                       guestMappedBytes:regionBytes
+                                                                  reply:^(BOOL accepted, NSString *errorMessage) {
+                            (void)errorMessage; ackOK = accepted; dispatch_semaphore_signal(acknowledged);
+                        }];
+                        BOOL ackReply = ZNWaitForReply(acknowledged, 15.0);
+                        ackOK = ackReply && ackOK && syncOK;
+                    }
+                    bridgeSession[@"mapAcknowledged"] = @(ackOK);
+                    if (regionMapping != MAP_FAILED) unmapOK = munmap(regionMapping, (size_t)regionBytes) == 0;
+                    if (regionFD >= 0) { close(regionFD); regionFD = -1; }
+                    bridgeSession[@"guestUnmapPassed"] = @(unmapOK);
+                    if (unmapOK) {
+                        dispatch_semaphore_t released = dispatch_semaphore_create(0);
+                        [bridgeProxy releaseDonorRegionForSession:sessionToken regionID:regionID
+                                             guestUnmapConfirmed:YES
+                                                           reply:^(BOOL releasedOK, NSString *errorMessage) {
+                            (void)errorMessage; releaseOK = releasedOK; dispatch_semaphore_signal(released);
+                        }];
+                        releaseOK = ZNWaitForReply(released, 15.0) && releaseOK;
+                    }
+                }
+                bridgeSession[@"regionReleased"] = @(releaseOK);
+                dispatch_semaphore_t closed = dispatch_semaphore_create(0);
+                [bridgeProxy closeDonorSession:sessionToken reply:^(BOOL closedOK, NSString *errorMessage) {
+                    (void)errorMessage; closeOK = closedOK; dispatch_semaphore_signal(closed);
+                }];
+                closeOK = ZNWaitForReply(closed, 15.0) && closeOK;
+                bridgeSession[@"sessionClosed"] = @(closeOK);
+            }
+            if (regionFD >= 0) close(regionFD);
+            if (regionMapping != MAP_FAILED) munmap(regionMapping, (size_t)regionBytes);
+            bridgeSession[@"passed"] = @([bridgeSession[@"openPassed"] boolValue] &&
+                [bridgeSession[@"regionCreated"] boolValue] && [bridgeSession[@"guestMapPassed"] boolValue] &&
+                [bridgeSession[@"mapAcknowledged"] boolValue] && [bridgeSession[@"guestUnmapPassed"] boolValue] &&
+                [bridgeSession[@"regionReleased"] boolValue] && [bridgeSession[@"sessionClosed"] boolValue]);
+            [bridgeConnection invalidate];
+        }
+
+        BOOL lifecycleChecksPassed = repeatedCyclesPassed && [managerCapacity[@"passed"] boolValue] && [disconnectCleanup[@"passed"] boolValue] && [bridgeSession[@"passed"] boolValue];
         uint64_t guestPid = (uint64_t)getpid();
         BOOL coLocated = hostPid != 0 && hostPid == guestPid;
         BOOL sameProcessProof = coLocated && stagesPassed;
@@ -397,7 +495,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             @"crossProcessVerified":@(crossProcessVerified),
             @"xpc":xpc, @"stages":stages,
             @"lifecycle":@{@"repeatedCyclesAttempted":@5, @"repeatedCyclesPassed":@(repeatedCyclesPassed), @"managerCapacity":managerCapacity,
-                           @"repeatedCycles":repeatedCycles, @"disconnectCleanup":disconnectCleanup,
+                           @"repeatedCycles":repeatedCycles, @"disconnectCleanup":disconnectCleanup, @"bridgeSession":bridgeSession,
                            @"lifecycleChecksPassed":@(lifecycleChecksPassed)},
             @"allStagesPassed":@(stagesPassed), @"runtimeChecksPassed":@(runtimePassed),
             @"processSurvivedThroughReport":@YES,
