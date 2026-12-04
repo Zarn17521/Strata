@@ -78,11 +78,11 @@ private struct ZNLauncherGameDetailView: View {
     var body: some View {
         Form {
             Section("Game Profile") {
-                LabeledContent("Title ID", value: profile.titleIdentifier)
-                LabeledContent("Engine", value: profile.engine)
-                LabeledContent("Graphics API", value: profile.graphicsAPI)
-                LabeledContent("Profile Version", value: profile.version)
-                LabeledContent("Source", value: "\(profile.sourceBranch) · \(profile.sourceRevision)")
+                HStack { Text("Title ID"); Spacer(); Text(profile.titleIdentifier).foregroundStyle(.secondary).multilineTextAlignment(.trailing) }
+                HStack { Text("Engine"); Spacer(); Text(profile.engine).foregroundStyle(.secondary).multilineTextAlignment(.trailing) }
+                HStack { Text("Graphics API"); Spacer(); Text(profile.graphicsAPI).foregroundStyle(.secondary).multilineTextAlignment(.trailing) }
+                HStack { Text("Profile Version"); Spacer(); Text(profile.version).foregroundStyle(.secondary).multilineTextAlignment(.trailing) }
+                HStack { Text("Source"); Spacer(); Text("\(profile.sourceBranch) · \(profile.sourceRevision)").foregroundStyle(.secondary).multilineTextAlignment(.trailing) }
                 Picker("Build Mode", selection: Binding(
                     get: { game?.buildMode ?? .noBC },
                     set: { store.setBuildMode($0, for: profile) }
