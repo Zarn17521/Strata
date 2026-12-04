@@ -28,4 +28,49 @@
                                           NSString * _Nullable errorMessage))reply;
 @end
 
+
+// Versioned production bridge contract. This is an API definition only; the
+// diagnostic ZNRAMDonorTestHost protocol below remains separate until the
+// Host session manager and Guest adapter implement this contract end-to-end.
+FOUNDATION_EXPORT const NSUInteger ZNDonorGuestBridgeProtocolVersion;
+
+@protocol ZNDonorGuestBridgeV1
+- (void)openDonorSessionForGuestBundleID:(NSString *)guestBundleID
+                         protocolVersion:(NSUInteger)protocolVersion
+                      requestedFeatures:(NSArray<NSString *> *)requestedFeatures
+                                  reply:(void (^)(BOOL accepted,
+                                                  NSString * _Nullable sessionToken,
+                                                  NSUInteger negotiatedVersion,
+                                                  uint64_t maximumRegionBytes,
+                                                  NSArray<NSString *> * _Nullable enabledFeatures,
+                                                  NSString * _Nullable errorMessage))reply;
+
+- (void)requestDonorRegionForSession:(NSString *)sessionToken
+                            minimumBytes:(uint64_t)minimumBytes
+                           preferredBytes:(uint64_t)preferredBytes
+                               alignment:(uint64_t)alignment
+                                  purpose:(NSString *)purpose
+                                    reply:(void (^)(BOOL accepted,
+                                                    NSString * _Nullable regionID,
+                                                    NSString * _Nullable appGroupRelativePath,
+                                                    uint64_t regionSizeBytes,
+                                                    NSString * _Nullable errorMessage))reply;
+
+- (void)confirmDonorRegionMappedForSession:(NSString *)sessionToken
+                                  regionID:(NSString *)regionID
+                           guestMappedBytes:(uint64_t)guestMappedBytes
+                                      reply:(void (^)(BOOL accepted,
+                                                      NSString * _Nullable errorMessage))reply;
+
+- (void)releaseDonorRegionForSession:(NSString *)sessionToken
+                            regionID:(NSString *)regionID
+                   guestUnmapConfirmed:(BOOL)guestUnmapConfirmed
+                                 reply:(void (^)(BOOL released,
+                                                 NSString * _Nullable errorMessage))reply;
+
+- (void)closeDonorSession:(NSString *)sessionToken
+                    reply:(void (^)(BOOL closed,
+                                    NSString * _Nullable errorMessage))reply;
+@end
+
 void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGroupID);
