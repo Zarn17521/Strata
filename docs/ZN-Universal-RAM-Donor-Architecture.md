@@ -1,6 +1,6 @@
 # ZN Universal RAM Donor — Architecture
 
-Status: the Host-side shared-region manager and versioned Guest Bridge v1 service are implemented in draft source. A separate NxNative branch now contains an opt-in LiveProcess bootstrap client and isolated Donor pool allocator smoke test. Neither draft has been built or device-verified yet; no normal game or GPU allocations are redirected.
+Status: the Guest-side diagnostic contract and LiveProcess test client exist, and a separate NxNative branch contains an opt-in bridge client plus an isolated allocator smoke-test draft. A production Host-side Donor service is **not present in the current Strata source tree**: the repository contains no implementation of the `ZNDonorGuestBridgeV1` methods, no production region manager, and no always-on endpoint handoff. The diagnostic harness references those methods but does not implement them. No normal game or GPU allocations are redirected.
 
 ## Goal
 
@@ -146,8 +146,8 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 
 1. **Host diagnostic source added** on this feature branch: Memory settings now has “Run & Copy Host App Entitlement Check”, which reads the running host process's signed App Group entitlement, compares it with the active group, and copies a JSON report. This still requires a successful Xcode build and on-device execution; it is not yet validated.
 2. Validate the bounded Host Donor Manager capacity policy and lifecycle cleanup on-device using the Schema v4 report.
-3. **Guest Bridge v1 Host service wired** on the feature branch: connection-bound sessions (one active session per XPC peer), selected guest bundle ID check, 32 MiB per-session and 64 MiB global caps, shared-region creation, map acknowledgement, guest-confirmed release, and session close.
-4. **LiveProcess Guest Bridge smoke test added**: open session, request/map a 16 MiB region, acknowledge mapping, unmap, release, and close; the result is included in the Schema v4 lifecycle report.
+3. The Guest Bridge v1 protocol is declared in `LiveProcess/StrataRAMDonorTest.h`, and the guest-side test client invokes it. **The Host implementation is missing** from the current source tree, so session authentication, region creation, mapping acknowledgement, release, and cleanup are not available as production functionality.
+4. The diagnostic report code contains a Guest Bridge v1 smoke-test sequence, but that test cannot pass against the current branch until a Host service implementing the protocol is added and supplied as an endpoint.
 5. **Drafted, not yet verified:** implement the NxNative guest-side bridge client and isolated allocator experiment on `codex/zn-universal-ram-donor-adapter`; it uses the LiveProcess endpoint and App Group entitlement already held by the LiveProcess process, not a guessed standalone app group.
 6. Build both feature branches, run source regression and host tests, then run the existing Host diagnostic suite followed by the NxNative 16 MiB bridge/allocator smoke test on-device. Do not redirect ordinary allocations or change BOTW/TOTK defaults until allocator ownership, fallback, and GPU lifetime are proven.
 
