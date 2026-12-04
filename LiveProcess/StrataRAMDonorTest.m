@@ -267,6 +267,50 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
         BOOL repeatedCyclesPassed = repeatedCycles.count == 5;
         for (NSDictionary *cycle in repeatedCycles) if (!stagePassed(cycle)) repeatedCyclesPassed = NO;
 
+        // Verify the Host Donor Manager enforces its 64 MiB active-region cap.
+        // A 64 MiB reservation must succeed; a concurrent 16 MiB request must be
+        // rejected and cleaned without disturbing the first reservation.
+        NSMutableDictionary *managerCapacity = [@{
+            @"activeLimitBytes": @(64ull * 1024ull * 1024ull),
+            @"firstRegionAccepted": @NO, @"overLimitRejected": @NO,
+            @"firstRegionReleased": @NO, @"rejectedBackingFileRemoved": @NO, @"passed": @NO
+        } mutableCopy];
+        if (endpoint && appGroupID.length) {
+            NSXPCConnection *capacityConnection = makeConnection();
+            NSString *firstToken = NSUUID.UUID.UUIDString.lowercaseString;
+            NSString *rejectedToken = NSUUID.UUID.UUIDString.lowercaseString;
+            NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:appGroupID];
+            NSURL *proofDirectory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics/SharedMemoryProof" isDirectory:YES];
+            NSString *rejectedPath = [proofDirectory URLByAppendingPathComponent:[NSString stringWithFormat:@"shared-mem-%@.bin", rejectedToken]].path;
+            dispatch_semaphore_t firstPrepared = dispatch_semaphore_create(0);
+            __block BOOL firstAccepted = NO;
+            id<ZNRAMDonorTestHost> capacityProxy = [capacityConnection remoteObjectProxyWithErrorHandler:^(NSError *error) { (void)error; dispatch_semaphore_signal(firstPrepared); }];
+            [capacityProxy prepareSharedMemoryStage:firstToken sizeMB:64 reply:^(BOOL ok, uint64_t pid, uint64_t address, uint64_t bytes, NSString *message) {
+                (void)pid; (void)address; (void)message; firstAccepted = ok && bytes == 64ull * 1024ull * 1024ull; dispatch_semaphore_signal(firstPrepared);
+            }];
+            BOOL firstReply = ZNWaitForReply(firstPrepared, 15.0);
+            managerCapacity[@"firstRegionAccepted"] = @(firstReply && firstAccepted);
+            dispatch_semaphore_t rejectedSignal = dispatch_semaphore_create(0);
+            __block BOOL secondAccepted = YES; __block BOOL secondReplyReceived = NO;
+            id<ZNRAMDonorTestHost> rejectedProxy = [capacityConnection remoteObjectProxyWithErrorHandler:^(NSError *error) { (void)error; dispatch_semaphore_signal(rejectedSignal); }];
+            [rejectedProxy prepareSharedMemoryStage:rejectedToken sizeMB:16 reply:^(BOOL ok, uint64_t pid, uint64_t address, uint64_t bytes, NSString *message) {
+                (void)pid; (void)address; (void)bytes; (void)message; secondAccepted = ok; secondReplyReceived = YES; dispatch_semaphore_signal(rejectedSignal);
+            }];
+            BOOL rejectionReply = ZNWaitForReply(rejectedSignal, 15.0);
+            BOOL overLimitRejected = rejectionReply && secondReplyReceived && !secondAccepted;
+            managerCapacity[@"overLimitRejected"] = @(overLimitRejected);
+            dispatch_semaphore_t releasedSignal = dispatch_semaphore_create(0); __block BOOL firstReleased = NO;
+            id<ZNRAMDonorTestHost> releaseProxy = [capacityConnection remoteObjectProxyWithErrorHandler:^(NSError *error) { (void)error; dispatch_semaphore_signal(releasedSignal); }];
+            [releaseProxy finishSharedMemoryStage:firstToken sizeMB:64 guestMunmapPassed:YES reply:^(BOOL hostUnmapped, BOOL unlinked, BOOL released, uint64_t address, NSString *message) {
+                (void)address; (void)message; firstReleased = hostUnmapped && unlinked && released; dispatch_semaphore_signal(releasedSignal);
+            }];
+            BOOL releaseReply = ZNWaitForReply(releasedSignal, 15.0);
+            managerCapacity[@"firstRegionReleased"] = @(releaseReply && firstReleased);
+            BOOL rejectedFileRemoved = ![NSFileManager.defaultManager fileExistsAtPath:rejectedPath];
+            managerCapacity[@"rejectedBackingFileRemoved"] = @(rejectedFileRemoved);
+            managerCapacity[@"passed"] = @(firstReply && firstAccepted && overLimitRejected && releaseReply && firstReleased && rejectedFileRemoved);
+            [capacityConnection invalidate];
+        }
         // Simulate Guest disappearance while a Host mapping is live. Invalidate
         // the Guest XPC connection without finish(); the Host invalidation handler
         // must unmap, close, and unlink the backing file.
@@ -314,7 +358,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             if (!validPrepare) disconnectCleanup[@"error"] = prepareError ?: @"Host did not create the disconnect-test mapping.";
             else if (!fileRemoved) disconnectCleanup[@"error"] = @"Backing file remained after Guest XPC invalidation.";
         }
-        BOOL lifecycleChecksPassed = repeatedCyclesPassed && [disconnectCleanup[@"passed"] boolValue];
+        BOOL lifecycleChecksPassed = repeatedCyclesPassed && [managerCapacity[@"passed"] boolValue] && [disconnectCleanup[@"passed"] boolValue];
         uint64_t guestPid = (uint64_t)getpid();
         BOOL coLocated = hostPid != 0 && hostPid == guestPid;
         BOOL sameProcessProof = coLocated && stagesPassed;
@@ -342,7 +386,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             disconnects == 0 && unexpectedInterruptions == 0 && reconnectPassed &&
             stagesPassed && lifecycleChecksPassed && (sameProcessProof || crossProcessVerified);
         NSDictionary *report = @{
-            @"schemaVersion":@3,
+            @"schemaVersion":@4,
             @"testName":@"ZN Shared Memory Read Write Proof",
             @"startedAt":@(startedAt.timeIntervalSince1970),
             @"finishedAt":@(NSDate.date.timeIntervalSince1970),
@@ -351,7 +395,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             @"coLocated":@(coLocated), @"sameProcessProof":@(sameProcessProof),
             @"crossProcessVerified":@(crossProcessVerified),
             @"xpc":xpc, @"stages":stages,
-            @"lifecycle":@{@"repeatedCyclesAttempted":@5, @"repeatedCyclesPassed":@(repeatedCyclesPassed),
+            @"lifecycle":@{@"repeatedCyclesAttempted":@5, @"repeatedCyclesPassed":@(repeatedCyclesPassed), @"managerCapacity":managerCapacity,
                            @"repeatedCycles":repeatedCycles, @"disconnectCleanup":disconnectCleanup,
                            @"lifecycleChecksPassed":@(lifecycleChecksPassed)},
             @"allStagesPassed":@(stagesPassed), @"runtimeChecksPassed":@(runtimePassed),
