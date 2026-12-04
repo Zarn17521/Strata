@@ -10,6 +10,8 @@ guest = (ROOT / "LiveContainer/StrataGuestControls.m").read_text()
 artwork = (ROOT / "LiveContainerSwiftUI/Views/LiveBoardArtworkStore.swift").read_text()
 
 checks = {
+    "Home screen enforces landscape orientation": "LiveBoardOrientationLock(mask: .landscape)" in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardHomeScreen.swift").read_text() and "static var mask: UIInterfaceOrientationMask = .landscape" in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardOrientation.swift").read_text(),
+    "About ZN is available from Settings": 'Entry(id: "about", title: "About ZN"' in settings,
     "Nintendo-style horizontal game shelf exists": 'accessibilityIdentifier("switchboard.gameShelf")' in switchboard and "ScrollView(.horizontal" in switchboard,
     "game tiles launch and expose app options": "activate(app)" in switchboard and 'Button("Options…"' in switchboard,
     "bottom dock exposes Guide, Manage and Settings": all(f'dockAction("{name}"' in switchboard for name in ("Guide", "Manage", "Settings")),
@@ -25,6 +27,7 @@ checks = {
     "legacy game rotation is reset to native": 'unsetenv("DM_ROTATION")' in guest and "applyAuto" in guest,
     "memory overlay remains available": "Memory overlay" in settings and "StrataMemoryOverlay.shared.apply()" in settings,
     "real controller engine settings remain available": "ZN Real Controller Engine" in settings and "Bluetooth Auto-Hide" in settings,
+    "iPhone and iPad supported orientations are landscape-only": all(x not in __import__("plistlib").loads((ROOT / "LiveContainer/Info.plist").read_bytes())["UISupportedInterfaceOrientations"] for x in ("UIInterfaceOrientationPortrait",)) and all(x not in __import__("plistlib").loads((ROOT / "LiveContainer/Info.plist").read_bytes())["UISupportedInterfaceOrientations~ipad"] for x in ("UIInterfaceOrientationPortrait", "UIInterfaceOrientationPortraitUpsideDown")),
     "artwork thumbnail decoding remains bounded": "thumbnail ? 192" in artwork and "thumbnailCache.totalCostLimit" in artwork,
 }
 

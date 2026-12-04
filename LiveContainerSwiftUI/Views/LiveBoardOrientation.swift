@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 @MainActor enum LiveBoardOrientation {
-    static var mask: UIInterfaceOrientationMask = .allButUpsideDown
+    static var mask: UIInterfaceOrientationMask = .landscape
     static var owner: UUID?
     // Invalidate any queued launcher orientation request when a guest takes over.
     static var handoffGeneration: UInt64 = 0
@@ -59,7 +59,7 @@ struct LiveBoardOrientationLock: UIViewRepresentable {
     var active: Bool = true
     final class WindowObserver: UIView {
         let token = UUID()
-        var requestedMask: UIInterfaceOrientationMask = .allButUpsideDown
+        var requestedMask: UIInterfaceOrientationMask = .landscape
         var enabled = false
         var applied = false
         var retired = false
