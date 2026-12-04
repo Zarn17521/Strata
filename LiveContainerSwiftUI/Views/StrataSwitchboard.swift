@@ -2,7 +2,6 @@ import SwiftUI
 
 struct StrataSwitchboard: View {
     let apps: [LCAppModel]
-    var openZNLauncher: () -> Void
     let launch: (LCAppModel) -> Void
     let manage: (LCAppModel) -> Void
     let openInterface: () -> Void
@@ -44,7 +43,7 @@ struct StrataSwitchboard: View {
     @AppStorage(LiveBoardSharedCategories.enabledKey, store: LCUtils.appGroupUserDefault) private var universalCategories = true
     @AppStorage("LiveBoardConsoleSounds", store: LCUtils.appGroupUserDefault) private var sounds = true
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
-    @AppStorage("StrataSwitchboardAMOLEDDark", store: LCUtils.appGroupUserDefault) private var darkMode = false
+    private let darkMode = true
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
     @AppStorage("ZNAutoBuiltInJIT", store: LCUtils.appGroupUserDefault) private var autoBuiltInJIT = false
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var jitProvider = JITEnablerType.BuiltIn.rawValue
@@ -100,43 +99,33 @@ struct StrataSwitchboard: View {
                     // All / Games / Tools and AMOLED moon share one row.
                     categoryStrip.padding(.horizontal, margin).padding(.top, 4)
                     Spacer(minLength: 4)
-                    if landscape {
-                        let railWidth = min(CGFloat(214), geo.size.width * 0.32)
-                        let contentWidth = max(96, geo.size.width - margin * 2 - railWidth - 12)
-                        VStack(spacing: 4) {
-                            HStack(spacing: 12) {
-                                libraryContent(items: items, tile: max(64, min(tile, geo.size.height - 218)), width: contentWidth)
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                    }
-                        }
-                        .padding(.horizontal, margin)
-                        .frame(maxHeight: .infinity)
-                    } else {
-                        libraryContent(items: items, tile: 64, width: geo.size.width - margin * 2)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        if filtered.isEmpty && !canAddGame { Text("No apps here. Add apps or change this category.").foregroundStyle(.secondary).padding(.horizontal, margin) }
+                    libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if filtered.isEmpty && !canAddGame {
+                        Text("No apps here. Add apps or change this category.")
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, margin)
                     }
                     Spacer(minLength: 4)
                     Divider().overlay(foreground.opacity(0.15))
-                    HStack(spacing: 8) {
+                    HStack(spacing: 0) {
+                        dockAction("Guide", symbol: "book.closed.fill") { openInformation(.guide) }
+                        dockAction("Manage", symbol: "square.grid.2x2.fill") { openManagement() }
+                        dockAction("Settings", symbol: "gearshape.fill") {
+                            controller.stop()
+                            NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
+                        }
+                        Spacer(minLength: 8)
                         Image(systemName: "gamecontroller.fill")
                             .foregroundStyle(controller.connected ? Color.green : Color.gray)
+                            .padding(.horizontal, 10)
                             .accessibilityLabel(controller.connected ? "Controller connected" : "Controller disconnected")
-                        Button {
-                            openInformation(.guide)
-                        } label: {
-                            Text("Zn Library Guide")
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(busy)
-                        .accessibilityIdentifier("switchboard.open.guide")
-                        Spacer(minLength: 4)
+                    }
+                    .padding(.horizontal, margin)
+                    .padding(.vertical, 8)
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .padding(.horizontal, margin)
 
-                    }.font(.subheadline).padding(.horizontal, margin).padding(.vertical, 3)
                     if controller.connected {
                         HStack(spacing: 18) {
                             Label("Options", systemImage: controller.detailsSymbol)
@@ -149,8 +138,6 @@ struct StrataSwitchboard: View {
                     }
                 }
 
-                // Keep the launcher unobstructed. The skin is a separate preview sheet,
-                // not a guest input overlay: drawing it here hid every app and action.
             }
         )
     }
@@ -520,20 +507,6 @@ struct StrataSwitchboard: View {
             .accessibilityLabel("About Me")
             .accessibilityIdentifier("switchboard.open.aboutMe")
             Button {
-                darkMode.toggle()
-            } label: {
-                Image(systemName: darkMode ? "moon.fill" : "moon")
-                    .font(.system(size: 29, weight: .semibold))
-                    .symbolRenderingMode(.monochrome)
-                    .foregroundStyle(foreground)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(darkMode ? "Disable AMOLED dark mode" : "Enable AMOLED dark mode")
-            .accessibilityValue(darkMode ? "On" : "Off")
-            .accessibilityIdentifier("switchboard.toggle.darkMode")
-            Button {
                 controller.stop()
                 NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
             } label: {
@@ -549,6 +522,20 @@ struct StrataSwitchboard: View {
             .accessibilityIdentifier("switchboard.open.settings")
         }
     }
+    private func dockAction(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
+                Text(title).font(.system(size: 10, weight: .medium))
+            }
+            .foregroundStyle(foreground)
+            .frame(minWidth: 62, minHeight: 46)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
+    }
+
     private var categoryStrip: some View {
         // Categories retain their own row; AMOLED controls live in the header.
         ScrollView(.horizontal, showsIndicators: false) {
