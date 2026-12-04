@@ -60,19 +60,19 @@ struct StrataMemoryOverlayView: View {
                 metric("Free RAM", availableBytes > 0 ? mb(availableBytes) : "—")
                 metric("Donate RAM", "—")
             }
-            .font(.system(size: 11, weight: .semibold, design: .rounded))
+            .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
             .monospacedDigit()
-            .padding(.horizontal, 9).padding(.vertical, 8)
-            .frame(width: 158, alignment: .leading)
+            .padding(.horizontal, 7).padding(.vertical, 6)
+            .frame(width: 144, alignment: .leading)
             .background(Color.black.opacity(0.90), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .gesture(DragGesture(minimumDistance: 2)
                 .onChanged { value in
                     if !isDragging { dragOrigin = CGPoint(x: offsetX, y: offsetY); isDragging = true }
-                    offsetX = min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 158))
-                    offsetY = min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 112))
+                    offsetX = min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 144))
+                    offsetY = min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 96))
                 }
                 .onEnded { _ in isDragging = false })
             .offset(x: offsetX, y: offsetY)
