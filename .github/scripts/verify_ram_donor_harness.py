@@ -9,6 +9,14 @@ ui = (root / "LiveContainerSwiftUI/Views/StrataMemoryCapabilities.swift").read_t
 main = (root / "LiveProcess/main.m").read_text()
 
 checks = {
+    "versioned Guest Bridge v1 contract": all(name in header for name in (
+        "ZNDonorGuestBridgeV1", "openDonorSessionForGuestBundleID", "requestDonorRegionForSession",
+        "confirmDonorRegionMappedForSession", "releaseDonorRegionForSession", "closeDonorSession")),
+    "connection-bound Host Donor sessions": "currentConnectionKey" in host and "cleanupDonorResourcesForConnectionKey" in host and "expectedGuestBundleID" in host,
+    "Host region size, alignment, and quota enforcement": "sessionLimit" in host and "alignment < page" in host and "ZNDonorManagerMaximumActiveBytes - size" in host,
+    "Host map acknowledgement and guest-confirmed release": "confirmDonorRegionMappedForSession" in host and "guestUnmapConfirmed" in host,
+    "Guest Bridge shared-region runtime proof": "bridgeSession" in runner and "guestMappedBytes:regionBytes" in runner and "guestUnmapConfirmed:YES" in runner,
+    "selected guest identity passed to bridge test": "appInfo[@\"selected\"]" in main and "guestBundleID" in runner,
     "shared XPC protocol": all(name in header for name in (
         "ZNRAMDonorTestHost", "prepareSharedMemoryStage", "verifyGuestSharedMemoryStage",
         "finishSharedMemoryStage", "ping:(uint64_t)sequence")),
