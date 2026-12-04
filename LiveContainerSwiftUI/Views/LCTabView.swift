@@ -112,6 +112,9 @@ struct LCTabView: View {
             }
             
             switch host {
+            case "open" where url.scheme?.lowercased() == "znlauncher":
+                sharedModel.selectedTab = .apps
+                NotificationCenter.default.post(name: Notification.Name("ZNLauncherOpenRequested"), object: nil)
             case "livecontainer-launch", "install", "open-web-page", "open-url":
                 sharedModel.selectedTab = .apps
             case "certificate":

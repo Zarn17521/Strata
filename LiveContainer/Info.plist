@@ -49,6 +49,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>livecontainer</string>
+				<string>znlauncher</string>
 			</array>
 		</dict>
 	</array>
