@@ -11,7 +11,15 @@ struct LiveBoardRootView: View {
 
     var body: some View {
         LCAppListView(openInterface: { presentSettings(destination: nil) })
-        .onAppear { if mode != "switchboard" { mode = "switchboard" } }
+        .onAppear {
+            if mode != "switchboard" { mode = "switchboard" }
+            StrataMemoryOverlay.shared.apply()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            // Reattach the floating HUD to the foreground scene after returning from a game,
+            // app switch, or settings presentation. The overlay window remains above Metal.
+            StrataMemoryOverlay.shared.apply()
+        }
         .preferredColorScheme(switchboardDark ? .dark : .light)
         .sheet(isPresented: $destinationPresented, onDismiss: { sharedModel.selectedTab = .apps; NotificationCenter.default.post(name: LiveBoardControllerInput.resumeNotification, object: nil) }) {
             VStack(spacing: 0) {
