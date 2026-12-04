@@ -128,6 +128,7 @@ struct StrataMemorySettings: View {
     @State private var snapshot: [String: Any] = [:]
     @State private var ramDonorStatus = "Not armed."
     @State private var entitlementReportURL: URL?
+    @AppStorage("ZN_RAM_DONOR_ENABLED", store: LCUtils.appGroupUserDefault) private var ramDonorEnabled = false
     private var signingTeam: String { snapshot["teamID"] as? String ?? "" }
     private var hostIdentity: String {
         StrataMemoryRequestPolicy.bundleIdentity(signedID: snapshot["hostSignedID"] as? String ?? "", team: signingTeam, fallback: Bundle.main.bundleIdentifier ?? "")
@@ -228,6 +229,11 @@ struct StrataMemorySettings: View {
                     Label("Run & Copy Host App Entitlement Check", systemImage: "checkmark.shield")
                 }
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+            Section("ZN RAM Donor") {
+                Toggle("Enable for compatible NxNative games", isOn: $ramDonorEnabled)
+                Text("ZN's Library starts a bounded Host Donor session for the next eligible guest launch. The guest must contain a compatible runtime adapter and confirm its mapping before any Donor region is usable. Unsupported games continue with their normal allocator. This does not add physical iPhone RAM.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Installed memory permissions") {
                 Label(snapshot["hostMemory"] as? Bool == true ? "ZN: extra memory allowed" : "ZN: standard memory permission", systemImage: "memorychip")
