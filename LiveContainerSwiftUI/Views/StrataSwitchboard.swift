@@ -731,56 +731,6 @@ private struct LiveBoardCoverImage: View {
 
 
 
-// Observes the SELECTED game model so changes in App Settings immediately
-// update this icon, and a tap persists through LCAppInfo.orientationLock.
-private struct StrataAppRotationShortcut: View {
-    @ObservedObject var app: LCAppModel
-    let surface: Color
-    let foreground: Color
-
-    private var mode: LCOrientationLock { app.uiOrientationLock }
-
-    private var symbol: String {
-        // Render the same phone silhouette for both forced orientations.
-        // A physical 90-degree turn makes Landscape unmistakably horizontal,
-        // independently of SF Symbol artwork variants on different iOS builds.
-        mode == .Disabled ? "arrow.triangle.2.circlepath" : "iphone"
-    }
-    private var modeName: String {
-        switch mode {
-        case .Landscape: return "Landscape"
-        case .Portrait: return "Portrait"
-        default: return "Auto"
-        }
-    }
-    var body: some View {
-        Menu {
-            // Only persist this selected guest's existing setting. Do not
-            // request UIKit geometry or touch the library preference here.
-            Button { app.uiOrientationLock = .Disabled } label: {
-                if mode == .Disabled { Label("Auto", systemImage: "checkmark") } else { Text("Auto") }
-            }
-            Button { app.uiOrientationLock = .Portrait } label: {
-                if mode == .Portrait { Label("Portrait", systemImage: "checkmark") } else { Text("Portrait") }
-            }
-            Button { app.uiOrientationLock = .Landscape } label: {
-                if mode == .Landscape { Label("Landscape", systemImage: "checkmark") } else { Text("Landscape") }
-            }
-        } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 21, weight: .semibold))
-                .rotationEffect(.degrees(mode == .Landscape ? 90 : 0))
-                .foregroundStyle(foreground)
-                .frame(width: 50, height: 50)
-                .background(Circle().fill(surface))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Game rotation for " + app.displayName)
-        .accessibilityValue(modeName)
-        .accessibilityHint("Changes this app's Orientation Lock in App Settings. Applies on next launch.")
-    }
-}
-
 // MARK: - ZN's Library hand-drawn vector initials
 private func znScaledPath(_ p: Path, in rect: CGRect) -> Path {
     p.applying(CGAffineTransform(a: rect.width / 100, b: 0, c: 0,
