@@ -385,8 +385,9 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             }];
             BOOL openReply = ZNWaitForReply(opened, 15.0);
             bridgeSession[@"openPassed"] = @(openReply && openOK && sessionToken.length);
-            NSString *regionID = nil, *relativePath = nil; uint64_t regionBytes = 0;
-            BOOL regionOK = NO, mapOK = NO, ackOK = NO, unmapOK = NO, releaseOK = NO, closeOK = NO;
+            __block NSString *regionID = nil, *relativePath = nil;
+            __block uint64_t regionBytes = 0;
+            __block BOOL regionOK = NO, mapOK = NO, ackOK = NO, unmapOK = NO, releaseOK = NO, closeOK = NO;
             void *regionMapping = MAP_FAILED; int regionFD = -1;
             if (openReply && openOK && sessionToken.length) {
                 dispatch_semaphore_t requested = dispatch_semaphore_create(0);
