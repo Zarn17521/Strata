@@ -9,7 +9,6 @@ struct StrataSwitchboard: View {
     let openManagement: () -> Void
     var canAddGame: Bool = true
     private let addGameKey = "__zn_library_add_game__"
-    private let launcherKey = "__zn_library_launcher__"
     var launchWithJIT: ((LCAppModel) -> Void)? = nil
     var launchMultitask: ((LCAppModel) -> Void)? = nil
     var launchInGameMode: ((LCAppModel) -> Void)? = nil
@@ -21,7 +20,6 @@ struct StrataSwitchboard: View {
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
     @State private var selectedKey = ""
-    @State private var currentGridPage = 0
     @State private var category: String?
     @State private var editingLibrary = false
     @State private var newCategory = ""
@@ -32,7 +30,6 @@ struct StrataSwitchboard: View {
     @State private var pendingLaunch: Task<Void, Never>?
     @State private var thermalConstrained = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
     @State private var showingJITSettings = false
-    @State private var showingSkinSettings = false
     @State private var informationPage: ZNLibraryInformationPage?
     @State private var choosingCover = false
     @State private var onlineArtwork: StrataArtworkOnlineRequest?
@@ -48,10 +45,7 @@ struct StrataSwitchboard: View {
     @AppStorage("LiveBoardConsoleSounds", store: LCUtils.appGroupUserDefault) private var sounds = true
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
     @AppStorage("StrataSwitchboardAMOLEDDark", store: LCUtils.appGroupUserDefault) private var darkMode = false
-    @AppStorage("ZNLibraryHomeLandscape", store: LCUtils.appGroupUserDefault) private var homeLandscape = false
-    @AppStorage("StrataNxSkinEnabled", store: LCUtils.appGroupUserDefault) private var nxSkinEnabled = true
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
-    @AppStorage("ZNCompactPerformanceHUD", store: LCUtils.appGroupUserDefault) private var compactHUD = true
     @AppStorage("ZNAutoBuiltInJIT", store: LCUtils.appGroupUserDefault) private var autoBuiltInJIT = false
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var jitProvider = JITEnablerType.BuiltIn.rawValue
     @AppStorage("ZNAutoGameMode", store: LCUtils.appGroupUserDefault) private var autoGameMode = false
@@ -68,17 +62,17 @@ struct StrataSwitchboard: View {
         return visible
     }
     private var selected: LCAppModel? {
-        if selectedKey == addGameKey || selectedKey == launcherKey { return nil }
+        if selectedKey == addGameKey { return nil }
         return filtered.first { liveBoardAppKey($0) == selectedKey } ?? filtered.first
     }
     private func orderedPageKeys(_ items: [LCAppModel]) -> [String] {
         let games = items.map(liveBoardAppKey)
         // Match the visual grid: Launcher first, then games, then Add Game.
-        return [launcherKey] + games + (canAddGame ? [addGameKey] : [])
+        return games + (canAddGame ? [addGameKey] : [])
     }
     private func reconcileSelection(_ keys: [String], preferNewGame: Bool = false) {
-        let orderedKeys = [launcherKey] + keys + (canAddGame ? [addGameKey] : [])
-        if !keys.contains(selectedKey) && selectedKey != launcherKey && !(canAddGame && selectedKey == addGameKey) {
+        let orderedKeys = keys + (canAddGame ? [addGameKey] : [])
+        if !keys.contains(selectedKey) && !(canAddGame && selectedKey == addGameKey) {
             selectedKey = orderedKeys.first ?? ""
         }
     }
@@ -113,18 +107,14 @@ struct StrataSwitchboard: View {
                             HStack(spacing: 12) {
                                 libraryContent(items: items, tile: max(64, min(tile, geo.size.height - 218)), width: contentWidth)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                shortcutButtons(landscape: true).frame(width: railWidth)
-                            }
-                            pageIndicator(items: items, width: contentWidth)
+                                    }
                         }
                         .padding(.horizontal, margin)
                         .frame(maxHeight: .infinity)
                     } else {
                         libraryContent(items: items, tile: 64, width: geo.size.width - margin * 2)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        pageIndicator(items: items, width: geo.size.width - margin * 2).padding(.top, 4)
                         if filtered.isEmpty && !canAddGame { Text("No apps here. Add apps or change this category.").foregroundStyle(.secondary).padding(.horizontal, margin) }
-                        shortcutButtons(landscape: false).frame(maxWidth: .infinity).padding(.top, 8)
                     }
                     Spacer(minLength: 4)
                     Divider().overlay(foreground.opacity(0.15))
@@ -171,8 +161,6 @@ struct StrataSwitchboard: View {
         }.foregroundStyle(foreground)
         .environment(\.locale, Locale(identifier: strataLanguage))
         .preferredColorScheme(darkMode ? .dark : .light)
-        .background(LiveBoardOrientationLock(mask: homeLandscape ? .landscape : .portrait,
-                                             active: visible && !busy))
         .onChange(of: selectedKey) { _ in
             if sounds && phase == .active && visible && !busy { audio.play() }
         }
@@ -258,16 +246,6 @@ struct StrataSwitchboard: View {
             LiveBoardJITSetup()
                 .preferredColorScheme(darkMode ? .dark : .light)
         }
-        .fullScreenCover(isPresented: $showingSkinSettings, onDismiss: bind) {
-            NavigationView {
-                StrataNxSkinSettings()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showingSkinSettings = false }
-                        }
-                    }
-            }.navigationViewStyle(.stack)
-        }
         .sheet(isPresented: $choosingCover, onDismiss: bind) {
             LiveBoardWallpaperPicker { image in
                 if let image { do { try artwork.save(image, for: coverKey, kind: .cover, mode: "switchboard") } catch { artworkError = error.localizedDescription } }
@@ -351,247 +329,69 @@ struct StrataSwitchboard: View {
             }
         }.onChange(of: editingLibrary) { value in if value { controller.stop() } }
     }
-    /// Large, two-row icon pages. Swipe horizontally when the current page is full.
+    /// Nintendo Switch-style horizontal game shelf.
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat) -> some View {
-        let spacing: CGFloat = 22
-        let columnCount = width >= 520 ? 3 : 2
-        let pageSize = columnCount * 2
-        let entryCount = items.count + 1 + (canAddGame ? 1 : 0)
-        let pageCount = max(1, (entryCount + pageSize - 1) / pageSize)
-        let columns = Array(repeating: GridItem(.flexible(), spacing: spacing), count: columnCount)
-        let iconSide = min(124, max(104, (width - spacing * CGFloat(columnCount - 1)) / CGFloat(columnCount) - 24))
-        TabView(selection: $currentGridPage) {
-            ForEach(0..<pageCount, id: \.self) { page in
-                let first = page * pageSize
-                let last = min(first + pageSize, entryCount)
-                let pageSlots = first < last ? Array(first..<last) : []
-                LazyVGrid(columns: columns, alignment: .center, spacing: 22) {
-                    ForEach(pageSlots, id: \.self) { slot in
-                        if slot == 0 {
-                            launcherTile(size: iconSide)
-                        } else if canAddGame && slot == entryCount - 1 {
-                            addGameGridTile(size: iconSide)
-                        } else if items.indices.contains(slot - 1) {
-                            let app = items[slot - 1]
-                        let key = liveBoardAppKey(app)
-                        VStack(spacing: 8) {
+        let iconSide = min(148, max(104, width * 0.24))
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .center, spacing: 22) {
+                ForEach(items, id: \.self) { app in
+                    let key = liveBoardAppKey(app)
+                    let isSelected = selectedKey == key
+                    VStack(spacing: 9) {
+                        Button {
+                            guard !busy else { return }
+                            selectedKey = key
+                            activate(app)
+                        } label: {
                             LiveBoardIconImage(app: app, dark: darkMode)
                                 .frame(width: iconSide, height: iconSide)
-                                .clipShape(RoundedRectangle(cornerRadius: iconSide * 0.24, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: iconSide * 0.24, style: .continuous)
-                                        .strokeBorder(foreground.opacity(selectedKey == key ? 0.85 : 0.08),
-                                                      lineWidth: selectedKey == key ? 1.8 : 0.7)
+                                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                        .strokeBorder(isSelected ? Color.accentColor : foreground.opacity(0.12),
+                                                      lineWidth: isSelected ? 4 : 1)
                                 }
-                                .shadow(color: .black.opacity(darkMode ? 0.28 : 0.10), radius: 7, y: 3)
-                            Text(customization.name(app))
-                                .font(.system(size: 12, weight: .medium, design: .rounded))
+                                .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
+                                .scaleEffect(isSelected ? 1.04 : 1)
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Options…", systemImage: "ellipsis.circle") {
+                                controller.stop()
+                                appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                            }
+                        }
+                        Text(customization.name(app))
+                            .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                            .foregroundStyle(foreground)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .frame(width: iconSide + 8)
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("switchboard.gameTile." + key)
+                }
+                if canAddGame {
+                    VStack(spacing: 9) {
+                        Button(action: addGame) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 34, weight: .medium))
                                 .foregroundStyle(foreground)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.72)
-                                .frame(maxWidth: .infinity)
+                                .frame(width: iconSide, height: iconSide)
+                                .background(buttonSurface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(foreground.opacity(0.16), lineWidth: 1))
                         }
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
-                        .gesture(
-                            LongPressGesture(minimumDuration: 0.45)
-                                .exclusively(before: TapGesture())
-                                .onEnded { result in
-                                    guard !busy else { return }
-                                    switch result {
-                                    case .first(let held):
-                                        guard held else { return }
-                                        controller.stop()
-                                        audio.stop()
-                                        appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                                    case .second:
-                                        selectedKey = key
-                                        activate(app)
-                                    }
-                                }
-                        )
-                        .accessibilityElement()
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityLabel(customization.name(app))
-                        .accessibilityHint("Tap to launch. Touch and hold to open app controls.")
-                        .accessibilityIdentifier("switchboard.icon." + key)
-                        }
+                        .buttonStyle(.plain)
+                        Text("Add Game")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(foreground)
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.top, 10)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .tag(page)
             }
+            .padding(.horizontal, max(18, (width - iconSide) / 2))
+            .frame(minHeight: max(190, iconSide + 54))
         }
-        .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
-        .accessibilityIdentifier("switchboard.appGrid")
-        .onChange(of: items.map(liveBoardAppKey)) { _ in
-            currentGridPage = min(currentGridPage, max(0, pageCount - 1))
-        }
-    }
-
-    // Restore the Home glyph and page dots beneath the enlarged icon pages.
-    @ViewBuilder private func pageIndicator(items: [LCAppModel], width: CGFloat) -> some View {
-        let pageSize = width >= 520 ? 6 : 4
-        let entryCount = items.count + 1 + (canAddGame ? 1 : 0)
-        let pageCount = max(1, (entryCount + pageSize - 1) / pageSize)
-        HStack(spacing: 9) {
-            Button {
-                currentGridPage = 0
-                selectedKey = launcherKey
-            } label: {
-                Image(systemName: "house.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(foreground.opacity(currentGridPage == 0 ? 1 : 0.38))
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(busy)
-            .accessibilityLabel("Home")
-            .accessibilityIdentifier("switchboard.homePage")
-            ForEach(0..<pageCount, id: \.self) { index in
-                Circle()
-                    .fill(foreground.opacity(currentGridPage == index ? 1 : 0.30))
-                    .frame(width: 6, height: 6)
-                    .accessibilityHidden(true)
-            }
-        }
-        .padding(.horizontal, 14)
-        .frame(height: 28)
-        .background {
-            Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay { Capsule().fill(foreground.opacity(darkMode ? 0.075 : 0.035)) }
-        }
-        .overlay { Capsule().strokeBorder(foreground.opacity(0.22), lineWidth: 0.75) }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Library pages")
-        .accessibilityValue("\(currentGridPage + 1) of \(pageCount)")
-        .accessibilityIdentifier("switchboard.pageIndicator")
-    }
-
-    // Keep tile identity and scroll state while dropping the image views and
-    // their retained last-ready bitmaps during guest launch or backgrounding.
-    @ViewBuilder
-    private func tileArtwork(_ app: LCAppModel, key: String, thumbnail: Bool = false) -> some View {
-        if busy || phase == .background {
-            tilePlaceholder
-        } else {
-            LiveBoardCoverImage(store: artwork, key: key, app: app, darkMode: darkMode, thumbnail: thumbnail)
-                .id(key)
-        }
-    }
-
-    private func addGameTile(size tile: CGFloat) -> some View {
-        let radius = tile * 0.035
-        return VStack(spacing: 8) {
-            Text("Add Game")
-                .font(.system(size: max(15, tile * 0.075), weight: .bold))
-                .foregroundStyle(foreground)
-                .frame(width: tile + 10)
-            Button(action: addGame) {
-                VStack(spacing: max(6, tile * 0.04)) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: tile * 0.23, weight: .semibold))
-                    Text("Manage Apps")
-                        .font(.system(size: max(10, tile * 0.045), weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
-                .foregroundStyle(foreground)
-                .frame(width: tile, height: tile)
-                .background(tilePlaceholder)
-                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .padding(5)
-                .overlay(RoundedRectangle(cornerRadius: radius + 5, style: .continuous)
-                    .strokeBorder(foreground.opacity(selectedKey == addGameKey ? 1 : 0.45),
-                                  lineWidth: selectedKey == addGameKey ? 3 : 1))
-            }
-            .buttonStyle(.plain)
-            .disabled(busy)
-            .accessibilityLabel("Add Game")
-            .accessibilityHint("Opens Manage Apps to import or manage games.")
-            .accessibilityIdentifier("switchboard.addGame")
-        }.frame(width: tile + 10)
-    }
-
-    private func launcherTile(size tile: CGFloat) -> some View {
-        Button {
-            guard !busy else { return }
-            selectedKey = launcherKey
-            controller.stop()
-            openZNLauncher()
-        } label: {
-            VStack(spacing: 8) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: tile * 0.24, style: .continuous)
-                        .fill(LinearGradient(
-                            colors: [Color(red: 0.20, green: 0.38, blue: 0.92),
-                                     Color(red: 0.42, green: 0.22, blue: 0.78)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        ))
-                    Circle()
-                        .fill(.white.opacity(0.14))
-                        .frame(width: tile * 0.68, height: tile * 0.68)
-                    RoundedRectangle(cornerRadius: tile * 0.24, style: .continuous)
-                        .strokeBorder(.white.opacity(selectedKey == launcherKey ? 0.95 : 0.10),
-                                      lineWidth: selectedKey == launcherKey ? 2 : 0.8)
-                    Image(systemName: "gamecontroller.fill")
-                        .font(.system(size: tile * 0.37, weight: .semibold))
-                        .foregroundStyle(.white)
-                    Text("ZN")
-                        .font(.system(size: tile * 0.13, weight: .black, design: .rounded))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 2)
-                        .background(.black.opacity(0.28), in: Capsule())
-                        .offset(y: tile * 0.30)
-                }
-                .frame(width: tile, height: tile)
-                Text("ZN’s Launcher")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(foreground)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxWidth: .infinity)
-            }
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(busy)
-        .accessibilityLabel("ZN’s Launcher")
-        .accessibilityHint("Opens the built-in game profile and build launcher.")
-        .accessibilityIdentifier("switchboard.znLauncher")
-    }
-
-    private func addGameGridTile(size tile: CGFloat) -> some View {
-        Button(action: addGame) {
-            VStack(spacing: 8) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: tile * 0.24, style: .continuous)
-                        .fill(buttonSurface)
-                    Image(systemName: "plus")
-                        .font(.system(size: tile * 0.38, weight: .medium))
-                        .foregroundStyle(foreground)
-                }
-                .frame(width: tile, height: tile)
-                Text("Add Game")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(foreground)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(busy)
-        .accessibilityLabel("Add Game")
-        .accessibilityHint("Opens Manage Apps to import or manage games.")
-        .accessibilityIdentifier("switchboard.manageApps.last")
+        .accessibilityIdentifier("switchboard.gameShelf")
     }
 
     private func gameTile(_ app: LCAppModel, size tile: CGFloat) -> some View {
@@ -734,21 +534,6 @@ struct StrataSwitchboard: View {
             .accessibilityValue(darkMode ? "On" : "Off")
             .accessibilityIdentifier("switchboard.toggle.darkMode")
             Button {
-                homeLandscape.toggle()
-            } label: {
-                ZNLibraryRotateIcon(landscape: homeLandscape)
-                    .frame(width: 32, height: 32)
-                    .foregroundStyle(foreground)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(busy)
-            .accessibilityLabel("Library rotation")
-            .accessibilityValue(homeLandscape ? "Landscape" : "Portrait")
-            .accessibilityHint("Changes library orientation only, not game orientation.")
-            .accessibilityIdentifier("switchboard.toggle.homeOrientation")
-            Button {
                 controller.stop()
                 NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
             } label: {
@@ -777,88 +562,6 @@ struct StrataSwitchboard: View {
             .buttonStyle(.plain)
         }
     }
-    private func shortcutButtons(landscape: Bool) -> some View {
-        // Keep each real action within an equally wide column. The small
-        // captions are visual labels only; tap and long-press actions stay on
-        // their existing icon controls.
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 5),
-                                 count: landscape ? 2 : 5), spacing: 10) {
-            shortcutCell("Skin") {
-                skinShortcut
-                    .accessibilityIdentifier("switchboard.toggle.skin")
-            }
-            shortcutCell("Game Rotation") {
-                if let selected, !(selected.appInfo is StrataPhoneAppInfo), !(selected.appInfo is BuiltInSideStoreAppInfo), !(selected.appInfo is StrataSettingsAppInfo) {
-                    // The exact same per-app LCOrientationLock property used
-                    // by App Settings > Orientation. No second global toggle.
-                    StrataAppRotationShortcut(app: selected, surface: buttonSurface, foreground: foreground)
-                        .accessibilityIdentifier("switchboard.toggle.gameOrientation")
-                } else {
-                    roundButton("iphone.gen3", label: "Select an app to set its orientation") {}
-                        .disabled(true)
-                }
-            }
-
-            shortcutCell("Zn’s HUD") {
-                Button { compactHUD.toggle() } label: {
-                    Image(systemName: "gauge")
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(compactHUD ? foreground : foreground.opacity(0.4))
-                        .frame(width: 50, height: 50)
-                        .background(Circle().fill(buttonSurface))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Zn’s HUD")
-                .accessibilityValue(compactHUD ? "On" : "Off")
-                .accessibilityHint("Applies on the next game launch.")
-                .accessibilityIdentifier("switchboard.toggle.znHUD")
-            }
-            shortcutCell("Built-in JIT") {
-                jitShortcut
-            }
-            shortcutCell("Game Mode") {
-                Button { autoGameMode.toggle() } label: {
-                    Image(systemName: autoGameMode ? "gamecontroller.fill" : "gamecontroller")
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(autoGameMode ? foreground : foreground.opacity(0.4))
-                        .frame(width: 50, height: 50)
-                        .background(Circle().fill(buttonSurface))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Automatic Game Mode request")
-                .accessibilityValue(autoGameMode ? "On" : "Off")
-                .accessibilityHint("Requests iOS Game Mode on a new guest launch. iOS decides activation.")
-                .accessibilityIdentifier("switchboard.toggle.gameMode")
-            }
-        }
-        // ONE continuous outline around the five gameplay shortcuts.
-        // The stroke and captions share the dark/light foreground.
-        .padding(.horizontal, 8)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(foreground, lineWidth: 1.5)
-                .allowsHitTesting(false)
-        )
-        .padding(.horizontal, 12)
-        .buttonStyle(.plain)
-    }
-
-    private func shortcutCell<Content: View>(_ caption: String,
-                                             @ViewBuilder content: () -> Content) -> some View {
-        VStack(spacing: 5) {
-            content()
-            Text(caption)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(foreground)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.75)
-                .frame(minHeight: 24, alignment: .top)
-        }
-        .frame(maxWidth: .infinity)
-    }
     private func toggleBuiltInJIT() {
         if builtInJITEnabled {
             autoBuiltInJIT = false
@@ -871,38 +574,6 @@ struct StrataSwitchboard: View {
         controller.stop()
         showingJITSettings = true
     }
-    // A tap toggles the shared NxNative skin preference; a hold opens its settings.
-    private var skinShortcut: some View {
-        Image(systemName: nxSkinEnabled ? "tshirt.fill" : "tshirt")
-            .font(.system(size: 21, weight: .semibold))
-            .foregroundStyle(nxSkinEnabled ? foreground : foreground.opacity(0.4))
-            .frame(width: 50, height: 50)
-            .background(Circle().fill(buttonSurface))
-            .contentShape(Circle())
-            .gesture(
-                LongPressGesture(minimumDuration: 0.55)
-                    .exclusively(before: TapGesture())
-                    .onEnded { result in
-                        switch result {
-                        case .first(let held): if held { openNxSkinSettings() }
-                        case .second: nxSkinEnabled.toggle()
-                        }
-                    }
-            )
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(nxSkinEnabled
-                ? "NxNative controller skin on. Tap to disable; hold for settings"
-                : "NxNative controller skin off. Tap to enable; hold for settings")
-            .accessibilityAction { nxSkinEnabled.toggle() }
-            .accessibilityAction(named: Text("Open NxNative Controller Skin Settings")) {
-                openNxSkinSettings()
-            }
-    }
-    private func openNxSkinSettings() {
-        controller.stop()
-        showingSkinSettings = true
-    }
-
     private var jitShortcut: some View {
         Image(systemName: builtInJITEnabled ? "bolt.fill" : "bolt.slash")
             .font(.system(size: 21, weight: .semibold))
@@ -940,7 +611,6 @@ struct StrataSwitchboard: View {
         artwork.trimTransientImages(pause: pause)
         LiveBoardIconStore.invalidate()
         customization.trimTransientImages()
-        StrataNxTrimSkinPreviewCache()
     }
     private func activate(_ app: LCAppModel) {
         // Ordinary cover taps/controller confirms follow the dock only.
@@ -1021,8 +691,7 @@ struct StrataSwitchboard: View {
             case .left: if index > 0 { selectedKey = keys[index - 1] }
             case .right: if index + 1 < keys.count { selectedKey = keys[index + 1] }
             case .confirm:
-                if selectedKey == launcherKey { openZNLauncher() }
-                else if selectedKey == addGameKey { addGame() }
+                if selectedKey == addGameKey { addGame() }
                 else if let app = selected { activate(app) }
             case .details: audio.play(.confirm); if let app = selected { controller.stop(); manage(app) }
             case .previousSection: changeCategory(-1)
