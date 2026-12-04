@@ -77,7 +77,7 @@ struct StrataMemoryOverlayView: View {
 
     private func refresh() {
         let captured = ZNMemoryProbe.capture(
-            origin: "ZN HUD",
+            origin: "Memory Overlay",
             statusNote: "Resident set size for this process; physical memory is device RAM."
         )
         // Keep HUD samples local: they must not overwrite the LiveProcess heartbeat
