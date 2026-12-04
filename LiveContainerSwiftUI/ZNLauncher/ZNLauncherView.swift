@@ -7,7 +7,7 @@ struct ZNLauncherView: View {
     @State private var searchText = ""
     @StateObject private var store = ZNLauncherLibraryStore()
     @StateObject private var buildService = ZNLauncherBuildService()
-    @AppStorage("ZN_RAM_DONOR_ENABLED", store: LCUtils.appGroupUserDefault) private var donorEnabled = false
+    @AppStorage("ZN_RAM_DONOR_ENABLED", store: UserDefaults(suiteName: LCSharedUtils.appGroupID())) private var donorEnabled = false
 
     private var filteredProfiles: [ZNLauncherGameProfile] {
         guard !searchText.isEmpty else { return ZNLauncherProfileCatalog.profiles }
