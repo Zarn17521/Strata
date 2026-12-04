@@ -117,7 +117,7 @@ jobs:
           settings = Path("LiveContainerSwiftUI/Views/StrataSettingsApp.swift").read_text()
           launcher = Path("LiveContainerSwiftUI/Views/LiveBoard.swift").read_text()
           switchboard = Path("LiveContainerSwiftUI/Views/StrataSwitchboard.swift").read_text()
-          assert "LiveBoardOrientationLock(mask: .landscape)" not in home
+          assert "LiveBoardOrientationLock(mask: .landscape)" in home
           assert "LiveBoardLandscapeLock(" not in console
           assert "LiveBoardOrientation.setLandscape(false" not in console
           overlay = Path("LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").read_text()
