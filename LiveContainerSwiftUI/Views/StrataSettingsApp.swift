@@ -277,7 +277,7 @@ final class StrataSettingsAppInfo: StrataPhoneAppInfo {
 }
 
  
-// Guest settings are read once when the NxNative skin is installed.
+// Guest settings for the physical controller feedback engine.
 struct ZNRealControllerSettings: View {
     @AppStorage("ZNRealAnimate", store: LCUtils.appGroupUserDefault) private var animate = true
     @AppStorage("ZNRealHaptic", store: LCUtils.appGroupUserDefault) private var haptic = false
@@ -313,7 +313,6 @@ struct ZNRealControllerSettings: View {
     }
 }
 
-// Draft: insert in StrataSettingsApp.swift. Uses the same App Group as NxNative skins.
 // ZN Game Optimization — host-only policy and allowlisted cache maintenance.
 // No guest renderer, game files, saves, JIT or shader cache mutation.
 @MainActor enum ZNGameOptimization {
@@ -321,7 +320,6 @@ struct ZNRealControllerSettings: View {
     static let overridesKey = "ZNGameOptimizationOverridesV1"
     static let cleanupKey = "ZNAutoCacheCleanupV1"
     static let requestKey = "ZNOptimizationAutoGameModeV1"
-    static let adaptiveKey = "ZNAdaptiveSkinMemoryV1"
     static var lastDiskSweep = Date.distantPast
     static var defaults: UserDefaults { LCUtils.appGroupUserDefault }
     static func profile(for id: String? = nil) -> String {
@@ -336,7 +334,6 @@ struct ZNRealControllerSettings: View {
         // bounded decode drain. Trim additional process-local caches here for
         // launches which do not originate in a visible Switchboard.
         LiveBoardIconStore.invalidate()
-        StrataNxTrimSkinPreviewCache()
         sweepOldSnapshots()
     }
     static func cleanNow() {
