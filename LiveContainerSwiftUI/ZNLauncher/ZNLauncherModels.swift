@@ -71,6 +71,7 @@ struct ZNLauncherGameEntry: Codable, Hashable, Identifiable {
     var displayName: String
     var assets: [ZNLauncherAssetReference]
     var buildMode: ZNLauncherBuildMode
+    var driveURLs: [String: String]? = [:]
     var updatedAt: Date
 
     init(profile: ZNLauncherGameProfile, buildMode: ZNLauncherBuildMode = .noBC) {
@@ -79,6 +80,7 @@ struct ZNLauncherGameEntry: Codable, Hashable, Identifiable {
         displayName = profile.name
         assets = []
         self.buildMode = buildMode
+        driveURLs = [:]
         updatedAt = Date()
     }
 

@@ -33,6 +33,17 @@ final class ZNLauncherLibraryStore: ObservableObject {
         upsert(game)
     }
 
+    func setDriveURL(_ value: String, role: ZNLauncherAssetRole, for profile: ZNLauncherGameProfile) {
+        var game = entry(for: profile) ?? ZNLauncherGameEntry(profile: profile)
+        var urls = game.driveURLs ?? [:]
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { urls.removeValue(forKey: role.rawValue) }
+        else { urls[role.rawValue] = trimmed }
+        game.driveURLs = urls
+        game.updatedAt = Date()
+        upsert(game)
+    }
+
     func removeGame(titleIdentifier: String) {
         games.removeAll { $0.titleIdentifier == titleIdentifier }
         save()
