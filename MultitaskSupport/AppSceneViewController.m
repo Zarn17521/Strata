@@ -245,17 +245,19 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     @synchronized (self) {
         NSDictionary *session = self.donorSessions[sessionToken];
         if (session && [session[@"owner"] isEqualToString:owner]) {
-            [self.donorSessions removeObjectForKey:sessionToken]; closed = YES;
-            for (NSString *regionID in [self.donorRegions.allKeys copy]) {
-                NSDictionary *region = self.donorRegions[regionID];
-                if ([region[@"session"] isEqualToString:sessionToken]) {
-                    [records addObject:region]; [self.donorRegions removeObjectForKey:regionID];
-                }
+            BOOL hasLiveRegions = NO;
+            for (NSDictionary *region in self.donorRegions.allValues) {
+                if ([region[@"session"] isEqualToString:sessionToken]) { hasLiveRegions = YES; break; }
+            }
+            // A normal close must not silently unmap storage still owned by the Guest.
+            if (!hasLiveRegions) {
+                [self.donorSessions removeObjectForKey:sessionToken];
+                closed = YES;
             }
         }
     }
     for (NSDictionary *record in records) [self cleanupRecord:record];
-    reply(closed, closed ? nil : @"Unknown session or connection ownership mismatch.");
+    reply(closed, closed ? nil : @"Unknown session or release every Guest region before closing the session.");
 }
 - (void)cleanupRecord:(NSDictionary *)record {
     void *mapping = [record[@"mapping"] pointerValue];
