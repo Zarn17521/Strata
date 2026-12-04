@@ -85,7 +85,7 @@ struct StrataSwitchboard: View {
         if let data = try? JSONEncoder().encode(all), let value = String(data: data, encoding: .utf8) { savedLibrary = value }
     }
     private func switchboardMainView(_ geo: GeometryProxy) -> AnyView {
-            // One centered square cover per page. Swipe to navigate games.
+            // Nintendo Switch-style horizontal game shelf. Swipe to navigate games.
             let landscape = geo.size.width > geo.size.height
             let margin = landscape ? CGFloat(16) : max(16, geo.safeAreaInsets.leading + 12)
             let tile = max(96, min(geo.size.height * 0.46, geo.size.width - margin * 2 - 10))
@@ -96,7 +96,7 @@ struct StrataSwitchboard: View {
                 background.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 0) {
                     statusBar.padding(.horizontal, margin).padding(.top, 10)
-                    // All / Games / Tools and AMOLED moon share one row.
+                    // Optional library categories sit directly below the system header.
                     categoryStrip.padding(.horizontal, margin).padding(.top, 4)
                     Spacer(minLength: 4)
                     libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2)
