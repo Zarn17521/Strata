@@ -166,7 +166,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 // are retired from the active route. Keep the standard
                 // management flow for installing and configuring apps.
                 if !manageLibrary {
-                    StrataSwitchboard(apps: launcherApps, launch: { app in Task { await launchFromLiveBoard(app) } }, manage: manageLauncherApp, openInterface: openInterface, openManagement: { manageLibrary = true }, launchWithJIT: { app in Task { await launchFromLiveBoard(app, forceJIT: true, useDockLaunchPreferences: false) } }, launchMultitask: { app in Task { await launchFromLiveBoard(app, multitask: true, useDockLaunchPreferences: false) } }, launchInGameMode: { app in Task { await launchFromLiveBoard(app, gameMode: true, useDockLaunchPreferences: false) } }, launchInGameModeWithJIT: { app in Task { await launchFromLiveBoard(app, forceJIT: true, gameMode: true, useDockLaunchPreferences: false) } }, launchWithMetalHUD: { app in Task { await launchFromLiveBoard(app, metalHUD: true, useDockLaunchPreferences: false) } })
+                    StrataSwitchboard(apps: launcherApps, openZNLauncher: { znLauncherPresented = true }, launch: { app in Task { await launchFromLiveBoard(app) } }, manage: manageLauncherApp, openInterface: openInterface, openManagement: { manageLibrary = true }, launchWithJIT: { app in Task { await launchFromLiveBoard(app, forceJIT: true, useDockLaunchPreferences: false) } }, launchMultitask: { app in Task { await launchFromLiveBoard(app, multitask: true, useDockLaunchPreferences: false) } }, launchInGameMode: { app in Task { await launchFromLiveBoard(app, gameMode: true, useDockLaunchPreferences: false) } }, launchInGameModeWithJIT: { app in Task { await launchFromLiveBoard(app, forceJIT: true, gameMode: true, useDockLaunchPreferences: false) } }, launchWithMetalHUD: { app in Task { await launchFromLiveBoard(app, metalHUD: true, useDockLaunchPreferences: false) } })
                 } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -308,9 +308,6 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
 
                 }
                 
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("ZN Launcher", systemImage: "gamecontroller") { znLauncherPresented = true }
-                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("lc.appList.openLink".loc, systemImage: "link", action: {
                         Task { await onOpenWebViewTapped() }

@@ -2,12 +2,14 @@ import SwiftUI
 
 struct StrataSwitchboard: View {
     let apps: [LCAppModel]
+    var openZNLauncher: () -> Void
     let launch: (LCAppModel) -> Void
     let manage: (LCAppModel) -> Void
     let openInterface: () -> Void
     let openManagement: () -> Void
     var canAddGame: Bool = true
     private let addGameKey = "__zn_library_add_game__"
+    private let launcherKey = "__zn_library_launcher__"
     var launchWithJIT: ((LCAppModel) -> Void)? = nil
     var launchMultitask: ((LCAppModel) -> Void)? = nil
     var launchInGameMode: ((LCAppModel) -> Void)? = nil
@@ -66,17 +68,18 @@ struct StrataSwitchboard: View {
         return visible
     }
     private var selected: LCAppModel? {
-        if selectedKey == addGameKey { return nil }
+        if selectedKey == addGameKey || selectedKey == launcherKey { return nil }
         return filtered.first { liveBoardAppKey($0) == selectedKey } ?? filtered.first
     }
     private func orderedPageKeys(_ items: [LCAppModel]) -> [String] {
         let games = items.map(liveBoardAppKey)
-        // Keep Manage Apps as the final item, like the last icon on an iOS Home Screen.
-        return canAddGame ? games + [addGameKey] : games
+        // Match the visual grid: Launcher first, then games, then Add Game.
+        return [launcherKey] + games + (canAddGame ? [addGameKey] : [])
     }
     private func reconcileSelection(_ keys: [String], preferNewGame: Bool = false) {
-        if !keys.contains(selectedKey) {
-            selectedKey = keys.first ?? (canAddGame ? addGameKey : "")
+        let orderedKeys = [launcherKey] + keys + (canAddGame ? [addGameKey] : [])
+        if !orderedKeys.contains(selectedKey) {
+            selectedKey = orderedKeys.first ?? ""
         }
     }
     private func addGame() {
@@ -347,16 +350,23 @@ struct StrataSwitchboard: View {
         let spacing: CGFloat = 22
         let columnCount = width >= 520 ? 3 : 2
         let pageSize = columnCount * 2
-        let pageCount = max(1, (items.count + pageSize - 1) / pageSize)
+        let entryCount = items.count + 1 + (canAddGame ? 1 : 0)
+        let pageCount = max(1, (entryCount + pageSize - 1) / pageSize)
         let columns = Array(repeating: GridItem(.flexible(), spacing: spacing), count: columnCount)
         let iconSide = min(124, max(104, (width - spacing * CGFloat(columnCount - 1)) / CGFloat(columnCount) - 24))
         TabView(selection: $currentGridPage) {
             ForEach(0..<pageCount, id: \.self) { page in
                 let first = page * pageSize
-                let last = min(first + pageSize, items.count)
-                let pageItems = first < last ? Array(items[first..<last]) : []
+                let last = min(first + pageSize, entryCount)
+                let pageSlots = first < last ? Array(first..<last) : []
                 LazyVGrid(columns: columns, alignment: .center, spacing: 22) {
-                    ForEach(pageItems, id: \.self) { app in
+                    ForEach(pageSlots, id: \.self) { slot in
+                        if slot == 0 {
+                            launcherTile(size: iconSide)
+                        } else if canAddGame && slot == entryCount - 1 {
+                            addGameGridTile(size: iconSide)
+                        } else if items.indices.contains(slot - 1) {
+                            let app = items[slot - 1]
                         let key = liveBoardAppKey(app)
                         VStack(spacing: 8) {
                             LiveBoardIconImage(app: app, dark: darkMode)
@@ -399,30 +409,7 @@ struct StrataSwitchboard: View {
                         .accessibilityLabel(customization.name(app))
                         .accessibilityHint("Tap to launch. Touch and hold to open app controls.")
                         .accessibilityIdentifier("switchboard.icon." + key)
-                    }
-                    if canAddGame && page == pageCount - 1 {
-                        Button(action: addGame) {
-                            VStack(spacing: 8) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: iconSide * 0.24, style: .continuous)
-                                        .fill(buttonSurface)
-                                    Image(systemName: "plus")
-                                        .font(.system(size: 42, weight: .medium))
-                                        .foregroundStyle(foreground)
-                                }
-                                .frame(width: iconSide, height: iconSide)
-                                Text("Manage Apps")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(foreground)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
-                        .disabled(busy)
-                        .accessibilityIdentifier("switchboard.manageApps.last")
                     }
                 }
                 .padding(.horizontal, 8)
@@ -441,11 +428,12 @@ struct StrataSwitchboard: View {
     // Restore the Home glyph and page dots beneath the enlarged icon pages.
     @ViewBuilder private func pageIndicator(items: [LCAppModel], width: CGFloat) -> some View {
         let pageSize = width >= 520 ? 6 : 4
-        let pageCount = max(1, (items.count + pageSize - 1) / pageSize)
+        let entryCount = items.count + 1 + (canAddGame ? 1 : 0)
+        let pageCount = max(1, (entryCount + pageSize - 1) / pageSize)
         HStack(spacing: 9) {
             Button {
                 currentGridPage = 0
-                selectedKey = items.first.map(liveBoardAppKey) ?? addGameKey
+                selectedKey = launcherKey
             } label: {
                 Image(systemName: "house.fill")
                     .font(.system(size: 12, weight: .semibold))
@@ -521,6 +509,83 @@ struct StrataSwitchboard: View {
             .accessibilityHint("Opens Manage Apps to import or manage games.")
             .accessibilityIdentifier("switchboard.addGame")
         }.frame(width: tile + 10)
+    }
+
+    private func launcherTile(size tile: CGFloat) -> some View {
+        Button {
+            guard !busy else { return }
+            selectedKey = launcherKey
+            controller.stop()
+            openZNLauncher()
+        } label: {
+            VStack(spacing: 8) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: tile * 0.24, style: .continuous)
+                        .fill(LinearGradient(
+                            colors: [Color(red: 0.20, green: 0.38, blue: 0.92),
+                                     Color(red: 0.42, green: 0.22, blue: 0.78)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        ))
+                    Circle()
+                        .fill(.white.opacity(0.14))
+                        .frame(width: tile * 0.68, height: tile * 0.68)
+                    RoundedRectangle(cornerRadius: tile * 0.24, style: .continuous)
+                        .strokeBorder(.white.opacity(selectedKey == launcherKey ? 0.95 : 0.10),
+                                      lineWidth: selectedKey == launcherKey ? 2 : 0.8)
+                    Image(systemName: "gamecontroller.fill")
+                        .font(.system(size: tile * 0.37, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text("ZN")
+                        .font(.system(size: tile * 0.13, weight: .black, design: .rounded))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(.black.opacity(0.28), in: Capsule())
+                        .offset(y: tile * 0.30)
+                }
+                .frame(width: tile, height: tile)
+                Text("ZN’s Launcher")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(foreground)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
+        .accessibilityLabel("ZN’s Launcher")
+        .accessibilityHint("Opens the built-in game profile and build launcher.")
+        .accessibilityIdentifier("switchboard.znLauncher")
+    }
+
+    private func addGameGridTile(size tile: CGFloat) -> some View {
+        Button(action: addGame) {
+            VStack(spacing: 8) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: tile * 0.24, style: .continuous)
+                        .fill(buttonSurface)
+                    Image(systemName: "plus")
+                        .font(.system(size: tile * 0.38, weight: .medium))
+                        .foregroundStyle(foreground)
+                }
+                .frame(width: tile, height: tile)
+                Text("Add Game")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(foreground)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
+        .accessibilityLabel("Add Game")
+        .accessibilityHint("Opens Manage Apps to import or manage games.")
+        .accessibilityIdentifier("switchboard.manageApps.last")
     }
 
     private func gameTile(_ app: LCAppModel, size tile: CGFloat) -> some View {
@@ -950,7 +1015,8 @@ struct StrataSwitchboard: View {
             case .left: if index > 0 { selectedKey = keys[index - 1] }
             case .right: if index + 1 < keys.count { selectedKey = keys[index + 1] }
             case .confirm:
-                if selectedKey == addGameKey { addGame() }
+                if selectedKey == launcherKey { openZNLauncher() }
+                else if selectedKey == addGameKey { addGame() }
                 else if let app = selected { activate(app) }
             case .details: audio.play(.confirm); if let app = selected { controller.stop(); manage(app) }
             case .previousSection: changeCategory(-1)
