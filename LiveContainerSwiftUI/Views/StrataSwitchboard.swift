@@ -91,13 +91,13 @@ struct StrataSwitchboard: View {
         var all = libraries; var state = library; change(&state); LiveBoardSharedCategories.store(state, mode: "switchboard", into: &all)
         if let data = try? JSONEncoder().encode(all), let value = String(data: data, encoding: .utf8) { savedLibrary = value }
     }
-    var body: some View {
-        GeometryReader { geo in
+    private func switchboardMainView(_ geo: GeometryProxy) -> AnyView {
             // One centered square cover per page. Swipe to navigate games.
             let landscape = geo.size.width > geo.size.height
             let margin = landscape ? CGFloat(16) : max(16, geo.safeAreaInsets.leading + 12)
             let tile = max(96, min(geo.size.height * 0.46, geo.size.width - margin * 2 - 10))
             let items = filtered
+        return AnyView(
             ZStack {
                 // Pure black OLED pixels in dark mode, pure white in light mode.
                 background.ignoresSafeArea()
@@ -162,6 +162,12 @@ struct StrataSwitchboard: View {
                 // Keep the launcher unobstructed. The skin is a separate preview sheet,
                 // not a guest input overlay: drawing it here hid every app and action.
             }
+        )
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            switchboardMainView(geo)
         }.foregroundStyle(foreground)
         .environment(\.locale, Locale(identifier: strataLanguage))
         .preferredColorScheme(darkMode ? .dark : .light)
@@ -254,7 +260,7 @@ struct StrataSwitchboard: View {
         }
         .fullScreenCover(isPresented: $showingSkinSettings, onDismiss: bind) {
             NavigationView {
-                StrataNxPortraitSkinSettings()
+                StrataNxSkinSettings()
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { showingSkinSettings = false }

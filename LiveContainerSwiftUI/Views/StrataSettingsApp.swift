@@ -353,9 +353,11 @@ struct StrataNxSkinSettings: View {
                 Text("Move and resize individual skin buttons. Portrait and Landscape layouts are saved separately. Restart NxNative to apply.")
             }
 
-            Section("Controller Finish") {
+            Section {
                 skinChoices([("Pearl Light", "pearl"), ("AMOLED Dark", "amoled")], selection: $style)
                     .accessibilityIdentifier("settings.nxnative.controllerFinish")
+            } header: {
+                Text("Controller Finish")
             } footer: {
                 Text("Choose the controller button finish independently from the selected game-themed artwork. Restart NxNative to apply.")
             }
