@@ -8,31 +8,10 @@ struct LiveBoardRootView: View {
     @State private var settingsPresented = false
     @State private var settingsInitialDestination: String? = nil
     @State private var destinationPresented = false
-    @State private var launcherPresented = false
 
     var body: some View {
         LCAppListView(openInterface: { presentSettings(destination: nil) })
         .onAppear { if mode != "switchboard" { mode = "switchboard" }; StrataMemoryOverlay.shared.apply() }
-        .overlay(alignment: .topTrailing) {
-            Button {
-                launcherPresented = true
-            } label: {
-                Label("ZN Launcher", systemImage: "gamecontroller.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(.ultraThinMaterial, in: Capsule())
-            }
-            .padding(.top, 8)
-            .padding(.trailing, 14)
-            .zIndex(20)
-        }
-        .sheet(isPresented: $launcherPresented) {
-            ZNLauncherView()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("ZNLauncherOpenRequested"))) { _ in
-            launcherPresented = true
-        }
         .preferredColorScheme(switchboardDark ? .dark : .light)
         .sheet(isPresented: $destinationPresented, onDismiss: { sharedModel.selectedTab = .apps; NotificationCenter.default.post(name: LiveBoardControllerInput.resumeNotification, object: nil) }) {
             VStack(spacing: 0) {
