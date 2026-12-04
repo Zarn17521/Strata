@@ -165,7 +165,7 @@ struct StrataMemorySettings: View {
                           let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                           (report["schemaVersion"] as? NSNumber)?.intValue == 2,
                           report["testName"] as? String == "ZN Shared Memory Read Write Proof",
-                          let json = String(data: data, encoding: .utf8) else {
+                          String(data: data, encoding: .utf8) != nil else {
                         ramDonorStatus = "No Schema v2 report yet. Arm the test and launch a guest first."
                         return
                     }
@@ -191,15 +191,15 @@ struct StrataMemorySettings: View {
                         return
                     }
                     let exportURL = FileManager.default.temporaryDirectory
-                        .appendingPathComponent("app-group-entitlement-\\(UUID().uuidString).json")
+                        .appendingPathComponent("app-group-entitlement-\(UUID().uuidString).json")
                     do {
                         try data.write(to: exportURL, options: .atomic)
                         entitlementReportURL = exportURL
                         let status = report["status"] as? String ?? "UNKNOWN"
-                        ramDonorStatus = "Entitlement report ready. Runtime status: \\(status)."
+                        ramDonorStatus = "Entitlement report ready. Runtime status: \(status)."
                     } catch {
                         entitlementReportURL = nil
-                        ramDonorStatus = "Could not prepare entitlement report: \\(error.localizedDescription)"
+                        ramDonorStatus = "Could not prepare entitlement report: \(error.localizedDescription)"
                     }
                 } label: {
                     Label("Prepare App Group Entitlement JSON", systemImage: "doc.badge.arrow.up")
