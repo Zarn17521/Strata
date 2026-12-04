@@ -361,17 +361,6 @@ struct LCAppSettingsView: View {
                     }
                 }
             }
-            if SharedModel.isPhone {
-                Section {
-                    Picker(selection: $model.uiOrientationLock) {
-                        Text("lc.common.disabled".loc).tag(LCOrientationLock.Disabled)
-                        Text("lc.apppSettings.orientationLock.landscape".loc).tag(LCOrientationLock.Landscape)
-                        Text("lc.apppSettings.orientationLock.portrait".loc).tag(LCOrientationLock.Portrait)
-                    } label: {
-                        Text("lc.apppSettings.orientationLock".loc)
-                    }
-                }
-            }
             
             Section {
                 Toggle(isOn: $model.uiHideLiveContainer) {
