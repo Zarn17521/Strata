@@ -11,6 +11,7 @@ import SwiftUI
 struct LCTabView: View {
     @ObservedObject private var refreshReminder = StrataAutoRefresh.shared
     @State private var refreshSetup = false
+    @State private var showZNLauncher = false
     @State var errorShow = false
     @State var crashReportShow = false
     @State var errorInfo = ""
