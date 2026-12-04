@@ -1,6 +1,6 @@
 # ZN Universal RAM Donor — Architecture
 
-Status: the Guest-side diagnostic contract and LiveProcess test client exist, and a separate NxNative branch contains an opt-in bridge client plus an isolated allocator smoke-test draft. A production Host-side Donor service is **not present in the current Strata source tree**: the repository contains no implementation of the `ZNDonorGuestBridgeV1` methods, no production region manager, and no always-on endpoint handoff. The diagnostic harness references those methods but does not implement them. No normal game or GPU allocations are redirected.
+Status: Strata contains a Host-side `ZNRAMDonorHost` implementing the versioned `ZNDonorGuestBridgeV1` XPC contract, bounded region/session ownership, map/release acknowledgements, and per-connection cleanup in `MultitaskSupport/AppSceneViewController.m`. It hands an anonymous listener endpoint to LiveProcess for an explicitly opted-in guest launch. Device evidence validates the Host/LiveProcess App Group entitlements and the separate-process shared-memory/XPC lifecycle. A separate NxNative branch contains an opt-in bridge client and isolated pool smoke-test draft, but its latest workflow run failed without returning job logs; runtime adapter compilation and in-game allocator use remain unverified. No normal game or GPU allocations have been proven to use Donor memory.
 
 ## Goal
 
@@ -18,7 +18,7 @@ Provide a reusable shared-memory service managed by ZN's Library rather than a B
 
 ### 1. ZN Donor Manager (host)
 
-Owned by ZN's Library. Responsible for:
+Implemented as `ZNRAMDonorHost` in `MultitaskSupport/AppSceneViewController.m`; owned by the active ZN Library scene. Responsible for:
 - user consent and per-app enable/disable policy;
 - donor session lifecycle and limits;
 - creating and owning App Group-backed shared-memory regions;
@@ -114,7 +114,7 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 
 ## Compatibility and release policy
 
-- Keep this work on codex/ram-donor-shared-memory-ui until the validation gates pass.
+- Keep this work on the isolated `codex/zn-donor-adapter-no-launcher-v1` branch until the validation gates pass. Stable/Main and Build #318 remain untouched.
 - Do not modify Stable/Main or the NxNative no-bc branch as part of this design step.
 - Do not require users to rebuild or redownload game data unless the selected runtime adapter technically requires a guest-side binary change; if it does, disclose that requirement before proceeding.
 - A future SDK can be published for other app/runtime developers, but each integration must be explicitly tested and versioned.
@@ -152,3 +152,10 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 6. Build both feature branches, run source regression and host tests, then run the existing Host diagnostic suite followed by the NxNative 16 MiB bridge/allocator smoke test on-device. Do not redirect ordinary allocations or change BOTW/TOTK defaults until allocator ownership, fallback, and GPU lifetime are proven.
 
 The current implementation is still a proof harness and design stage, not a usable RAM donor allocator. Keep all work on `codex/ram-donor-shared-memory-ui`; do not modify Stable/Main or NxNative `no-bc`.
+
+
+## Launcher removal and current integration boundary
+
+The Built-in ZN Launcher was scaffolding for game-profile cataloguing and cloud IPA builds, not a requirement for the Host Donor Manager. Its Swift module, profile JSON resource, and launcher-specific documentation were removed from the no-launcher feature branch. The existing ZN Library app icon and imported game icons are not launcher assets and remain intact. The Donor enable switch is in the existing Memory settings screen and writes the same App Group preference read by the Host scene.
+
+The Host session is not a universal allocator injector. The next required gate is to deliver and load a compatible guest adapter in the LiveProcess address space, prove its XPC handshake, and then integrate allocations at a documented runtime allocator boundary. Existing NxNative source integration still requires an updated guest build unless a separately signed and safely injected adapter can be proven to work with the target IPA. Do not describe imported BOTW/TOTK IPAs as Donor-enabled until that proof exists.
