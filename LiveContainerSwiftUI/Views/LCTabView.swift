@@ -11,7 +11,6 @@ import SwiftUI
 struct LCTabView: View {
     @ObservedObject private var refreshReminder = StrataAutoRefresh.shared
     @State private var refreshSetup = false
-    @State private var showZNLauncher = false
     @State var errorShow = false
     @State var crashReportShow = false
     @State var errorInfo = ""
@@ -32,12 +31,6 @@ struct LCTabView: View {
         } message: { Text(refreshReminder.reminderMessage) }
         .sheet(isPresented: $refreshSetup) { NavigationView { StrataAutoRefreshSettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { refreshSetup = false } } } } }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("StrataOpenRefreshSetup"))) { _ in DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { refreshSetup = true } }
-        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("ZNLauncherOpenRequested"))) { _ in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { showZNLauncher = true }
-        }
-        .sheet(isPresented: $showZNLauncher) {
-            ZNLauncherView()
-        }
         .downloadAlert(helper: downloadHelper)
         .environmentObject(downloadHelper)
         .alert("lc.common.error".loc, isPresented: $errorShow){
