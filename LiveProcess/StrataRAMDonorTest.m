@@ -267,9 +267,9 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
         BOOL repeatedCyclesPassed = repeatedCycles.count == 5;
         for (NSDictionary *cycle in repeatedCycles) if (!stagePassed(cycle)) repeatedCyclesPassed = NO;
 
-        // Simulate Guest disappearance while a Host mapping is live: invalidate
-        // the Guest XPC connection without sending finish(). The Host invalidation
-        // handler must unmap, close, and unlink the backing file.
+        // Simulate Guest disappearance while a Host mapping is live. Invalidate
+        // the Guest XPC connection without finish(); the Host invalidation handler
+        // must unmap, close, and unlink the backing file.
         NSMutableDictionary *disconnectCleanup = [@{
             @"preparePassed": @NO, @"connectionInvalidated": @NO,
             @"backingFileRemoved": @NO, @"passed": @NO
