@@ -7,6 +7,7 @@ struct ZNLauncherView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var searchText = ""
     @StateObject private var store = ZNLauncherLibraryStore()
+    @StateObject private var buildService = ZNLauncherBuildService()
     @AppStorage("ZN_RAM_DONOR_ENABLED", store: LCUtils.appGroupUserDefault) private var donorEnabled = false
 
     private var filteredProfiles: [ZNLauncherGameProfile] {
@@ -25,11 +26,25 @@ struct ZNLauncherView: View {
                     Text("Uses the built-in NxNative Unreal Engine allocator adapter when available. This does not add physical RAM; allocations outside the Donor pool continue using the normal allocator.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
+                Section("Build Service") {
+                    SecureField("GitHub Actions token", text: $buildService.tokenDraft)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    HStack {
+                        Button("Save Token") { buildService.saveToken() }
+                            .disabled(buildService.tokenDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        if buildService.tokenConfigured {
+                            Button("Clear", role: .destructive) { buildService.clearToken() }
+                        }
+                    }
+                    Text("Use a fine-grained token for ZN-Universal-Launcher with Actions: write permission. The token is stored in Keychain.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    if !buildService.message.isEmpty { Text(buildService.message).font(.footnote).foregroundStyle(.secondary) }
+                }
                 if !store.games.isEmpty {
                     Section("My Games") {
                         ForEach(store.games) { game in
                             if let profile = ZNLauncherProfileCatalog.profiles.first(where: { $0.titleIdentifier == game.titleIdentifier }) {
-                                NavigationLink(destination: ZNLauncherGameDetailView(profile: profile, store: store)) {
+                                NavigationLink(destination: ZNLauncherGameDetailView(profile: profile, store: store, buildService: buildService)) {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(game.displayName).font(.headline)
                                         Text("\(game.titleIdentifier) · \(game.buildMode.title)")
@@ -69,9 +84,15 @@ struct ZNLauncherView: View {
 private struct ZNLauncherGameDetailView: View {
     let profile: ZNLauncherGameProfile
     @ObservedObject var store: ZNLauncherLibraryStore
+    @ObservedObject var buildService: ZNLauncherBuildService
     @State private var importingRole: ZNLauncherAssetRole?
     @State private var importError: String?
     @State private var showImportError = false
+    @State private var renderScale = "1.0"
+    @State private var fpsTarget = "30"
+    @State private var hdrEnabled = false
+    @State private var dockedMode = false
+    @State private var showFPS = true
 
     private var game: ZNLauncherGameEntry? { store.entry(for: profile) }
 
@@ -113,23 +134,61 @@ private struct ZNLauncherGameDetailView: View {
                             importingRole = role
                         }
                     }
+                    TextField("Google Drive URL or file ID for cloud build",
+                              text: Binding(
+                                get: { game?.driveURLs?[role.rawValue] ?? "" },
+                                set: { store.setDriveURL($0, role: role, for: profile) }
+                              ))
+                        .font(.footnote)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                 }
             }
 
+            Section("Build Options") {
+                Picker("Render Scale", selection: $renderScale) {
+                    ForEach(["1.0", "1.25", "1.5", "2.0"], id: \.self) { Text("\($0)×").tag($0) }
+                }
+                Picker("Target FPS", selection: $fpsTarget) {
+                    ForEach(["30", "60"], id: \.self) { Text("\($0) FPS").tag($0) }
+                }
+                Toggle("HDR", isOn: $hdrEnabled)
+                Toggle("Docked Mode", isOn: $dockedMode)
+                Toggle("Show FPS", isOn: $showFPS)
+            }
+
             Section("Build & Play") {
-                Button("Build Game IPA") { }
-                    .disabled(true)
-                Text("Build pipeline is not connected yet. Your existing BOTW IPA and game files are not modified.")
+                Button {
+                    guard let game else { return }
+                    Task {
+                        await buildService.dispatch(profile: profile, game: game,
+                            options: ZNLauncherBuildOptions(renderScale: renderScale, fpsTarget: fpsTarget,
+                                                            hdr: hdrEnabled, docked: dockedMode, showFPS: showFPS))
+                    }
+                } label: {
+                    HStack {
+                        if buildService.isDispatching { ProgressView() }
+                        Text(buildService.isDispatching ? "Submitting Build…" : "Build Game IPA")
+                    }
+                }
+                .disabled(buildService.isDispatching || !buildService.tokenConfigured ||
+                          (game?.driveURLs?[ZNLauncherAssetRole.base.rawValue]?.isEmpty ?? true) ||
+                          (game?.driveURLs?[ZNLauncherAssetRole.keys.rawValue]?.isEmpty ?? true))
+                if !buildService.message.isEmpty {
+                    Text(buildService.message).font(.footnote).foregroundStyle(.secondary)
+                }
+                if let url = buildService.runURL {
+                    Link("Open GitHub Actions Build", destination: url)
+                }
+                Text("Cloud builds use the Google Drive links above. Local bookmarks remain saved in this library. Your existing BOTW IPA is not changed.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
 
             Section("RAM Donor") {
-                Label("Not connected", systemImage: "memorychip")
+                Label("Session starts only for an opted-in NxNative guest", systemImage: "memorychip")
                     .foregroundStyle(.secondary)
-                Text("The production Host-to-Guest XPC service and NxNative allocator adapter are still required before Donor can be enabled.")
+                Text("Enable RAM Donor in the Launcher home section. The Host session is created for eligible guest launches; Donor allocation is used only when the matching NxNative adapter is included and successfully initialized.")
                     .font(.footnote).foregroundStyle(.secondary)
-                Button("Connect RAM Donor") { }
-                    .disabled(true)
             }
         }
         .navigationTitle(profile.name)
