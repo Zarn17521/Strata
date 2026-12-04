@@ -2519,7 +2519,6 @@ static void StrataNxUpdateGameMenuButton(UIView *pad) {
     artMenu.frame = CGRectMake(centre.x-radius,centre.y-radius,radius*2,radius*2);
 }
 
-#include "ZNCompactPerformanceHUD.h"
 
 static void StrataNxFitGameToImportedArt(UIViewController *root) {
     NSString *group = objc_getAssociatedObject(root, &StrataNxSkinRootGroupKey);
@@ -2598,7 +2597,6 @@ static void StrataNxFitGameToImportedArt(UIViewController *root) {
                     fps.frame=CGRectMake(CGRectGetMinX(picture)+5,CGRectGetMinY(picture)+5,64,22);
                 }
             } @catch (__unused NSException *e) {}
-            ZNLayoutCompactPerformanceHUD(root, feedback, nil, picture);
         }
         return;
     }
@@ -2643,7 +2641,6 @@ static void StrataNxFitGameToImportedArt(UIViewController *root) {
     StrataNxKeepNativeInputButHideDrawing(pad);
     StrataNxUpdateGameMenuButton(pad);
     [skin znLayoutSprites];
-    ZNLayoutCompactPerformanceHUD(root, skin, img, hole);
     @try {
         UILabel *fps = [root valueForKey:@"fps"];
         if ([fps isKindOfClass:UILabel.class] && !fps.hidden)
