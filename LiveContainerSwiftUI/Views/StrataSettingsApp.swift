@@ -294,7 +294,7 @@ struct ZNRealControllerSettings: View {
                 HStack { Text("Haptic Intensity"); Spacer(); Text("\(Int(intensity * 100))%").monospacedDigit() }
                 Slider(value: $intensity, in: 0...1).disabled(!haptic)
             } header: { Text("Touch feedback") } footer: {
-                Text("Classic and Wide use independent moving buttons and analog caps. Native input is sent first. Turn off the game's own haptics if you notice duplicate feedback.")
+                Text("Controls optional touch-button animation and haptic response in compatible NxNative runtimes. Native input is sent first. Turn off the game's own haptics if you notice duplicate feedback.")
             }
             Section {
                 Toggle("Mechanical Sound", isOn: $sound)
@@ -307,7 +307,7 @@ struct ZNRealControllerSettings: View {
             Section {
                 Toggle("Bluetooth Auto-Hide", isOn: $autoHide)
             } header: { Text("Physical controller") } footer: {
-                Text("Enabled by default. When a supported physical gamepad connects, Classic and Wide hide the independent buttons while preserving the selected shell and Settings gear. Touch controls return after the last controller disconnects. Relaunch NxNative to apply changed settings.")
+                Text("When a supported physical gamepad connects, the compatible runtime can hide its touch controls while preserving physical controller input. Touch controls return after the last controller disconnects. Relaunch NxNative to apply changed settings.")
             }
         }.navigationTitle("ZN Real Controller Engine")
     }
