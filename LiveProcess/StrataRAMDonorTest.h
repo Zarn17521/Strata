@@ -73,4 +73,4 @@ static const NSUInteger ZNDonorGuestBridgeProtocolVersion = 1;
                                     NSString * _Nullable errorMessage))reply;
 @end
 
-void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGroupID);
+void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGroupID, NSString *guestBundleID);
