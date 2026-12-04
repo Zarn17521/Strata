@@ -79,15 +79,12 @@ jobs:
           echo "file_to_build=$file_to_build" >> $GITHUB_OUTPUT
       - name: Keep upstream LiveContainer app icon
         run: echo "ZN custom launcher icon injection is disabled; retain the repository app icon."
-      - name: Embed user-supplied NxNative photo skins
+      - name: Prepare boot intro image tools
         shell: bash
         run: |
           set -euo pipefail
-          # Prepare photographic controls offline in the build runner.
-          # No OpenCV dependency or image processing is shipped to the iPhone.
           python3 -m venv "$RUNNER_TEMP/strata-skin-venv"
           "$RUNNER_TEMP/strata-skin-venv/bin/python" -m pip install --disable-pip-version-check "opencv-python-headless==4.13.0.92"
-          "$RUNNER_TEMP/strata-skin-venv/bin/python" .github/scripts/embed_nxnative_skins.py
       - name: Prepare ZN game boot intro
         shell: bash
         run: |
@@ -114,14 +111,16 @@ jobs:
           assert "activeInterval = NSEC_PER_SEC" in memory
           assert "dispatch_source_set_cancel_handler(timer, ^{ diagnosticsTimer = nil; });" not in memory
           guest = Path("LiveContainer/StrataGuestControls.m").read_text()
-          assert "CGImageSourceCreateThumbnailAtIndex" in guest
-          assert "@[@1, @4, @12, @24, @40, @60]" in guest
+          assert "Controller skin rendering is disabled" in guest
+          assert "ZNInstallStandaloneHUD" not in guest
+          assert "ZNCompactPerformanceHUD.h" not in guest
+          assert 'unsetenv("DM_ROTATION")' in guest
           catalog = json.loads(Path("Resources/Localizable.xcstrings").read_text())
           for key in ("zn.guest.returnHome.title", "zn.guest.returnHome.message", "zn.common.no", "zn.common.yes", "zn.app.open", "zn.app.close", "zn.app.pin", "zn.app.unpin"):
               entry = catalog["strings"][key]
               assert entry["localizations"]["en"]["stringUnit"]["value"]
               assert entry["localizations"]["my"]["stringUnit"]["value"]
-          print("PASS: memory timer, bounded skin image decode, late skin retries, plist metadata and Burmese native UI strings.")
+          print("PASS: memory timer, retired skin/HUD/rotation features, plist metadata and Burmese native UI strings.")
           PY
 
       - name: Verify RAM Donor runtime harness source
