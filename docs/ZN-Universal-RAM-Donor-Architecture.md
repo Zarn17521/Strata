@@ -113,8 +113,32 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 - Do not require users to rebuild or redownload game data unless the selected runtime adapter technically requires a guest-side binary change; if it does, disclose that requirement before proceeding.
 - A future SDK can be published for other app/runtime developers, but each integration must be explicitly tested and versioned.
 
-## Current evidence
+## Current evidence and gate status
 
-- The Stage 1 Host↔Guest shared-memory proof passed for 16/32/64 MiB with separate PIDs and bidirectional byte verification.
-- The proof does not establish production Donor Manager behavior, signed entitlement correctness, allocator integration, memory-pressure recovery, or in-game use.
-- Build #362 failed at compile time because Security/SecTask.h was unavailable. The follow-up header-free runtime lookup change is under Build #363 verification; it is not yet runtime validated.
+### Gate A — build and signed entitlement
+
+- Build #368 completed successfully on the `codex/ram-donor-shared-memory-ui` branch. Archive, IPA creation, entitlement handoff audit, and signed-entitlement audit all passed.
+- The build produced both the standard ZN Library beta IPA and the SideStore beta IPA, plus signed-entitlement audit artifacts.
+- A device-generated `ZN LiveProcess Signed App Group Entitlement` report returned `status: MATCH`, with successful entitlement read, valid array, and the active App Group ID present in the running LiveProcess signed application-groups list.
+- This device report verifies the LiveProcess/helper signature only. The host app's currently installed runtime entitlement has not yet been independently read and compared against its active App Group ID. Gate A is therefore **partially verified**, not fully closed.
+
+### Gate B — shared-region lifecycle
+
+- The Stage 1 Host↔Guest proof previously passed for 16/32/64 MiB with separate PIDs, bidirectional byte verification, and release/cleanup checks.
+- This is a test harness proof. It does not yet establish a production Donor Manager, authenticated long-lived sessions, crash recovery, memory-pressure behavior, or allocator ownership.
+- The current proof code must be extended with explicit interruption/timeout/guest-crash cleanup tests and repeated-cycle validation before Gate B can pass.
+
+### Gates C and D — runtime adapter and device validation
+
+- No NxNative allocator adapter has been implemented or validated.
+- No donor-backed allocations have been demonstrated inside a guest allocator. The existing guest heap remains separate.
+- No sustained in-game donor test, jetsam validation, or donor-specific frame-pacing test has passed.
+
+### Next implementation sequence
+
+1. Add a host-side runtime App Group entitlement diagnostic and compare its active group with the host's signed groups.
+2. Harden the shared-region proof lifecycle tests (interruption, timeout, abnormal guest exit, stale backing file, repeated launch/release).
+3. Only after those checks pass, design the production donor session protocol and guest bridge API.
+4. Integrate a small isolated NxNative allocator experiment; do not redirect ordinary allocations or modify BOTW/TOTK yet.
+
+The current implementation is still a proof harness and design stage, not a usable RAM donor allocator. Keep all work on `codex/ram-donor-shared-memory-ui`; do not modify Stable/Main or NxNative `no-bc`.
