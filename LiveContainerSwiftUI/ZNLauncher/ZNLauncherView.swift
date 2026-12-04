@@ -1,8 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Built-in game profile and asset manager. Build and Donor actions remain
-/// explicitly unavailable until their production services are integrated.
+/// Built-in game profile, cloud-build and RAM Donor controls for ZN's Library.
 struct ZNLauncherView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var searchText = ""
@@ -57,7 +56,7 @@ struct ZNLauncherView: View {
                 }
                 Section("Built-in Game Profiles (\(ZNLauncherProfileCatalog.profiles.count))") {
                     ForEach(filteredProfiles) { profile in
-                        NavigationLink(destination: ZNLauncherGameDetailView(profile: profile, store: store)) {
+                        NavigationLink(destination: ZNLauncherGameDetailView(profile: profile, store: store, buildService: buildService)) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(profile.name).font(.headline)
                                 Text(profile.titleIdentifier).font(.caption).foregroundStyle(.secondary)
