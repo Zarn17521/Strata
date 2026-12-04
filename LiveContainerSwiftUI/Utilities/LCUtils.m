@@ -81,7 +81,7 @@
     BOOL entitlementReadSucceeded = NO;
     BOOL entitlementArrayValid = NO;
 
-    SecTaskRef task = SecTaskCreateFromSelf(kCFAllocatorDefault);
+    void *task = SecTaskCreateFromSelf(NULL);
     if (task) {
         CFErrorRef entitlementError = NULL;
         CFTypeRef value = SecTaskCopyValueForEntitlement(
