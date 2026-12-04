@@ -1,6 +1,6 @@
 # ZN Universal RAM Donor — Architecture
 
-Status: design proposal; not an implemented or validated donor allocator.
+Status: bounded Host-side shared-region manager foundation is implemented on the feature branch and awaiting Build/device verification; no guest allocator adapter is implemented.
 
 ## Goal
 
@@ -92,9 +92,9 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 ### Gate B — production shared-region lifecycle
 - Separate host and guest PIDs.
 - Verify App Group access, file identity, MAP_SHARED visibility in both directions, bounds, and alignment.
-- The diagnostic harness now includes five repeated 16 MiB create/map/read/write/unmap/unlink cycles and a Guest-XPC-disconnect test that deliberately omits the normal finish call; it checks whether the Host invalidation handler removes the backing file.
-- Host scene teardown now explicitly invalidates the diagnostic listener and cleans outstanding proof mappings.
-- These are source-level additions only until the updated build and device-generated Schema v3 report pass.
+- The diagnostic harness now includes five repeated 16 MiB create/map/read/write/unmap/unlink cycles, a bounded-capacity test, and a Guest-XPC-disconnect test that deliberately omits the normal finish call; it checks whether the Host invalidation handler removes the backing file.
+- Host scene teardown now explicitly invalidates the diagnostic listener and cleans outstanding proof mappings. The Host-side region manager also enforces a 64 MiB maximum aggregate active mapping budget and rejects duplicate tokens or requests exceeding that budget; rejected mappings are immediately unmapped, closed, and unlinked.
+- These are source-level additions only until the updated build and device-generated Schema v4 report pass. The 64 MiB cap is a conservative mapped-region limit for the manager proof, not extra physical RAM and not a claim that a game allocator is using those bytes.
 - Verify orderly unmap/release and cleanup on normal exit, timeout, interruption, and guest crash.
 - Repeat under memory pressure.
 
@@ -140,8 +140,8 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 ### Next implementation sequence
 
 1. **Host diagnostic source added** on this feature branch: Memory settings now has “Run & Copy Host App Entitlement Check”, which reads the running host process's signed App Group entitlement, compares it with the active group, and copies a JSON report. This still requires a successful Xcode build and on-device execution; it is not yet validated.
-2. Harden the shared-region proof lifecycle tests (interruption, timeout, abnormal guest exit, stale backing file, repeated launch/release).
-3. Only after those checks pass, design the production donor session protocol and guest bridge API.
+2. Validate the bounded Host Donor Manager capacity policy and lifecycle cleanup on-device using the Schema v4 report.
+3. After those checks pass, add authenticated per-guest donor sessions and a reusable Guest Bridge API with explicit map-ready and release acknowledgements.
 4. Integrate a small isolated NxNative allocator experiment; do not redirect ordinary allocations or modify BOTW/TOTK yet.
 
 The current implementation is still a proof harness and design stage, not a usable RAM donor allocator. Keep all work on `codex/ram-donor-shared-memory-ui`; do not modify Stable/Main or NxNative `no-bc`.
