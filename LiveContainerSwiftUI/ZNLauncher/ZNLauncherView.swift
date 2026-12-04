@@ -43,7 +43,7 @@ struct ZNLauncherView: View {
                     Section("My Games") {
                         ForEach(store.games) { game in
                             if let profile = ZNLauncherProfileCatalog.profiles.first(where: { $0.titleIdentifier == game.titleIdentifier }) {
-                                NavigationLink(destination: ZNLauncherGameDetailView(profile: profile, store: store, buildService: buildService)) {
+                                NavigationLink { ZNLauncherGameDetailView(profile: profile, store: store, buildService: buildService) } label: {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(game.displayName).font(.headline)
                                         Text("\(game.titleIdentifier) · \(game.buildMode.title)")
@@ -56,7 +56,7 @@ struct ZNLauncherView: View {
                 }
                 Section("Built-in Game Profiles (\(ZNLauncherProfileCatalog.profiles.count))") {
                     ForEach(filteredProfiles) { profile in
-                        NavigationLink(destination: ZNLauncherGameDetailView(profile: profile, store: store, buildService: buildService)) {
+                        NavigationLink { ZNLauncherGameDetailView(profile: profile, store: store, buildService: buildService) } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(profile.name).font(.headline)
                                 Text(profile.titleIdentifier).font(.caption).foregroundStyle(.secondary)
