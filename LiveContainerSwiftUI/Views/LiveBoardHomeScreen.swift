@@ -30,7 +30,7 @@ struct LiveBoardHomeScreen: View {
     @State private var frameGenSetup = false
     @State private var frameGenApp: LCAppModel?
     @State private var gameSettingsPresented = false
-    @State private var aboutPresented = false
+    @State private var hudSetup = false
     @State private var gameSettingsApp: LCAppModel?
     @State private var gameModePickerPresented = false
     @ObservedObject private var toolsRefresh = StrataAutoRefresh.shared
@@ -138,14 +138,14 @@ struct LiveBoardHomeScreen: View {
                             .accessibilityLabel(switchboardDark ? "Light Mode" : "Dark Mode")
                             .accessibilityIdentifier("home.top.darkMode")
                             Button {
-                                aboutPresented = true
+                                hudSetup = true
                             } label: {
-                                Image(systemName: "info.circle.fill")
+                                Image(systemName: "speedometer")
                                     .font(.system(size: 17, weight: .semibold))
                                     .frame(width: 38, height: 38)
                             }
-                            .accessibilityLabel("About Me")
-                            .accessibilityIdentifier("home.top.about")
+                            .accessibilityLabel("ZN's HUD")
+                            .accessibilityIdentifier("home.top.znHUD")
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(.white)
@@ -221,10 +221,12 @@ struct LiveBoardHomeScreen: View {
             NavigationView { LCStorageManagementView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { storageSetup = false } } } }
         }
         .sheet(isPresented: $memorySetup) { NavigationView { StrataMemorySettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { memorySetup = false } } } } }
-        .sheet(isPresented: $aboutPresented) {
+        .sheet(isPresented: $hudSetup) {
             NavigationView {
-                StrataAboutView()
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { aboutPresented = false } } }
+                StrataHUDSettingsView()
+                    .navigationTitle("ZN's HUD")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { hudSetup = false } } }
             }
             .navigationViewStyle(.stack)
         }
