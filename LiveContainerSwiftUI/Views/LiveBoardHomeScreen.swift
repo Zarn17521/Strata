@@ -180,12 +180,19 @@ struct LiveBoardHomeScreen: View {
         .sheet(isPresented: $frameGenSetup) { NavigationView { StrataFrameGenSettings(apps: apps, selected: frameGenApp).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { frameGenSetup = false } } } } }
         .sheet(isPresented: $gameSettingsPresented) {
             if let app = gameSettingsApp {
-                NavigationView {
-                    LCAppSettingsView(model: app)
+                if #available(iOS 16.0, *) {
+                    NavigationView {
+                        LCAppSettingsView(model: app)
+                    }
+                    .navigationViewStyle(.stack)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                } else {
+                    NavigationView {
+                        LCAppSettingsView(model: app)
+                    }
+                    .navigationViewStyle(.stack)
                 }
-                .navigationViewStyle(.stack)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
             }
         }
         .sheet(isPresented: $gameModePickerPresented) {
