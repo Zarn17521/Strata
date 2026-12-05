@@ -316,24 +316,36 @@ struct StrataSwitchboard: View {
                     let key = liveBoardAppKey(app)
                     let isSelected = selectedKey == key
                     VStack(spacing: 9) {
-                        Button {
-                            guard !busy else { return }
-                            selectedKey = key
-                            controller.stop()
-                            appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                        } label: {
-                            LiveBoardIconImage(app: app, dark: darkMode)
-                                .frame(width: iconSide, height: iconSide)
-                                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                        .strokeBorder(isSelected ? Color.accentColor : foreground.opacity(0.12),
-                                                      lineWidth: isSelected ? 4 : 1)
-                                }
-                                .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
-                                .scaleEffect(isSelected ? 1.04 : 1)
-                        }
-                        .buttonStyle(.plain)
+                        LiveBoardIconImage(app: app, dark: darkMode)
+                            .frame(width: iconSide, height: iconSide)
+                            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                    .strokeBorder(isSelected ? Color.accentColor : foreground.opacity(0.12),
+                                                  lineWidth: isSelected ? 4 : 1)
+                            }
+                            .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
+                            .scaleEffect(isSelected ? 1.04 : 1)
+                            .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .gesture(
+                                LongPressGesture(minimumDuration: 0.48)
+                                    .exclusively(before: TapGesture())
+                                    .onEnded { result in
+                                        guard !busy else { return }
+                                        selectedKey = key
+                                        switch result {
+                                        case .first:
+                                            controller.stop()
+                                            appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                                        case .second:
+                                            activate(app)
+                                        }
+                                    }
+                            )
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityLabel(customization.name(app))
+                            .accessibilityHint("Tap to launch. Touch and hold for app options.")
+                            .accessibilityAction { activate(app) }
                         Text(customization.name(app))
                             .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                             .foregroundStyle(foreground)
