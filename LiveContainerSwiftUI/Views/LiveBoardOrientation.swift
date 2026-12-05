@@ -12,7 +12,8 @@ import UIKit
     static func setGlobalGuestOrientation(landscape: Bool, window: UIWindow?) {
         guestMask = landscape ? .landscape : .portrait
         handoffGeneration &+= 1
-        owner = nil
+        // Keep the current observer owner until its release callback runs;
+        // that callback has the real UIWindow and applies guestMask there.
         apply(guestMask, window: window)
     }
     static func releaseForGuestLaunch(window: UIWindow?) {
