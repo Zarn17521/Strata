@@ -687,9 +687,12 @@ struct StrataSwitchboard: View {
         customization.trimTransientImages()
     }
     private func activate(_ app: LCAppModel) {
-        // Ordinary cover taps/controller confirms follow the dock only.
-        // Saved profiles are still available from the explicit shortcut menu.
-        prepareForLaunch(app, using: launch)
+        // Game Mode is a persistent dock toggle; it never launches by itself.
+        if gameModeEnabled, let launchInGameMode {
+            prepareForLaunch(app, using: launchInGameMode)
+        } else {
+            prepareForLaunch(app, using: launch)
+        }
     }
     private func launchShortcut(_ app: LCAppModel, _ action: LiveBoardShortcutAction) {
         switch action {
