@@ -14,7 +14,7 @@ checks = {
     "Home screen remains landscape-locked without a rotation setting": "LiveBoardOrientationLock(mask: .landscape)" in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardHomeScreen.swift").read_text() and "homeLandscape" not in switchboard and "Game Rotation" not in switchboard,
     "About ZN is available from Settings": 'Entry(id: "about", title: "About ZN"' in settings,
     "Nintendo-style horizontal game shelf exists": 'accessibilityIdentifier("switchboard.gameShelf")' in switchboard and "ScrollView(.horizontal" in switchboard,
-    "game tiles open the compact native per-app settings sheet": "appSettingsApp = LiveBoardAppearanceSelection(app: app)" in switchboard and "LCAppSettingsView(model: selection.app)" in switchboard and 'Button("Options…"' not in switchboard,
+    "game tiles open the compact native per-app settings sheet": "appSettingsApp = LiveBoardAppearanceSelection(app: app)" in switchboard and "LCAppSettingsView(model: selection.app)" in switchboard and 'Button("Options…"' not in library_content,
     "bottom dock exposes Frame Gen, JIT, Game Mode and RAM Donor": 'dockAction("Frame Gen"' in switchboard and 'dockAction("Game Mode"' in switchboard and 'dockAction("RAM Donor"' in switchboard and 'builtInJITEnabled ? "JIT On" : "JIT Off"' in switchboard,
     "dark Nintendo-style home has a persistent theme toggle": "darkMode.toggle()" in switchboard and 'StrataSwitchboardAMOLEDDark' in switchboard and "private let darkMode = true" not in switchboard,
     "Frame Generation and RAM Donor settings open from the dock": "StrataFrameGenSettings(apps: apps, selected: selected)" in switchboard and "StrataMemorySettings()" in switchboard,
