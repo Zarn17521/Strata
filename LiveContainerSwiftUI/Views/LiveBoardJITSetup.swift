@@ -4,7 +4,6 @@ import UniformTypeIdentifiers
 struct LiveBoardJITSetup: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var provider = JITEnablerType.BuiltIn.rawValue
-    @AppStorage("ZNAutoBuiltInJIT", store: LCUtils.appGroupUserDefault) private var autoBuiltInJIT = false
     @AppStorage("StrataJITDeviceAddress", store: LCUtils.appGroupUserDefault) private var deviceAddress = "10.7.0.1"
     @AppStorage("StrataJITRemotePairPort", store: LCUtils.appGroupUserDefault) private var remotePairPort = "49152"
     @ObservedObject private var session = LiveBoardJITSession.shared
@@ -18,9 +17,7 @@ struct LiveBoardJITSetup: View {
                         ForEach(JITEnablerType.allCases) { Text($0.displayName).tag($0.rawValue) }
                     }
                     Button("Use built-in JIT") { provider = JITEnablerType.BuiltIn.rawValue }
-                    Toggle("Automatic built-in JIT", isOn: $autoBuiltInJIT)
-                        .disabled(provider != JITEnablerType.BuiltIn.rawValue)
-                    Text("This also controls the Library dock shortcut. Turning it off preserves explicit JIT launches and per-app JIT requirements.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Use the Library dock's JIT On/Off control to enable or disable Launch with JIT for the currently selected app. The selected provider is used when that app launches with JIT.").font(.footnote).foregroundStyle(.secondary)
                 }
                 if provider == JITEnablerType.BuiltIn.rawValue {
                     Section("One-time setup") {
