@@ -66,9 +66,6 @@ struct LiveBoardJITSetup: View {
                 Section { NavigationLink("Memory and signing permissions") { StrataMemorySettings() } }
                 Section { NavigationLink("JIT-less setup and diagnostics") { LCJITLessDiagnoseView() } }
             }.navigationTitle("JIT setup")
-                .onChange(of: provider) { value in
-                    if value != JITEnablerType.BuiltIn.rawValue { autoBuiltInJIT = false }
-                }
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
                     do {
