@@ -51,16 +51,9 @@ private struct StrataFrameGenAppOptions: View {
     private var key: String { liveBoardAppKey(app) }
     var body: some View {
         Section("Frame generation") {
-            Picker("Mode", selection: Binding(get: { all[key]?["mode"] ?? "off" }, set: { set("mode", $0) })) {
-                Text("Off").tag("off"); Text("2× displayed (experimental)").tag("2x"); Text("3× request (2× compatibility cap)").tag("3x"); Text("4× request (2× compatibility cap)").tag("4x"); Text("Uncapped 2× GPU benchmark").tag("benchmark")
-            }
-            Picker("Source cadence hint", selection: Binding(get: { all[key]?["sourceFPS"] ?? "0" }, set: { set("sourceFPS", $0) })) {
-                Text("Use game setting").tag("0")
-                Text("30 fps source").tag("30"); Text("40 fps source").tag("40"); Text("45 fps source").tag("45"); Text("60 fps source").tag("60")
-                Text("120 → 240 computed (benchmark)").tag("120")
-            }
-            Toggle("Adaptive RAM & thermal protection", isOn: Binding(get: { all[key]?["adaptive"] != "0" }, set: { set("adaptive", $0 ? "1" : "0") }))
-            Text("This compatibility draft validates 2× only; 3×/4× requests are capped to 2×. NxNative Metal 4 requires a rebuilt guest with the explicit completion bridge and DM_PRESENT_LINK=0. The cadence hint does not change the game's FPS or display link. Critical memory/thermal protection remains enabled even if adaptive protection is off. Actual presentation and completed GPU work are measured separately.").font(.caption).foregroundStyle(.secondary)
+            Text("Frame Generation is disabled in this test build. Games use native rendering only.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
     private func set(_ field: String, _ value: String) {
