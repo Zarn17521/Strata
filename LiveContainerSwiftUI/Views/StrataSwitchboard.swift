@@ -19,6 +19,7 @@ struct StrataSwitchboard: View {
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
     @State private var selectedKey = ""
+    @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
     @State private var category: String?
     @State private var editingLibrary = false
     @State private var newCategory = ""
@@ -67,8 +68,8 @@ struct StrataSwitchboard: View {
     private var library: LiveBoardModeLibrary { _ = universalCategories; return LiveBoardSharedCategories.library(libraries, mode: "switchboard") }
     private var filtered: [LCAppModel] {
         let state = library
-        let visible = apps.filter { !state.hidden.contains(liveBoardAppKey($0)) && (category == nil || state.assignments[liveBoardAppKey($0)] == category) }
-        return visible
+        let ordered = StrataLauncherOrder.apply(apps, order: launcherOrder)
+        return ordered.filter { !state.hidden.contains(liveBoardAppKey($0)) && (category == nil || state.assignments[liveBoardAppKey($0)] == category) }
     }
     private var selected: LCAppModel? {
         if selectedKey == addGameKey { return nil }
@@ -339,13 +340,13 @@ struct StrataSwitchboard: View {
                                             controller.stop()
                                             appOptionsApp = LiveBoardAppearanceSelection(app: app)
                                         case .second:
-                                            activate(app)
+                                            break
                                         }
                                     }
                             )
                             .accessibilityAddTraits(.isButton)
                             .accessibilityLabel(customization.name(app))
-                            .accessibilityHint("Tap to launch. Touch and hold for app options.")
+                            .accessibilityHint("Tap to select. Drag to reorder. Touch and hold for app options.")
                             .accessibilityAction { activate(app) }
                         Text(customization.name(app))
                             .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
@@ -480,7 +481,7 @@ struct StrataSwitchboard: View {
         HStack(spacing: 4) {
             // Match the monochrome app branding; the launcher wordmark
             // scales within its own space, leaving all three shortcuts tappable.
-            Text("Zn’s Library")
+            HStack(spacing: 7) { ZNInitials(darkMode: darkMode).frame(width: 31, height: 34); Text("Zn’s Library") }
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .tracking(-0.6)
                 .lineLimit(1)
