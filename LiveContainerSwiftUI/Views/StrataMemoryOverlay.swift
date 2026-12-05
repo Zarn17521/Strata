@@ -25,8 +25,13 @@ import UIKit
 
 private final class StrataMemoryOverlayWindow: UIWindow {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard let hit = super.hitTest(point, with: event) else { return nil }
-        return hit === rootViewController?.view ? nil : hit
+        let defaults = LCUtils.appGroupUserDefault
+        let x = defaults.object(forKey: "StrataMemoryOverlayOffsetX") == nil ? 12.0 : defaults.double(forKey: "StrataMemoryOverlayOffsetX")
+        let y = defaults.object(forKey: "StrataMemoryOverlayOffsetY") == nil ? 54.0 : defaults.double(forKey: "StrataMemoryOverlayOffsetY")
+        // Only the HUD rectangle captures touches. Everything outside it remains
+        // transparent to the game, while touches on the HUD reach SwiftUI's drag gesture.
+        guard CGRect(x: x, y: y, width: 144, height: 96).contains(point) else { return nil }
+        return super.hitTest(point, with: event) ?? rootViewController?.view
     }
 }
 
