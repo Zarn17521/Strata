@@ -245,6 +245,14 @@ struct StrataHUDSettingsView: View {
     @AppStorage(StrataMemoryOverlay.key, store: LCUtils.appGroupUserDefault)
     private var enabled = false
 
+    private func hudMeasurement(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+            Spacer(minLength: 12)
+            Text(value).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+        }
+    }
+
     var body: some View {
         Form {
             Section("Floating HUD") {
@@ -255,10 +263,10 @@ struct StrataHUDSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             Section("Measurements") {
-                LabeledContent("FPS", value: "— until live game telemetry is available")
-                LabeledContent("Used RAM", value: "Process / guest sample")
-                LabeledContent("Free RAM", value: "System available memory")
-                LabeledContent("Donate RAM", value: "Not connected")
+                hudMeasurement("FPS", "— until live game telemetry is available")
+                hudMeasurement("Used RAM", "Process / guest sample")
+                hudMeasurement("Free RAM", "System available memory")
+                hudMeasurement("Donate RAM", "Not connected")
             }
         }
         .onAppear { StrataMemoryOverlay.shared.apply() }
