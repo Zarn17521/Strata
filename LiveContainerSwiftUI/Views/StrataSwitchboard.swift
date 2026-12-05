@@ -125,7 +125,7 @@ struct StrataSwitchboard: View {
                         dockAction("JIT", symbol: "bolt.fill", tint: Color.orange, isOn: builtInJITEnabled) { toggleBuiltInJIT() }
                         dockAction("Game Mode", symbol: "gamecontroller.fill", tint: Color.green, isOn: gameModeEnabled) { gameModeEnabled.toggle() }
                         dockAction("RAM Donor", symbol: "memorychip.fill", tint: Color.purple, isOn: ramDonorEnabled) { ramDonorEnabled.toggle() }
-                        dockAction("Game Rotation", symbol: "rotate.3d", tint: Color.pink, isOn: gameRotationEnabled) { gameRotationEnabled.toggle() }
+                        dockAction("Game Rotation", symbol: gameRotationEnabled ? "iphone.landscape" : "iphone", tint: Color.pink, isOn: gameRotationEnabled) { gameRotationEnabled.toggle() }
                         Spacer(minLength: 3)
                         Button { if let app = selected { activate(app) } } label: {
                             Label("Launch Game", systemImage: "rocket.fill")
@@ -148,7 +148,6 @@ struct StrataSwitchboard: View {
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(foreground.opacity(0.12), lineWidth: 1))
                     .padding(.horizontal, margin)
                     .animation(.spring(response: 0.32, dampingFraction: 0.78), value: launcherOrder)
-                    .background(LiveBoardOrientationLock(mask: .landscape, active: gameRotationEnabled))
 
                     if controller.connected {
                         HStack(spacing: 18) {
@@ -445,12 +444,15 @@ struct StrataSwitchboard: View {
             .buttonStyle(.plain)
             .accessibilityLabel(customization.name(app))
             .accessibilityIdentifier("switchboard.tile." + key)
-            .contextMenu {
-                Button("Options…", systemImage: "ellipsis.circle") {
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.55).onEnded { _ in
+                    guard !busy else { return }
                     controller.stop()
+                    selectedKey = key
                     appOptionsApp = LiveBoardAppearanceSelection(app: app)
                 }
-            }
+            )
+            .accessibilityHint("Tap to launch or select. Touch and hold for app options.")
         }
         .frame(width: tile + 10)
     }
