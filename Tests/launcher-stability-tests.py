@@ -8,6 +8,7 @@ settings = (ROOT / "LiveContainerSwiftUI/Views/StrataSettingsApp.swift").read_te
 app_settings = (ROOT / "LiveContainerSwiftUI/Views/AppList/AppSettings/LCAppSettingsView.swift").read_text()
 guest = (ROOT / "LiveContainer/StrataGuestControls.m").read_text()
 artwork = (ROOT / "LiveContainerSwiftUI/Views/LiveBoardArtworkStore.swift").read_text()
+library_content = switchboard.split("@ViewBuilder private func libraryContent", 1)[1].split("private func gameTile", 1)[0]
 
 checks = {
     "Home screen remains landscape-locked without a rotation setting": "LiveBoardOrientationLock(mask: .landscape)" in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardHomeScreen.swift").read_text() and "homeLandscape" not in switchboard and "Game Rotation" not in switchboard,
