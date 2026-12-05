@@ -50,6 +50,7 @@ struct StrataMemoryOverlayView: View {
     @State private var peaks: [Int: UInt64] = [:]
     @State private var peakTotal: UInt64 = 0
     @State private var bridgeSnapshot: ZNMemorySnapshot?
+    @State private var presentedFPS: Double?
     private let timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
 
     @AppStorage("StrataMemoryOverlayOffsetX", store: LCUtils.appGroupUserDefault) private var offsetX = 12.0
@@ -61,7 +62,7 @@ struct StrataMemoryOverlayView: View {
     var body: some View {
         GeometryReader { geometry in
             VStack(alignment: .leading, spacing: 4) {
-                metric("FPS", "—")
+                metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
                 metric("Used RAM", primarySample?.footprint.map { mb($0) } ?? "—")
                 metric("Free RAM", availableBytes > 0 ? mb(availableBytes) : "—")
                 metric("Donate RAM", "—")
@@ -139,8 +140,23 @@ struct StrataMemoryOverlayView: View {
         bridgeSnapshot = captured
 
         guard let group = LCSharedUtils.appGroupID(), let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
-        let directory = root.appendingPathComponent("Library/StrataDiagnostics/Live", isDirectory: true)
         let now = Date().timeIntervalSince1970
+
+        // Frame Generation writes measured presentation telemetry to this App Group
+        // report. presentedFPS counts actual presented drawables, not a target/cap.
+        let frameReport = root.appendingPathComponent("Library/StrataFrameGen/latest.json")
+        if let data = try? Data(contentsOf: frameReport),
+           let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let sampledAt = (report["sampledAt"] as? NSNumber)?.doubleValue,
+           now - sampledAt >= 0, now - sampledAt <= 3.5,
+           let value = (report["presentedFPS"] as? NSNumber)?.doubleValue,
+           value.isFinite, value >= 0 {
+            presentedFPS = value
+        } else {
+            presentedFPS = nil
+        }
+
+        let directory = root.appendingPathComponent("Library/StrataDiagnostics/Live", isDirectory: true)
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         var byPID: [Int: StrataMemorySample] = [:]
         for file in files where file.lastPathComponent.hasPrefix("proc-") {
