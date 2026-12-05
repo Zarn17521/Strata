@@ -80,7 +80,7 @@ static void installPresentHooks(Class cls);
         _benchmark = [config[@"mode"] isEqual:@"benchmark"];
         _multiplier = [config[@"mode"] isEqual:@"4x"] ? 4 : [config[@"mode"] isEqual:@"3x"] ? 3 : 2;
         _effective = _multiplier;
-        _disabled=false; _metalReady=false; _pressure=false; _pauseUntil=0; _lastArrival=0;
+        _disabled=[config[@"mode"] isEqual:@"off"]; _metalReady=false; _pressure=false; _pauseUntil=0; _lastArrival=0;
         _arrivalInterval=1.0/30.0; _bypassEpoch=0; _metal4Native=0; _metal4Reserved=false; _resetHistory=false; _reservedEpoch=0;
         _native=0; _generated=0; _presented=0; _fallback=0;
         _adaptive = ![config[@"adaptive"] isEqual:@"0"];
@@ -89,7 +89,8 @@ static void installPresentHooks(Class cls);
         _queue = dispatch_queue_create("Strata.FrameGeneration", DISPATCH_QUEUE_SERIAL);
         _gate = dispatch_semaphore_create(1); _interval = 1.0 / 60; _started = CACurrentMediaTime();
         _surfaceFailures = [NSMapTable weakToStrongObjectsMapTable];
-        _report = report; self.status = @"Waiting for a compatible Metal surface";
+        _report = report; self.status = _disabled ? @"Frame Generation disabled — native presentation telemetry only" : @"Waiting for a compatible Metal surface";
+        if (_disabled) _effective = 1;
         _displayMax = MAX(1, UIScreen.mainScreen.maximumFramesPerSecond);
         __weak StrataFGEngine *weak = self;
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -343,10 +344,36 @@ static void installPresentHooks(Class cls) {
 }
 
 extern "C" __attribute__((visibility("default"))) void StrataFrameGenStart(NSDictionary *config, NSString *directory) {
-    // Hard-disabled on this test branch so game rendering remains native.
+    // Force native-only mode for this test branch. Keep presentation hooks solely
+    // to measure real native FPS; no optical-flow warper or generated frame runs.
     (void)config;
-    (void)directory;
-    return;
+    if (engine) return;
+    NSDictionary *nativeOnly = @{@"mode": @"off", @"sourceFPS": @"0", @"adaptive": @"1"};
+    hookLock = [NSLock new]; presentIMPs = [NSMutableDictionary new];
+    [[NSFileManager defaultManager] createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:nil];
+    engine = [[StrataFGEngine alloc] initWithConfig:nativeOnly report:[NSURL fileURLWithPath:[directory stringByAppendingPathComponent:@"latest.json"]]];
+    Method next = class_getInstanceMethod(CAMetalLayer.class, @selector(nextDrawable));
+    if (!next) return;
+    originalNext = method_getImplementation(next);
+    method_setImplementation(next, imp_implementationWithBlock(^id(CAMetalLayer *layer) {
+        if (!internalDrawable && layer.device && layer.drawableSize.width >= 250 && layer.drawableSize.height >= 150) {
+            if (!layer.framebufferOnly) [engine prepare:layer];
+            static id<MTLDevice> hookedDevice;
+            if (hookedDevice != layer.device) {
+                hookedDevice = layer.device;
+                id<MTLCommandQueue> probe = [layer.device newCommandQueue];
+                installPresentHooks(object_getClass([probe commandBuffer]));
+                installPresentHooks(object_getClass([probe commandBufferWithUnretainedReferences]));
+                installPresentHooks(object_getClass([probe commandBufferWithDescriptor:[MTLCommandBufferDescriptor new]]));
+            }
+        }
+        id drawable = ((id(*)(id,SEL))originalNext)(layer,@selector(nextDrawable));
+        if (!internalDrawable && drawable) objc_setAssociatedObject(drawable, &kMetalFGIsSyntheticKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (drawable) { static Class hookedDrawable; if (object_getClass(drawable) != hookedDrawable) { hookedDrawable = object_getClass(drawable); installDrawableHooks(hookedDrawable); } }
+        return drawable;
+    }));
+    [engine refreshPressure];
+    [engine report];
 }
 
 // The paired NxNative patch resolves these symbols with dlsym. No guessed
