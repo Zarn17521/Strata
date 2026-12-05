@@ -351,7 +351,6 @@ struct StrataSwitchboard: View {
                             }
                             .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isSelected)
                             .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                            .strataReorderable(key, all: apps)
                             .gesture(
                                 LongPressGesture(minimumDuration: 0.48)
                                     .exclusively(before: TapGesture())
@@ -508,7 +507,7 @@ struct StrataSwitchboard: View {
         HStack(spacing: 4) {
             // Match the monochrome app branding; the launcher wordmark
             // scales within its own space, leaving all three shortcuts tappable.
-            HStack(spacing: 7) { ZNInitials(darkMode: darkMode).frame(width: 31, height: 34); Text("Zn’s Library") }
+            HStack(spacing: 7) { Text("Zn’s Library") }
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
