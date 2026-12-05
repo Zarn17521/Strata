@@ -3,6 +3,7 @@ import SwiftUI
 struct StrataAboutView: View {
     private let repository = URL(string: "https://github.com/Zarn17521/Strata")!
     private let upstream = URL(string: "https://github.com/huzaifahshahid71-ops/Strata")!
+    @AppStorage("StrataMemoryOverlay", store: LCUtils.appGroupUserDefault) private var memoryOverlayEnabled = false
     var body: some View {
         List {
             Section {
@@ -15,6 +16,13 @@ struct StrataAboutView: View {
                     Text("Your games. Your library.").font(.subheadline).foregroundStyle(.secondary)
                     Text("Independent community fork of Strata / LiveContainer").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }.frame(maxWidth: .infinity).padding(.vertical, 14)
+            }
+            Section("ZN’s HUD") {
+                Toggle(isOn: $memoryOverlayEnabled) {
+                    Label("Floating Memory Overlay", systemImage: "memorychip")
+                }
+                Text("Show a movable HUD over the Home Screen and running games. Metrics appear only when runtime telemetry is available.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("ZN Project") {
                 Link(destination: URL(string: "https://github.com/Zarn17521")!) { Label("Zarn17521 · Fork maintainer", systemImage: "person.crop.circle") }
@@ -42,7 +50,10 @@ struct StrataAboutView: View {
             } footer: {
                 Text("Original authorship, copyright and third-party license terms remain in effect. ZN is not affiliated with or endorsed by upstream projects, Apple or Nintendo.")
             }
-        }.navigationTitle("About ZN").navigationBarTitleDisplayMode(.inline)
+        }
+        .onAppear { StrataMemoryOverlay.shared.apply() }
+        .onChange(of: memoryOverlayEnabled) { _ in StrataMemoryOverlay.shared.apply() }
+        .navigationTitle("About Me").navigationBarTitleDisplayMode(.inline)
     }
 }
 
