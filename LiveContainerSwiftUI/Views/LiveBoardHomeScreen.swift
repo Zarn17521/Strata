@@ -1213,7 +1213,6 @@ private struct StrataCompactGameSettings: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .navigationViewStyle(.stack)
-        .presentationDetents([.medium])
     }
 
     private func actionTile(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
