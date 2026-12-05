@@ -343,31 +343,10 @@ static void installPresentHooks(Class cls) {
 }
 
 extern "C" __attribute__((visibility("default"))) void StrataFrameGenStart(NSDictionary *config, NSString *directory) {
-    if (engine || ![@[@"2x", @"3x", @"4x", @"benchmark"] containsObject:config[@"mode"]]) return;
-    hookLock = [NSLock new]; presentIMPs = [NSMutableDictionary new];
-    [[NSFileManager defaultManager] createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:nil];
-    engine = [[StrataFGEngine alloc] initWithConfig:config report:[NSURL fileURLWithPath:[directory stringByAppendingPathComponent:@"latest.json"]]];
-    Method next = class_getInstanceMethod(CAMetalLayer.class, @selector(nextDrawable)); originalNext = method_getImplementation(next);
-    method_setImplementation(next, imp_implementationWithBlock(^id(CAMetalLayer *layer) {
-        if (!internalDrawable && layer.device && layer.drawableSize.width >= 250 && layer.drawableSize.height >= 150) {
-            // NxNative already uses readable drawables. Do not mutate unrelated surfaces.
-            if (!layer.framebufferOnly) [engine prepare:layer];
-            static id<MTLDevice> hookedDevice;
-            if (hookedDevice != layer.device) {
-                hookedDevice = layer.device;
-                id<MTLCommandQueue> probe = [layer.device newCommandQueue];
-                installPresentHooks(object_getClass([probe commandBuffer]));
-                installPresentHooks(object_getClass([probe commandBufferWithUnretainedReferences]));
-                installPresentHooks(object_getClass([probe commandBufferWithDescriptor:[MTLCommandBufferDescriptor new]]));
-            }
-        }
-        id drawable = ((id(*)(id,SEL))originalNext)(layer,@selector(nextDrawable));
-        if (!internalDrawable && drawable) objc_setAssociatedObject(drawable, &kMetalFGIsSyntheticKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        if (drawable) { static Class hookedDrawable; if (object_getClass(drawable) != hookedDrawable) { hookedDrawable = object_getClass(drawable); installDrawableHooks(hookedDrawable); } }
-        return drawable;
-    }));
-    [engine refreshPressure];
-    [engine report];
+    // Hard-disabled on this test branch so game rendering remains native.
+    (void)config;
+    (void)directory;
+    return;
 }
 
 // The paired NxNative patch resolves these symbols with dlsym. No guessed
