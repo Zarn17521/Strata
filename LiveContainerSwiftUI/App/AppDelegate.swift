@@ -15,7 +15,10 @@ import Intents
         }
         StrataAutoRefresh.shared.register()
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            Task { @MainActor in StrataAutoRefresh.shared.checkDue() }
+            Task { @MainActor in
+                StrataAutoRefresh.shared.checkDue()
+                StrataMemoryOverlay.shared.apply()
+            }
         }
         application.shortcutItems = nil
         UserDefaults.standard.removeObject(forKey: "LCNeedToAcquireJIT")
@@ -66,6 +69,10 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate, ObservableObject { // Make
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         self.window = (scene as? UIWindowScene)?.keyWindow
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        Task { @MainActor in StrataMemoryOverlay.shared.apply() }
     }
     
 }
