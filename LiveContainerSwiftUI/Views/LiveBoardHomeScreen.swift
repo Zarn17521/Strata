@@ -893,7 +893,7 @@ struct LiveBoardHomeScreen: View {
                                     LiveBoardIconImage(app: app, dark: darkIcons).frame(width: icon, height: icon)
                                         .clipShape(RoundedRectangle(cornerRadius: icon * 0.23))
                                 }.buttonStyle(.plain).accessibilityLabel(appCustomization.name(app))
-                                    .contextMenu { appMenu(liveBoardAppKey(app), app: app) }
+                                   
                             }
                         }
                         Color.clear.frame(height: max(90, geometry.size.height - top - height)).contentShape(Rectangle()).onTapGesture { dismissCategory() }
@@ -1067,7 +1067,6 @@ private struct LiveBoardHomeIcon: View {
             }.contentShape(Rectangle())
         }
         .buttonStyle(LiveBoardHomePressStyle(reduceMotion: reduceMotion))
-        .disabled(!editing && (app.isAppRunning || app.isSigningInProgress))
         .accessibilityLabel(title)
         .accessibilityHint(editing ? "Drag to rearrange" : "Launch app. Touch and hold for more actions.")
 
