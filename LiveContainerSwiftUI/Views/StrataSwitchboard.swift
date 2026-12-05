@@ -337,8 +337,18 @@ struct StrataSwitchboard: View {
                                     .strokeBorder(isSelected ? Color.accentColor : foreground.opacity(0.12),
                                                   lineWidth: isSelected ? 4 : 1)
                             }
-                            .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
+                            .shadow(color: isSelected ? Color.accentColor.opacity(0.34) : .black.opacity(0.16),
+                                    radius: isSelected ? 14 : 8, y: isSelected ? 6 : 4)
                             .scaleEffect(isSelected ? 1.045 : 1)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                    .strokeBorder(
+                                        LinearGradient(colors: [Color.accentColor.opacity(0.95), Color.accentColor.opacity(0.28)],
+                                                       startPoint: .topLeading, endPoint: .bottomTrailing),
+                                        lineWidth: isSelected ? 2 : 0
+                                    )
+                                    .shadow(color: Color.accentColor.opacity(isSelected ? 0.38 : 0), radius: 9)
+                            }
                             .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isSelected)
                             .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                             .strataReorderable(key, all: apps)
@@ -360,7 +370,7 @@ struct StrataSwitchboard: View {
                             .accessibilityAddTraits(.isButton)
                             .accessibilityLabel(customization.name(app))
                             .accessibilityHint("Tap to select. Drag to reorder. Touch and hold for app options.")
-                            .accessibilityAction { activate(app) }
+                            .accessibilityAction { selectedKey = key }
                         Text(customization.name(app))
                             .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                             .foregroundStyle(foreground)
