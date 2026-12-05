@@ -20,6 +20,7 @@ struct StrataSwitchboard: View {
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
     @State private var selectedKey = ""
     @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
+    @AppStorage("StrataSwitchboardGameRotation", store: LCUtils.appGroupUserDefault) private var gameRotationEnabled = false
     @State private var category: String?
     @State private var editingLibrary = false
     @State private var newCategory = ""
@@ -124,7 +125,7 @@ struct StrataSwitchboard: View {
                         dockAction("JIT", symbol: "bolt.fill", tint: Color.orange, isOn: builtInJITEnabled) { toggleBuiltInJIT() }
                         dockAction("Game Mode", symbol: "gamecontroller.fill", tint: Color.green, isOn: gameModeEnabled) { gameModeEnabled.toggle() }
                         dockAction("RAM Donor", symbol: "memorychip.fill", tint: Color.purple, isOn: ramDonorEnabled) { ramDonorEnabled.toggle() }
-                        dockAction("Game Rotation", symbol: "rotate.3d", tint: Color.pink, isOn: false) { if let app = selected { appSettingsApp = LiveBoardAppearanceSelection(app: app) } }
+                        dockAction("Game Rotation", symbol: "rotate.3d", tint: Color.pink, isOn: gameRotationEnabled) { gameRotationEnabled.toggle() }
                         Spacer(minLength: 3)
                         Button { if let app = selected { activate(app) } } label: {
                             Label("Launch Game", systemImage: "rocket.fill")
@@ -147,6 +148,7 @@ struct StrataSwitchboard: View {
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(foreground.opacity(0.12), lineWidth: 1))
                     .padding(.horizontal, margin)
                     .animation(.spring(response: 0.32, dampingFraction: 0.78), value: launcherOrder)
+                    .background(LiveBoardOrientationLock(mask: .landscape, active: gameRotationEnabled))
 
                     if controller.connected {
                         HStack(spacing: 18) {
@@ -336,7 +338,8 @@ struct StrataSwitchboard: View {
                                                   lineWidth: isSelected ? 4 : 1)
                             }
                             .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
-                            .scaleEffect(isSelected ? 1.04 : 1)
+                            .scaleEffect(isSelected ? 1.045 : 1)
+                            .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isSelected)
                             .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                             .strataReorderable(key, all: apps)
                             .gesture(
@@ -387,6 +390,7 @@ struct StrataSwitchboard: View {
             }
             .padding(.horizontal, max(18, (width - iconSide) / 2))
             .frame(minHeight: max(190, iconSide + 54))
+            .animation(.spring(response: 0.38, dampingFraction: 0.78), value: launcherOrder)
         }
         .accessibilityIdentifier("switchboard.gameShelf")
     }
