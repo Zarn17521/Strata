@@ -4,14 +4,23 @@ import UIKit
 @MainActor enum LiveBoardOrientation {
     static var mask: UIInterfaceOrientationMask = .landscape
     static var owner: UUID?
+    // Global guest orientation selected in the Strata dock. Applied whenever
+    // any LiveContainer app is handed the shared window, not only NxNative.
+    static var guestMask: UIInterfaceOrientationMask = .landscape
     // Invalidate any queued launcher orientation request when a guest takes over.
     static var handoffGeneration: UInt64 = 0
+    static func setGlobalGuestOrientation(landscape: Bool, window: UIWindow?) {
+        guestMask = landscape ? .landscape : .portrait
+        handoffGeneration &+= 1
+        owner = nil
+        apply(guestMask, window: window)
+    }
     static func releaseForGuestLaunch(window: UIWindow?) {
         handoffGeneration &+= 1
         owner = nil
-        mask = .allButUpsideDown
-        if #available(iOS 16.0, *) { window?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
-        // Do not request scene rotation here; the guest decides its own orientation.
+        // Keep the selected global orientation for every guest app. The app
+        // may still narrow its own supported mask, which UIKit will respect.
+        apply(guestMask, window: window)
     }
     static func apply(_ next: UIInterfaceOrientationMask, window: UIWindow?) {
         let changed = mask != next
