@@ -48,10 +48,15 @@ struct StrataSwitchboard: View {
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
     @AppStorage("StrataSwitchboardAMOLEDDark", store: LCUtils.appGroupUserDefault) private var darkMode = false
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
-    @AppStorage("ZNAutoBuiltInJIT", store: LCUtils.appGroupUserDefault) private var autoBuiltInJIT = false
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var jitProvider = JITEnablerType.BuiltIn.rawValue
-    @AppStorage("ZNAutoGameMode", store: LCUtils.appGroupUserDefault) private var autoGameMode = false
-    private var builtInJITEnabled: Bool { autoBuiltInJIT && jitProvider == JITEnablerType.BuiltIn.rawValue }
+    @AppStorage("StrataFrameGenApps", store: LCUtils.appGroupUserDefault) private var frameGenSettings = "{}"
+    @AppStorage("ZN_RAM_DONOR_ENABLED", store: LCUtils.appGroupUserDefault) private var ramDonorEnabled = false
+    private var builtInJITEnabled: Bool { jitProvider == JITEnablerType.BuiltIn.rawValue && (selected?.uiIsJITNeeded ?? false) }
+    private var frameGenEnabled: Bool {
+        guard let app = selected else { return false }
+        let settings = (try? JSONDecoder().decode([String: [String: String]].self, from: Data(frameGenSettings.utf8))) ?? [:]
+        return settings[liveBoardAppKey(app)]?["mode"].map { $0 != "off" } ?? false
+    }
     private var foreground: Color { darkMode ? .white : .black }
     private var background: Color { darkMode ? .black : .white }
     private var buttonSurface: Color { darkMode ? Color(white: 0.13) : Color(white: 0.92) }
@@ -112,9 +117,8 @@ struct StrataSwitchboard: View {
                     Spacer(minLength: 4)
                     Divider().overlay(foreground.opacity(0.15))
                     HStack(spacing: 0) {
-                        dockAction("Frame Gen", symbol: "square.stack.3d.up.fill") {
-                            controller.stop()
-                            showingFrameGenSettings = true
+                        dockAction(frameGenEnabled ? "Frame Gen On" : "Frame Gen Off", symbol: frameGenEnabled ? "square.stack.3d.up.fill" : "square.stack.3d.up") {
+                            toggleFrameGeneration()
                         }
                         dockAction(builtInJITEnabled ? "JIT On" : "JIT Off", symbol: builtInJITEnabled ? "bolt.fill" : "bolt.slash") {
                             toggleBuiltInJIT()
@@ -123,9 +127,8 @@ struct StrataSwitchboard: View {
                             guard let app = selected, let launchInGameMode else { return }
                             prepareForLaunch(app, using: launchInGameMode)
                         }
-                        dockAction("RAM Donor", symbol: "memorychip.fill") {
-                            controller.stop()
-                            showingMemorySettings = true
+                        dockAction(ramDonorEnabled ? "RAM Donor On" : "RAM Donor Off", symbol: ramDonorEnabled ? "memorychip.fill" : "memorychip") {
+                            ramDonorEnabled.toggle()
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -268,15 +271,6 @@ struct StrataSwitchboard: View {
                 onlineArtwork = nil
             }
         }
-        .sheet(item: $appSettingsApp, onDismiss: bind) { selection in
-            NavigationView {
-                LCAppSettingsView(model: selection.app)
-                    .navigationTitle(customization.name(selection.app))
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { appSettingsApp = nil } } }
-            }.navigationViewStyle(.stack)
-                .preferredColorScheme(darkMode ? .dark : .light)
-        }
         .sheet(item: $appOptionsApp, onDismiss: {
             let action = pendingAppOptionsAction
             pendingAppOptionsAction = nil
@@ -378,6 +372,17 @@ struct StrataSwitchboard: View {
                                 .scaleEffect(isSelected ? 1.04 : 1)
                         }
                         .buttonStyle(.plain)
+                        .sheet(item: $appSettingsApp, onDismiss: bind) { selection in
+                            NavigationView {
+                                LCAppSettingsView(model: selection.app)
+                                    .navigationTitle(customization.name(selection.app))
+                                    .navigationBarTitleDisplayMode(.inline)
+                                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { appSettingsApp = nil } } }
+                            }.navigationViewStyle(.stack)
+                                .preferredColorScheme(darkMode ? .dark : .light)
+                                .presentationDetents([.medium, .large])
+                                .presentationDragIndicator(.visible)
+                        }
                         Text(customization.name(app))
                             .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                             .foregroundStyle(foreground)
@@ -592,12 +597,24 @@ struct StrataSwitchboard: View {
         }
     }
     private func toggleBuiltInJIT() {
+        guard let app = selected else { openJITSettings(); return }
         if builtInJITEnabled {
-            autoBuiltInJIT = false
+            app.uiIsJITNeeded = false
         } else {
             jitProvider = JITEnablerType.BuiltIn.rawValue
-            autoBuiltInJIT = true
+            app.uiIsJITNeeded = true
         }
+    }
+    private func toggleFrameGeneration() {
+        guard let app = selected else { return }
+        var all = (try? JSONDecoder().decode([String: [String: String]].self, from: Data(frameGenSettings.utf8))) ?? [:]
+        let key = liveBoardAppKey(app)
+        var entry = all[key] ?? [:]
+        entry["mode"] = frameGenEnabled ? "off" : "2x"
+        if entry["sourceFPS"] == nil { entry["sourceFPS"] = "0" }
+        if entry["adaptive"] == nil { entry["adaptive"] = "1" }
+        all[key] = entry
+        if let data = try? JSONEncoder().encode(all), let value = String(data: data, encoding: .utf8) { frameGenSettings = value }
     }
     private func openJITSettings() {
         controller.stop()
