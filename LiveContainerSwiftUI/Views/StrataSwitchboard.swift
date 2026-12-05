@@ -1,4 +1,5 @@
 import SwiftUI
+import Darwin
 
 struct StrataSwitchboard: View {
     let apps: [LCAppModel]
@@ -748,6 +749,11 @@ struct StrataSwitchboard: View {
 
     private func prepareForLaunch(_ app: LCAppModel, using action: @escaping (LCAppModel) -> Void) {
         guard !busy, visible, phase == .active else { return }
+        // NxNative reads DM_ROTATION during boot. Mark it as a launch override
+        // so its launcher and native orientation controller use this dock choice.
+        if app.bundleIdentifier.localizedCaseInsensitiveContains("nxnative") {
+            setenv("DM_ROTATION", gameRotationEnabled ? "landscape" : "portrait", 1)
+        }
         busy = true
         controller.stop()
         audio.stop()
