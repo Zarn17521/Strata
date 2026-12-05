@@ -29,6 +29,8 @@ struct StrataSwitchboard: View {
     @State private var pendingLaunch: Task<Void, Never>?
     @State private var thermalConstrained = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
     @State private var showingJITSettings = false
+    @State private var showingFrameGenSettings = false
+    @State private var showingMemorySettings = false
     @State private var informationPage: ZNLibraryInformationPage?
     @State private var choosingCover = false
     @State private var onlineArtwork: StrataArtworkOnlineRequest?
@@ -43,7 +45,7 @@ struct StrataSwitchboard: View {
     @AppStorage(LiveBoardSharedCategories.enabledKey, store: LCUtils.appGroupUserDefault) private var universalCategories = true
     @AppStorage("LiveBoardConsoleSounds", store: LCUtils.appGroupUserDefault) private var sounds = true
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
-    private let darkMode = true
+    @AppStorage("StrataSwitchboardAMOLEDDark", store: LCUtils.appGroupUserDefault) private var darkMode = false
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
     @AppStorage("ZNAutoBuiltInJIT", store: LCUtils.appGroupUserDefault) private var autoBuiltInJIT = false
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var jitProvider = JITEnablerType.BuiltIn.rawValue
@@ -109,18 +111,22 @@ struct StrataSwitchboard: View {
                     Spacer(minLength: 4)
                     Divider().overlay(foreground.opacity(0.15))
                     HStack(spacing: 0) {
-                        dockAction("Guide", symbol: "book.closed.fill") { openInformation(.guide) }
-                        dockAction("Manage", symbol: "square.grid.2x2.fill") { openManagement() }
-                        dockAction("Settings", symbol: "gearshape.fill") {
+                        dockAction("Frame Gen", symbol: "square.stack.3d.up.fill") {
                             controller.stop()
-                            NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
+                            showingFrameGenSettings = true
                         }
-                        Spacer(minLength: 8)
-                        Image(systemName: "gamecontroller.fill")
-                            .foregroundStyle(controller.connected ? Color.green : Color.gray)
-                            .padding(.horizontal, 10)
-                            .accessibilityLabel(controller.connected ? "Controller connected" : "Controller disconnected")
+                        dockAction(builtInJITEnabled ? "JIT On" : "JIT Off", symbol: builtInJITEnabled ? "bolt.fill" : "bolt.slash") {
+                            toggleBuiltInJIT()
+                        }
+                        dockAction(autoGameMode ? "Game Mode On" : "Game Mode Off", symbol: "gamecontroller.fill") {
+                            autoGameMode.toggle()
+                        }
+                        dockAction("RAM Donor", symbol: "memorychip.fill") {
+                            controller.stop()
+                            showingMemorySettings = true
+                        }
                     }
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal, margin)
                     .padding(.vertical, 8)
                     .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -233,6 +239,20 @@ struct StrataSwitchboard: View {
             LiveBoardJITSetup()
                 .preferredColorScheme(darkMode ? .dark : .light)
         }
+        .sheet(isPresented: $showingFrameGenSettings, onDismiss: bind) {
+            NavigationView {
+                StrataFrameGenSettings(apps: apps, selected: selected)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showingFrameGenSettings = false } } }
+            }.navigationViewStyle(.stack)
+                .preferredColorScheme(darkMode ? .dark : .light)
+        }
+        .sheet(isPresented: $showingMemorySettings, onDismiss: bind) {
+            NavigationView {
+                StrataMemorySettings()
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showingMemorySettings = false } } }
+            }.navigationViewStyle(.stack)
+                .preferredColorScheme(darkMode ? .dark : .light)
+        }
         .sheet(isPresented: $choosingCover, onDismiss: bind) {
             LiveBoardWallpaperPicker { image in
                 if let image { do { try artwork.save(image, for: coverKey, kind: .cover, mode: "switchboard") } catch { artworkError = error.localizedDescription } }
@@ -328,7 +348,8 @@ struct StrataSwitchboard: View {
                         Button {
                             guard !busy else { return }
                             selectedKey = key
-                            activate(app)
+                            controller.stop()
+                            manage(app)
                         } label: {
                             LiveBoardIconImage(app: app, dark: darkMode)
                                 .frame(width: iconSide, height: iconSide)
@@ -342,12 +363,6 @@ struct StrataSwitchboard: View {
                                 .scaleEffect(isSelected ? 1.04 : 1)
                         }
                         .buttonStyle(.plain)
-                        .contextMenu {
-                            Button("Options…", systemImage: "ellipsis.circle") {
-                                controller.stop()
-                                appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                            }
-                        }
                         Text(customization.name(app))
                             .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                             .foregroundStyle(foreground)
@@ -490,36 +505,48 @@ struct StrataSwitchboard: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("switchboard.libraryWordmark")
             Spacer(minLength: 0)
-            // Header shortcuts keep the dock focused on gameplay controls.
-            // Low Memory Mode remains available in Settings > Performance.
+            // Header shortcuts: Settings, appearance, then About Me.
+            Button {
+                controller.stop()
+                NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 27, weight: .semibold))
+                    .symbolRenderingMode(.monochrome)
+                    .foregroundStyle(foreground)
+                    .frame(width: 40, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open ZN Settings")
+            .accessibilityIdentifier("switchboard.open.settings")
+            Button {
+                darkMode.toggle()
+            } label: {
+                Image(systemName: darkMode ? "moon.fill" : "sun.max.fill")
+                    .font(.system(size: 25, weight: .semibold))
+                    .symbolRenderingMode(.monochrome)
+                    .foregroundStyle(foreground)
+                    .frame(width: 40, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(darkMode ? "Switch to Light Mode" : "Switch to Dark Mode")
+            .accessibilityIdentifier("switchboard.toggle.darkMode")
             Button {
                 openInformation(.about)
             } label: {
                 Image(systemName: "person.crop.circle")
-                    .font(.system(size: 26, weight: .semibold))
+                    .font(.system(size: 25, weight: .semibold))
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(foreground)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 40, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(busy)
             .accessibilityLabel("About Me")
             .accessibilityIdentifier("switchboard.open.aboutMe")
-            Button {
-                controller.stop()
-                NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 29, weight: .semibold))
-                    .symbolRenderingMode(.monochrome)
-                    .foregroundStyle(foreground)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Open ZN Settings")
-            .accessibilityIdentifier("switchboard.open.settings")
         }
     }
     private func dockAction(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
