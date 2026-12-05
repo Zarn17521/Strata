@@ -749,8 +749,14 @@ struct StrataSwitchboard: View {
 
     private func prepareForLaunch(_ app: LCAppModel, using action: @escaping (LCAppModel) -> Void) {
         guard !busy, visible, phase == .active else { return }
-        // NxNative reads DM_ROTATION during boot. Mark it as a launch override
-        // so its launcher and native orientation controller use this dock choice.
+        // Apply the dock's global orientation policy to every guest app
+        // launched through LiveContainer (MeloNX, EspressoU, NxNative, etc.).
+        // The handoff observer applies it to the active shared window.
+        LiveBoardOrientation.setGlobalGuestOrientation(
+            landscape: gameRotationEnabled,
+            window: nil
+        )
+        // NxNative additionally reads its native DM_ROTATION setting at boot.
         if app.bundleIdentifier.localizedCaseInsensitiveContains("nxnative") {
             setenv("DM_ROTATION", gameRotationEnabled ? "landscape" : "portrait", 1)
         }
