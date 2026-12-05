@@ -82,6 +82,9 @@ struct StrataMemoryOverlayView: View {
                 .onEnded { _ in isDragging = false })
             .offset(x: offsetX, y: offsetY)
         }
+        // Match the overlay window's full-screen coordinate space so its touch
+        // rectangle and the visible HUD remain aligned in portrait/landscape.
+        .ignoresSafeArea()
         .background(Color.clear)
         .onReceive(timer) { _ in refresh() }
         .onAppear(perform: refresh)
