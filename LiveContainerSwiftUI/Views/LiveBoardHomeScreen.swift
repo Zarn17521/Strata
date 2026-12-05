@@ -29,6 +29,8 @@ struct LiveBoardHomeScreen: View {
     @State private var runtimeSetup = false
     @State private var frameGenSetup = false
     @State private var frameGenApp: LCAppModel?
+    @State private var gameSettingsPresented = false
+    @State private var gameSettingsApp: LCAppModel?
     @ObservedObject private var toolsRefresh = StrataAutoRefresh.shared
     @StateObject private var toolsStorage = LCStorageManagementModel()
     @EnvironmentObject private var toolsSharedModel: SharedModel
@@ -175,6 +177,16 @@ struct LiveBoardHomeScreen: View {
         .sheet(isPresented: $memorySetup) { NavigationView { StrataMemorySettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { memorySetup = false } } } } }
         .sheet(isPresented: $runtimeSetup) { if #available(iOS 16.0, *) { NavigationView { StrataRuntimeCenter(apps: toolsSharedModel.apps + toolsSharedModel.hiddenApps, launch: { app in runtimeSetup = false; launch(app) }, manage: { app in runtimeSetup = false; manage(app) }).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { runtimeSetup = false } } } } } }
         .sheet(isPresented: $frameGenSetup) { NavigationView { StrataFrameGenSettings(apps: apps, selected: frameGenApp).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { frameGenSetup = false } } } } }
+        .sheet(isPresented: $gameSettingsPresented) {
+            if let app = gameSettingsApp {
+                StrataCompactGameSettings(app: app, title: appCustomization.name(app),
+                    launch: { gameSettingsPresented = false; launch(app) },
+                    frameGeneration: { gameSettingsPresented = false; frameGenApp = app; frameGenSetup = true },
+                    jit: launchWithJIT.map { action in { gameSettingsPresented = false; action(app) } },
+                    gameMode: launchInGameMode.map { action in { gameSettingsPresented = false; action(app) } },
+                    settings: { gameSettingsPresented = false; manage(app) })
+            }
+        }
         .sheet(isPresented: $refreshSetup) { NavigationView { StrataAutoRefreshSettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { refreshSetup = false } } } } }
         .sheet(isPresented: $jitSetup) { LiveBoardJITSetup() }
         .sheet(isPresented: $customizing, onDismiss: {
@@ -341,9 +353,9 @@ struct LiveBoardHomeScreen: View {
                                   showLabel: showLabel, dark: darkIcons, editing: editing,
                                   reduceMotion: reduceMotion, action: {
                     if editing { return }
-                    launch(app)
+                    gameSettingsApp = app
+                    gameSettingsPresented = true
                 })
-                .contextMenu { appMenu(key, app: app) }
                 .overlay(alignment: .topLeading) {
                     if editing {
                         Button { layout.hide(key); reconcile(); if let id = openFolder, !layout.folders.contains(where: { $0.id == id }) { closeHomeFolder() } } label: {
@@ -1154,5 +1166,62 @@ private struct LiveBoardGlassSurface: ViewModifier {
 extension View {
     func liveBoardGlass(radius: CGFloat, interactive: Bool = true) -> some View {
         modifier(LiveBoardGlassSurface(radius: radius, interactive: interactive))
+    }
+}
+
+
+private struct StrataCompactGameSettings: View {
+    let app: LCAppModel
+    let title: String
+    let launch: () -> Void
+    let frameGeneration: () -> Void
+    let jit: (() -> Void)?
+    let gameMode: (() -> Void)?
+    let settings: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 12) {
+                HStack(spacing: 14) {
+                    LiveBoardIconImage(app: app, dark: false)
+                        .frame(width: 64, height: 64)
+                        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title).font(.headline).lineLimit(1)
+                        Text(app.bundleIdentifier).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(14)
+                .background(Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 18))
+                Button(action: launch) {
+                    Label("Launch Game", systemImage: "play.fill")
+                        .frame(maxWidth: .infinity).frame(height: 48)
+                }.buttonStyle(.borderedProminent).disabled(app.isAppRunning || app.isSigningInProgress)
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                    actionTile("Frame Generation", icon: "square.3.layers.3d", action: frameGeneration)
+                    if let jit { actionTile("Launch with JIT", icon: "bolt.fill", action: jit) }
+                    if let gameMode { actionTile("Game Mode", icon: "gamecontroller.fill", action: gameMode) }
+                    actionTile("App Settings", icon: "gearshape.fill", action: settings)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(18)
+            .navigationTitle("Game Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .navigationViewStyle(.stack)
+        .presentationDetents([.medium])
+    }
+
+    private func actionTile(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+        }.buttonStyle(.plain)
     }
 }
