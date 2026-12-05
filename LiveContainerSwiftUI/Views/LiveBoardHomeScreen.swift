@@ -180,12 +180,12 @@ struct LiveBoardHomeScreen: View {
         .sheet(isPresented: $frameGenSetup) { NavigationView { StrataFrameGenSettings(apps: apps, selected: frameGenApp).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { frameGenSetup = false } } } } }
         .sheet(isPresented: $gameSettingsPresented) {
             if let app = gameSettingsApp {
-                StrataCompactGameSettings(app: app, title: appCustomization.name(app),
-                    launch: { gameSettingsPresented = false; launch(app) },
-                    frameGeneration: { gameSettingsPresented = false; frameGenApp = app; frameGenSetup = true },
-                    jit: launchWithJIT.map { action in { gameSettingsPresented = false; action(app) } },
-                    gameMode: launchInGameMode.map { action in { gameSettingsPresented = false; action(app) } },
-                    settings: { gameSettingsPresented = false; manage(app) })
+                NavigationView {
+                    LCAppSettingsView(model: app)
+                }
+                .navigationViewStyle(.stack)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
             }
         }
         .sheet(isPresented: $gameModePickerPresented) {
@@ -1202,61 +1202,5 @@ private struct LiveBoardGlassSurface: ViewModifier {
 extension View {
     func liveBoardGlass(radius: CGFloat, interactive: Bool = true) -> some View {
         modifier(LiveBoardGlassSurface(radius: radius, interactive: interactive))
-    }
-}
-
-
-private struct StrataCompactGameSettings: View {
-    let app: LCAppModel
-    let title: String
-    let launch: () -> Void
-    let frameGeneration: () -> Void
-    let jit: (() -> Void)?
-    let gameMode: (() -> Void)?
-    let settings: () -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationView {
-            VStack(spacing: 12) {
-                HStack(spacing: 14) {
-                    LiveBoardIconImage(app: app, dark: false)
-                        .frame(width: 64, height: 64)
-                        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(title).font(.headline).lineLimit(1)
-                        Text(app.bundleIdentifier).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(14)
-                .background(Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 18))
-                Button(action: launch) {
-                    Label("Launch Game", systemImage: "play.fill")
-                        .frame(maxWidth: .infinity).frame(height: 48)
-                }.buttonStyle(.borderedProminent).disabled(app.isAppRunning || app.isSigningInProgress)
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                    actionTile("Frame Generation", icon: "square.3.layers.3d", action: frameGeneration)
-                    if let jit { actionTile("Launch with JIT", icon: "bolt.fill", action: jit) }
-                    if let gameMode { actionTile("Game Mode", icon: "gamecontroller.fill", action: gameMode) }
-                    actionTile("App Settings", icon: "gearshape.fill", action: settings)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(18)
-            .navigationTitle("Game Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
-        .navigationViewStyle(.stack)
-    }
-
-    private func actionTile(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
-                .font(.system(size: 14, weight: .semibold))
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
-        }.buttonStyle(.plain)
     }
 }
