@@ -119,25 +119,34 @@ struct StrataSwitchboard: View {
                     }
                     Spacer(minLength: 4)
                     Divider().overlay(foreground.opacity(0.15))
-                    HStack(spacing: 0) {
-                        dockAction("Frame Gen", symbol: "square.stack.3d.up.fill", isOn: frameGenEnabled) {
-                            toggleFrameGeneration()
+                    HStack(spacing: 5) {
+                        dockAction("Frame Gen", symbol: "square.stack.3d.up.fill", tint: Color.blue, isOn: frameGenEnabled) { toggleFrameGeneration() }
+                        dockAction("JIT", symbol: "bolt.fill", tint: Color.orange, isOn: builtInJITEnabled) { toggleBuiltInJIT() }
+                        dockAction("Game Mode", symbol: "gamecontroller.fill", tint: Color.green, isOn: gameModeEnabled) { gameModeEnabled.toggle() }
+                        dockAction("RAM Donor", symbol: "memorychip.fill", tint: Color.purple, isOn: ramDonorEnabled) { ramDonorEnabled.toggle() }
+                        dockAction("Game Rotation", symbol: "rotate.3d", tint: Color.pink, isOn: false) { if let app = selected { appSettingsApp = LiveBoardAppearanceSelection(app: app) } }
+                        Spacer(minLength: 3)
+                        Button { if let app = selected { activate(app) } } label: {
+                            Label("Launch Game", systemImage: "rocket.fill")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 46)
+                                .background(LinearGradient(colors: [Color.blue, Color.purple], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
+                                .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+                                .shadow(color: Color.blue.opacity(0.3), radius: 8, y: 3)
                         }
-                        dockAction("JIT", symbol: "bolt.fill", isOn: builtInJITEnabled) {
-                            toggleBuiltInJIT()
-                        }
-                        dockAction("Game Mode", symbol: "gamecontroller.fill", isOn: gameModeEnabled) {
-                            gameModeEnabled.toggle()
-                        }
-                        dockAction("RAM Donor", symbol: "memorychip.fill", isOn: ramDonorEnabled) {
-                            ramDonorEnabled.toggle()
-                        }
+                        .buttonStyle(.plain)
+                        .disabled(selected == nil || busy)
+                        .accessibilityIdentifier("switchboard.launchGame")
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, margin)
                     .padding(.vertical, 8)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(foreground.opacity(0.12), lineWidth: 1))
                     .padding(.horizontal, margin)
+                    .animation(.spring(response: 0.32, dampingFraction: 0.78), value: launcherOrder)
 
                     if controller.connected {
                         HStack(spacing: 18) {
