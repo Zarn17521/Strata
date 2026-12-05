@@ -127,7 +127,7 @@ struct StrataSwitchboard: View {
                         dockAction("JIT", symbol: "bolt.fill", tint: Color.orange, isOn: builtInJITEnabled) { toggleBuiltInJIT() }
                         dockAction("Game Mode", symbol: "gamecontroller.fill", tint: Color.green, isOn: gameModeEnabled) { gameModeEnabled.toggle() }
                         dockAction("RAM Donor", symbol: "memorychip.fill", tint: Color.purple, isOn: ramDonorEnabled) { ramDonorEnabled.toggle() }
-                        dockAction("Game Rotation", symbol: gameRotationEnabled ? "iphone.landscape" : "iphone", tint: Color.pink, isOn: gameRotationEnabled) { gameRotationEnabled.toggle() }
+                        dockAction("Game Rotation", symbol: selected.map { rotationMode(for: $0) == "landscape" ? "iphone.landscape" : "iphone" } ?? "iphone", tint: Color.pink, isOn: selected.map { rotationMode(for: $0) == "landscape" } ?? false) { if let app = selected { setRotationMode(rotationMode(for: app) == "landscape" ? "auto" : "landscape", for: app) } }
                         Spacer(minLength: 3)
                         Button { if let app = selected { activate(app) } } label: {
                             Label("Launch Game", systemImage: "rocket.fill")
