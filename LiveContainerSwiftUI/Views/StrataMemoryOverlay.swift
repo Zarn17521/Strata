@@ -65,7 +65,7 @@ struct StrataMemoryOverlayView: View {
                 metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
                 metric("Used RAM", primarySample?.footprint.map { mb($0) } ?? "—")
                 metric("Free RAM", availableBytes > 0 ? mb(availableBytes) : "—")
-                metric("Donate RAM", "—")
+                metric("Donate RAM", "Not connected")
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
@@ -237,4 +237,31 @@ struct StrataMemoryOverlayView: View {
         return .green
     }
     private func mb(_ bytes: UInt64) -> String { bytes >= 1 << 30 ? String(format: "%.2f GB", Double(bytes) / 1_073_741_824) : "\(bytes >> 20) MB" }
+}
+
+
+/// Small control sheet for the floating ZN HUD.
+struct StrataHUDSettingsView: View {
+    @AppStorage(StrataMemoryOverlay.key, store: LCUtils.appGroupUserDefault)
+    private var enabled = false
+
+    var body: some View {
+        Form {
+            Section("Floating HUD") {
+                Toggle("Show ZN's HUD", isOn: $enabled)
+                    .accessibilityIdentifier("zn.hud.enabled")
+                Text("The HUD stays above the game. Drag it to move it; touches outside the HUD pass through to the game.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Section("Measurements") {
+                LabeledContent("FPS", value: "— until live game telemetry is available")
+                LabeledContent("Used RAM", value: "Process / guest sample")
+                LabeledContent("Free RAM", value: "System available memory")
+                LabeledContent("Donate RAM", value: "Not connected")
+            }
+        }
+        .onAppear { StrataMemoryOverlay.shared.apply() }
+        .onChange(of: enabled) { _ in StrataMemoryOverlay.shared.apply() }
+    }
 }
