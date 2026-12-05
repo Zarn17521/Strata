@@ -51,6 +51,7 @@ struct StrataSwitchboard: View {
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var jitProvider = JITEnablerType.BuiltIn.rawValue
     @AppStorage("StrataFrameGenApps", store: LCUtils.appGroupUserDefault) private var frameGenSettings = "{}"
     @AppStorage("ZN_RAM_DONOR_ENABLED", store: LCUtils.appGroupUserDefault) private var ramDonorEnabled = false
+    @AppStorage("ZN_GAME_MODE_ENABLED", store: LCUtils.appGroupUserDefault) private var gameModeEnabled = false
     private var builtInJITEnabled: Bool { jitProvider == JITEnablerType.BuiltIn.rawValue && (selected?.uiIsJITNeeded ?? false) }
     private var frameGenEnabled: Bool {
         guard let app = selected else { return false }
@@ -117,17 +118,16 @@ struct StrataSwitchboard: View {
                     Spacer(minLength: 4)
                     Divider().overlay(foreground.opacity(0.15))
                     HStack(spacing: 0) {
-                        dockAction(frameGenEnabled ? "Frame Gen On" : "Frame Gen Off", symbol: frameGenEnabled ? "square.stack.3d.up.fill" : "square.stack.3d.up") {
+                        dockAction("Frame Gen", symbol: "square.stack.3d.up.fill", isOn: frameGenEnabled) {
                             toggleFrameGeneration()
                         }
-                        dockAction(builtInJITEnabled ? "JIT On" : "JIT Off", symbol: builtInJITEnabled ? "bolt.fill" : "bolt.slash") {
+                        dockAction("JIT", symbol: "bolt.fill", isOn: builtInJITEnabled) {
                             toggleBuiltInJIT()
                         }
-                        dockAction("Game Mode", symbol: "gamecontroller.fill") {
-                            guard let app = selected, let launchInGameMode else { return }
-                            prepareForLaunch(app, using: launchInGameMode)
+                        dockAction("Game Mode", symbol: "gamecontroller.fill", isOn: gameModeEnabled) {
+                            gameModeEnabled.toggle()
                         }
-                        dockAction(ramDonorEnabled ? "RAM Donor On" : "RAM Donor Off", symbol: ramDonorEnabled ? "memorychip.fill" : "memorychip") {
+                        dockAction("RAM Donor", symbol: "memorychip.fill", isOn: ramDonorEnabled) {
                             ramDonorEnabled.toggle()
                         }
                     }
@@ -596,17 +596,18 @@ struct StrataSwitchboard: View {
         }
     }
 
-    private func dockAction(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+    private func dockAction(_ title: String, symbol: String, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
                 Text(title).font(.system(size: 10, weight: .medium))
             }
-            .foregroundStyle(foreground)
+            .foregroundStyle(foreground.opacity(isOn ? 1.0 : 0.32))
             .frame(minWidth: 62, minHeight: 46)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityValue(isOn ? "On" : "Off")
         .disabled(busy)
     }
 
