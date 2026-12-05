@@ -271,6 +271,9 @@ struct StrataSwitchboard: View {
                 onlineArtwork = nil
             }
         }
+        .sheet(item: $appSettingsApp, onDismiss: bind) { selection in
+            appSettingsSheet(selection)
+        }
         .sheet(item: $appOptionsApp, onDismiss: {
             let action = pendingAppOptionsAction
             pendingAppOptionsAction = nil
@@ -315,6 +318,7 @@ struct StrataSwitchboard: View {
                 }
             }.navigationViewStyle(.stack)
                 .preferredColorScheme(darkMode ? .dark : .light)
+                .modifier(StrataCompactSheetModifier())
         }
         .sheet(item: $shortcutProfilesApp, onDismiss: bind) { selection in
             LiveBoardShortcutProfilesSheet(app: selection.app) { action in
@@ -343,7 +347,8 @@ struct StrataSwitchboard: View {
     }
     /// Nintendo Switch-style horizontal game shelf.
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat) -> some View {
-        let iconSide = min(148, max(104, width * 0.24))
+        // Double the previous 104–148 pt shelf artwork while keeping it scrollable.
+        let iconSide = min(296, max(208, width * 0.48))
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .center, spacing: 22) {
                 ForEach(items, id: \.self) { app in
@@ -354,11 +359,7 @@ struct StrataSwitchboard: View {
                             guard !busy else { return }
                             selectedKey = key
                             controller.stop()
-                            if app.appInfo is StrataPhoneAppInfo || app.appInfo is BuiltInSideStoreAppInfo {
-                                manage(app)
-                            } else {
-                                appSettingsApp = LiveBoardAppearanceSelection(app: app)
-                            }
+                            appOptionsApp = LiveBoardAppearanceSelection(app: app)
                         } label: {
                             LiveBoardIconImage(app: app, dark: darkMode)
                                 .frame(width: iconSide, height: iconSide)
@@ -372,9 +373,6 @@ struct StrataSwitchboard: View {
                                 .scaleEffect(isSelected ? 1.04 : 1)
                         }
                         .buttonStyle(.plain)
-                        .sheet(item: $appSettingsApp, onDismiss: bind) { selection in
-                            appSettingsSheet(selection)
-                        }
                         Text(customization.name(app))
                             .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                             .foregroundStyle(foreground)
@@ -486,7 +484,9 @@ struct StrataSwitchboard: View {
                         }
                     }
                 }
-                Button("App settings", systemImage: "gearshape") { perform { controller.stop(); manage(app) } }
+                Button("App settings", systemImage: "gearshape") {
+                    perform { controller.stop(); appSettingsApp = LiveBoardAppearanceSelection(app: app) }
+                }
                 Button("Choose cover artwork", systemImage: "photo") {
                     perform { coverKey = key; choosingCover = true; controller.stop() }
                 }
