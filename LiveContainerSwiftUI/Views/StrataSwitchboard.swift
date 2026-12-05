@@ -373,15 +373,7 @@ struct StrataSwitchboard: View {
                         }
                         .buttonStyle(.plain)
                         .sheet(item: $appSettingsApp, onDismiss: bind) { selection in
-                            NavigationView {
-                                LCAppSettingsView(model: selection.app)
-                                    .navigationTitle(customization.name(selection.app))
-                                    .navigationBarTitleDisplayMode(.inline)
-                                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { appSettingsApp = nil } } }
-                            }.navigationViewStyle(.stack)
-                                .preferredColorScheme(darkMode ? .dark : .light)
-                                .presentationDetents([.medium, .large])
-                                .presentationDragIndicator(.visible)
+                            appSettingsSheet(selection)
                         }
                         Text(customization.name(app))
                             .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
@@ -569,6 +561,21 @@ struct StrataSwitchboard: View {
             .accessibilityIdentifier("switchboard.open.aboutMe")
         }
     }
+    @ViewBuilder private func appSettingsSheet(_ selection: LiveBoardAppearanceSelection) -> some View {
+        let content = NavigationView {
+            LCAppSettingsView(model: selection.app)
+                .navigationTitle(customization.name(selection.app))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { appSettingsApp = nil } } }
+        }.navigationViewStyle(.stack)
+            .preferredColorScheme(darkMode ? .dark : .light)
+        if #available(iOS 16.0, *) {
+            content.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+        } else {
+            content
+        }
+    }
+
     private func dockAction(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
