@@ -6,23 +6,47 @@ import UIKit
 @MainActor final class StrataMemoryOverlay {
     static let shared = StrataMemoryOverlay()
     static let key = "StrataMemoryOverlay"
-    private var window: UIWindow?
+    private var windows: [String: UIWindow] = [:]
+
+    /// Install an overlay in each active Strata scene. The library and hosted
+    /// game can use different scenes, so selecting the first scene is unreliable.
     func apply() {
-        let enabled = LCUtils.appGroupUserDefault.bool(forKey: Self.key)
-        if !enabled { window?.isHidden = true; window = nil; return }
-        guard window == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }) ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-        let overlay = StrataMemoryOverlayWindow(windowScene: scene)
-        overlay.windowLevel = .alert + 3
-        overlay.isUserInteractionEnabled = true
-        overlay.backgroundColor = .clear
-        let host = UIHostingController(rootView: StrataMemoryOverlayView())
-        host.view.backgroundColor = .clear
-        overlay.rootViewController = host
-        overlay.isHidden = false
-        window = overlay
+        guard LCUtils.appGroupUserDefault.bool(forKey: Self.key) else {
+            windows.values.forEach { $0.isHidden = true }
+            windows.removeAll()
+            return
+        }
+
+        let activeScenes = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .filter { $0.activationState == .foregroundActive }
+        let activeIDs = Set(activeScenes.map { $0.session.persistentIdentifier })
+        let staleIDs = windows.keys.filter { !activeIDs.contains($0) }
+        for identifier in staleIDs {
+            windows[identifier]?.isHidden = true
+            windows.removeValue(forKey: identifier)
+        }
+
+        for scene in activeScenes {
+            let identifier = scene.session.persistentIdentifier
+            if let existing = windows[identifier], existing.windowScene === scene {
+                existing.isHidden = false
+                continue
+            }
+
+            windows[identifier]?.isHidden = true
+            let overlay = StrataMemoryOverlayWindow(windowScene: scene)
+            overlay.windowLevel = .alert + 3
+            overlay.isUserInteractionEnabled = true
+            overlay.backgroundColor = .clear
+            let host = UIHostingController(rootView: StrataMemoryOverlayView())
+            host.view.backgroundColor = .clear
+            overlay.rootViewController = host
+            overlay.isHidden = false
+            windows[identifier] = overlay
+        }
     }
 }
-
 private final class StrataMemoryOverlayWindow: UIWindow {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let defaults = LCUtils.appGroupUserDefault
