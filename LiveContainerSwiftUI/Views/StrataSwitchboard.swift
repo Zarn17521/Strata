@@ -118,8 +118,9 @@ struct StrataSwitchboard: View {
                         dockAction(builtInJITEnabled ? "JIT On" : "JIT Off", symbol: builtInJITEnabled ? "bolt.fill" : "bolt.slash") {
                             toggleBuiltInJIT()
                         }
-                        dockAction(autoGameMode ? "Game Mode On" : "Game Mode Off", symbol: "gamecontroller.fill") {
-                            autoGameMode.toggle()
+                        dockAction("Game Mode", symbol: "gamecontroller.fill") {
+                            guard let app = selected, let launchInGameMode else { return }
+                            prepareForLaunch(app, using: launchInGameMode)
                         }
                         dockAction("RAM Donor", symbol: "memorychip.fill") {
                             controller.stop()
