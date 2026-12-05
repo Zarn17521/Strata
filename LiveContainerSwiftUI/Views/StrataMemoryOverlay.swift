@@ -55,6 +55,7 @@ struct StrataMemoryOverlayView: View {
     @AppStorage("StrataMemoryOverlayOffsetX", store: LCUtils.appGroupUserDefault) private var offsetX = 12.0
     @AppStorage("StrataMemoryOverlayOffsetY", store: LCUtils.appGroupUserDefault) private var offsetY = 54.0
     @State private var dragOrigin = CGPoint.zero
+    @State private var displayOffset = CGPoint(x: 12, y: 54)
     @State private var isDragging = false
 
     var body: some View {
@@ -75,19 +76,33 @@ struct StrataMemoryOverlayView: View {
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .highPriorityGesture(DragGesture(minimumDistance: 2)
                 .onChanged { value in
-                    if !isDragging { dragOrigin = CGPoint(x: offsetX, y: offsetY); isDragging = true }
-                    offsetX = min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 144))
-                    offsetY = min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 96))
+                    if !isDragging {
+                        dragOrigin = displayOffset
+                        isDragging = true
+                    }
+                    // Keep drag updates in view state; writing AppStorage on every
+                    // touch event causes synchronous disk work and visible stutter.
+                    displayOffset = CGPoint(
+                        x: min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 144)),
+                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 96))
+                    )
                 }
-                .onEnded { _ in isDragging = false })
-            .offset(x: offsetX, y: offsetY)
+                .onEnded { _ in
+                    offsetX = displayOffset.x
+                    offsetY = displayOffset.y
+                    isDragging = false
+                })
+            .offset(x: displayOffset.x, y: displayOffset.y)
         }
         // Match the overlay window's full-screen coordinate space so its touch
         // rectangle and the visible HUD remain aligned in portrait/landscape.
         .ignoresSafeArea()
         .background(Color.clear)
-        .onReceive(timer) { _ in refresh() }
-        .onAppear(perform: refresh)
+        .onReceive(timer) { _ in if !isDragging { refresh() } }
+        .onAppear {
+            displayOffset = CGPoint(x: offsetX, y: offsetY)
+            refresh()
+        }
     }
 
     private func metric(_ title: String, _ value: String) -> some View {
