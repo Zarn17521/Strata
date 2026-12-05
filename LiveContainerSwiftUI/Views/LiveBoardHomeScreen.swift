@@ -654,7 +654,7 @@ struct LiveBoardHomeScreen: View {
                             .submitLabel(.search).focused($searchFocused)
                             .accessibilityIdentifier("home.search.field")
                             .onSubmit {
-                                if !query.isEmpty, let app = searchResults.first { closeSearch(); launch(app) }
+                                if !query.isEmpty, let app = searchResults.first { closeSearch(); gameSettingsApp = app; gameSettingsPresented = true }
                             }
                         if !query.isEmpty {
                             Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.65)) }
@@ -679,7 +679,7 @@ struct LiveBoardHomeScreen: View {
                         LazyVStack(spacing: 0) {
                             ForEach(searchResults, id: \.self) { app in
                                 let key = liveBoardAppKey(app)
-                                Button { closeSearch(); launch(app) } label: {
+                                Button { closeSearch(); gameSettingsApp = app; gameSettingsPresented = true } label: {
                                     HStack(spacing: 14) {
                                         LiveBoardIconImage(app: app, dark: darkIcons).frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                                         Text(title(key)).font(.system(size: 17)).lineLimit(1)
@@ -904,7 +904,7 @@ struct LiveBoardHomeScreen: View {
     }
     @ViewBuilder private func libraryLargeIcon(_ app: LCAppModel?, size: CGFloat) -> some View {
         if let app {
-            Button { launch(app) } label: {
+            Button { gameSettingsApp = app; gameSettingsPresented = true } label: {
                 LiveBoardIconImage(app: app, dark: darkIcons).frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size * 0.23))
             }.buttonStyle(.plain).accessibilityLabel(appCustomization.name(app))
         } else { Color.clear.frame(width: size, height: size).allowsHitTesting(false) }
@@ -926,7 +926,7 @@ struct LiveBoardHomeScreen: View {
                             .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()).onTapGesture { dismissCategory() }
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 4), spacing: 18) {
                             ForEach(members, id: \.self) { app in
-                                Button { launch(app) } label: {
+                                Button { gameSettingsApp = app; gameSettingsPresented = true } label: {
                                     LiveBoardIconImage(app: app, dark: darkIcons).frame(width: icon, height: icon)
                                         .clipShape(RoundedRectangle(cornerRadius: icon * 0.23))
                                 }.buttonStyle(.plain).accessibilityLabel(appCustomization.name(app))
