@@ -31,6 +31,7 @@ struct LiveBoardHomeScreen: View {
     @State private var frameGenApp: LCAppModel?
     @State private var gameSettingsPresented = false
     @State private var gameSettingsApp: LCAppModel?
+    @State private var gameModePickerPresented = false
     @ObservedObject private var toolsRefresh = StrataAutoRefresh.shared
     @StateObject private var toolsStorage = LCStorageManagementModel()
     @EnvironmentObject private var toolsSharedModel: SharedModel
@@ -186,6 +187,25 @@ struct LiveBoardHomeScreen: View {
                     gameMode: launchInGameMode.map { action in { gameSettingsPresented = false; action(app) } },
                     settings: { gameSettingsPresented = false; manage(app) })
             }
+        }
+        .sheet(isPresented: $gameModePickerPresented) {
+            NavigationView {
+                List(apps.filter { !($0.appInfo is BuiltInSideStoreAppInfo) && !($0.appInfo is StrataPhoneAppInfo) }, id: \.self) { app in
+                    Button {
+                        gameModePickerPresented = false
+                        launchInGameMode?(app)
+                    } label: {
+                        HStack {
+                            Text(app.displayName)
+                            Spacer()
+                            Image(systemName: "gamecontroller.fill").foregroundStyle(.secondary)
+                        }
+                    }.disabled(launchInGameMode == nil || app.isAppRunning || app.isSigningInProgress)
+                }
+                .navigationTitle("Game Mode")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { gameModePickerPresented = false } } }
+            }.navigationViewStyle(.stack)
         }
         .sheet(isPresented: $refreshSetup) { NavigationView { StrataAutoRefreshSettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { refreshSetup = false } } } } }
         .sheet(isPresented: $jitSetup) { LiveBoardJITSetup() }
@@ -434,20 +454,37 @@ struct LiveBoardHomeScreen: View {
 
     private func dock(width: CGFloat) -> some View {
         HStack(spacing: 0) {
-            if layout.dock.isEmpty { Spacer() }
-            ForEach(layout.dock, id: \.self) { key in
-                homeItem(key, showLabel: false).frame(width: (width - 32) / 4)
+            dockAction("Frame Gen", symbol: "square.3.layers.3d", id: "frame-generation") {
+                frameGenApp = nil
+                frameGenSetup = true
             }
-            if layout.dock.isEmpty { Spacer() }
+            dockAction("Built-in JIT", symbol: "bolt.fill", id: "built-in-jit") {
+                jitSetup = true
+            }
+            dockAction("Game Mode", symbol: "gamecontroller.fill", id: "game-mode") {
+                gameModePickerPresented = true
+            }
+            dockAction("RAM Donor", symbol: "memorychip.fill", id: "ram-donor") {
+                memorySetup = true
+            }
         }
-        .frame(height: 110)
-        .frame(maxWidth: .infinity)
-        .liveBoardGlass(radius: 34, interactive: false)
-        .onDrop(of: [UTType.text], isTargeted: nil) { providers in
-            guard layout.dock.count < 4 else { return false }
-            return acceptDrop(providers) { key in layout.putInDock(key); reconcile() }
+        .frame(width: max(0, width - 24), height: 76)
+        .liveBoardGlass(radius: 25, interactive: false)
+        .accessibilityIdentifier("home.quickActionDock")
+    }
+
+    private func dockAction(_ title: String, symbol: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 21, weight: .semibold))
+                Text(title).font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .contentShape(Rectangle())
         }
-        .accessibilityIdentifier("home.dock")
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home.quickActionDock.\(id)")
     }
 
     private func pagerPages(width: CGFloat, height: CGFloat) -> [AnyView] {
