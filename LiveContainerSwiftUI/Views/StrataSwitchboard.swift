@@ -329,6 +329,7 @@ struct StrataSwitchboard: View {
                             .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
                             .scaleEffect(isSelected ? 1.04 : 1)
                             .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .strataReorderable(key, all: apps)
                             .gesture(
                                 LongPressGesture(minimumDuration: 0.48)
                                     .exclusively(before: TapGesture())
@@ -598,15 +599,20 @@ struct StrataSwitchboard: View {
         }
     }
 
-    private func dockAction(_ title: String, symbol: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+    private func dockAction(_ title: String, symbol: String, tint: Color, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
-                Text(title).font(.system(size: 10, weight: .medium))
+                Image(systemName: symbol).font(.system(size: 18, weight: .bold)).symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(isOn ? tint : foreground.opacity(0.48))
+                Text(title).font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.72)
+                    .foregroundStyle(foreground.opacity(isOn ? 1 : 0.58))
             }
-            .foregroundStyle(foreground.opacity(isOn ? 1.0 : 0.32))
-            .frame(minWidth: 62, minHeight: 46)
-            .contentShape(Rectangle())
+            .frame(minWidth: 55, maxWidth: .infinity, minHeight: 48)
+            .padding(.horizontal, 2)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(isOn ? tint.opacity(darkMode ? 0.22 : 0.13) : buttonSurface.opacity(0.55)))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(isOn ? tint.opacity(0.75) : foreground.opacity(0.07), lineWidth: isOn ? 1.2 : 0.7))
+            .shadow(color: isOn ? tint.opacity(0.22) : .clear, radius: 7, y: 2)
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityValue(isOn ? "On" : "Off")
