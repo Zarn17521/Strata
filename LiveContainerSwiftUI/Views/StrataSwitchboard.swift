@@ -22,6 +22,7 @@ struct StrataSwitchboard: View {
     @State private var selectedKey = ""
     @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
     @AppStorage("StrataSwitchboardGameRotation", store: LCUtils.appGroupUserDefault) private var gameRotationEnabled = false
+    @AppStorage("StrataGameRotationPerApp", store: LCUtils.appGroupUserDefault) private var gameRotationPerApp = "{}"
     @State private var category: String?
     @State private var editingLibrary = false
     @State private var newCategory = ""
@@ -459,6 +460,17 @@ struct StrataSwitchboard: View {
 
     @ViewBuilder private func appOptions(_ app: LCAppModel, perform: @escaping (@escaping () -> Void) -> Void) -> some View {
         let key = liveBoardAppKey(app)
+                Section("Game Rotation") {
+                    Picker("Orientation", selection: Binding(
+                        get: { rotationMode(for: app) },
+                        set: { setRotationMode($0, for: app) }
+                    )) {
+                        Text("Auto").tag("auto")
+                        Text("Portrait").tag("portrait")
+                        Text("Landscape").tag("landscape")
+                    }
+                    .pickerStyle(.segmented)
+                }
                 Button("Launch default shortcut", systemImage: "play.fill") {
                     perform { launchShortcut(app, LiveBoardShortcutProfiles.defaultProfile(for: app)?.action ?? .normal) }
                 }
@@ -668,6 +680,17 @@ struct StrataSwitchboard: View {
         // invalidate the dock so its active state updates immediately.
         dockRefreshToken &+= 1
     }
+    private func rotationMode(for app: LCAppModel) -> String {
+        let settings = (try? JSONDecoder().decode([String: String].self, from: Data(gameRotationPerApp.utf8))) ?? [:]
+        return settings[liveBoardAppKey(app)] ?? "auto"
+    }
+    private func setRotationMode(_ mode: String, for app: LCAppModel) {
+        var settings = (try? JSONDecoder().decode([String: String].self, from: Data(gameRotationPerApp.utf8))) ?? [:]
+        settings[liveBoardAppKey(app)] = mode
+        if let data = try? JSONEncoder().encode(settings), let value = String(data: data, encoding: .utf8) {
+            gameRotationPerApp = value
+        }
+    }
     private func toggleFrameGeneration() {
         guard let app = selected else { return }
         var all = (try? JSONDecoder().decode([String: [String: String]].self, from: Data(frameGenSettings.utf8))) ?? [:]
@@ -748,16 +771,13 @@ struct StrataSwitchboard: View {
 
     private func prepareForLaunch(_ app: LCAppModel, using action: @escaping (LCAppModel) -> Void) {
         guard !busy, visible, phase == .active else { return }
-        // Apply the dock's global orientation policy to every guest app
-        // launched through LiveContainer (MeloNX, EspressoU, NxNative, etc.).
-        // The handoff observer applies it to the active shared window.
-        LiveBoardOrientation.setGlobalGuestOrientation(
-            landscape: gameRotationEnabled,
-            window: nil
-        )
-        // NxNative additionally reads its native DM_ROTATION setting at boot.
+        // Per-game orientation is saved by bundle/app key and applied to every
+        // guest launched through LiveContainer. Auto releases the forced mask.
+        let rotation = rotationMode(for: app)
+        LiveBoardOrientation.setGuestOrientation(mode: rotation, window: nil)
         if app.bundleIdentifier.localizedCaseInsensitiveContains("nxnative") {
-            setenv("DM_ROTATION", gameRotationEnabled ? "landscape" : "portrait", 1)
+            if rotation == "auto" { unsetenv("DM_ROTATION") }
+            else { setenv("DM_ROTATION", rotation, 1) }
         }
         busy = true
         controller.stop()
