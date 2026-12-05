@@ -30,7 +30,7 @@ private final class StrataMemoryOverlayWindow: UIWindow {
         let y = defaults.object(forKey: "StrataMemoryOverlayOffsetY") == nil ? 54.0 : defaults.double(forKey: "StrataMemoryOverlayOffsetY")
         // Only the HUD rectangle captures touches. Everything outside it remains
         // transparent to the game, while touches on the HUD reach SwiftUI's drag gesture.
-        guard CGRect(x: x, y: y, width: 144, height: 96).contains(point) else { return nil }
+        guard CGRect(x: x, y: y, width: 144, height: 64).contains(point) else { return nil }
         return super.hitTest(point, with: event) ?? rootViewController?.view
     }
 }
@@ -70,11 +70,11 @@ struct StrataMemoryOverlayView: View {
             .foregroundStyle(Color.white)
             .monospacedDigit()
             .padding(.horizontal, 7).padding(.vertical, 6)
-            .frame(width: 144, alignment: .leading)
+            .frame(width: 144, height: 64, alignment: .leading)
             .background(Color.black.opacity(0.90), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .highPriorityGesture(DragGesture(minimumDistance: 2)
+            .highPriorityGesture(DragGesture(minimumDistance: 2, coordinateSpace: .global)
                 .onChanged { value in
                     if !isDragging {
                         dragOrigin = displayOffset
@@ -84,7 +84,7 @@ struct StrataMemoryOverlayView: View {
                     // touch event causes synchronous disk work and visible stutter.
                     displayOffset = CGPoint(
                         x: min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 144)),
-                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 96))
+                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 64))
                     )
                 }
                 .onEnded { _ in
