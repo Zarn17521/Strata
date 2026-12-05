@@ -649,7 +649,7 @@ struct LiveBoardHomeScreen: View {
                                         Spacer()
                                         if layout.hidden.contains(key) { Image(systemName: "plus.circle").foregroundStyle(.white.opacity(0.6)) }
                                     }.padding(.horizontal, 18).padding(.vertical, 11)
-                                }.buttonStyle(.plain).contextMenu { searchMenu(key, app: app) }
+                                }.buttonStyle(.plain)
                             }
                             if searchResults.isEmpty { Text("No Results").foregroundStyle(.white.opacity(0.65)).padding(24) }
                         }
@@ -869,7 +869,7 @@ struct LiveBoardHomeScreen: View {
         if let app {
             Button { launch(app) } label: {
                 LiveBoardIconImage(app: app, dark: darkIcons).frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size * 0.23))
-            }.buttonStyle(.plain).accessibilityLabel(appCustomization.name(app)).contextMenu { appMenu(liveBoardAppKey(app), app: app) }
+            }.buttonStyle(.plain).accessibilityLabel(appCustomization.name(app))
         } else { Color.clear.frame(width: size, height: size).allowsHitTesting(false) }
     }
     private func expandedCategoryView(_ name: String) -> some View {
