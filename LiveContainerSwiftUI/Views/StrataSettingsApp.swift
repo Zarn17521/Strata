@@ -90,6 +90,7 @@ struct StrataSettingsApp: View {
                 content.navigationDestination(for: String.self) { id in destination(id) }
             }
             .onAppear {
+                StrataMemoryOverlay.shared.apply()
                 if let initialDestination, path.isEmpty { path = [initialDestination] }
             }
             .environment(\.locale, Locale(identifier: strataLanguage))
