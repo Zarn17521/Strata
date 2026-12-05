@@ -507,7 +507,6 @@ struct StrataSwitchboard: View {
             // scales within its own space, leaving all three shortcuts tappable.
             HStack(spacing: 7) { ZNInitials(darkMode: darkMode).frame(width: 31, height: 34); Text("Zn’s Library") }
                 .font(.system(size: 28, weight: .bold, design: .rounded))
-                .kerning(-0.6)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
                 .foregroundStyle(foreground)
