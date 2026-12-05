@@ -279,46 +279,7 @@ struct StrataSwitchboard: View {
             pendingAppOptionsAction = nil
             if let action { action() } else { bind() }
         }) { selection in
-            NavigationView {
-                ZStack {
-                    background.ignoresSafeArea()
-                    Form {
-                        Section {
-                            HStack(spacing: 14) {
-                                LiveBoardIconImage(app: selection.app, dark: darkMode)
-                                    .frame(width: 58, height: 58)
-                                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(customization.name(selection.app))
-                                        .font(.title3.weight(.bold))
-                                    Text("GAME & APP CONTROLS")
-                                        .font(.caption2.weight(.semibold))
-                                        .tracking(1.1)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.vertical, 8)
-                            .listRowBackground(buttonSurface.opacity(0.55))
-                        }
-                        appOptions(selection.app, perform: { action in
-                            pendingAppOptionsAction = action
-                            appOptionsApp = nil
-                        })
-                    }
-                    .background(background)
-                    .tint(darkMode ? .white : .black)
-                }
-                .navigationTitle("App Controls")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { appOptionsApp = nil }
-                    }
-                }
-            }.navigationViewStyle(.stack)
-                .preferredColorScheme(darkMode ? .dark : .light)
-                .modifier(StrataCompactSheetModifier())
+            appOptionsSheet(selection)
         }
         .sheet(item: $shortcutProfilesApp, onDismiss: bind) { selection in
             LiveBoardShortcutProfilesSheet(app: selection.app) { action in
@@ -561,6 +522,53 @@ struct StrataSwitchboard: View {
             .accessibilityIdentifier("switchboard.open.aboutMe")
         }
     }
+    @ViewBuilder private func appOptionsSheet(_ selection: LiveBoardAppearanceSelection) -> some View {
+        let content = NavigationView {
+            ZStack {
+                background.ignoresSafeArea()
+                Form {
+                    Section {
+                        HStack(spacing: 14) {
+                            LiveBoardIconImage(app: selection.app, dark: darkMode)
+                                .frame(width: 58, height: 58)
+                                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(customization.name(selection.app))
+                                    .font(.title3.weight(.bold))
+                                Text("GAME & APP CONTROLS")
+                                    .font(.caption2.weight(.semibold))
+                                    .tracking(1.1)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.vertical, 8)
+                        .listRowBackground(buttonSurface.opacity(0.55))
+                    }
+                    appOptions(selection.app, perform: { action in
+                        pendingAppOptionsAction = action
+                        appOptionsApp = nil
+                    })
+                }
+                .background(background)
+                .tint(darkMode ? .white : .black)
+            }
+            .navigationTitle("App Controls")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { appOptionsApp = nil }
+                }
+            }
+        }.navigationViewStyle(.stack)
+            .preferredColorScheme(darkMode ? .dark : .light)
+        if #available(iOS 16.0, *) {
+            content.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+        } else {
+            content
+        }
+    }
+
     @ViewBuilder private func appSettingsSheet(_ selection: LiveBoardAppearanceSelection) -> some View {
         let content = NavigationView {
             LCAppSettingsView(model: selection.app)
