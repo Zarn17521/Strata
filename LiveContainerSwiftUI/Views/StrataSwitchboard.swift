@@ -309,7 +309,7 @@ struct StrataSwitchboard: View {
     /// Nintendo Switch-style horizontal game shelf.
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat) -> some View {
         // Double the previous 104–148 pt shelf artwork while keeping it scrollable.
-        let iconSide = min(296, max(208, width * 0.48))
+        let iconSide = min(148, max(104, width * 0.24))
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .center, spacing: 22) {
                 ForEach(items, id: \.self) { app in
