@@ -16,6 +16,16 @@ import UIKit
         // that callback has the real UIWindow and applies guestMask there.
         apply(guestMask, window: window)
     }
+    static func setGuestOrientation(mode: String, window: UIWindow?) {
+        switch mode {
+        case "landscape": guestMask = .landscape
+        case "portrait": guestMask = .portrait
+        default: guestMask = .allButUpsideDown
+        }
+        handoffGeneration &+= 1
+        // Auto allows the guest app's own supported orientation policy.
+        apply(guestMask, window: window)
+    }
     static func releaseForGuestLaunch(window: UIWindow?) {
         handoffGeneration &+= 1
         owner = nil
