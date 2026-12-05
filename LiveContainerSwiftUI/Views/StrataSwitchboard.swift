@@ -37,6 +37,7 @@ struct StrataSwitchboard: View {
     @State private var coverKey = ""
     @State private var artworkError: String?
     @State private var appOptionsApp: LiveBoardAppearanceSelection?
+    @State private var appSettingsApp: LiveBoardAppearanceSelection?
     @State private var pendingAppOptionsAction: (() -> Void)?
     @State private var shortcutProfilesApp: LiveBoardAppearanceSelection?
     @Environment(\.scenePhase) private var phase
@@ -267,6 +268,15 @@ struct StrataSwitchboard: View {
                 onlineArtwork = nil
             }
         }
+        .sheet(item: $appSettingsApp, onDismiss: bind) { selection in
+            NavigationView {
+                LCAppSettingsView(model: selection.app)
+                    .navigationTitle(customization.name(selection.app))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { appSettingsApp = nil } } }
+            }.navigationViewStyle(.stack)
+                .preferredColorScheme(darkMode ? .dark : .light)
+        }
         .sheet(item: $appOptionsApp, onDismiss: {
             let action = pendingAppOptionsAction
             pendingAppOptionsAction = nil
@@ -350,7 +360,11 @@ struct StrataSwitchboard: View {
                             guard !busy else { return }
                             selectedKey = key
                             controller.stop()
-                            manage(app)
+                            if app.appInfo is StrataPhoneAppInfo || app.appInfo is BuiltInSideStoreAppInfo {
+                                manage(app)
+                            } else {
+                                appSettingsApp = LiveBoardAppearanceSelection(app: app)
+                            }
                         } label: {
                             LiveBoardIconImage(app: app, dark: darkMode)
                                 .frame(width: iconSide, height: iconSide)
