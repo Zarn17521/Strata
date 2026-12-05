@@ -26,6 +26,7 @@ struct StrataSwitchboard: View {
     @AppStorage("ZNLastSeenWhatsNew", store: LCUtils.appGroupUserDefault) private var lastSeenWhatsNew = ""
     @State private var showingWhatsNew = false
     @State private var busy = false
+    @State private var dockRefreshToken = 0
     @State private var pendingLaunch: Task<Void, Never>?
     @State private var thermalConstrained = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
     @State private var showingJITSettings = false
@@ -52,7 +53,7 @@ struct StrataSwitchboard: View {
     @AppStorage("StrataFrameGenApps", store: LCUtils.appGroupUserDefault) private var frameGenSettings = "{}"
     @AppStorage("ZN_RAM_DONOR_ENABLED", store: LCUtils.appGroupUserDefault) private var ramDonorEnabled = false
     @AppStorage("ZN_GAME_MODE_ENABLED", store: LCUtils.appGroupUserDefault) private var gameModeEnabled = false
-    private var builtInJITEnabled: Bool { jitProvider == JITEnablerType.BuiltIn.rawValue && (selected?.uiIsJITNeeded ?? false) }
+    private var builtInJITEnabled: Bool { _ = dockRefreshToken; return jitProvider == JITEnablerType.BuiltIn.rawValue && (selected?.uiIsJITNeeded ?? false) }
     private var frameGenEnabled: Bool {
         guard let app = selected else { return false }
         let settings = (try? JSONDecoder().decode([String: [String: String]].self, from: Data(frameGenSettings.utf8))) ?? [:]
@@ -632,6 +633,9 @@ struct StrataSwitchboard: View {
             jitProvider = JITEnablerType.BuiltIn.rawValue
             app.uiIsJITNeeded = true
         }
+        // LCAppModel is not observed directly by the switchboard; explicitly
+        // invalidate the dock so its active state updates immediately.
+        dockRefreshToken &+= 1
     }
     private func toggleFrameGeneration() {
         guard let app = selected else { return }
