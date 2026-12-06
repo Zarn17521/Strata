@@ -111,7 +111,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
 
             let address = UInt(bitPattern: pointer)
             let alignmentRemainder = pageSize > 0 ? address % UInt(pageSize) : UInt.max
-            let sizeRemainder = pageSize > 0 ? Self.regionSize % pageSize : -1
+            let sizeRemainder = pageSize > 0 ? Self.regionSize % Int(pageSize) : -1
             NSLog("[ZNMemoryHelper] mmap success pointer=%p size=%ld pageSize=%d addressModuloPage=%llu sizeModuloPage=%d errnoAfterMmap=%d", pointer, Self.regionSize, pageSize, alignmentRemainder, sizeRemainder, mmapErrno)
             guard pageSize > 0, alignmentRemainder == 0, sizeRemainder == 0 else {
                 throw failure("ZNMemoryHelper", 5, "mmap region is not page aligned or size is not a page multiple")
