@@ -51,7 +51,7 @@ static BOOL ZNGuestIsNxNative(void) {
 static BOOL ZNGuestHUDEnabled(void) {
     // TweakLoader already exposes the host/guest shared defaults through this
     // category; avoid linking LiveContainer's LCSharedUtils class into dylib.
-    return [NSUserDefaults.lcSharedDefaults boolForKey:@"StrataMemoryOverlay"];
+    return [NSUserDefaults.lcSharedDefaults boolForKey:@"ZNHUDEnabled"];
 }
 
 static uint64_t ZNGuestUsedBytes(void) {
