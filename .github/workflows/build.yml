@@ -11,11 +11,12 @@ on:
       - codex/ram-donor-shared-memory-ui
       - codex/zn-donor-adapter-no-launcher-v1
       - codex/zn-full-switch-ui-donor-merge
+      - codex/zn-hud-donor-status
 
 jobs:
   build:
     name: Build using xcodebuild command
-    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-signed-entitlement-audit' || github.ref == 'refs/heads/codex/ram-donor-xpc-alloc-test' || github.ref == 'refs/heads/codex/shared-memory-rw-proof' || github.ref == 'refs/heads/codex/ram-donor-shared-memory-ui' || github.ref == 'refs/heads/codex/zn-donor-adapter-no-launcher-v1' || github.ref == 'refs/heads/codex/zn-full-switch-ui-donor-merge' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-signed-entitlement-audit' || github.ref == 'refs/heads/codex/ram-donor-xpc-alloc-test' || github.ref == 'refs/heads/codex/shared-memory-rw-proof' || github.ref == 'refs/heads/codex/ram-donor-shared-memory-ui' || github.ref == 'refs/heads/codex/zn-donor-adapter-no-launcher-v1' || github.ref == 'refs/heads/codex/zn-full-switch-ui-donor-merge' || github.ref == 'refs/heads/codex/zn-hud-donor-status' || github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     env:
       scheme: LiveContainer
@@ -135,7 +136,7 @@ jobs:
               entry = catalog["strings"][key]
               assert entry["localizations"]["en"]["stringUnit"]["value"]
               assert entry["localizations"]["my"]["stringUnit"]["value"]
-          assert 'metric("RAM Limit", "4 GB")' in overlay and 'metric("Donor", "OFF")' in overlay
+          assert 'metric("RAM Limit", "4 GB")' in overlay and 'metric("Donor Status", donorStatusLabel)' in overlay
           print("PASS: memory timer, disabled controller skins, live ZN HUD labels, plist metadata and Burmese native UI strings.")
           PY
 
