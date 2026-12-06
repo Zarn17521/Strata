@@ -184,3 +184,28 @@ The existing `appInfo[@"endpoint"]` code path is a promising *mechanism preceden
 Separately, the helper's App Group entitlement and final signed identity must be resolved before any App Group-backed region design can be considered. Do not add a guessed group identifier or claim the helper and LiveProcess share a group based only on LiveProcess's entitlement placeholders.
 
 No runtime source was changed in this follow-up. No build, archive, IPA signature inspection, helper launch, XPC handshake, mapping, or device test was performed. Keep the NxNative donor provider absent and native allocator fallback active until the primary launch transport and signed entitlements are proven.
+
+
+## Primary guest launch endpoint insertion point (2026-12-06, verified)
+
+The primary guest-launch path has now been traced to `MultitaskSupport/AppSceneViewController.m`, not the guest-app-extension hook:
+
+1. `LCUtils.launchMultitaskGuestApp(...)` creates an `AppSceneViewController` for the selected guest.
+2. `AppSceneViewController.initWithBundleId:dataUUID:delegate:jitToken:` obtains the real `LiveProcess` `NSExtension` object using `LCUtils.liveProcessBundleIdentifier`.
+3. It builds the primary launch `NSExtensionItem` and a mutable `userInfo` dictionary containing `hostUrlScheme`, `selected`, `selectedContainer`, bookmarks, `lcHomePath`, and the diagnostics App Group.
+4. It assigns `item.userInfo = userInfo` and starts the primary LiveProcess request using `[_extension beginExtensionRequestWithInputItems:@[item] completion:...]`.
+5. `LiveProcess/main.m` receives that exact first input item's `userInfo` as `appInfo`.
+
+This is the actual primary-launch endpoint insertion point. A host-created `NSXPCListenerEndpoint` could technically be added to this request dictionary, and the LiveProcess process can receive it as part of `appInfo`. The earlier SideStore-only `appInfo[@"endpoint"]` consumer is a separate feature and should not be reused or overloaded.
+
+### Implementation shape (not yet implemented)
+
+- Host side: create a dedicated anonymous `NSXPCListener` for the lifetime of the `AppSceneViewController` request; export a narrow versioned donor-broker protocol; add its endpoint under a new key such as `znDonorEndpointV1` to the primary launch `userInfo`; retain listener/delegate/session state until request completion, cancellation, interruption, or teardown.
+- Guest side: add a LiveProcess-compiled bootstrap provider that reads the endpoint from the primary `appInfo`, validates the expected protocol version and guest identity, and exposes the exact `ZNLiveProcessDonorBootstrap.copyBootstrap` contract expected by NxNative. It must not synthesize an endpoint or silently reuse the SideStore `endpoint` key.
+- Broker: host owns authorization, quotas, region lifecycle, and the existing helper's XPCSession. It should validate guest bundle ID, app-group ID, session token, byte limits, alignment, purpose allowlist, and state transitions before forwarding any helper operation.
+- First test: implement only versioned ping/pong over this newly explicit endpoint, with no allocation and no App Group file creation. Then test interruption/cancellation and request teardown. Only after that should it bridge to the 128 MiB diagnostic helper and prove mapping/nonce/release.
+- Keep production pool publication disabled. The current helper is still bound to `com.kdt.livecontainer` and has no App Group entitlement; both require a deliberate signing-aware change before it can back a guest region.
+
+### Scope correction
+
+The primary guest launch does not currently pass any donor endpoint. The code path above is a confirmed insertion point, not a working donor transport. No source code or runtime behavior was changed in this audit. No Xcode build, signed archive, XPC handshake, shared mapping, or device test was performed.
