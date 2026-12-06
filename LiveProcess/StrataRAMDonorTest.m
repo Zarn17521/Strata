@@ -303,7 +303,7 @@ static NSArray<NSDictionary *> *ZNRunVirtualMappingCapacityStages(NSString *appG
             @"requestedVirtualBytes": @(requestedBytes),
             @"mappedVirtualBytes": @(mapPassed ? requestedBytes : 0),
             @"samplePagesTouched": @(samplePages),
-            @"sampleBytesTouched": @(samplePages * (NSUInteger)getpagesize()),
+            @"sampleBytesTouched": @(samplePages),
             @"mmapPassed": @(mapPassed),
             @"sampleWriteReadPassed": @(samplePassed),
             @"munmapPassed": @(unmapPassed),
