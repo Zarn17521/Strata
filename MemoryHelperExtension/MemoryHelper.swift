@@ -55,7 +55,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                 reply["size"] = Int64(requestedSize)
                 reply["marker"] = Self.initialMarker
                 reply["helperStage"] = "shared region exported"
-                print("[ZNMemoryHelper] allocate reply packed: shared region exported size=\(Self.regionSize)")
+                print("[ZNMemoryHelper] allocate reply packed: shared region exported size=\(requestedSize)")
             case "verify":
                 let expected = message["nonce", as: UInt64.self]
                 guard let expected else {
@@ -117,9 +117,9 @@ private final class ZNMemoryPeer: XPCPeerHandler {
     }
 
     private func allocateRegion(_ requestedSize: Int) throws -> xpc_object_t {
-        guard requestedSize >= 4 * 1024 * 1024, requestedSize <= 128 * 1024 * 1024,
+        guard requestedSize >= 4 * 1024 * 1024, requestedSize <= 1024 * 1024 * 1024,
               requestedSize.isMultiple(of: 4096) else {
-            throw failure("ZNMemoryHelper.Request", 7, "requested shared-memory size is outside the supported 4–128 MiB range")
+            throw failure("ZNMemoryHelper.Request", 7, "requested shared-memory size is outside the supported 4 MiB–1 GiB range")
         }
         return try mapping.withLock { current in
             guard case nil = current else {
@@ -131,7 +131,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             // xpc_shmem_create exports this page-aligned anonymous VM region.
             let pageSize = getpagesize()
             errno = 0
-            print("[ZNMemoryHelper] mmap begin size=\(Self.regionSize) pageSize=\(pageSize)")
+            print("[ZNMemoryHelper] mmap begin size=\(requestedSize) pageSize=\(pageSize)")
             let raw = mmap(
                 nil,
                 requestedSize,
@@ -160,7 +160,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             pointer.storeBytes(of: Self.initialMarker, as: UInt64.self)
 
             errno = 0
-            print("[ZNMemoryHelper] zn_create_shared_memory begin pointer=\(pointer) size=\(Self.regionSize)")
+            print("[ZNMemoryHelper] zn_create_shared_memory begin pointer=\(pointer) size=\(requestedSize)")
             let shared = zn_create_shared_memory(pointer, requestedSize)
             let shmemErrno = errno
             guard let shared else {
@@ -176,8 +176,8 @@ private final class ZNMemoryPeer: XPCPeerHandler {
 
     private func releaseMapping() -> Int32 {
         mapping.withLock { current in
-            guard let current else { return 0 }
-            guard munmap(current.pointer, current.size) == 0 else { return errno == 0 ? EIO : errno }
+            guard let existing = current else { return 0 }
+            guard munmap(existing.pointer, existing.size) == 0 else { return errno == 0 ? EIO : errno }
             current = nil
             return 0
         }
