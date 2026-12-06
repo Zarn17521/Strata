@@ -51,6 +51,7 @@ struct StrataSettingsApp: View {
         [
             Entry(id: "jit", title: "JIT", symbol: "bolt.fill", tint: .yellow, section: "Performance", keywords: "jit enabler stikjit debugger script universal localdevvpn pairing") { AnyView(LiveBoardJITSetup()) },
             Entry(id: "memory", title: "Memory & Signing", symbol: "memorychip", tint: .green, section: "Performance", keywords: "ram memory limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
+            Entry(id: "hud", title: "ZN’s HUD", symbol: "gauge.with.needle", tint: .cyan, section: "Performance", keywords: "floating overlay fps used ram free ram donated ram draggable game hud") { AnyView(StrataHUDSettingsView()) },
             Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
             Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "System", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
             Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Performance", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
@@ -183,10 +184,10 @@ struct StrataSettingsApp: View {
             Toggle(isOn: $resumeAfterSystemClose) { row("Reopen app after iOS closes it", symbol: "arrow.uturn.backward.circle.fill", tint: .green) }
         } header: { Text("Multitasking") } footer: { Text("Keep alive plays silent audio while you're in another app so the game isn't suspended. Uses more battery. Seamless switching returns to a running app where you left it instead of restarting it. Turn off for apps that misbehave; HostJIT, Classic Mode and Request Game Mode always run inside Strata.") }
         Section {
-            link("jit"); link("memory")
+            link("jit"); link("memory"); link("hud")
             Toggle(isOn: Binding(get: { memoryOverlay }, set: { memoryOverlay = $0; StrataMemoryOverlay.shared.apply() })) { row("Memory overlay", symbol: "gauge.with.needle", tint: .green) }
             link("gameoptimization"); link("storage")
-        } header: { Text("Performance") } footer: { Text("Low Memory Mode reduces artwork memory. Relaunch NxNative to apply the skin change. The overlay shows memory usage, limits and peaks for each process.") }
+        } header: { Text("Performance") } footer: { Text("Low Memory Mode reduces artwork memory. Relaunch NxNative to apply the skin change. ZN’s HUD shows live FPS and memory samples when available. Donated RAM is shown only when an active donor adapter reports verified in-use bytes.") }
         Section("System") { link("runtime"); link("refresh"); link("identity"); link("framegen"); link("advanced") }
         Section("About") {
             link("about")
