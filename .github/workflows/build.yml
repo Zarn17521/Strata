@@ -10,11 +10,12 @@ on:
       - codex/shared-memory-rw-proof
       - codex/ram-donor-shared-memory-ui
       - codex/zn-donor-adapter-no-launcher-v1
+      - codex/zn-full-switch-ui-donor-merge
 
 jobs:
   build:
     name: Build using xcodebuild command
-    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-signed-entitlement-audit' || github.ref == 'refs/heads/codex/ram-donor-xpc-alloc-test' || github.ref == 'refs/heads/codex/shared-memory-rw-proof' || github.ref == 'refs/heads/codex/ram-donor-shared-memory-ui' || github.ref == 'refs/heads/codex/zn-donor-adapter-no-launcher-v1' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-signed-entitlement-audit' || github.ref == 'refs/heads/codex/ram-donor-xpc-alloc-test' || github.ref == 'refs/heads/codex/shared-memory-rw-proof' || github.ref == 'refs/heads/codex/ram-donor-shared-memory-ui' || github.ref == 'refs/heads/codex/zn-donor-adapter-no-launcher-v1' || github.ref == 'refs/heads/codex/zn-full-switch-ui-donor-merge' || github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     env:
       scheme: LiveContainer
@@ -112,6 +113,7 @@ jobs:
           assert "dispatch_source_set_cancel_handler(timer, ^{ diagnosticsTimer = nil; });" not in memory
           guest = Path("LiveContainer/StrataGuestControls.m").read_text()
           assert "Controller skin rendering is disabled" in guest
+          assert "static BOOL StrataNxSkinIsEnabled(NSString *group)" in guest and "return NO;" in guest
           home = Path("LiveContainerSwiftUI/Views/LiveBoardHomeScreen.swift").read_text()
           console = Path("LiveContainerSwiftUI/Views/LiveBoardConsoleScreen.swift").read_text()
           settings = Path("LiveContainerSwiftUI/Views/StrataSettingsApp.swift").read_text()
@@ -122,7 +124,7 @@ jobs:
           assert "LiveBoardOrientation.setLandscape(false" not in console
           overlay = Path("LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").read_text()
           assert "StrataMemoryOverlay.shared.apply()" in launcher
-          assert all(label in overlay for label in ("FPS", "Used RAM", "Free RAM", "Donate RAM", "DragGesture"))
+          assert all(label in overlay for label in ("FPS", "Used RAM", "Free RAM", "Donated RAM", "DragGesture"))
           assert "Color.black.opacity(0.90)" in overlay and "foregroundStyle(Color.white)" in overlay
           assert "prepare_zn_icon.py" not in Path(".github/build_github.sh").read_text()
           assert "ZNInstallStandaloneHUD" not in guest
@@ -133,7 +135,8 @@ jobs:
               entry = catalog["strings"][key]
               assert entry["localizations"]["en"]["stringUnit"]["value"]
               assert entry["localizations"]["my"]["stringUnit"]["value"]
-          print("PASS: memory timer, retired skin/HUD/rotation features, plist metadata and Burmese native UI strings.")
+          assert '"Donated RAM", "0 MB"' in overlay
+          print("PASS: memory timer, disabled controller skins, live ZN HUD labels, plist metadata and Burmese native UI strings.")
           PY
 
       - name: Verify RAM Donor runtime harness source
