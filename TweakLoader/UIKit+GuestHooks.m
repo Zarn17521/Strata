@@ -5,6 +5,141 @@
 #import <LocalAuthentication/LocalAuthentication.h>
 #import "Localization.h"
 
+// ZN Guest HUD: this code runs inside the imported NxNative guest process,
+// not in the LiveContainer home screen. It is deliberately read-only and touch-through.
+#import <QuartzCore/QuartzCore.h>
+#import <mach/mach.h>
+#import <os/proc.h>
+
+static uint64_t ZNGuestPresentedFrames = 0;
+static IMP ZNGuestOriginalNextDrawable = NULL;
+static char ZNGuestHUDLabelKey;
+static uint64_t ZNGuestPreviousFrames = 0;
+static CFTimeInterval ZNGuestPreviousSample = 0;
+
+static id ZNGuestNextDrawable(id layer, SEL selector) {
+    id drawable = ((id (*)(id, SEL))ZNGuestOriginalNextDrawable)(layer, selector);
+    SEL handlerSelector = NSSelectorFromString(@"addPresentedHandler:");
+    if (drawable && [drawable respondsToSelector:handlerSelector]) {
+        void (^handler)(id) = ^(id presented) {
+            double shown = 0;
+            @try { shown = [[presented valueForKey:@"presentedTime"] doubleValue]; }
+            @catch (__unused NSException *exception) {}
+            if (shown > 0) @synchronized ([UIApplication class]) { ZNGuestPresentedFrames++; }
+        };
+        ((void (*)(id, SEL, id))objc_msgSend)(drawable, handlerSelector, handler);
+    }
+    return drawable;
+}
+
+static void ZNGuestInstallFrameCounter(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        Method method = class_getInstanceMethod(CAMetalLayer.class, @selector(nextDrawable));
+        if (!method) return;
+        ZNGuestOriginalNextDrawable = method_getImplementation(method);
+        method_setImplementation(method, (IMP)ZNGuestNextDrawable);
+    });
+}
+
+static BOOL ZNGuestIsNxNative(void) {
+    NSString *identifier = NSUserDefaults.lcGuestAppId.lowercaseString ?: @"";
+    return [identifier hasPrefix:@"org.nxnative"];
+}
+
+static BOOL ZNGuestHUDEnabled(void) {
+    NSString *group = [LCSharedUtils appGroupID];
+    if (!group.length || [group isEqualToString:@"Unknown"]) return NO;
+    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:group];
+    return [shared boolForKey:@"StrataMemoryOverlay"];
+}
+
+static uint64_t ZNGuestUsedBytes(void) {
+    struct mach_task_basic_info info = {0};
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, (task_info_t)&info, &count) != KERN_SUCCESS) return 0;
+    return (uint64_t)info.resident_size;
+}
+
+static NSString *ZNGuestMB(uint64_t bytes) {
+    return [NSString stringWithFormat:@"%.0f MB", (double)bytes / (1024.0 * 1024.0)];
+}
+
+static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
+    if (!window || !label) return;
+    if (!ZNGuestHUDEnabled()) { label.hidden = YES; return; }
+    label.hidden = NO;
+    CFTimeInterval now = CACurrentMediaTime();
+    double fps = 0;
+    @synchronized ([UIApplication class]) {
+        if (ZNGuestPreviousSample > 0 && now > ZNGuestPreviousSample) {
+            fps = (double)(ZNGuestPresentedFrames - ZNGuestPreviousFrames) / (now - ZNGuestPreviousSample);
+        }
+        ZNGuestPreviousFrames = ZNGuestPresentedFrames;
+        ZNGuestPreviousSample = now;
+    }
+    uint64_t used = ZNGuestUsedBytes();
+    size_t freeBytes = os_proc_available_memory();
+    label.text = [NSString stringWithFormat:@"FPS  %.0f   Used RAM  %@\nFree RAM  %@   Donated RAM  0 MB",
+                  fps, ZNGuestMB(used), ZNGuestMB((uint64_t)freeBytes)];
+    label.frame = CGRectMake(12, 54, MIN(310, MAX(230, window.bounds.size.width - 24)), 54);
+    [window bringSubviewToFront:label];
+}
+
+static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
+    if (!ZNGuestIsNxNative() || !window || !window.rootViewController) return;
+    UIView *root = window.rootViewController.viewIfLoaded;
+    __block BOOL foundGameView = NO;
+    __block void (^scan)(UIView *, NSUInteger);
+    scan = ^(UIView *view, NSUInteger depth) {
+        if (!view || depth > 16 || foundGameView) return;
+        if ([NSStringFromClass(view.class) isEqualToString:@"DmGameView"]) { foundGameView = YES; return; }
+        for (UIView *child in view.subviews) scan(child, depth + 1);
+    };
+    scan(root, 0);
+    if (!foundGameView) {
+        if (attempt < 20) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ ZNGuestTryInstallHUD(window, attempt + 1); });
+        return;
+    }
+    UILabel *label = objc_getAssociatedObject(window, &ZNGuestHUDLabelKey);
+    if (!label) {
+        label = [[UILabel alloc] initWithFrame:CGRectMake(12, 54, 280, 54)];
+        label.numberOfLines = 2;
+        label.font = [UIFont monospacedDigitSystemFontOfSize:10 weight:UIFontWeightSemibold];
+        label.textColor = UIColor.whiteColor;
+        label.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.90];
+        label.layer.cornerRadius = 9;
+        label.clipsToBounds = YES;
+        label.textAlignment = NSTextAlignmentLeft;
+        label.layoutMargins = UIEdgeInsetsMake(6, 8, 6, 8);
+        label.userInteractionEnabled = NO;
+        label.hidden = !ZNGuestHUDEnabled();
+        [window addSubview:label];
+        objc_setAssociatedObject(window, &ZNGuestHUDLabelKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [NSTimer scheduledTimerWithTimeInterval:1.0 repeats:YES block:^(__unused NSTimer *timer) {
+            if (window.hidden || !window.rootViewController) return;
+            ZNGuestRefreshHUD(window, label);
+        }];
+    }
+    ZNGuestRefreshHUD(window, label);
+}
+
+static void ZNGuestHUDStart(void) {
+    if (!ZNGuestIsNxNative()) return;
+    ZNGuestInstallFrameCounter();
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserverForName:UIWindowDidBecomeVisibleNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        if ([note.object isKindOfClass:UIWindow.class]) ZNGuestTryInstallHUD(note.object, 0);
+    }];
+    [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+        for (UIWindow *window in UIApplication.sharedApplication.windows) ZNGuestTryInstallHUD(window, 0);
+    }];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        for (UIWindow *window in UIApplication.sharedApplication.windows) ZNGuestTryInstallHUD(window, 0);
+    });
+}
+
+
 UIInterfaceOrientation LCOrientationLock = UIInterfaceOrientationUnknown;
 NSMutableArray<NSString*>* LCSupportedUrlSchemes = nil;
 BOOL launchURLProcessed = NO;
@@ -12,6 +147,7 @@ BOOL launchURLProcessed = NO;
 __attribute__((constructor))
 static void UIKitGuestHooksInit() {
     if(!NSUserDefaults.lcGuestAppId) return;
+    dispatch_async(dispatch_get_main_queue(), ^{ ZNGuestHUDStart(); });
     swizzle(UIApplication.class, @selector(_applicationOpenURLAction:payload:origin:), @selector(hook__applicationOpenURLAction:payload:origin:));
     swizzle(UIApplication.class, @selector(_connectUISceneFromFBSScene:transitionContext:), @selector(hook__connectUISceneFromFBSScene:transitionContext:));
     swizzle(UIApplication.class, @selector(openURL:options:completionHandler:), @selector(hook_openURL:options:completionHandler:));
