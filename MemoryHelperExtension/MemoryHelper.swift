@@ -53,7 +53,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                     return pointer.load(fromByteOffset: MemoryLayout<UInt64>.size, as: UInt64.self)
                 }
                 guard observed == expected else {
-                    throw failure("ZNMemoryHelper.Verify", 3, "host nonce mismatch; observed \\(String(describing: observed))")
+                    throw failure("ZNMemoryHelper.Verify", 3, "host nonce mismatch; observed \(String(describing: observed))")
                 }
                 reply["verified"] = true
                 reply["nonce"] = expected
@@ -124,7 +124,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
 
     private func posixFailure(_ operation: String) -> NSError {
         let code = errno
-        return failure(NSPOSIXErrorDomain, code, "\\(operation): \\(String(cString: strerror(code)))")
+        return failure(NSPOSIXErrorDomain, code, "\(operation): \(String(cString: strerror(code)))")
     }
 
     private func failure(_ domain: String, _ code: Int32, _ message: String) -> NSError {
