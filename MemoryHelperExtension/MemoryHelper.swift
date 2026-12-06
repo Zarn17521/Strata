@@ -53,7 +53,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                     return pointer.load(fromByteOffset: MemoryLayout<UInt64>.size, as: UInt64.self)
                 }
                 guard observed == expected else {
-                    throw failure("ZNMemoryHelper.Verify", 3, "host nonce mismatch; observed \(String(describing: observed))")
+                    throw failure("ZNMemoryHelper.Verify", 3, "host nonce mismatch; observed \\(String(describing: observed))")
                 }
                 reply["verified"] = true
                 reply["nonce"] = expected
@@ -84,28 +84,20 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                 throw failure("ZNMemoryHelper", 1, "a shared-memory allocation is already active")
             }
 
-            // mkstemp is available to Swift on iOS, unlike the variadic
-            // shm_open declaration. Unlink immediately: the open descriptor
-            // keeps the backing file alive for the shared mapping.
-            // App extensions cannot write to the global /tmp directory.
-            // Use this helper process's sandboxed temporary directory instead.
-            let temporaryPath = URL(fileURLWithPath: NSTemporaryDirectory())
-                .appendingPathComponent("zn-memory-lab-XXXXXX")
-                .path
-            var template = Array(temporaryPath.utf8CString)
-            let fd = template.withUnsafeMutableBufferPointer { buffer -> Int32 in
-                guard let baseAddress = buffer.baseAddress else { return -1 }
-                return mkstemp(baseAddress)
+            // Avoid filesystem-backed temporary files: ExtensionKit helper
+            // processes may not have a writable temporary-file location.
+            // xpc_shmem_create exports this page-aligned anonymous VM region.
+            let raw = mmap(
+                nil,
+                Self.regionSize,
+                PROT_READ | PROT_WRITE,
+                MAP_SHARED | MAP_ANON,
+                -1,
+                0
+            )
+            guard let pointer = raw, pointer != MAP_FAILED else {
+                throw posixFailure("mmap(MAP_SHARED | MAP_ANON)")
             }
-            guard fd >= 0 else { throw posixFailure("mkstemp") }
-            _ = template.withUnsafeBufferPointer { buffer in
-                buffer.baseAddress.map { unlink($0) }
-            }
-            defer { _ = close(fd) }
-
-            guard ftruncate(fd, off_t(Self.regionSize)) == 0 else { throw posixFailure("ftruncate") }
-            let raw = mmap(nil, Self.regionSize, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0)
-            guard let pointer = raw, pointer != MAP_FAILED else { throw posixFailure("mmap(MAP_SHARED)") }
 
             var retained = false
             defer { if !retained { _ = munmap(pointer, Self.regionSize) } }
@@ -132,7 +124,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
 
     private func posixFailure(_ operation: String) -> NSError {
         let code = errno
-        return failure(NSPOSIXErrorDomain, code, "\(operation): \(String(cString: strerror(code)))")
+        return failure(NSPOSIXErrorDomain, code, "\\(operation): \\(String(cString: strerror(code)))")
     }
 
     private func failure(_ domain: String, _ code: Int32, _ message: String) -> NSError {
