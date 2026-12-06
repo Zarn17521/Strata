@@ -7,6 +7,7 @@
 
 #import <dlfcn.h>
 #import "StrataJITGuestGate.h"
+#import "ZNDonorControlPing.h"
 #import "StrataGuestMemory.h"
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../LiveContainer/StrataRuntimePath.h"
@@ -37,6 +38,58 @@ static NSDictionary *retrievedAppInfo;
 }
 @end
 
+static NSXPCConnection *gZNDonorControlPingConnection = nil;
+
+static void ZNDonorFinishControlPing(NSXPCConnection *connection) {
+    if (!connection) return;
+    if (gZNDonorControlPingConnection == connection) {
+        gZNDonorControlPingConnection = nil;
+    }
+    [connection invalidate];
+}
+
+static void ZNDonorStartControlPing(NSDictionary *appInfo) {
+    id endpointValue = appInfo[@"znDonorPingEndpointV1"];
+    NSString *nonce = [appInfo[@"znDonorPingNonceV1"] isKindOfClass:NSString.class] ? appInfo[@"znDonorPingNonceV1"] : nil;
+    NSString *guestBundleID = [appInfo[@"selected"] isKindOfClass:NSString.class] ? appInfo[@"selected"] : nil;
+    if (![endpointValue isKindOfClass:NSXPCListenerEndpoint.class] || !nonce.length || !guestBundleID.length) {
+        NSLog(@"[ZN Donor Ping] Invalid or incomplete launch metadata; diagnostic channel skipped.");
+        return;
+    }
+
+    NSXPCConnection *connection = [[NSXPCConnection alloc] initWithListenerEndpoint:(NSXPCListenerEndpoint *)endpointValue];
+    connection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorControlPingV1)];
+    __weak NSXPCConnection *weakConnection = connection;
+    connection.interruptionHandler = ^{
+        NSXPCConnection *strongConnection = weakConnection;
+        NSLog(@"[ZN Donor Ping] Guest control connection interrupted.");
+        if (strongConnection) ZNDonorFinishControlPing(strongConnection);
+    };
+    connection.invalidationHandler = ^{
+        NSXPCConnection *strongConnection = weakConnection;
+        if (strongConnection && gZNDonorControlPingConnection == strongConnection) {
+            gZNDonorControlPingConnection = nil;
+        }
+    };
+    gZNDonorControlPingConnection = connection;
+    [connection resume];
+
+    id<ZNDonorControlPingV1> proxy = (id<ZNDonorControlPingV1>)[connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+        NSLog(@"[ZN Donor Ping] Guest control-channel error: %@.", error.localizedDescription);
+        NSXPCConnection *strongConnection = weakConnection;
+        if (strongConnection) ZNDonorFinishControlPing(strongConnection);
+    }];
+    [proxy znDonorPingWithProtocolVersion:1 guestBundleID:guestBundleID nonce:nonce
+        reply:^(NSUInteger protocolVersion, NSString *replyNonce, BOOL accepted) {
+            BOOL verified = accepted && protocolVersion == 1 && [replyNonce isEqualToString:nonce];
+            NSLog(@"[ZN Donor Ping] %@ (protocol %lu, guest %@).",
+                  verified ? @"Host handshake PASS" : @"Host handshake FAIL",
+                  (unsigned long)protocolVersion, guestBundleID);
+            NSXPCConnection *strongConnection = weakConnection;
+            if (strongConnection) ZNDonorFinishControlPing(strongConnection);
+        }];
+}
+
 extern int LiveContainerMain(int argc, char *argv[]);
 static char **_envp, **_apple = NULL;
 int LiveProcessMain(int argc, char *argv[]) {
@@ -62,6 +115,8 @@ int LiveProcessMain(int argc, char *argv[]) {
         return payloadEntry(argc, argv, _envp, _apple);
     }
     
+
+    ZNDonorStartControlPing(appInfo);
 
     // Set LiveContainer's home path
     setenv("LP_HOME_PATH", getenv("HOME"), 1);
