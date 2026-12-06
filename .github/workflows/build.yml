@@ -294,7 +294,7 @@ jobs:
           path: ${{ env.archive_path }}.xcarchive.tar
       - name: Create IPA
         run: |
-          sh .github/build_github.sh
+          bash .github/build_github.sh
 
       - name: Upload a Build Artifact
         uses: actions/upload-artifact@v7
