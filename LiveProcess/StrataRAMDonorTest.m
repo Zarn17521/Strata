@@ -397,11 +397,11 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
         BOOL repeatedCyclesPassed = repeatedCycles.count == 5;
         for (NSDictionary *cycle in repeatedCycles) if (!stagePassed(cycle)) repeatedCyclesPassed = NO;
 
-        // Verify the Host Donor Manager enforces its 64 MiB active-region cap.
-        // A 64 MiB reservation must succeed; a concurrent 16 MiB request must be
-        // rejected and cleaned without disturbing the first reservation.
+        // Verify the Host Donor Manager enforces its 768 MiB active-region cap.
+        // A sparse 768 MiB reservation must succeed; a concurrent 16 MiB request
+        // must be rejected and cleaned without disturbing the first reservation.
         NSMutableDictionary *managerCapacity = [@{
-            @"activeLimitBytes": @(64ull * 1024ull * 1024ull),
+            @"activeLimitBytes": @(768ull * 1024ull * 1024ull),
             @"firstRegionAccepted": @NO, @"overLimitRejected": @NO,
             @"firstRegionReleased": @NO, @"rejectedBackingFileRemoved": @NO, @"passed": @NO
         } mutableCopy];
@@ -415,8 +415,8 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             dispatch_semaphore_t firstPrepared = dispatch_semaphore_create(0);
             __block BOOL firstAccepted = NO;
             id<ZNRAMDonorTestHost> capacityProxy = [capacityConnection remoteObjectProxyWithErrorHandler:^(NSError *error) { (void)error; dispatch_semaphore_signal(firstPrepared); }];
-            [capacityProxy prepareSharedMemoryStage:firstToken sizeMB:64 reply:^(BOOL ok, uint64_t pid, uint64_t address, uint64_t bytes, NSString *message) {
-                (void)pid; (void)address; (void)message; firstAccepted = ok && bytes == 64ull * 1024ull * 1024ull; dispatch_semaphore_signal(firstPrepared);
+            [capacityProxy prepareSharedMemoryStage:firstToken sizeMB:768 reply:^(BOOL ok, uint64_t pid, uint64_t address, uint64_t bytes, NSString *message) {
+                (void)pid; (void)address; (void)message; firstAccepted = ok && bytes == 768ull * 1024ull * 1024ull; dispatch_semaphore_signal(firstPrepared);
             }];
             BOOL firstReply = ZNWaitForReply(firstPrepared, 15.0);
             managerCapacity[@"firstRegionAccepted"] = @(firstReply && firstAccepted);
@@ -431,7 +431,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             managerCapacity[@"overLimitRejected"] = @(overLimitRejected);
             dispatch_semaphore_t releasedSignal = dispatch_semaphore_create(0); __block BOOL firstReleased = NO;
             id<ZNRAMDonorTestHost> releaseProxy = [capacityConnection remoteObjectProxyWithErrorHandler:^(NSError *error) { (void)error; dispatch_semaphore_signal(releasedSignal); }];
-            [releaseProxy finishSharedMemoryStage:firstToken sizeMB:64 guestMunmapPassed:YES reply:^(BOOL hostUnmapped, BOOL unlinked, BOOL released, uint64_t address, NSString *message) {
+            [releaseProxy finishSharedMemoryStage:firstToken sizeMB:768 guestMunmapPassed:YES reply:^(BOOL hostUnmapped, BOOL unlinked, BOOL released, uint64_t address, NSString *message) {
                 (void)address; (void)message; firstReleased = hostUnmapped && unlinked && released; dispatch_semaphore_signal(releasedSignal);
             }];
             BOOL releaseReply = ZNWaitForReply(releasedSignal, 15.0);
