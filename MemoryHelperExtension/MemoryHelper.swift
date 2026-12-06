@@ -52,7 +52,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                 let requestedSize = Int(message["size"] as Int64? ?? Int64(Self.regionSize))
                 let region = try allocateRegion(requestedSize)
                 reply["region"] = region
-                reply["size"] = Int64(Self.regionSize)
+                reply["size"] = Int64(requestedSize)
                 reply["marker"] = Self.initialMarker
                 reply["helperStage"] = "shared region exported"
                 print("[ZNMemoryHelper] allocate reply packed: shared region exported size=\(Self.regionSize)")
@@ -122,7 +122,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             throw failure("ZNMemoryHelper.Request", 7, "requested shared-memory size is outside the supported 4–128 MiB range")
         }
         return try mapping.withLock { current in
-            guard current == nil else {
+            guard case nil = current else {
                 throw failure("ZNMemoryHelper", 1, "a shared-memory allocation is already active")
             }
 
