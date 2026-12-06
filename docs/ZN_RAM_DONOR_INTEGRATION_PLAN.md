@@ -209,3 +209,37 @@ This is the actual primary-launch endpoint insertion point. A host-created `NSXP
 ### Scope correction
 
 The primary guest launch does not currently pass any donor endpoint. The code path above is a confirmed insertion point, not a working donor transport. No source code or runtime behavior was changed in this audit. No Xcode build, signed archive, XPC handshake, shared mapping, or device test was performed.
+
+
+## Primary launch lifecycle and target-membership audit (2026-12-06)
+
+A further source/project audit inspected the complete relevant lifecycle methods in `MultitaskSupport/AppSceneViewController.m` and the synchronized Xcode target membership.
+
+### Confirmed lifecycle hooks
+
+- The primary LiveProcess request installs both `setRequestCancellationBlock` and `setRequestInterruptionBlock`; each invokes `appTerminationCleanUp`.
+- `appTerminationCleanUp` is idempotent through `_isAppTerminationCleanUpCalled`, invalidates the scene/presenter, and unregisters the multitask container. It currently does not own or invalidate a donor listener because no donor listener exists yet.
+- `terminate` sends SIGTERM to the LiveProcess request and schedules SIGKILL after three seconds. It does not itself invalidate a future donor listener; a broker implementation must explicitly make teardown idempotent and cover this path.
+- There is no custom `dealloc` implementation in the inspected `AppSceneViewController.m`. Do not rely on deallocation as the only listener cleanup mechanism.
+- The extension request completion callback can fail to return an identifier; this path reports a launch failure. A future broker must also close its listener if request creation fails.
+
+### Confirmed Xcode target membership
+
+- `MultitaskSupport/AppSceneViewController.m` belongs to the LiveContainer host target's synchronized source group, not the LiveProcess target.
+- `LiveProcess` is its own `com.apple.product-type.app-extension` target with a synchronized source group rooted at `LiveProcess/`. Its sources build phase is synchronized; `Info.plist` is excluded from automatic source membership.
+- `LiveContainer/ZNMemoryDonorClient.swift` is explicitly added to the LiveContainer host target's Sources phase. It is not a LiveProcess source.
+- Consequently, a guest bootstrap source must be added beneath `LiveProcess/` (or explicitly added to that target); adding it beneath `LiveContainer/` would compile it into the wrong process unless the project membership is deliberately changed.
+
+### Important unresolved transport validation
+
+The primary launch insertion point is confirmed, but this audit does not prove that an `NSXPCListenerEndpoint` survives serialization through `NSExtensionItem.userInfo` on the target iOS versions and SideStore signing configuration. The existing `builtinSideStore` endpoint consumer is only a precedent for the receiving-side API, not a proof of the new primary-request transfer. Before writing runtime code, validate endpoint transfer with a minimal, isolated host-to-LiveProcess ping/pong experiment and confirm the endpoint API availability on the deployment target.
+
+### Updated implementation gate
+
+1. Define a dedicated, versioned broker protocol and identity fields without changing the existing SideStore `endpoint` key.
+2. Confirm endpoint transfer/decoding in a minimal signed LiveProcess build; if it fails, stop and evaluate a supported alternative rather than fabricating a bootstrap.
+3. Retain the host listener strongly for the request lifetime and invalidate it on request-creation failure, cancellation, interruption, explicit termination, and idempotent cleanup.
+4. Compile the guest receiver/provider into the `LiveProcess` target and test ping/pong only.
+5. Keep helper allocation, shared-region mapping, and NxNative allocator publication disabled until the control channel and teardown tests pass.
+
+No runtime source or project configuration was changed in this checkpoint. This is a documentation-only audit update; no build, signed IPA, XPC transfer, or device test was run.
