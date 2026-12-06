@@ -89,7 +89,7 @@ struct StrataMemoryOverlayView: View {
                 metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
                 metric("RAM Limit", "4 GB")
                 metric("Available", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
-                metric("Donor", "OFF")
+                metric("Donor Status", "OFF")
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
