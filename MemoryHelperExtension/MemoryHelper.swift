@@ -87,7 +87,12 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             // mkstemp is available to Swift on iOS, unlike the variadic
             // shm_open declaration. Unlink immediately: the open descriptor
             // keeps the backing file alive for the shared mapping.
-            var template = Array("/tmp/zn-memory-lab-XXXXXX".utf8CString)
+            // App extensions cannot write to the global /tmp directory.
+            // Use this helper process's sandboxed temporary directory instead.
+            let temporaryPath = URL(fileURLWithPath: NSTemporaryDirectory())
+                .appendingPathComponent("zn-memory-lab-XXXXXX")
+                .path
+            var template = Array(temporaryPath.utf8CString)
             let fd = template.withUnsafeMutableBufferPointer { buffer -> Int32 in
                 guard let baseAddress = buffer.baseAddress else { return -1 }
                 return mkstemp(baseAddress)
