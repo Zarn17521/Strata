@@ -397,48 +397,115 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
         BOOL repeatedCyclesPassed = repeatedCycles.count == 5;
         for (NSDictionary *cycle in repeatedCycles) if (!stagePassed(cycle)) repeatedCyclesPassed = NO;
 
-        // Verify the Host Donor Manager enforces its 768 MiB active-region cap.
-        // A sparse 768 MiB reservation must succeed; a concurrent 16 MiB request
-        // must be rejected and cleaned without disturbing the first reservation.
+        // Exercise the production Donor Bridge manager, not the smaller diagnostic
+        // proof-stage API (which intentionally supports only 16/32/64 MiB and
+        // touches every byte). The 768 MiB region is sparse and only mapped, never
+        // populated, so this validates virtual reservation/cap accounting safely.
         NSMutableDictionary *managerCapacity = [@{
             @"activeLimitBytes": @(768ull * 1024ull * 1024ull),
-            @"firstRegionAccepted": @NO, @"overLimitRejected": @NO,
-            @"firstRegionReleased": @NO, @"rejectedBackingFileRemoved": @NO, @"passed": @NO
+            @"firstRegionAccepted": @NO, @"guestSparseMapPassed": @NO,
+            @"overLimitRejected": @NO, @"firstRegionReleased": @NO,
+            @"backingFileRemoved": @NO, @"sessionClosed": @NO, @"passed": @NO
         } mutableCopy];
         if (endpoint && appGroupID.length) {
             NSXPCConnection *capacityConnection = makeConnection();
-            NSString *firstToken = NSUUID.UUID.UUIDString.lowercaseString;
-            NSString *rejectedToken = NSUUID.UUID.UUIDString.lowercaseString;
-            NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:appGroupID];
-            NSURL *proofDirectory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics/SharedMemoryProof" isDirectory:YES];
-            NSString *rejectedPath = [proofDirectory URLByAppendingPathComponent:[NSString stringWithFormat:@"shared-mem-%@.bin", rejectedToken]].path;
-            dispatch_semaphore_t firstPrepared = dispatch_semaphore_create(0);
-            __block BOOL firstAccepted = NO;
-            id<ZNRAMDonorTestHost> capacityProxy = [capacityConnection remoteObjectProxyWithErrorHandler:^(NSError *error) { (void)error; dispatch_semaphore_signal(firstPrepared); }];
-            [capacityProxy prepareSharedMemoryStage:firstToken sizeMB:768 reply:^(BOOL ok, uint64_t pid, uint64_t address, uint64_t bytes, NSString *message) {
-                (void)pid; (void)address; (void)message; firstAccepted = ok && bytes == 768ull * 1024ull * 1024ull; dispatch_semaphore_signal(firstPrepared);
+            id<ZNDonorGuestBridgeV1> capacityBridge = [capacityConnection remoteObjectProxyWithErrorHandler:^(NSError *error) { (void)error; }];
+            dispatch_semaphore_t opened = dispatch_semaphore_create(0);
+            __block BOOL sessionOpened = NO;
+            __block NSString *capacitySession = nil;
+            [capacityBridge openDonorSessionForGuestBundleID:guestBundleID
+                                             protocolVersion:ZNDonorGuestBridgeProtocolVersion
+                                          requestedFeatures:@[@"shared-region-v1", @"explicit-map-ack", @"explicit-release-ack"]
+                                                      reply:^(BOOL accepted, NSString *token, NSUInteger version, uint64_t maxBytes, NSArray<NSString *> *features, NSString *errorMessage) {
+                (void)version; (void)maxBytes; (void)features; (void)errorMessage;
+                sessionOpened = accepted; capacitySession = token; dispatch_semaphore_signal(opened);
             }];
-            BOOL firstReply = ZNWaitForReply(firstPrepared, 15.0);
-            managerCapacity[@"firstRegionAccepted"] = @(firstReply && firstAccepted);
-            dispatch_semaphore_t rejectedSignal = dispatch_semaphore_create(0);
-            __block BOOL secondAccepted = YES; __block BOOL secondReplyReceived = NO;
-            id<ZNRAMDonorTestHost> rejectedProxy = [capacityConnection remoteObjectProxyWithErrorHandler:^(NSError *error) { (void)error; dispatch_semaphore_signal(rejectedSignal); }];
-            [rejectedProxy prepareSharedMemoryStage:rejectedToken sizeMB:16 reply:^(BOOL ok, uint64_t pid, uint64_t address, uint64_t bytes, NSString *message) {
-                (void)pid; (void)address; (void)bytes; (void)message; secondAccepted = ok; secondReplyReceived = YES; dispatch_semaphore_signal(rejectedSignal);
-            }];
-            BOOL rejectionReply = ZNWaitForReply(rejectedSignal, 15.0);
-            BOOL overLimitRejected = rejectionReply && secondReplyReceived && !secondAccepted;
-            managerCapacity[@"overLimitRejected"] = @(overLimitRejected);
-            dispatch_semaphore_t releasedSignal = dispatch_semaphore_create(0); __block BOOL firstReleased = NO;
-            id<ZNRAMDonorTestHost> releaseProxy = [capacityConnection remoteObjectProxyWithErrorHandler:^(NSError *error) { (void)error; dispatch_semaphore_signal(releasedSignal); }];
-            [releaseProxy finishSharedMemoryStage:firstToken sizeMB:768 guestMunmapPassed:YES reply:^(BOOL hostUnmapped, BOOL unlinked, BOOL released, uint64_t address, NSString *message) {
-                (void)address; (void)message; firstReleased = hostUnmapped && unlinked && released; dispatch_semaphore_signal(releasedSignal);
-            }];
-            BOOL releaseReply = ZNWaitForReply(releasedSignal, 15.0);
-            managerCapacity[@"firstRegionReleased"] = @(releaseReply && firstReleased);
-            BOOL rejectedFileRemoved = ![NSFileManager.defaultManager fileExistsAtPath:rejectedPath];
-            managerCapacity[@"rejectedBackingFileRemoved"] = @(rejectedFileRemoved);
-            managerCapacity[@"passed"] = @(firstReply && firstAccepted && overLimitRejected && releaseReply && firstReleased && rejectedFileRemoved);
+            BOOL openReply = ZNWaitForReply(opened, 15.0);
+            NSString *capacityRegionID = nil;
+            NSString *capacityRelativePath = nil;
+            uint64_t capacityBytes = 0;
+            BOOL firstAccepted = NO;
+            if (openReply && sessionOpened && capacitySession.length) {
+                dispatch_semaphore_t requested = dispatch_semaphore_create(0);
+                [capacityBridge requestDonorRegionForSession:capacitySession
+                                                 minimumBytes:768ull * 1024ull * 1024ull
+                                                preferredBytes:768ull * 1024ull * 1024ull
+                                                    alignment:4096
+                                                       purpose:@"sparse-768mb-capacity-proof"
+                                                         reply:^(BOOL accepted, NSString *regionID, NSString *relativePath, uint64_t bytes, NSString *errorMessage) {
+                    (void)errorMessage; firstAccepted = accepted; capacityRegionID = regionID;
+                    capacityRelativePath = relativePath; capacityBytes = bytes;
+                    dispatch_semaphore_signal(requested);
+                }];
+                BOOL requestReply = ZNWaitForReply(requested, 20.0);
+                firstAccepted = requestReply && firstAccepted && capacityRegionID.length &&
+                                capacityBytes == 768ull * 1024ull * 1024ull &&
+                                [capacityRelativePath hasPrefix:@"Library/StrataDonor/Regions/"] &&
+                                ![capacityRelativePath containsString:@".."] &&
+                                ![capacityRelativePath hasPrefix:@"/"];
+                managerCapacity[@"firstRegionAccepted"] = @(firstAccepted);
+            }
+            BOOL sparseGuestMapPassed = NO;
+            NSString *capacityFilePath = nil;
+            if (firstAccepted) {
+                NSURL *groupRoot = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:appGroupID];
+                capacityFilePath = [groupRoot URLByAppendingPathComponent:capacityRelativePath].path;
+                int capacityFD = open(capacityFilePath.fileSystemRepresentation, O_RDWR | O_NOFOLLOW);
+                struct stat capacityStat = {0};
+                BOOL validFile = capacityFD >= 0 && fstat(capacityFD, &capacityStat) == 0 &&
+                                 S_ISREG(capacityStat.st_mode) &&
+                                 (uint64_t)capacityStat.st_size == capacityBytes;
+                void *capacityMapping = validFile
+                    ? mmap(NULL, (size_t)capacityBytes, PROT_READ | PROT_WRITE, MAP_SHARED, capacityFD, 0)
+                    : MAP_FAILED;
+                sparseGuestMapPassed = capacityMapping != MAP_FAILED;
+                if (capacityMapping != MAP_FAILED) munmap(capacityMapping, (size_t)capacityBytes);
+                if (capacityFD >= 0) close(capacityFD);
+                managerCapacity[@"guestSparseMapPassed"] = @(sparseGuestMapPassed);
+            }
+            BOOL overLimitRejected = NO;
+            if (firstAccepted && sparseGuestMapPassed) {
+                dispatch_semaphore_t rejected = dispatch_semaphore_create(0);
+                __block BOOL secondAccepted = YES;
+                __block BOOL secondReply = NO;
+                [capacityBridge requestDonorRegionForSession:capacitySession
+                                                 minimumBytes:16ull * 1024ull * 1024ull
+                                                preferredBytes:16ull * 1024ull * 1024ull
+                                                    alignment:4096
+                                                       purpose:@"over-limit-negative-proof"
+                                                         reply:^(BOOL accepted, NSString *regionID, NSString *relativePath, uint64_t bytes, NSString *errorMessage) {
+                    (void)regionID; (void)relativePath; (void)bytes; (void)errorMessage;
+                    secondAccepted = accepted; secondReply = YES; dispatch_semaphore_signal(rejected);
+                }];
+                BOOL rejectionReply = ZNWaitForReply(rejected, 15.0);
+                overLimitRejected = rejectionReply && secondReply && !secondAccepted;
+                managerCapacity[@"overLimitRejected"] = @(overLimitRejected);
+            }
+            BOOL firstReleased = NO;
+            if (firstAccepted && sparseGuestMapPassed) {
+                dispatch_semaphore_t released = dispatch_semaphore_create(0);
+                [capacityBridge releaseDonorRegionForSession:capacitySession regionID:capacityRegionID
+                                         guestUnmapConfirmed:YES
+                                                       reply:^(BOOL releasedOK, NSString *errorMessage) {
+                    (void)errorMessage; firstReleased = releasedOK; dispatch_semaphore_signal(released);
+                }];
+                firstReleased = ZNWaitForReply(released, 15.0) && firstReleased;
+                managerCapacity[@"firstRegionReleased"] = @(firstReleased);
+            }
+            BOOL backingFileRemoved = capacityFilePath.length &&
+                ![NSFileManager.defaultManager fileExistsAtPath:capacityFilePath];
+            managerCapacity[@"backingFileRemoved"] = @(backingFileRemoved);
+            BOOL sessionClosed = NO;
+            if (openReply && sessionOpened && capacitySession.length) {
+                dispatch_semaphore_t closed = dispatch_semaphore_create(0);
+                [capacityBridge closeDonorSession:capacitySession reply:^(BOOL closedOK, NSString *errorMessage) {
+                    (void)errorMessage; sessionClosed = closedOK; dispatch_semaphore_signal(closed);
+                }];
+                sessionClosed = ZNWaitForReply(closed, 15.0) && sessionClosed;
+                managerCapacity[@"sessionClosed"] = @(sessionClosed);
+            }
+            managerCapacity[@"passed"] = @(firstAccepted && sparseGuestMapPassed &&
+                overLimitRejected && firstReleased && backingFileRemoved && sessionClosed);
             [capacityConnection invalidate];
         }
         // Simulate Guest disappearance while a Host mapping is live. Invalidate
