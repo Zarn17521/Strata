@@ -18,11 +18,12 @@ on:
       - codex/zn-ram-donor-port-v1
       - codex/zn-ram-donor-sideStore-binding-fix
       - codex/zn-ram-donor-hyperprocess-integration
+      - codex/zn-switch-ui-memory-hud-integration
 
 jobs:
   build:
     name: Build using xcodebuild command
-    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-ram-donor-port-v1' || github.ref == 'refs/heads/codex/zn-ram-donor-sideStore-binding-fix' || github.ref == 'refs/heads/codex/zn-ram-donor-hyperprocess-integration'
+    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-ram-donor-port-v1' || github.ref == 'refs/heads/codex/zn-ram-donor-sideStore-binding-fix' || github.ref == 'refs/heads/codex/zn-ram-donor-hyperprocess-integration' || github.ref == 'refs/heads/codex/zn-switch-ui-memory-hud-integration'
     runs-on: xcode-27
     env:
       scheme: LiveContainer
