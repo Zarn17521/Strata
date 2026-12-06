@@ -190,7 +190,7 @@ struct LCAppSettingsView: View {
                 Toggle(isOn: znRAMDonorEnabledBinding) {
                     Label("ZN Universal RAM Donor", systemImage: "memorychip")
                 }
-                Text("Experimental shared-memory allocator for NxNative. Host capacity is capped at 768 MiB; iOS may provide less or reject allocations. Turn this on only for the NxNative guest, then relaunch it. Normal allocator fallback remains enabled.")
+                Text("Opens the experimental shared-memory Donor session for this NxNative guest (768 MiB Host ceiling). The current allocator adapter covers supported Unreal Engine games only; native Switch games such as Zelda are not redirected yet. Normal allocator fallback remains enabled.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Toggle(isOn: $model.uiIsJITNeeded) {
