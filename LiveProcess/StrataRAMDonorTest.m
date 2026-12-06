@@ -237,6 +237,87 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
     return stage;
 }
 
+
+static NSArray<NSDictionary *> *ZNRunVirtualMappingCapacityStages(NSString *appGroupID) {
+    // This is deliberately a sparse, file-backed virtual-mapping probe, NOT a
+    // production Donor allocation. Only three pages per stage are touched, so
+    // a 1 GiB virtual mapping does not intentionally commit or fill 1 GiB RAM.
+    NSArray<NSNumber *> *sizesMB = @[@128, @256, @384, @512, @768, @1024];
+    NSURL *root = appGroupID.length
+        ? [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:appGroupID]
+        : nil;
+    NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics/VirtualMappingProof" isDirectory:YES];
+    NSError *directoryError = nil;
+    BOOL directoryReady = root && [NSFileManager.defaultManager createDirectoryAtURL:directory
+                                                        withIntermediateDirectories:YES
+                                                                         attributes:nil
+                                                                              error:&directoryError];
+    NSMutableArray<NSDictionary *> *results = [NSMutableArray arrayWithCapacity:sizesMB.count];
+    BOOL stopAfterFailure = !directoryReady;
+    for (NSNumber *number in sizesMB) {
+        NSUInteger megabytes = number.unsignedIntegerValue;
+        uint64_t requestedBytes = (uint64_t)megabytes * 1024ull * 1024ull;
+        NSString *filename = [NSString stringWithFormat:@"virtual-map-%@.bin", NSUUID.UUID.UUIDString.lowercaseString];
+        NSString *path = [directory URLByAppendingPathComponent:filename].path;
+        int fd = -1;
+        void *mapping = MAP_FAILED;
+        BOOL mapPassed = NO, samplePassed = NO, unmapPassed = NO, removed = NO;
+        NSUInteger samplePages = 0;
+        NSString *errorMessage = nil;
+        if (!stopAfterFailure) {
+            fd = open(path.fileSystemRepresentation, O_CREAT | O_EXCL | O_RDWR | O_NOFOLLOW, S_IRUSR | S_IWUSR);
+            if (fd < 0) {
+                errorMessage = [NSString stringWithFormat:@"Backing file open failed: %d", errno];
+            } else if (ftruncate(fd, (off_t)requestedBytes) != 0) {
+                errorMessage = [NSString stringWithFormat:@"Sparse file resize failed: %d", errno];
+            } else {
+                mapping = mmap(NULL, (size_t)requestedBytes, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+                mapPassed = mapping != MAP_FAILED;
+                if (!mapPassed) errorMessage = [NSString stringWithFormat:@"mmap failed: %d", errno];
+            }
+            if (mapPassed) {
+                volatile uint8_t *bytes = (volatile uint8_t *)mapping;
+                size_t page = (size_t)getpagesize();
+                size_t offsets[] = {0, (size_t)(requestedBytes / 2u), (size_t)requestedBytes - page};
+                samplePassed = YES;
+                for (NSUInteger i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
+                    size_t offset = (offsets[i] / page) * page;
+                    uint8_t expected = (uint8_t)(0x5Au + (uint8_t)i + (uint8_t)(megabytes & 0xFFu));
+                    bytes[offset] = expected;
+                    if (bytes[offset] != expected) samplePassed = NO;
+                    samplePages++;
+                }
+                if (!samplePassed) errorMessage = @"Sparse mapping sample write/read mismatch.";
+            }
+        } else {
+            errorMessage = @"Skipped because the previous capacity stage failed.";
+        }
+        if (mapping != MAP_FAILED) unmapPassed = munmap(mapping, (size_t)requestedBytes) == 0;
+        if (fd >= 0) close(fd);
+        if (path.length) {
+            removed = unlink(path.fileSystemRepresentation) == 0 || access(path.fileSystemRepresentation, F_OK) != 0;
+        }
+        BOOL passed = !stopAfterFailure && mapPassed && samplePassed && unmapPassed && removed;
+        NSDictionary *entry = @{
+            @"sizeMB": @(megabytes),
+            @"requestedVirtualBytes": @(requestedBytes),
+            @"mappedVirtualBytes": @(mapPassed ? requestedBytes : 0),
+            @"samplePagesTouched": @(samplePages),
+            @"sampleBytesTouched": @(samplePages * (NSUInteger)getpagesize()),
+            @"mmapPassed": @(mapPassed),
+            @"sampleWriteReadPassed": @(samplePassed),
+            @"munmapPassed": @(unmapPassed),
+            @"backingFileRemoved": @(removed),
+            @"passed": @(passed),
+            @"method": @"sparse-file-backed-virtual-mapping; three pages touched only",
+            @"error": errorMessage ?: (passed ? @"" : @"One or more mapping or cleanup checks failed.")
+        };
+        [results addObject:entry];
+        if (!passed) stopAfterFailure = YES;
+    }
+    return results;
+}
+
 void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGroupID, NSString *guestBundleID) {
     @autoreleasepool {
         NSDate *startedAt = NSDate.date;
@@ -548,6 +629,12 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             [bridgeConnection invalidate];
         }
 
+        NSArray<NSDictionary *> *virtualMappingStages = ZNRunVirtualMappingCapacityStages(appGroupID);
+        BOOL virtualMappingTestsPassed = virtualMappingStages.count == 6;
+        for (NSDictionary *stage in virtualMappingStages) {
+            if (![stage[@"passed"] boolValue]) virtualMappingTestsPassed = NO;
+        }
+
         BOOL lifecycleChecksPassed = repeatedCyclesPassed && [managerCapacity[@"passed"] boolValue] &&
             [disconnectCleanup[@"passed"] boolValue] && [bridgeSession[@"passed"] boolValue] &&
             [connectionIsolation[@"passed"] boolValue];
@@ -587,11 +674,13 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             @"coLocated":@(coLocated), @"sameProcessProof":@(sameProcessProof),
             @"crossProcessVerified":@(crossProcessVerified),
             @"xpc":xpc, @"stages":stages,
+            @"virtualMappingCapacityTest":@{@"description":@"Sparse virtual mapping probe only; not extra physical RAM and not production Donor capacity.", @"requestedStagesMB":@[@128, @256, @384, @512, @768, @1024], @"allStagesPassed":@(virtualMappingTestsPassed), @"stages":virtualMappingStages},
             @"lifecycle":@{@"repeatedCyclesAttempted":@5, @"repeatedCyclesPassed":@(repeatedCyclesPassed), @"managerCapacity":managerCapacity,
                            @"repeatedCycles":repeatedCycles, @"disconnectCleanup":disconnectCleanup,
                            @"connectionIsolation":connectionIsolation, @"bridgeSession":bridgeSession,
                            @"lifecycleChecksPassed":@(lifecycleChecksPassed)},
             @"allStagesPassed":@(stagesPassed), @"runtimeChecksPassed":@(runtimePassed),
+            @"virtualMappingTestsPassed":@(virtualMappingTestsPassed),
             @"processSurvivedThroughReport":@YES,
             @"jetsamStatus":@"NOT_VERIFIABLE_IN_PROCESS",
             @"jetsamNote":@"Inspect device/system diagnostics for final jetsam confirmation."
