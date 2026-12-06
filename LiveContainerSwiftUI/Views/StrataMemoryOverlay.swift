@@ -89,7 +89,7 @@ struct StrataMemoryOverlayView: View {
                 metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
                 metric("Used RAM", primarySample?.footprint.map { mb($0) } ?? "—")
                 metric("Free RAM", availableBytes > 0 ? mb(availableBytes) : "—")
-                metric("Donate RAM", "Not connected")
+                metric("Donated RAM", "0 MB")
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
@@ -290,7 +290,7 @@ struct StrataHUDSettingsView: View {
                 hudMeasurement("FPS", "— until live game telemetry is available")
                 hudMeasurement("Used RAM", "Process / guest sample")
                 hudMeasurement("Free RAM", "System available memory")
-                hudMeasurement("Donate RAM", "Not connected")
+                hudMeasurement("Donated RAM", "0 MB")
             }
         }
         .onAppear { StrataMemoryOverlay.shared.apply() }
