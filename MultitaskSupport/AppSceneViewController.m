@@ -5,6 +5,7 @@
 //  Created by s s on 2025/5/17.
 //
 #import "AppSceneViewController.h"
+#import "../LiveProcess/ZNDonorControlPing.h"
 #import "StrataGuestAcknowledgement.h"
 #import "../LiveContainer/StrataRuntimePath.h"
 #import "DecoratedAppSceneViewController.h"
@@ -16,7 +17,9 @@
 #import "utils.h"
 #import "UIKitPrivate+MultitaskSupport.h"
 
-@interface AppSceneViewController()
+@interface AppSceneViewController() <NSXPCListenerDelegate, ZNDonorControlPingV1>
+@property(nonatomic, strong) NSXPCListener *znDonorPingListener;
+@property(nonatomic, copy) NSString *znDonorPingNonce;
 @property int resizeDebounceToken;
 @property(nonatomic) NSString *strataJITToken;
 @property(nonatomic) NSURL *strataJITRecordURL;
@@ -127,6 +130,26 @@
         NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
         self.strataJITRecordURL = [root URLByAppendingPathComponent:[NSString stringWithFormat:@"Library/StrataJITGuest/%@.json", jitToken]];
     }
+    if ([NSUserDefaults.lcSharedDefaults boolForKey:@"ZNDonorControlPingEnabled"]) {
+        NSXPCListener *listener = [NSXPCListener anonymousListener];
+        listener.delegate = self;
+        NSString *nonce = NSUUID.UUID.UUIDString;
+        self.znDonorPingListener = listener;
+        self.znDonorPingNonce = nonce;
+        NSXPCListenerEndpoint *endpoint = listener.endpoint;
+        if (endpoint && nonce.length) {
+            userInfo[@"znDonorPingEndpointV1"] = endpoint;
+            userInfo[@"znDonorPingNonceV1"] = nonce;
+            [listener resume];
+            NSLog(@"[ZN Donor Ping] Host listener ready for guest %@.", self.bundleId);
+        } else {
+            [listener invalidate];
+            self.znDonorPingListener = nil;
+            self.znDonorPingNonce = nil;
+            NSLog(@"[ZN Donor Ping] Could not create a listener endpoint; guest launch will use the normal path.");
+        }
+    }
+
     item.userInfo = userInfo;
     
     __weak typeof(self) weakSelf = self;
@@ -156,6 +179,7 @@
                 }
             });
         } else {
+            [self appTerminationCleanUp];
             NSError* error = [NSError errorWithDomain:@"LiveProcess" code:2 userInfo:@{NSLocalizedDescriptionKey: @"Failed to start app. Child process has unexpectedly crashed"}];
             [delegate appSceneVC:self didInitializeWithError:error];
         }
@@ -342,6 +366,7 @@
 }
 
 - (void)terminate {
+    [self invalidateZNDonorPingListener];
     if(self.isAppRunning) {
         [self.extension _kill:SIGTERM];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -441,7 +466,44 @@
     return _pid > 0 && getpgid(_pid) > 0;
 }
 
+- (void)invalidateZNDonorPingListener {
+    NSXPCListener *listener = self.znDonorPingListener;
+    self.znDonorPingListener = nil;
+    self.znDonorPingNonce = nil;
+    if (listener) {
+        listener.delegate = nil;
+        [listener invalidate];
+        NSLog(@"[ZN Donor Ping] Host listener invalidated.");
+    }
+}
+
+- (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
+    if (listener != self.znDonorPingListener || _isAppTerminationCleanUpCalled) {
+        return NO;
+    }
+    newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorControlPingV1)];
+    newConnection.exportedObject = self;
+    [newConnection resume];
+    return YES;
+}
+
+- (void)znDonorPingWithProtocolVersion:(NSUInteger)protocolVersion
+                         guestBundleID:(NSString *)guestBundleID
+                                 nonce:(NSString *)nonce
+                                 reply:(void (^)(NSUInteger, NSString *, BOOL))reply {
+    BOOL accepted = protocolVersion == 1 &&
+                    [guestBundleID isEqualToString:self.bundleId] &&
+                    [nonce isEqualToString:self.znDonorPingNonce] &&
+                    !_isAppTerminationCleanUpCalled;
+    NSLog(@"[ZN Donor Ping] %@ for guest %@ (protocol %lu).",
+          accepted ? @"Accepted" : @"Rejected",
+          guestBundleID ?: @"(missing)",
+          (unsigned long)protocolVersion);
+    reply(1, self.znDonorPingNonce ?: @"", accepted);
+}
+
 - (void)appTerminationCleanUp {
+    [self invalidateZNDonorPingListener];
     if(_isAppTerminationCleanUpCalled) {
         return;
     }
