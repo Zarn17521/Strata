@@ -91,6 +91,13 @@ struct LCSettingsView: View {
                     NavigationLink("App Extensions") { StrataExtensionsView(apps: sharedModel.apps) }
                     NavigationLink("iPhone Apps") { StrataPhoneAppsView() }
                     NavigationLink("Refresh") { StrataAutoRefreshSettings() }
+                    if #available(iOS 26.0, *) {
+                        NavigationLink {
+                            ZNMemoryLabView()
+                        } label: {
+                            Label("ZN Memory Lab · RAM Donor Test", systemImage: "memorychip")
+                        }
+                    }
                     if #available(iOS 16.0, *) {
                     NavigationLink("Runtime Manager · ZN " + StrataVersion.display) { StrataRuntimeCenter(apps: sharedModel.apps + sharedModel.hiddenApps, launch: { app in Task { do {
                         if app.uiIsLocked && !sharedModel.isHiddenAppUnlocked { guard try await LCUtils.authenticateUser() else { return } }
