@@ -27,7 +27,7 @@ static id ZNGuestNextDrawable(id layer, SEL selector) {
             double shown = 0;
             @try { shown = [[presented valueForKey:@"presentedTime"] doubleValue]; }
             @catch (__unused NSException *exception) {}
-            if (shown > 0) @synchronized ([UIApplication class]) { ZNGuestPresentedFrames++; }
+            @synchronized ([UIApplication class]) { ZNGuestPresentedFrames++; }
         };
         ((void (*)(id, SEL, id))objc_msgSend)(drawable, handlerSelector, handler);
     }
@@ -133,16 +133,19 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
         NSUserDefaults *defaults = NSUserDefaults.lcSharedDefaults;
         CGFloat x = [defaults objectForKey:@"ZNHUDOffsetX"] ? [defaults doubleForKey:@"ZNHUDOffsetX"] : 12;
         CGFloat y = [defaults objectForKey:@"ZNHUDOffsetY"] ? [defaults doubleForKey:@"ZNHUDOffsetY"] : 54;
-        label = [[UILabel alloc] initWithFrame:CGRectMake(x, y, 174, 84)];
-        label.numberOfLines = 4;
+        label = [[UILabel alloc] initWithFrame:CGRectMake(x, y, 194, 76)];
+        label.numberOfLines = 3;
         label.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightSemibold];
         label.textColor = UIColor.whiteColor;
-        label.backgroundColor = UIColor.blackColor;
-        label.layer.cornerRadius = 9;
+        label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.58];
+        label.textInsets = UIEdgeInsetsMake(0, 0, 0, 0);
+        label.layer.cornerRadius = 10;
         label.layer.borderWidth = 0.5;
         label.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.22].CGColor;
         label.clipsToBounds = YES;
         label.textAlignment = NSTextAlignmentLeft;
+        label.lineBreakMode = NSLineBreakByClipping;
+        label.layoutMargins = UIEdgeInsetsMake(7, 12, 7, 12);
         label.userInteractionEnabled = YES;
         label.hidden = !ZNGuestHUDEnabled();
         ZNGuestHUDDragHandler *dragHandler = [ZNGuestHUDDragHandler new];
