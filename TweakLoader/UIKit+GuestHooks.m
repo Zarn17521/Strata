@@ -80,9 +80,9 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     }
     uint64_t used = ZNGuestUsedBytes();
     size_t freeBytes = os_proc_available_memory();
-    label.text = [NSString stringWithFormat:@"FPS  %.0f   Used RAM  %@\nFree RAM  %@   Donated RAM  0 MB",
+    label.text = [NSString stringWithFormat:@"FPS  %.0f   RAM Used  %@\nRAM Available  %@\nDonor Status  Not connected",
                   fps, ZNGuestMB(used), ZNGuestMB((uint64_t)freeBytes)];
-    label.frame = CGRectMake(12, 54, MIN(310, MAX(230, window.bounds.size.width - 24)), 54);
+    label.frame = CGRectMake(12, 54, MIN(320, MAX(250, window.bounds.size.width - 24)), 66);
     [window bringSubviewToFront:label];
 }
 
@@ -103,9 +103,9 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
     }
     UILabel *label = objc_getAssociatedObject(window, &ZNGuestHUDLabelKey);
     if (!label) {
-        label = [[UILabel alloc] initWithFrame:CGRectMake(12, 54, 280, 54)];
-        label.numberOfLines = 2;
-        label.font = [UIFont monospacedDigitSystemFontOfSize:10 weight:UIFontWeightSemibold];
+        label = [[UILabel alloc] initWithFrame:CGRectMake(12, 54, 280, 66)];
+        label.numberOfLines = 3;
+        label.font = [UIFont monospacedDigitSystemFontOfSize:9 weight:UIFontWeightSemibold];
         label.textColor = UIColor.whiteColor;
         label.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.90];
         label.layer.cornerRadius = 9;
