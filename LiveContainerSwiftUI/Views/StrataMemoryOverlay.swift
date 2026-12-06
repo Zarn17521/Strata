@@ -203,9 +203,7 @@ struct StrataMemoryOverlayView: View {
            now - sampledAt >= 0, now - sampledAt <= 3.5,
            let value = (report["presentedFPS"] as? NSNumber)?.doubleValue,
            value.isFinite, value >= 0 {
-            presentedFPS = value
-        } else {
-            presentedFPS = nil
+            if presentedFPS == nil { presentedFPS = value }
         }
 
         let directory = root.appendingPathComponent("Library/StrataDiagnostics/Live", isDirectory: true)
