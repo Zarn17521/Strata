@@ -160,3 +160,27 @@ Therefore the previously suggested direct reuse of that endpoint as the primary 
 Do not assume the host's ExtensionKit XPCSession can be shared with LiveProcess, and do not treat a shared file path as a substitute for an authenticated control plane. Next inspect the actual primary LiveProcess launch mechanism and final signing-derived App Group entitlements. Then choose and test one supported transport end-to-end: (a) a host-created NSXPC endpoint explicitly transferred in the primary LiveProcess launch request, or (b) an App Group-backed, authenticated manifest/acknowledgement protocol with strict file ownership, nonce, size, timeout, and cleanup rules. The second option requires verifying that both signed processes have the same active App Group entitlement and that the guest can safely map the host-created region.
 
 Until that gate passes, keep `ZNLiveProcessDonorBootstrap` absent, keep the NxNative donor adapter on native allocator fallback, and do not advertise RAM donation as functional.
+
+
+## Primary LiveProcess launch and signing audit (2026-12-06, follow-up)
+
+Inspected the current branch's `LiveProcess/main.m`, `LiveProcess/LiveProcess.entitlements`, `MemoryHelperExtension/Info.plist`, `MemoryHelperExtension/MemoryHelper.swift`, `MemoryHelperExtension/MemoryHelperExtension.entitlements`, `LiveContainer/ZNMemoryDonorClient.swift`, `LaunchAppExtension/LaunchAppExtension.swift`, `LiveContainer/LCSharedUtils.m`, `xcconfigs/Global.xcconfig`, `xcconfigs/LiveProcess.xcconfig`, and the relevant Xcode project target settings.
+
+### What is confirmed
+
+- `LiveProcessHandler.beginRequestWithExtensionContext:` stores the first input item's `userInfo` as `retrievedAppInfo`; `LiveProcessMain` then reads that dictionary as `appInfo`.
+- `LiveProcess/main.m` already reads `appInfo[@"endpoint"]` and creates an `NSXPCConnection` from it for the `builtinSideStore` case. This proves that an `NSXPCListenerEndpoint` can be carried in the LiveProcess request dictionary for that existing SideStore use case.
+- This does **not** prove that the primary NxNative guest-launch path currently creates or passes a donor endpoint. The observed endpoint consumer is guarded by `selected == builtinSideStore`; no donor endpoint producer or `ZNLiveProcessDonorBootstrap` provider was found in the inspected files.
+- `LaunchAppExtension.swift` sends launch options to the ShareExtension through `NSExtensionItem.userInfo`, while the ordinary launch path stores selection metadata in App Group defaults and opens the selected LiveContainer URL scheme. This file does not itself create a donor endpoint.
+- `LiveProcess.xcconfig` derives its bundle identifier from `$(LIVECONTAINER_BUNDLE_IDENTIFIER).LiveProcess`. The shared global config defines SideStore and AltStore App Group identifiers with the development-team suffix.
+- `LiveProcess.entitlements` declares both `$(APP_GROUP_SIDESTORE)` and `$(APP_GROUP_ALTSTORE)`. The exact active group still depends on the final signed build and must be inspected in the produced IPA.
+- The MemoryHelper ExtensionKit target uses `MemoryHelperExtension/MemoryHelperExtension.entitlements`, which is currently an empty dictionary. Its Info.plist declares extension point `ZNMemoryHelper`, and the source binds to host `com.kdt.livecontainer`. The host-side diagnostic client remains in the LiveContainer target and uses ExtensionKit `XPCSession`.
+- The Xcode project sets the helper target's `CODE_SIGN_ENTITLEMENTS` to that empty entitlements file. Therefore the current helper target has no declared App Group entitlement in source configuration.
+
+### Integration consequence
+
+The existing `appInfo[@"endpoint"]` code path is a promising *mechanism precedent*, not proof that the primary guest launch already transports an endpoint. The next audit must trace the exact host code that constructs the primary LiveProcess extension request and determine whether it can safely include a host-created `NSXPCListenerEndpoint` without changing unrelated launch behavior.
+
+Separately, the helper's App Group entitlement and final signed identity must be resolved before any App Group-backed region design can be considered. Do not add a guessed group identifier or claim the helper and LiveProcess share a group based only on LiveProcess's entitlement placeholders.
+
+No runtime source was changed in this follow-up. No build, archive, IPA signature inspection, helper launch, XPC handshake, mapping, or device test was performed. Keep the NxNative donor provider absent and native allocator fallback active until the primary launch transport and signed entitlements are proven.
