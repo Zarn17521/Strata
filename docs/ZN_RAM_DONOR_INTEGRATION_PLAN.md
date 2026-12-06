@@ -74,3 +74,39 @@ Added to `codex/zn-ram-donor-hyperprocess-integration`:
 Important: these are source/project/workflow changes only. No Xcode build, archive inspection from a real runner, IPA installation, helper launch, or device XPC test has passed yet. The host diagnostic client is not yet exposed through a production UI action. The current shared-memory proof is still capped at 128 MiB and must not be presented as extra physical RAM or a production donor.
 
 For a SideStore-specific manual workflow dispatch, supply the exact final installed host bundle ID for the installed ZN's Library app. Do not reuse a different installation's Team ID or hardcode it in source.
+
+## Guest-process bridge audit (2026-12-06)
+
+A follow-up source audit inspected the current integration branch's LiveContainer/LCBootstrap.m, LiveProcess/main.m, LiveProcess/Info.plist, LiveProcess/LiveProcess.entitlements, LiveContainer.xcodeproj/project.pbxproj, and the NxNative donor bridge.
+
+### Confirmed execution path
+
+- The LiveProcess target is a distinct embedded app-extension target (com.apple.product-type.app-extension) in the Strata Xcode project.
+- LiveProcessMain receives host-provided appInfo through its NSExtensionContext. When appInfo[LCGuestExtension] exists, it calls LCRunGuestExtension(...).
+- LCPrepareGuestExtension runs inside that LiveProcess process, marks isLiveProcess = true, prepares the guest environment, and dlopen's the selected guest extension executable with RTLD_GLOBAL.
+- Therefore, when NxNative is launched through this guest-extension route, its loaded code executes in the LiveProcess process. This is a concrete guest-side integration point; it is not the standalone LiveContainer app process.
+- LiveProcess.entitlements already carries the existing SideStore/AltStore App Group placeholders and increased-memory entitlement. This does not itself grant permission to communicate with the Memory Helper or add physical memory.
+- The current NxNative adapter expects NSXPCListenerEndpoint in bootstrap[endpoint], plus guest and group. It discovers a class named ZNLiveProcessDonorBootstrap and calls copyBootstrap.
+- No implementation of ZNLiveProcessDonorBootstrap was found in the inspected Strata or NxNative source. The existing ZNMemoryDonorClient is compiled into the LiveContainer host target, not the LiveProcess target, and it uses ExtensionKit XPCSession/xpc_shmem, not the NxNative adapter's NSXPC endpoint contract.
+
+### Integration implication
+
+The earlier statement that NxNative is a separate Guest App process needs precision: under Strata's guest-extension launch path, NxNative code is loaded into the dedicated LiveProcess extension process. It is still separate from the main LiveContainer host app process, but there is a real, identifiable guest-side integration point in the LiveProcess target.
+
+The next implementation must bridge from that LiveProcess process to the host-owned donor coordinator without inventing an endpoint. Two transport choices need a compatibility proof before selecting one:
+
+1. Put a guest-side ExtensionKit client/provider in the LiveProcess target and prove that the helper's host binding and extension-point discovery work from that process under the final SideStore-signed identity; or
+2. Add a narrow, versioned host-mediated IPC path that the LiveProcess process can reach through an explicitly supported endpoint supplied by the host at guest launch.
+
+The current donor adapter's NSXPCListenerEndpoint contract cannot be wired directly to the existing XPCSession client by simply returning a dictionary. They are different transport APIs and need an explicit adapter or a deliberate protocol migration.
+
+### Next acceptance gate
+
+Before adding any allocator changes, prove on a signed build that the LiveProcess guest can:
+- identify the exact installed Host and Guest bundle identities;
+- establish a versioned control-channel handshake with the host/helper;
+- obtain and map one bounded test region in both processes;
+- verify bidirectional writes using a nonce and sequence number;
+- acknowledge unmap and release cleanly on normal shutdown and interruption.
+
+Until those checks pass, NxNative must retain its native allocator fallback and the Donor pool must remain unpublished to production allocations.
