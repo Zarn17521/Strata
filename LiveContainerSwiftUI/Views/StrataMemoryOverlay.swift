@@ -87,7 +87,7 @@ struct StrataMemoryOverlayView: View {
     var body: some View {
         GeometryReader { geometry in
             VStack(alignment: .leading, spacing: 4) {
-                metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
+                metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "Measuring…")
                 metric("RAM Limit", "4 GB")
                 metric("Available", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
                 metric("Donor Status", donorStatusLabel)
@@ -314,7 +314,7 @@ struct StrataHUDSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             Section("Measurements") {
-                hudMeasurement("FPS", "— until live game telemetry is available")
+                hudMeasurement("FPS", "Measured on-screen presentation rate; updates every second")
                 hudMeasurement("RAM Used", "Memory used by the selected game process")
                 hudMeasurement("iOS Available", "iOS estimated memory headroom; not guaranteed free RAM")
                 hudMeasurement("Donor Allocated", "Not connected; 768 MB is only the configured ceiling")
