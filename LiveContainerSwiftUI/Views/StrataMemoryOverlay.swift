@@ -170,10 +170,21 @@ struct StrataMemoryOverlayView: View {
         // Read allocator telemetry emitted by NxNative. Never infer Donor usage
         // from the configured host ceiling or from a successful shared mmap alone.
         let donorFile = root.appendingPathComponent("Library/StrataDonor/telemetry.json")
-        if let data = try? Data(contentsOf: donorFile),
-           let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let sampledAt = (report["sampledAt"] as? NSNumber)?.doubleValue,
-           now - sampledAt >= 0, now - sampledAt <= 4,
+        let donorReport: [String: Any]? = {
+            guard let data = try? Data(contentsOf: donorFile),
+                  let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let sampledAt = (report["sampledAt"] as? NSNumber)?.doubleValue,
+                  now - sampledAt >= 0, now - sampledAt <= 4 else { return nil }
+            return report
+        }()
+        if let report = donorReport,
+           let value = (report["presentedFPS"] as? NSNumber)?.doubleValue,
+           value.isFinite, value >= 0 {
+            presentedFPS = value
+        } else {
+            presentedFPS = nil
+        }
+        if let report = donorReport,
            (report["ready"] as? NSNumber)?.boolValue == true,
            (report["connected"] as? NSNumber)?.boolValue == true {
             let allocated = (report["allocatedBytes"] as? NSNumber)?.uint64Value ?? 0
