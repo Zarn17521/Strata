@@ -22,7 +22,7 @@
 #include <sys/stat.h>
 #include <errno.h>
 
-static const uint64_t ZNDonorManagerMaximumActiveBytes = 64ull * 1024ull * 1024ull;
+static const uint64_t ZNDonorManagerMaximumActiveBytes = 768ull * 1024ull * 1024ull;
 
 static uint8_t ZNHostPatternByte(size_t offset) {
     static const uint8_t magic[] = {'Z','N','M','A','P','S','H','R'};
@@ -145,7 +145,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         return;
     }
     reply(YES, token, ZNDonorGuestBridgeProtocolVersion,
-          32ull * 1024ull * 1024ull, enabled, nil);
+          768ull * 1024ull * 1024ull, enabled, nil);
 }
 - (void)requestDonorRegionForSession:(NSString *)sessionToken
                          minimumBytes:(uint64_t)minimumBytes
@@ -160,7 +160,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         reply(NO, nil, nil, 0, @"Unknown session or connection ownership mismatch."); return;
     }
     const uint64_t page = 4096;
-    const uint64_t sessionLimit = 32ull * 1024ull * 1024ull;
+    const uint64_t sessionLimit = 768ull * 1024ull * 1024ull;
     if (!minimumBytes || preferredBytes < minimumBytes || preferredBytes > sessionLimit ||
         alignment < page || alignment > 1024ull * 1024ull ||
         (alignment & (alignment - 1)) != 0 || !purpose.length || purpose.length > 96) {
