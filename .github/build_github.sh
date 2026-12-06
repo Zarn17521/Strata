@@ -84,6 +84,28 @@ case "$actual_widget_bundle_id" in
   "$widget_host_id".*) ;;
   *) echo "::error::LiveWidget bundle ID is not prefixed by the host bundle ID"; exit 1 ;;
 esac
+
+# Audit every embedded app extension, not just LiveWidget. SideStore installs
+# require each .appex bundle identifier to be nested under the installed host ID.
+extension_count=0
+while IFS= read -r -d '' extension_path; do
+  extension_count=$((extension_count + 1))
+  extension_bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$extension_path/Info.plist")"
+  case "$extension_bundle_id" in
+    "$widget_host_id".*) ;;
+    *)
+      echo "::error::Embedded extension bundle ID mismatch: $extension_path has $extension_bundle_id; expected prefix $widget_host_id."
+      exit 1
+      ;;
+  esac
+  echo "Validated embedded extension: $extension_bundle_id"
+done < <(find ./Payload/LiveContainer.app -type d -name '*.appex' -print0)
+
+if [[ "$extension_count" -eq 0 ]]; then
+  echo "::error::No embedded app extensions found during packaging audit"
+  exit 1
+fi
+echo "Validated $extension_count embedded app extensions against host $widget_host_id"
 /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable LiveWidgetExtension"  ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Info.plist
 mv ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/AltWidgetExtension ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/LiveWidgetExtension
 
