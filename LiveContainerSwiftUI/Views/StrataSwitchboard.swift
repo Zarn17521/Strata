@@ -496,6 +496,11 @@ struct StrataSwitchboard: View {
                             perform { prepareForLaunch(app, using: launchInGameModeWithJIT) }
                         }
                     }
+                    if let launchWithMetalHUD {
+                        Button("Launch with Metal HUD", systemImage: "gauge.with.dots.needle.67percent") {
+                            perform { prepareForLaunch(app, using: launchWithMetalHUD) }
+                        }
+                    }
                 }
                 Button("App settings", systemImage: "gearshape") {
                     perform { controller.stop(); appSettingsApp = LiveBoardAppearanceSelection(app: app) }
