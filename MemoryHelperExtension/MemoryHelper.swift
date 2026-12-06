@@ -33,7 +33,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
     func handleIncomingRequest(_ message: XPCDictionary) -> XPCDictionary? {
         var reply = XPCDictionary()
         let operation = message["operation", as: String.self] ?? "<missing>"
-        NSLog("[ZNMemoryHelper] request received operation=%@", operation)
+        print("[ZNMemoryHelper] request received operation=\(operation)")
         do {
             switch message["operation", as: String.self] {
             case "identify":
@@ -45,7 +45,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                 reply["size"] = Int64(Self.regionSize)
                 reply["marker"] = Self.initialMarker
                 reply["helperStage"] = "shared region exported"
-                NSLog("[ZNMemoryHelper] allocate reply packed: shared region exported size=%ld", Self.regionSize)
+                print("[ZNMemoryHelper] allocate reply packed: shared region exported size=\(Self.regionSize)")
             case "verify":
                 let expected = message["nonce", as: UInt64.self]
                 guard let expected else {
@@ -73,13 +73,13 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             }
         } catch {
             let e = error as NSError
-            NSLog("[ZNMemoryHelper] request failed operation=%@ domain=%@ code=%ld description=%@", operation, e.domain, e.code, e.localizedDescription)
+            print("[ZNMemoryHelper] request failed operation=\(operation) domain=\(e.domain) code=\(e.code) description=\(e.localizedDescription)")
             reply["error"] = e.localizedDescription
             reply["errorDomain"] = e.domain
             reply["errorCode"] = Int64(e.code)
             reply["helperStage"] = e.userInfo["helperStage"] as? String ?? "request failed"
         }
-        NSLog("[ZNMemoryHelper] reply ready operation=%@ keys=%@", operation, String(describing: reply))
+        print("[ZNMemoryHelper] reply ready operation=\(operation) keys=\(String(describing: reply))")
         return reply
     }
 
@@ -94,7 +94,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             // xpc_shmem_create exports this page-aligned anonymous VM region.
             let pageSize = getpagesize()
             errno = 0
-            NSLog("[ZNMemoryHelper] mmap begin size=%ld pageSize=%d", Self.regionSize, pageSize)
+            print("[ZNMemoryHelper] mmap begin size=\(Self.regionSize) pageSize=\(pageSize)")
             let raw = mmap(
                 nil,
                 Self.regionSize,
@@ -105,14 +105,14 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             )
             let mmapErrno = errno
             guard let pointer = raw, pointer != MAP_FAILED else {
-                NSLog("[ZNMemoryHelper] mmap failed errno=%d", mmapErrno)
+                print("[ZNMemoryHelper] mmap failed errno=\(mmapErrno)")
                 throw posixFailure("mmap(MAP_SHARED | MAP_ANON)")
             }
 
             let address = UInt(bitPattern: pointer)
             let alignmentRemainder = pageSize > 0 ? address % UInt(pageSize) : UInt.max
             let sizeRemainder = pageSize > 0 ? Self.regionSize % Int(pageSize) : -1
-            NSLog("[ZNMemoryHelper] mmap success pointer=%p size=%ld pageSize=%d addressModuloPage=%llu sizeModuloPage=%d errnoAfterMmap=%d", pointer, Self.regionSize, pageSize, alignmentRemainder, sizeRemainder, mmapErrno)
+            print("[ZNMemoryHelper] mmap success pointer=\(pointer) size=\(Self.regionSize) pageSize=\(pageSize) addressModuloPage=\(alignmentRemainder) sizeModuloPage=\(sizeRemainder) errnoAfterMmap=\(mmapErrno)")
             guard pageSize > 0, alignmentRemainder == 0, sizeRemainder == 0 else {
                 throw failure("ZNMemoryHelper", 5, "mmap region is not page aligned or size is not a page multiple")
             }
@@ -123,14 +123,14 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             pointer.storeBytes(of: Self.initialMarker, as: UInt64.self)
 
             errno = 0
-            NSLog("[ZNMemoryHelper] zn_create_shared_memory begin pointer=%p size=%ld", pointer, Self.regionSize)
+            print("[ZNMemoryHelper] zn_create_shared_memory begin pointer=\(pointer) size=\(Self.regionSize)")
             let shared = zn_create_shared_memory(pointer, Self.regionSize)
             let shmemErrno = errno
             guard let shared else {
-                NSLog("[ZNMemoryHelper] zn_create_shared_memory returned nil errno=%d", shmemErrno)
+                print("[ZNMemoryHelper] zn_create_shared_memory returned nil errno=\(shmemErrno)")
                 throw failure("ZNMemoryHelper", 4, "xpc_shmem_create returned nil (errno snapshot: \(shmemErrno))")
             }
-            NSLog("[ZNMemoryHelper] zn_create_shared_memory success errnoSnapshot=%d", shmemErrno)
+            print("[ZNMemoryHelper] zn_create_shared_memory success errnoSnapshot=\(shmemErrno)")
             current = pointer
             retained = true
             return shared
