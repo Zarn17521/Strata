@@ -243,3 +243,16 @@ The primary launch insertion point is confirmed, but this audit does not prove t
 5. Keep helper allocation, shared-region mapping, and NxNative allocator publication disabled until the control channel and teardown tests pass.
 
 No runtime source or project configuration was changed in this checkpoint. This is a documentation-only audit update; no build, signed IPA, XPC transfer, or device test was run.
+
+
+## Apple API serialization reference check (2026-12-06)
+
+Checked Apple's current Foundation documentation for the proposed endpoint handoff:
+
+- Apple documents `NSXPCListenerEndpoint` as `NSSecureCoding` and says endpoints can be retrieved from a listener and sent over an existing `NSXPCConnection`: https://developer.apple.com/documentation/foundation/nsxpclistenerendpoint
+- Apple documents `NSExtensionItem` as `NSSecureCoding`, with `userInfo` typed as a dictionary of `AnyHashable` to `Any`: https://developer.apple.com/documentation/foundation/nsextensionitem and https://developer.apple.com/documentation/foundation/nsextensionitem/userinfo
+- Apple documents `NSXPCConnection(listenerEndpoint:)` as the initializer for connecting to the listener named by an endpoint: https://developer.apple.com/documentation/foundation/nsxpcconnection/init(listenerendpoint:)
+
+This makes an endpoint in the primary `NSExtensionItem.userInfo` a plausible implementation candidate at the API type/serialization level. However, Apple's cited pages do not explicitly guarantee that an endpoint nested in `NSExtensionItem.userInfo` is transported intact by the specific LiveProcess extension-request mechanism on all supported iOS versions. The signed host-to-LiveProcess ping/pong remains mandatory; no source-level assumption should replace that test.
+
+This reference check does not change the acceptance gate and does not establish a working donor channel.
