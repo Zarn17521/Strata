@@ -267,7 +267,7 @@ struct StrataMemoryOverlayView: View {
 
 /// Small control sheet for the floating ZN HUD.
 struct StrataHUDSettingsView: View {
-    @AppStorage(StrataMemoryOverlay.key, store: LCUtils.appGroupUserDefault)
+    @AppStorage("ZNHUDEnabled", store: LCUtils.appGroupUserDefault)
     private var enabled = false
 
     private func hudMeasurement(_ title: String, _ value: String) -> some View {
@@ -295,7 +295,5 @@ struct StrataHUDSettingsView: View {
                 hudMeasurement("Donor Used", "Not tracked until the game allocator is integrated")
             }
         }
-        .onAppear { StrataMemoryOverlay.shared.apply() }
-        .onChange(of: enabled) { _ in StrataMemoryOverlay.shared.apply() }
     }
 }
