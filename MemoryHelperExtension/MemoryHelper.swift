@@ -24,7 +24,7 @@ struct ZNMemoryHelperExtension: AppExtension {
 
 @available(iOS 26.0, *)
 private final class ZNMemoryPeer: XPCPeerHandler {
-    private static let regionSize = 4 * 1024 * 1024
+    private static let regionSize = 16 * 1024 * 1024
     private static let initialMarker: UInt64 = 0x5A4E4D454D4C4142
     private let mapping = Mutex<UnsafeMutableRawPointer?>(nil)
 
