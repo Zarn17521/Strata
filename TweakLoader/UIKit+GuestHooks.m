@@ -138,14 +138,12 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
         label.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightSemibold];
         label.textColor = UIColor.whiteColor;
         label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.58];
-        label.textInsets = UIEdgeInsetsMake(0, 0, 0, 0);
         label.layer.cornerRadius = 10;
         label.layer.borderWidth = 0.5;
         label.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.22].CGColor;
         label.clipsToBounds = YES;
         label.textAlignment = NSTextAlignmentLeft;
         label.lineBreakMode = NSLineBreakByClipping;
-        label.layoutMargins = UIEdgeInsetsMake(7, 12, 7, 12);
         label.userInteractionEnabled = YES;
         label.hidden = !ZNGuestHUDEnabled();
         ZNGuestHUDDragHandler *dragHandler = [ZNGuestHUDDragHandler new];
