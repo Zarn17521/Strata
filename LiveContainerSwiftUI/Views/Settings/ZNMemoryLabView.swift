@@ -14,7 +14,7 @@ extension AppExtensionPoint {
     }
 }
 
-/// On-device diagnostic only. This is a sequential 16 / 32 / 64 / 128 MiB IPC scale test,
+/// On-device diagnostic only. This is a sequential 16 MiB–1 GiB IPC scale test,
 /// not guest heap memory and not additional physical RAM.
 @available(iOS 26.0, *)
 struct ZNMemoryLabView: View {
@@ -33,7 +33,7 @@ struct ZNMemoryLabView: View {
                 LabeledContent("Host Bundle ID", value: hostBundleID)
                     .textSelection(.enabled)
                 LabeledContent("Helper Extension", value: "ZNMemoryHelper")
-                LabeledContent("Diagnostic region", value: "Sequential 16 / 32 / 64 / 128 MiB")
+                LabeledContent("Diagnostic region", value: "Sequential 16 MiB → 1 GiB (stepwise)")
             }
 
             Section("Diagnostic") {
@@ -109,7 +109,7 @@ struct ZNMemoryLabView: View {
 @available(iOS 26.0, *)
 @MainActor
 private final class ZNMemoryLabClient {
-    private static let scaleSizes = [16, 32, 64, 128].map { $0 * 1024 * 1024 }
+    private static let scaleSizes = [16, 32, 64, 128, 256, 512, 768, 1024].map { $0 * 1024 * 1024 }
     private static let expectedMarker: UInt64 = 0x5A4E4D454D4C4142
 
     private var monitor: AppExtensionPoint.Monitor?
