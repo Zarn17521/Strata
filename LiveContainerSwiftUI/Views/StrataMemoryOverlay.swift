@@ -75,6 +75,7 @@ struct StrataMemoryOverlayView: View {
     @State private var peakTotal: UInt64 = 0
     @State private var bridgeSnapshot: ZNMemorySnapshot?
     @State private var presentedFPS: Double?
+    @State private var donorStatusLabel = "Waiting…"
     private let timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
 
     @AppStorage("StrataMemoryOverlayOffsetX", store: LCUtils.appGroupUserDefault) private var offsetX = 12.0
@@ -89,7 +90,7 @@ struct StrataMemoryOverlayView: View {
                 metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
                 metric("RAM Limit", "4 GB")
                 metric("Available", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
-                metric("Donor Status", "OFF")
+                metric("Donor Status", donorStatusLabel)
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
@@ -165,6 +166,22 @@ struct StrataMemoryOverlayView: View {
 
         guard let group = LCSharedUtils.appGroupID(), let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
         let now = Date().timeIntervalSince1970
+
+        // Read allocator telemetry emitted by NxNative. Never infer Donor usage
+        // from the configured host ceiling or from a successful shared mmap alone.
+        let donorFile = root.appendingPathComponent("Library/StrataDonor/telemetry.json")
+        if let data = try? Data(contentsOf: donorFile),
+           let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let sampledAt = (report["sampledAt"] as? NSNumber)?.doubleValue,
+           now - sampledAt >= 0, now - sampledAt <= 4,
+           (report["ready"] as? NSNumber)?.boolValue == true,
+           (report["connected"] as? NSNumber)?.boolValue == true {
+            let allocated = (report["allocatedBytes"] as? NSNumber)?.uint64Value ?? 0
+            let capacity = (report["regionBytes"] as? NSNumber)?.uint64Value ?? 0
+            donorStatusLabel = "ON \(mb(allocated)) / \(mb(capacity))"
+        } else {
+            donorStatusLabel = "OFF"
+        }
 
         // Frame Generation writes measured presentation telemetry to this App Group
         // report. presentedFPS counts actual presented drawables, not a target/cap.
