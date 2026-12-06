@@ -63,6 +63,20 @@ struct LCAppSettingsView: View {
         )
     }
 
+    // The Donor endpoint is exposed only for the selected guest app when this
+    // opt-in is enabled. NxNative keeps its normal allocator fallback if the
+    // Host session cannot be opened or the bounded pool is full.
+    private var znRAMDonorEnabledBinding: Binding<Bool> {
+        Binding(
+            get: {
+                LCUtils.appGroupUserDefault.bool(forKey: "ZN_RAM_DONOR_ENABLED")
+            },
+            set: { enabled in
+                LCUtils.appGroupUserDefault.set(enabled, forKey: "ZN_RAM_DONOR_ENABLED")
+            }
+        )
+    }
+
     var body: some View {
         Form {
             Section {
@@ -171,6 +185,12 @@ struct LCAppSettingsView: View {
                     Label("Launch with Metal HUD", systemImage: "gauge.with.dots.needle.67percent")
                 }
                 Text("Launch this app with Apple's Metal HUD overlay. This is a per-app launch option and does not change the iPhone Developer setting.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Toggle(isOn: znRAMDonorEnabledBinding) {
+                    Label("ZN Universal RAM Donor", systemImage: "memorychip")
+                }
+                Text("Experimental shared-memory allocator for NxNative. Host capacity is capped at 768 MiB; iOS may provide less or reject allocations. Turn this on only for the NxNative guest, then relaunch it. Normal allocator fallback remains enabled.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Toggle(isOn: $model.uiIsJITNeeded) {
