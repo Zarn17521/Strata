@@ -15,6 +15,7 @@
 static uint64_t ZNGuestPresentedFrames = 0;
 static IMP ZNGuestOriginalNextDrawable = NULL;
 static char ZNGuestHUDLabelKey;
+static char ZNGuestHUDDragHandlerKey;
 static uint64_t ZNGuestPreviousFrames = 0;
 static CFTimeInterval ZNGuestPreviousSample = 0;
 
@@ -65,6 +66,32 @@ static NSString *ZNGuestMB(uint64_t bytes) {
     return [NSString stringWithFormat:@"%.0f MB", (double)bytes / (1024.0 * 1024.0)];
 }
 
+@interface ZNGuestHUDDragHandler : NSObject
+@property (nonatomic, weak) UIWindow *window;
+@property (nonatomic, weak) UILabel *label;
+@property (nonatomic) CGRect startFrame;
+- (void)handlePan:(UIPanGestureRecognizer *)gesture;
+@end
+
+@implementation ZNGuestHUDDragHandler
+- (void)handlePan:(UIPanGestureRecognizer *)gesture {
+    UIWindow *window = self.window;
+    UILabel *label = self.label;
+    if (!window || !label) return;
+    if (gesture.state == UIGestureRecognizerStateBegan) self.startFrame = label.frame;
+    CGPoint translation = [gesture translationInView:window];
+    CGRect frame = self.startFrame;
+    frame.origin.x = MIN(MAX(0, frame.origin.x + translation.x), MAX(0, window.bounds.size.width - frame.size.width));
+    frame.origin.y = MIN(MAX(0, frame.origin.y + translation.y), MAX(0, window.bounds.size.height - frame.size.height));
+    label.frame = frame;
+    if (gesture.state == UIGestureRecognizerStateEnded || gesture.state == UIGestureRecognizerStateCancelled) {
+        NSUserDefaults *defaults = NSUserDefaults.lcSharedDefaults;
+        [defaults setDouble:frame.origin.x forKey:@"ZNHUDOffsetX"];
+        [defaults setDouble:frame.origin.y forKey:@"ZNHUDOffsetY"];
+    }
+}
+@end
+
 static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     if (!window || !label) return;
     if (!ZNGuestHUDEnabled()) { label.hidden = YES; return; }
@@ -80,9 +107,14 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     }
     uint64_t used = ZNGuestUsedBytes();
     size_t freeBytes = os_proc_available_memory();
-    label.text = [NSString stringWithFormat:@"FPS  %.0f   RAM Used  %@\niOS Available  %@\nDonor Allocated  Not connected\nDonor Used  Not tracked",
-                  fps, ZNGuestMB(used), ZNGuestMB((uint64_t)freeBytes)];
-    label.frame = CGRectMake(12, 54, MIN(340, MAX(270, window.bounds.size.width - 24)), 82);
+    NSString *fpsText = fps >= 1.0 ? [NSString stringWithFormat:@"%.0f", fps] : @"--";
+    double availableGB = (double)freeBytes / (1024.0 * 1024.0 * 1024.0);
+    label.text = [NSString stringWithFormat:@"FPS  %@\nRAM Limit  4 GB\nAvailable  %.1f GB\nDonor  OFF", fpsText, availableGB];
+    CGRect frame = label.frame;
+    frame.size = CGSizeMake(174, 84);
+    frame.origin.x = MIN(MAX(0, frame.origin.x), MAX(0, window.bounds.size.width - frame.size.width));
+    frame.origin.y = MIN(MAX(0, frame.origin.y), MAX(0, window.bounds.size.height - frame.size.height));
+    label.frame = frame;
     [window bringSubviewToFront:label];
 }
 
@@ -103,17 +135,27 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
     }
     UILabel *label = objc_getAssociatedObject(window, &ZNGuestHUDLabelKey);
     if (!label) {
-        label = [[UILabel alloc] initWithFrame:CGRectMake(12, 54, 280, 66)];
-        label.numberOfLines = 3;
-        label.font = [UIFont monospacedDigitSystemFontOfSize:9 weight:UIFontWeightSemibold];
+        NSUserDefaults *defaults = NSUserDefaults.lcSharedDefaults;
+        CGFloat x = [defaults objectForKey:@"ZNHUDOffsetX"] ? [defaults doubleForKey:@"ZNHUDOffsetX"] : 12;
+        CGFloat y = [defaults objectForKey:@"ZNHUDOffsetY"] ? [defaults doubleForKey:@"ZNHUDOffsetY"] : 54;
+        label = [[UILabel alloc] initWithFrame:CGRectMake(x, y, 174, 84)];
+        label.numberOfLines = 4;
+        label.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightSemibold];
         label.textColor = UIColor.whiteColor;
-        label.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.90];
+        label.backgroundColor = UIColor.blackColor;
         label.layer.cornerRadius = 9;
+        label.layer.borderWidth = 0.5;
+        label.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.22].CGColor;
         label.clipsToBounds = YES;
         label.textAlignment = NSTextAlignmentLeft;
-        label.layoutMargins = UIEdgeInsetsMake(6, 8, 6, 8);
-        label.userInteractionEnabled = NO;
+        label.userInteractionEnabled = YES;
         label.hidden = !ZNGuestHUDEnabled();
+        ZNGuestHUDDragHandler *dragHandler = [ZNGuestHUDDragHandler new];
+        dragHandler.window = window;
+        dragHandler.label = label;
+        UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:dragHandler action:@selector(handlePan:)];
+        [label addGestureRecognizer:pan];
+        objc_setAssociatedObject(window, &ZNGuestHUDDragHandlerKey, dragHandler, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [window addSubview:label];
         objc_setAssociatedObject(window, &ZNGuestHUDLabelKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [NSTimer scheduledTimerWithTimeInterval:1.0 repeats:YES block:^(__unused NSTimer *timer) {
