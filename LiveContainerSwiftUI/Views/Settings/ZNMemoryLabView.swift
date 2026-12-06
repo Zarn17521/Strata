@@ -86,17 +86,22 @@ struct ZNMemoryLabView: View {
         details = "Discovering ZNMemoryHelper…"
         defer { isRunning = false }
 
+        let client = ZNMemoryLabClient()
         do {
-            let result = try await ZNMemoryLabClient().runSharedMemoryProof()
+            let result = try await client.runSharedMemoryProof()
             status = "PASS"
             passed = true
             details = result
         } catch {
+            let nsError = error as NSError
             status = "FAIL"
-            details = (error as NSError).localizedDescription
-                + "\nDomain: \((error as NSError).domain)"
-                + "\nCode: \((error as NSError).code)"
-                + "\n\nCheck helper discovery, ExtensionKit registration, XPC activation and shared-memory mapping."
+            details = "Stage: \(client.currentStage)"
+                + "\n\(nsError.localizedDescription)"
+                + "\nDomain: \(nsError.domain)"
+                + "\nCode: \(nsError.code)"
+                + "\nUnderlying: \(String(describing: nsError.userInfo[NSUnderlyingErrorKey]))"
+                + "\nFailure reason: \(nsError.localizedFailureReason ?? "none")"
+                + "\nRecovery: \(nsError.localizedRecoverySuggestion ?? "none")"
         }
     }
 }
@@ -110,18 +115,21 @@ private final class ZNMemoryLabClient {
     private var monitor: AppExtensionPoint.Monitor?
     private var process: AppExtensionProcess?
     private var session: XPCSession?
+    private(set) var currentStage = "Starting diagnostic"
 
     func runSharedMemoryProof() async throws -> String {
         guard session == nil, process == nil else {
             throw donorError("ZNMemoryLab", 1, "A diagnostic session is already active.")
         }
 
+        currentStage = "ExtensionKit discovery"
         let monitor = try await AppExtensionPoint.Monitor(appExtensionPoint: .znMemoryHelper)
         self.monitor = monitor
         guard let identity = monitor.identities.first else {
             throw donorError("ZNMemoryLab.Discovery", 2, "No enabled ZNMemoryHelper extension was discovered.")
         }
 
+        currentStage = "Helper process launch"
         let process = try await AppExtensionProcess(configuration: .init(
             appExtensionIdentity: identity,
             onInterruption: {
@@ -131,10 +139,13 @@ private final class ZNMemoryLabClient {
         self.process = process
 
         do {
+            currentStage = "Create XPC session"
             let session = try process.makeXPCSession()
+            currentStage = "Activate XPC session"
             try session.activate()
             self.session = session
 
+            currentStage = "XPC identify request"
             let identify = try await send(operation: "identify")
             try throwIfHelperFailed(identify)
             guard let helperPID = identify["pid"] as Int64?,
@@ -143,6 +154,7 @@ private final class ZNMemoryLabClient {
                 throw donorError("ZNMemoryLab.Identity", 3, "Helper PID was missing or matched the host PID.")
             }
 
+            currentStage = "XPC allocate request / helper anonymous mmap / xpc_shmem_create"
             let allocation = try await send(operation: "allocate")
             try throwIfHelperFailed(allocation)
             guard let size = allocation["size"] as Int64?, size == Int64(Self.expectedSize),
@@ -150,6 +162,7 @@ private final class ZNMemoryLabClient {
                 throw donorError("ZNMemoryLab.Allocate", 4, "Helper did not return the expected 128 MiB shared-memory object.")
             }
 
+            currentStage = "Host xpc_shmem_map"
             var hostAddress: UnsafeMutableRawPointer?
             let mappedSize = xpc_shmem_map(sharedObject, &hostAddress)
             guard mappedSize == Self.expectedSize, let address = hostAddress else {
@@ -168,18 +181,21 @@ private final class ZNMemoryLabClient {
             let nonce = UInt64.random(in: 1...UInt64.max)
             address.storeBytes(of: nonce, toByteOffset: MemoryLayout<UInt64>.size, as: UInt64.self)
 
+            currentStage = "Bidirectional nonce verification"
             let verification = try await send(operation: "verify", nonce: nonce)
             try throwIfHelperFailed(verification)
             guard verification["verified"] as Bool? == true else {
                 throw donorError("ZNMemoryLab.Verify", 7, "The helper did not verify the host-written nonce.")
             }
 
+            currentStage = "Host mapping cleanup"
             guard munmap(address, mappedSize) == 0 else {
                 didUnmap = true
                 throw donorError(NSPOSIXErrorDomain, Int32(errno), "Host munmap failed.")
             }
             didUnmap = true
 
+            currentStage = "Helper mapping release"
             let release = try await send(operation: "release")
             try throwIfHelperFailed(release)
             guard release["released"] as Bool? == true else {
