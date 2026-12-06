@@ -80,9 +80,9 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     }
     uint64_t used = ZNGuestUsedBytes();
     size_t freeBytes = os_proc_available_memory();
-    label.text = [NSString stringWithFormat:@"FPS  %.0f   RAM Used  %@\nRAM Available  %@\nDonor Status  Not connected",
+    label.text = [NSString stringWithFormat:@"FPS  %.0f   RAM Used  %@\niOS Available  %@\nDonor Allocated  Not connected\nDonor Used  Not tracked",
                   fps, ZNGuestMB(used), ZNGuestMB((uint64_t)freeBytes)];
-    label.frame = CGRectMake(12, 54, MIN(320, MAX(250, window.bounds.size.width - 24)), 66);
+    label.frame = CGRectMake(12, 54, MIN(340, MAX(270, window.bounds.size.width - 24)), 82);
     [window bringSubviewToFront:label];
 }
 
