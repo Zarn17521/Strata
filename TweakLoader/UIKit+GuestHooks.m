@@ -44,11 +44,6 @@ static void ZNGuestInstallFrameCounter(void) {
     });
 }
 
-static BOOL ZNGuestIsNxNative(void) {
-    NSString *identifier = NSUserDefaults.lcGuestAppId.lowercaseString ?: @"";
-    return [identifier hasPrefix:@"org.nxnative"];
-}
-
 static BOOL ZNGuestHUDEnabled(void) {
     // TweakLoader already exposes the host/guest shared defaults through this
     // category; avoid linking LiveContainer's LCSharedUtils class into dylib.
@@ -119,7 +114,7 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
 }
 
 static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
-    if (!ZNGuestIsNxNative() || !window || !window.rootViewController) return;
+    if (!window || !window.rootViewController) return;
     UIView *root = window.rootViewController.viewIfLoaded;
     __block BOOL foundGameView = NO;
     __block void (^scan)(UIView *, NSUInteger);
@@ -167,7 +162,8 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
 }
 
 static void ZNGuestHUDStart(void) {
-    if (!ZNGuestIsNxNative()) return;
+    // Do not depend on a guessed NxNative bundle-ID prefix. Imported guest IDs
+    // can vary; only attach the HUD after the actual NxNative DmGameView exists.
     ZNGuestInstallFrameCounter();
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     [center addObserverForName:UIWindowDidBecomeVisibleNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
