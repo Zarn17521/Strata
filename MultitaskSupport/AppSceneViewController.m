@@ -130,7 +130,10 @@
         NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
         self.strataJITRecordURL = [root URLByAppendingPathComponent:[NSString stringWithFormat:@"Library/StrataJITGuest/%@.json", jitToken]];
     }
-    if ([NSUserDefaults.lcSharedDefaults boolForKey:@"ZNDonorControlPingEnabled"]) {
+    // Run the no-allocation control-plane diagnostic by default on this integration branch.
+    // An explicit shared-defaults false value keeps it disabled for troubleshooting.
+    id donorPingPreference = [NSUserDefaults.lcSharedDefaults objectForKey:@"ZNDonorControlPingEnabled"];
+    if (!donorPingPreference || [donorPingPreference boolValue]) {
         NSXPCListener *listener = [NSXPCListener anonymousListener];
         listener.delegate = self;
         NSString *nonce = NSUUID.UUID.UUIDString;
