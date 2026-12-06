@@ -2,6 +2,7 @@ import Darwin
 import Foundation
 import ExtensionFoundation
 import SwiftUI
+import UIKit
 import XPC
 
 @available(iOS 26.0, *)
