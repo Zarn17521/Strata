@@ -54,7 +54,7 @@ private final class StrataMemoryOverlayWindow: UIWindow {
         let y = defaults.object(forKey: "StrataMemoryOverlayOffsetY") == nil ? 54.0 : defaults.double(forKey: "StrataMemoryOverlayOffsetY")
         // Only the HUD rectangle captures touches. Everything outside it remains
         // transparent to the game, while touches on the HUD reach SwiftUI's drag gesture.
-        guard CGRect(x: x, y: y, width: 176, height: 80).contains(point) else { return nil }
+        guard CGRect(x: x, y: y, width: 190, height: 104).contains(point) else { return nil }
         return super.hitTest(point, with: event) ?? rootViewController?.view
     }
 }
@@ -88,14 +88,15 @@ struct StrataMemoryOverlayView: View {
             VStack(alignment: .leading, spacing: 4) {
                 metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
                 metric("RAM Used", primarySample?.footprint.map { mb($0) } ?? "Waiting…")
-                metric("RAM Available", availableBytes > 0 ? mb(availableBytes) : "Waiting…")
-                metric("Donor Status", "Not connected")
+                metric("iOS Available", availableBytes > 0 ? mb(availableBytes) : "Waiting…")
+                metric("Donor Allocated", "Not connected")
+                metric("Donor Used", "Not tracked")
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
             .monospacedDigit()
             .padding(.horizontal, 7).padding(.vertical, 6)
-            .frame(width: 176, height: 80, alignment: .leading)
+            .frame(width: 190, height: 104, alignment: .leading)
             .background(Color.black.opacity(0.90), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -108,8 +109,8 @@ struct StrataMemoryOverlayView: View {
                     // Keep drag updates in view state; writing AppStorage on every
                     // touch event causes synchronous disk work and visible stutter.
                     displayOffset = CGPoint(
-                        x: min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 176)),
-                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 80))
+                        x: min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 190)),
+                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 104))
                     )
                 }
                 .onEnded { _ in
@@ -282,15 +283,16 @@ struct StrataHUDSettingsView: View {
             Section("Floating HUD") {
                 Toggle("Show ZN's HUD", isOn: $enabled)
                     .accessibilityIdentifier("zn.hud.enabled")
-                Text("Move the HUD by dragging it anywhere on the Home screen or over a game. RAM Available is iOS memory headroom, not guaranteed free RAM. Donor Status stays Not connected until a real game allocator is integrated.")
+                Text("Move the HUD by dragging it anywhere on the Home screen or over a game. iOS Available is estimated memory headroom, not guaranteed free RAM. Donor Allocated and Donor Used stay unavailable until live allocator telemetry is connected.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
             Section("Measurements") {
                 hudMeasurement("FPS", "— until live game telemetry is available")
                 hudMeasurement("RAM Used", "Memory used by the selected game process")
-                hudMeasurement("RAM Available", "iOS estimated memory headroom; not guaranteed free RAM")
-                hudMeasurement("Donor Status", "Not connected to a live game allocator yet")
+                hudMeasurement("iOS Available", "iOS estimated memory headroom; not guaranteed free RAM")
+                hudMeasurement("Donor Allocated", "Not connected; 768 MB is only the configured ceiling")
+                hudMeasurement("Donor Used", "Not tracked until the game allocator is integrated")
             }
         }
         .onAppear { StrataMemoryOverlay.shared.apply() }
