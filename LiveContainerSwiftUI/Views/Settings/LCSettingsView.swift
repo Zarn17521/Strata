@@ -69,6 +69,7 @@ struct LCSettingsView: View {
     @AppStorage("LCWaitForDebugger") var waitForDebugger = false
     @AppStorage("LCSharePrivateDataWithLiveProcess") var sharePrivateDataWithLiveProcess = false
     @AppStorage("BKNoWatchdogs") var disableLiveProcessWatchdog = false
+    @AppStorage("ZNDonorControlPingEnabled", store: LCUtils.appGroupUserDefault) var znDonorControlPingEnabled = false
     
     @EnvironmentObject private var sharedModel : SharedModel
     
@@ -353,6 +354,9 @@ struct LCSettingsView: View {
                         }
                         Toggle(isOn: $disableLiveProcessWatchdog) {
                             Text("Disable LiveProcess watchdog termination")
+                        }
+                        Toggle(isOn: $znDonorControlPingEnabled) {
+                            Text("ZN Donor Control Ping (diagnostic only)")
                         }
                         Button {
                             export()
