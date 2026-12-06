@@ -55,13 +55,18 @@ struct StrataSwitchboard: View {
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var jitProvider = JITEnablerType.BuiltIn.rawValue
     @AppStorage("StrataFrameGenApps", store: LCUtils.appGroupUserDefault) private var frameGenSettings = "{}"
-    @AppStorage("ZN_RAM_DONOR_ENABLED", store: LCUtils.appGroupUserDefault) private var ramDonorEnabled = false
+    @AppStorage("ZN_RAM_DONOR_APPS", store: LCUtils.appGroupUserDefault) private var ramDonorApps = "{}"
     @AppStorage("ZN_GAME_MODE_ENABLED", store: LCUtils.appGroupUserDefault) private var gameModeEnabled = false
     private var builtInJITEnabled: Bool { _ = dockRefreshToken; return jitProvider == JITEnablerType.BuiltIn.rawValue && (selected?.uiIsJITNeeded ?? false) }
     private var frameGenEnabled: Bool {
         guard let app = selected else { return false }
         let settings = (try? JSONDecoder().decode([String: [String: String]].self, from: Data(frameGenSettings.utf8))) ?? [:]
         return settings[liveBoardAppKey(app)]?["mode"].map { $0 != "off" } ?? false
+    }
+    private var ramDonorEnabled: Bool {
+        guard let app = selected else { return false }
+        let settings = (try? JSONDecoder().decode([String: Bool].self, from: Data(ramDonorApps.utf8))) ?? [:]
+        return settings[app.bundleIdentifier] ?? false
     }
     private var foreground: Color { darkMode ? .white : .black }
     private var background: Color { darkMode ? .black : .white }
@@ -126,7 +131,7 @@ struct StrataSwitchboard: View {
                         dockAction("Frame Gen", symbol: "square.stack.3d.up.fill", tint: Color.blue, isOn: frameGenEnabled) { toggleFrameGeneration() }
                         dockAction("JIT", symbol: "bolt.fill", tint: Color.orange, isOn: builtInJITEnabled) { toggleBuiltInJIT() }
                         dockAction("Game Mode", symbol: "gamecontroller.fill", tint: Color.green, isOn: gameModeEnabled) { gameModeEnabled.toggle() }
-                        dockAction("RAM Donor", symbol: "memorychip.fill", tint: Color.purple, isOn: ramDonorEnabled) { ramDonorEnabled.toggle() }
+                        dockAction("RAM Donor", symbol: "memorychip.fill", tint: Color.purple, isOn: ramDonorEnabled) { toggleRAMDonor() }
                         dockAction("Game Rotation", symbol: selected.map { rotationMode(for: $0) == "landscape" ? "iphone.landscape" : "iphone" } ?? "iphone", tint: Color.pink, isOn: selected.map { rotationMode(for: $0) == "landscape" } ?? false) { if let app = selected { setRotationMode(rotationMode(for: app) == "landscape" ? "auto" : "landscape", for: app) } }
                         Spacer(minLength: 3)
                         Button { if let app = selected { activate(app) } } label: {
@@ -694,6 +699,14 @@ struct StrataSwitchboard: View {
         settings[liveBoardAppKey(app)] = mode
         if let data = try? JSONEncoder().encode(settings), let value = String(data: data, encoding: .utf8) {
             gameRotationPerApp = value
+        }
+    }
+    private func toggleRAMDonor() {
+        guard let app = selected else { return }
+        var settings = (try? JSONDecoder().decode([String: Bool].self, from: Data(ramDonorApps.utf8))) ?? [:]
+        settings[app.bundleIdentifier] = !(settings[app.bundleIdentifier] ?? false)
+        if let data = try? JSONEncoder().encode(settings), let value = String(data: data, encoding: .utf8) {
+            ramDonorApps = value
         }
     }
     private func toggleFrameGeneration() {
