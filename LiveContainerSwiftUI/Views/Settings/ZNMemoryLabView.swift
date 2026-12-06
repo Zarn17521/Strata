@@ -133,7 +133,7 @@ private final class ZNMemoryLabClient {
         let process = try await AppExtensionProcess(configuration: .init(
             appExtensionIdentity: identity,
             onInterruption: {
-                NSLog("[ZN Memory Lab] Helper process was interrupted.")
+                NSLog("[ZN Memory Lab][Host] Helper process interruption callback fired.")
             }
         ))
         self.process = process
@@ -219,11 +219,16 @@ private final class ZNMemoryLabClient {
         request["operation"] = operation
         if let nonce { request["nonce"] = nonce }
 
+        NSLog("[ZN Memory Lab][Host] sendSync begin operation=%@", operation)
         return try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 do {
-                    continuation.resume(returning: try session.sendSync(message: request))
+                    let reply = try session.sendSync(message: request)
+                    NSLog("[ZN Memory Lab][Host] sendSync reply received operation=%@ reply=%@", operation, String(describing: reply))
+                    continuation.resume(returning: reply)
                 } catch {
+                    let e = error as NSError
+                    NSLog("[ZN Memory Lab][Host] sendSync failed operation=%@ domain=%@ code=%ld description=%@", operation, e.domain, e.code, e.localizedDescription)
                     continuation.resume(throwing: error)
                 }
             }
@@ -231,6 +236,7 @@ private final class ZNMemoryLabClient {
     }
 
     private func throwIfHelperFailed(_ reply: XPCDictionary) throws {
+        NSLog("[ZN Memory Lab][Host] processing helper reply helperStage=%@", reply["helperStage", as: String.self] ?? "<missing>")
         guard let message = reply["error", as: String.self] else { return }
         throw NSError(
             domain: reply["errorDomain", as: String.self] ?? "ZNMemoryHelper",
