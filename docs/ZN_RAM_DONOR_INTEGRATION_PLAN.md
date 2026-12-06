@@ -139,3 +139,24 @@ The NxNative adapter currently expects a donor endpoint that implements DMZNRAMD
 3. Prove a ping/pong over the existing host <-> LiveProcess auxiliary channel without allocating memory.
 4. Only then connect the broker to the existing 128 MiB diagnostic helper and test mapping/nonce/release.
 5. Keep production allocation publication disabled until both process mappings and teardown are verified on a signed device build.
+
+## Correction: auxiliary endpoint is not the main guest-to-host donor channel (2026-12-06)
+
+Further trace of `NSExtension+GuestHooks.m` shows that its `auxiliaryEndpoint` is created for a guest app's own embedded app-extension request. `LCGuestExtension.prepareRequest` packages it into the `LCGuestExtension` envelope, and `LiveProcess.main` consumes that envelope when servicing the app-extension request. It is request-scoped and must not be treated as a persistent control channel for the primary NxNative game process.
+
+Therefore the previously suggested direct reuse of that endpoint as the primary NxNative donor broker is not accepted. No donor protocol should be layered onto it without a separate proof that the primary LiveProcess launch receives and retains the required endpoint.
+
+### Confirmed current process and helper facts
+
+- The primary guest launch runs through `LiveProcessMain` and `LCBootstrap`; `LCPrepareGuestExtension` is used for the separate guest-app-extension route.
+- The `MemoryHelperExtension` is an ExtensionKit target embedded in the LiveContainer app. Its binding identifier is currently hard-coded to host `com.kdt.livecontainer`, extension point `ZNMemoryHelper`.
+- `ZNMemoryDonorClient` currently lives in the LiveContainer host target and discovers/starts the helper through `AppExtensionPoint.Monitor`, `AppExtensionProcess`, and `XPCSession`.
+- The helper currently creates a temporary diagnostic shared-memory object with `xpc_shmem`; it does not create the production App Group region file expected by the NxNative bridge.
+- `LiveProcess.entitlements` contains the `APP_GROUP_SIDESTORE` and `APP_GROUP_ALTSTORE` placeholders, but this does not prove that the exact active group used by the installed host is present in the final signed LiveProcess extension.
+- NxNative's `DMZNRAMDonorGuestBridgeV1` expects an `NSXPCListenerEndpoint` plus a `guest` identity and `group` identifier. The `ZNLiveProcessDonorBootstrap.copyBootstrap` provider is still absent.
+
+### Integration gate before implementation
+
+Do not assume the host's ExtensionKit XPCSession can be shared with LiveProcess, and do not treat a shared file path as a substitute for an authenticated control plane. Next inspect the actual primary LiveProcess launch mechanism and final signing-derived App Group entitlements. Then choose and test one supported transport end-to-end: (a) a host-created NSXPC endpoint explicitly transferred in the primary LiveProcess launch request, or (b) an App Group-backed, authenticated manifest/acknowledgement protocol with strict file ownership, nonce, size, timeout, and cleanup rules. The second option requires verifying that both signed processes have the same active App Group entitlement and that the guest can safely map the host-created region.
+
+Until that gate passes, keep `ZNLiveProcessDonorBootstrap` absent, keep the NxNative donor adapter on native allocator fallback, and do not advertise RAM donation as functional.
