@@ -154,7 +154,14 @@ private final class ZNMemoryLabClient {
                 throw donorError("ZNMemoryLab.Identity", 3, "Helper PID was missing or matched the host PID.")
             }
 
-            currentStage = "XPC allocate request / helper anonymous mmap / xpc_shmem_create"
+            currentStage = "Helper 128 MiB anonymous mmap probe"
+            let mmapProbe = try await send(operation: "mmapProbe")
+            try throwIfHelperFailed(mmapProbe)
+            guard mmapProbe["probePassed"] as Bool? == true else {
+                throw donorError("ZNMemoryLab.MmapProbe", 10, "Helper did not confirm the anonymous mmap probe.")
+            }
+
+            currentStage = "XPC allocate request / xpc_shmem_create / shared-memory reply"
             let allocation = try await send(operation: "allocate")
             try throwIfHelperFailed(allocation)
             guard let size = allocation["size"] as Int64?, size == Int64(Self.expectedSize),
