@@ -136,11 +136,11 @@
         NSString *nonce = NSUUID.UUID.UUIDString;
         self.znDonorPingListener = listener;
         self.znDonorPingNonce = nonce;
+        [listener resume];
         NSXPCListenerEndpoint *endpoint = listener.endpoint;
         if (endpoint && nonce.length) {
             userInfo[@"znDonorPingEndpointV1"] = endpoint;
             userInfo[@"znDonorPingNonceV1"] = nonce;
-            [listener resume];
             NSLog(@"[ZN Donor Ping] Host listener ready for guest %@.", self.bundleId);
         } else {
             [listener invalidate];
