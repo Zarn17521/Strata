@@ -159,3 +159,10 @@ The current implementation is still a proof harness and design stage, not a usab
 The Built-in ZN Launcher was scaffolding for game-profile cataloguing and cloud IPA builds, not a requirement for the Host Donor Manager. Its Swift module, profile JSON resource, and launcher-specific documentation were removed from the no-launcher feature branch. The existing ZN Library app icon and imported game icons are not launcher assets and remain intact. The Donor enable switch is in the existing Memory settings screen and writes the same App Group preference read by the Host scene.
 
 The Host session is not a universal allocator injector. The next required gate is to deliver and load a compatible guest adapter in the LiveProcess address space, prove its XPC handshake, and then integrate allocations at a documented runtime allocator boundary. Existing NxNative source integration still requires an updated guest build unless a separately signed and safely injected adapter can be proven to work with the target IPA. Do not describe imported BOTW/TOTK IPAs as Donor-enabled until that proof exists.
+
+
+## 2026-12-06 — Configured 768 MiB Host ceiling
+
+- The Host-side aggregate Donor region ceiling and per-session requested-region ceiling are now configured to 768 MiB. The Guest Bridge advertises the same maximum.
+- The runtime capacity regression reserves a sparse 768 MiB file-backed mapping and verifies that a concurrent 16 MiB request is rejected, then confirms cleanup. This is a mapping/quota test only; it does not commit 768 MiB of physical pages.
+- The NxNative game allocator is still not proven to allocate from these Donor regions. Do not label this setting as 768 MiB of usable extra RAM or assume BOTW/TOTK consume it. Physical page commitment, memory-pressure behavior, and jetsam validation remain required before treating 768 MiB as a safe in-game operating limit.
