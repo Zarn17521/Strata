@@ -161,7 +161,21 @@ private final class ZNMemoryLabClient {
                 throw donorError("ZNMemoryLab.MmapProbe", 10, "Helper did not confirm the anonymous mmap probe.")
             }
 
-            currentStage = "XPC allocate request / xpc_shmem_create / shared-memory reply"
+            currentStage = "Helper xpc_shmem_create probe"
+            let shmemProbe = try await send(operation: "shmemProbe")
+            try throwIfHelperFailed(shmemProbe)
+            guard shmemProbe["probePassed"] as Bool? == true else {
+                throw donorError("ZNMemoryLab.ShmemProbe", 11, "Helper did not confirm xpc_shmem_create.")
+            }
+
+            currentStage = "Release xpc_shmem_create probe mapping"
+            let probeRelease = try await send(operation: "release")
+            try throwIfHelperFailed(probeRelease)
+            guard probeRelease["released"] as Bool? == true else {
+                throw donorError("ZNMemoryLab.ShmemProbe", 12, "Helper did not release the probe mapping.")
+            }
+
+            currentStage = "XPC allocate request / shared-memory object reply"
             let allocation = try await send(operation: "allocate")
             try throwIfHelperFailed(allocation)
             guard let size = allocation["size"] as Int64?, size == Int64(Self.expectedSize),
