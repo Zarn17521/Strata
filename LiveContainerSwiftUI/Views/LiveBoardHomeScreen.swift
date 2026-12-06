@@ -29,6 +29,10 @@ struct LiveBoardHomeScreen: View {
     @State private var runtimeSetup = false
     @State private var frameGenSetup = false
     @State private var frameGenApp: LCAppModel?
+    @State private var gameSettingsPresented = false
+    @State private var hudSetup = false
+    @State private var gameSettingsApp: LCAppModel?
+    @State private var gameModePickerPresented = false
     @ObservedObject private var toolsRefresh = StrataAutoRefresh.shared
     @StateObject private var toolsStorage = LCStorageManagementModel()
     @EnvironmentObject private var toolsSharedModel: SharedModel
@@ -43,6 +47,7 @@ struct LiveBoardHomeScreen: View {
     @AppStorage("LiveBoardCategories", store: LCUtils.appGroupUserDefault) private var categories = "{}"
     @AppStorage("LiveBoardLargeIcons", store: LCUtils.appGroupUserDefault) private var largeIcons = false
     @AppStorage("darkModeIcon", store: LCUtils.appGroupUserDefault) private var darkIcons = false
+    @AppStorage("StrataSwitchboardAMOLEDDark", store: LCUtils.appGroupUserDefault) private var switchboardDark = false
     @AppStorage("LiveBoardWallpaperStyle", store: LCUtils.appGroupUserDefault) private var wallpaperStyle = "red"
     @AppStorage("LiveBoardWallpaperFit", store: LCUtils.appGroupUserDefault) private var wallpaperFit = false
     @AppStorage("LiveBoardWallpaperDim", store: LCUtils.appGroupUserDefault) private var wallpaperDim = 0.1
@@ -111,6 +116,49 @@ struct LiveBoardHomeScreen: View {
                 .blur(radius: searching ? 14 : 0)
                 .allowsHitTesting(!searching && expandedCategory == nil && openFolder == nil)
                 .accessibilityHidden(searching || expandedCategory != nil || openFolder != nil)
+                if !searching && openFolder == nil && expandedCategory == nil {
+                    VStack {
+                        HStack(spacing: 10) {
+                            Button {
+                                NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
+                            } label: {
+                                Image(systemName: "gearshape.fill")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .frame(width: 38, height: 38)
+                            }
+                            .accessibilityLabel("Settings")
+                            .accessibilityIdentifier("home.top.settings")
+                            Button {
+                                switchboardDark.toggle()
+                            } label: {
+                                Image(systemName: switchboardDark ? "moon.fill" : "sun.max.fill")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .frame(width: 38, height: 38)
+                            }
+                            .accessibilityLabel(switchboardDark ? "Light Mode" : "Dark Mode")
+                            .accessibilityIdentifier("home.top.darkMode")
+                            Button {
+                                hudSetup = true
+                            } label: {
+                                Image(systemName: "speedometer")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .frame(width: 38, height: 38)
+                            }
+                            .accessibilityLabel("ZN's HUD")
+                            .accessibilityIdentifier("home.top.znHUD")
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .liveBoardGlass(radius: 22)
+                        .padding(.trailing, 18)
+                        .padding(.top, 8)
+                        Spacer()
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .zIndex(8)
+                }
                 if editing && !searching {
                     VStack {
                         HStack {
@@ -153,8 +201,8 @@ struct LiveBoardHomeScreen: View {
             }
         }
         .onChange(of: scenePhase) { phase in if phase == .active { wallpapers.reload() } }
-        .background(LiveBoardOrientationLock(mask: .portrait))
-        .onChange(of: categories) { _ in LiveBoardSharedCategories.importFromHome() }
+        .background(LiveBoardOrientationLock(mask: .landscape))
+                .onChange(of: categories) { _ in LiveBoardSharedCategories.importFromHome() }
         .onChange(of: homeCategories) { _ in LiveBoardSharedCategories.importFromHome() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .alert("New Home category", isPresented: $addingCategory) {
@@ -173,8 +221,53 @@ struct LiveBoardHomeScreen: View {
             NavigationView { LCStorageManagementView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { storageSetup = false } } } }
         }
         .sheet(isPresented: $memorySetup) { NavigationView { StrataMemorySettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { memorySetup = false } } } } }
+        .sheet(isPresented: $hudSetup) {
+            NavigationView {
+                StrataHUDSettingsView()
+                    .navigationTitle("ZN's HUD")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { hudSetup = false } } }
+            }
+            .navigationViewStyle(.stack)
+        }
         .sheet(isPresented: $runtimeSetup) { if #available(iOS 16.0, *) { NavigationView { StrataRuntimeCenter(apps: toolsSharedModel.apps + toolsSharedModel.hiddenApps, launch: { app in runtimeSetup = false; launch(app) }, manage: { app in runtimeSetup = false; manage(app) }).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { runtimeSetup = false } } } } } }
         .sheet(isPresented: $frameGenSetup) { NavigationView { StrataFrameGenSettings(apps: apps, selected: frameGenApp).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { frameGenSetup = false } } } } }
+        .sheet(isPresented: $gameSettingsPresented) {
+            if let app = gameSettingsApp {
+                if #available(iOS 16.0, *) {
+                    NavigationView {
+                        LCAppSettingsView(model: app)
+                    }
+                    .navigationViewStyle(.stack)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                } else {
+                    NavigationView {
+                        LCAppSettingsView(model: app)
+                    }
+                    .navigationViewStyle(.stack)
+                }
+            }
+        }
+        .sheet(isPresented: $gameModePickerPresented) {
+            NavigationView {
+                List(apps.filter { !($0.appInfo is BuiltInSideStoreAppInfo) && !($0.appInfo is StrataPhoneAppInfo) }, id: \.self) { app in
+                    Button {
+                        gameModePickerPresented = false
+                        launchInGameMode?(app)
+                    } label: {
+                        HStack {
+                            Text(app.displayName)
+                            Spacer()
+                            Image(systemName: "gamecontroller.fill").foregroundStyle(.secondary)
+                        }
+                    }.disabled(launchInGameMode == nil || app.isAppRunning || app.isSigningInProgress)
+                }
+                .navigationTitle("Game Mode")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { gameModePickerPresented = false } } }
+            }.navigationViewStyle(.stack)
+        }
         .sheet(isPresented: $refreshSetup) { NavigationView { StrataAutoRefreshSettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { refreshSetup = false } } } } }
         .sheet(isPresented: $jitSetup) { LiveBoardJITSetup() }
         .sheet(isPresented: $customizing, onDismiss: {
@@ -341,9 +434,9 @@ struct LiveBoardHomeScreen: View {
                                   showLabel: showLabel, dark: darkIcons, editing: editing,
                                   reduceMotion: reduceMotion, action: {
                     if editing { return }
-                    launch(app)
+                    gameSettingsApp = app
+                    gameSettingsPresented = true
                 })
-                .contextMenu { appMenu(key, app: app) }
                 .overlay(alignment: .topLeading) {
                     if editing {
                         Button { layout.hide(key); reconcile(); if let id = openFolder, !layout.folders.contains(where: { $0.id == id }) { closeHomeFolder() } } label: {
@@ -422,20 +515,37 @@ struct LiveBoardHomeScreen: View {
 
     private func dock(width: CGFloat) -> some View {
         HStack(spacing: 0) {
-            if layout.dock.isEmpty { Spacer() }
-            ForEach(layout.dock, id: \.self) { key in
-                homeItem(key, showLabel: false).frame(width: (width - 32) / 4)
+            dockAction("Frame Gen", symbol: "square.3.layers.3d", id: "frame-generation") {
+                frameGenApp = nil
+                frameGenSetup = true
             }
-            if layout.dock.isEmpty { Spacer() }
+            dockAction("Built-in JIT", symbol: "bolt.fill", id: "built-in-jit") {
+                jitSetup = true
+            }
+            dockAction("Game Mode", symbol: "gamecontroller.fill", id: "game-mode") {
+                gameModePickerPresented = true
+            }
+            dockAction("RAM Donor", symbol: "memorychip.fill", id: "ram-donor") {
+                memorySetup = true
+            }
         }
-        .frame(height: 110)
-        .frame(maxWidth: .infinity)
-        .liveBoardGlass(radius: 34, interactive: false)
-        .onDrop(of: [UTType.text], isTargeted: nil) { providers in
-            guard layout.dock.count < 4 else { return false }
-            return acceptDrop(providers) { key in layout.putInDock(key); reconcile() }
+        .frame(width: max(0, width - 24), height: 76)
+        .liveBoardGlass(radius: 25, interactive: false)
+        .accessibilityIdentifier("home.quickActionDock")
+    }
+
+    private func dockAction(_ title: String, symbol: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 21, weight: .semibold))
+                Text(title).font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .contentShape(Rectangle())
         }
-        .accessibilityIdentifier("home.dock")
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home.quickActionDock.\(id)")
     }
 
     private func pagerPages(width: CGFloat, height: CGFloat) -> [AnyView] {
@@ -605,7 +715,7 @@ struct LiveBoardHomeScreen: View {
                             .submitLabel(.search).focused($searchFocused)
                             .accessibilityIdentifier("home.search.field")
                             .onSubmit {
-                                if !query.isEmpty, let app = searchResults.first { closeSearch(); launch(app) }
+                                if !query.isEmpty, let app = searchResults.first { closeSearch(); gameSettingsApp = app; gameSettingsPresented = true }
                             }
                         if !query.isEmpty {
                             Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.65)) }
@@ -630,14 +740,14 @@ struct LiveBoardHomeScreen: View {
                         LazyVStack(spacing: 0) {
                             ForEach(searchResults, id: \.self) { app in
                                 let key = liveBoardAppKey(app)
-                                Button { closeSearch(); launch(app) } label: {
+                                Button { closeSearch(); gameSettingsApp = app; gameSettingsPresented = true } label: {
                                     HStack(spacing: 14) {
                                         LiveBoardIconImage(app: app, dark: darkIcons).frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                                         Text(title(key)).font(.system(size: 17)).lineLimit(1)
                                         Spacer()
                                         if layout.hidden.contains(key) { Image(systemName: "plus.circle").foregroundStyle(.white.opacity(0.6)) }
                                     }.padding(.horizontal, 18).padding(.vertical, 11)
-                                }.buttonStyle(.plain).contextMenu { searchMenu(key, app: app) }
+                                }.buttonStyle(.plain)
                             }
                             if searchResults.isEmpty { Text("No Results").foregroundStyle(.white.opacity(0.65)).padding(24) }
                         }
@@ -855,9 +965,9 @@ struct LiveBoardHomeScreen: View {
     }
     @ViewBuilder private func libraryLargeIcon(_ app: LCAppModel?, size: CGFloat) -> some View {
         if let app {
-            Button { launch(app) } label: {
+            Button { gameSettingsApp = app; gameSettingsPresented = true } label: {
                 LiveBoardIconImage(app: app, dark: darkIcons).frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size * 0.23))
-            }.buttonStyle(.plain).accessibilityLabel(appCustomization.name(app)).contextMenu { appMenu(liveBoardAppKey(app), app: app) }
+            }.buttonStyle(.plain).accessibilityLabel(appCustomization.name(app))
         } else { Color.clear.frame(width: size, height: size).allowsHitTesting(false) }
     }
     private func expandedCategoryView(_ name: String) -> some View {
@@ -877,11 +987,11 @@ struct LiveBoardHomeScreen: View {
                             .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()).onTapGesture { dismissCategory() }
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 4), spacing: 18) {
                             ForEach(members, id: \.self) { app in
-                                Button { launch(app) } label: {
+                                Button { gameSettingsApp = app; gameSettingsPresented = true } label: {
                                     LiveBoardIconImage(app: app, dark: darkIcons).frame(width: icon, height: icon)
                                         .clipShape(RoundedRectangle(cornerRadius: icon * 0.23))
                                 }.buttonStyle(.plain).accessibilityLabel(appCustomization.name(app))
-                                    .contextMenu { appMenu(liveBoardAppKey(app), app: app) }
+                                   
                             }
                         }
                         Color.clear.frame(height: max(90, geometry.size.height - top - height)).contentShape(Rectangle()).onTapGesture { dismissCategory() }
@@ -1055,7 +1165,6 @@ private struct LiveBoardHomeIcon: View {
             }.contentShape(Rectangle())
         }
         .buttonStyle(LiveBoardHomePressStyle(reduceMotion: reduceMotion))
-        .disabled(!editing && (app.isAppRunning || app.isSigningInProgress))
         .accessibilityLabel(title)
         .accessibilityHint(editing ? "Drag to rearrange" : "Launch app. Touch and hold for more actions.")
 
