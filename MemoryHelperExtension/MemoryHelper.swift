@@ -43,6 +43,11 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                 try probeAnonymousMapping()
                 reply["probePassed"] = true
                 reply["helperStage"] = "128 MiB anonymous mmap probe passed"
+            case "shmemProbe":
+                let region = try allocateRegion()
+                _ = region
+                reply["probePassed"] = true
+                reply["helperStage"] = "xpc_shmem_create succeeded; shared object not sent to host"
             case "allocate":
                 let region = try allocateRegion()
                 reply["region"] = region
