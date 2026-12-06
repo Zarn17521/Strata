@@ -21,15 +21,11 @@ static CFTimeInterval ZNGuestPreviousSample = 0;
 
 static id ZNGuestNextDrawable(id layer, SEL selector) {
     id drawable = ((id (*)(id, SEL))ZNGuestOriginalNextDrawable)(layer, selector);
-    SEL handlerSelector = NSSelectorFromString(@"addPresentedHandler:");
-    if (drawable && [drawable respondsToSelector:handlerSelector]) {
-        void (^handler)(id) = ^(id presented) {
-            double shown = 0;
-            @try { shown = [[presented valueForKey:@"presentedTime"] doubleValue]; }
-            @catch (__unused NSException *exception) {}
-            @synchronized ([UIApplication class]) { ZNGuestPresentedFrames++; }
-        };
-        ((void (*)(id, SEL, id))objc_msgSend)(drawable, handlerSelector, handler);
+    // Count successful drawable acquisitions. This works even on renderers that
+    // do not invoke CAMetalDrawable's presented-handler callback reliably.
+    // It is a Metal render-cadence estimate, not a guaranteed physical display FPS.
+    if (drawable) {
+        @synchronized ([UIApplication class]) { ZNGuestPresentedFrames++; }
     }
     return drawable;
 }
@@ -101,7 +97,7 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
         ZNGuestPreviousSample = now;
     }
     size_t availableBytes = os_proc_available_memory();
-    NSString *fpsText = fps >= 0.5 ? [NSString stringWithFormat:@"%.0f", fps] : @"Measuring…";
+    NSString *fpsText = fps >= 0.5 ? [NSString stringWithFormat:@"≈%.0f", fps] : @"Measuring…";
     double availableGB = (double)availableBytes / (1024.0 * 1024.0 * 1024.0);
     label.text = [NSString stringWithFormat:@"  FPS = %@\n  Available RAM = 4 GB / %.1f GB\n  Donated RAM = 0 MB", fpsText, availableGB];
     CGRect frame = label.frame;
