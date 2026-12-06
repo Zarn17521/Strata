@@ -14,7 +14,7 @@ extension AppExtensionPoint {
     }
 }
 
-/// On-device diagnostic only. This is a temporary 16 MiB IPC mapping,
+/// On-device diagnostic only. This is a sequential 16 / 32 / 64 / 128 MiB IPC scale test,
 /// not guest heap memory and not additional physical RAM.
 @available(iOS 26.0, *)
 struct ZNMemoryLabView: View {
@@ -33,7 +33,7 @@ struct ZNMemoryLabView: View {
                 LabeledContent("Host Bundle ID", value: hostBundleID)
                     .textSelection(.enabled)
                 LabeledContent("Helper Extension", value: "ZNMemoryHelper")
-                LabeledContent("Diagnostic region", value: "16 MiB (temporary)")
+                LabeledContent("Diagnostic region", value: "Sequential 16 / 32 / 64 / 128 MiB")
             }
 
             Section("Diagnostic") {
@@ -66,7 +66,7 @@ struct ZNMemoryLabView: View {
             }
 
             Section {
-                Text("This test proves only helper discovery and a temporary shared-memory IPC mapping. It does not donate RAM to NxNative, increase physical RAM, or connect guest allocators.")
+                Text("This test proves only helper discovery and sequential temporary shared-memory IPC mappings. It does not donate RAM to NxNative, increase physical RAM, or connect guest allocators.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } header: {
@@ -109,7 +109,7 @@ struct ZNMemoryLabView: View {
 @available(iOS 26.0, *)
 @MainActor
 private final class ZNMemoryLabClient {
-    private static let expectedSize = 16 * 1024 * 1024
+    private static let scaleSizes = [16, 32, 64, 128].map { $0 * 1024 * 1024 }
     private static let expectedMarker: UInt64 = 0x5A4E4D454D4C4142
 
     private var monitor: AppExtensionPoint.Monitor?
@@ -175,56 +175,59 @@ private final class ZNMemoryLabClient {
                 throw donorError("ZNMemoryLab.ShmemProbe", 12, "Helper did not release the probe mapping.")
             }
 
-            currentStage = "XPC allocate request / shared-memory object reply"
-            let allocation = try await send(operation: "allocate")
-            try throwIfHelperFailed(allocation)
-            guard let size = allocation["size"] as Int64?, size == Int64(Self.expectedSize),
-                  let sharedObject = allocation["region", as: xpc_object_t.self] else {
-                throw donorError("ZNMemoryLab.Allocate", 4, "Helper did not return the expected 16 MiB shared-memory object.")
-            }
+            var completedSizes: [String] = []
+            for requestedSize in Self.scaleSizes {
+                let sizeLabel = "\(requestedSize / (1024 * 1024)) MiB"
+                currentStage = "Allocate \(sizeLabel) shared-memory object"
+                let allocation = try await send(operation: "allocate", size: requestedSize)
+                try throwIfHelperFailed(allocation)
+                guard let returnedSize = allocation["size"] as Int64?, returnedSize == Int64(requestedSize),
+                      let sharedObject = allocation["region", as: xpc_object_t.self] else {
+                    throw donorError("ZNMemoryLab.Allocate", 4, "Helper did not return the expected \(sizeLabel) shared-memory object.")
+                }
 
-            currentStage = "Host xpc_shmem_map"
-            var hostAddress: UnsafeMutableRawPointer?
-            let mappedSize = xpc_shmem_map(sharedObject, &hostAddress)
-            guard mappedSize == Self.expectedSize, let address = hostAddress else {
-                throw donorError("ZNMemoryLab.Map", 5, "xpc_shmem_map failed or returned an unexpected mapping length.")
-            }
+                currentStage = "Host map \(sizeLabel)"
+                var hostAddress: UnsafeMutableRawPointer?
+                let mappedSize = xpc_shmem_map(sharedObject, &hostAddress)
+                guard mappedSize == requestedSize, let address = hostAddress else {
+                    throw donorError("ZNMemoryLab.Map", 5, "xpc_shmem_map failed for \(sizeLabel) or returned an unexpected mapping length.")
+                }
 
-            var didUnmap = false
-            defer {
-                if !didUnmap { _ = munmap(address, mappedSize) }
-            }
+                var didUnmap = false
+                defer { if !didUnmap { _ = munmap(address, mappedSize) } }
 
-            guard address.load(as: UInt64.self) == Self.expectedMarker else {
-                throw donorError("ZNMemoryLab.Marker", 6, "The helper's initial marker did not match.")
-            }
+                guard address.load(as: UInt64.self) == Self.expectedMarker else {
+                    throw donorError("ZNMemoryLab.Marker", 6, "The helper's initial marker did not match at \(sizeLabel).")
+                }
 
-            let nonce = UInt64.random(in: 1...UInt64.max)
-            address.storeBytes(of: nonce, toByteOffset: MemoryLayout<UInt64>.size, as: UInt64.self)
+                let nonce = UInt64.random(in: 1...UInt64.max)
+                address.storeBytes(of: nonce, toByteOffset: MemoryLayout<UInt64>.size, as: UInt64.self)
 
-            currentStage = "Bidirectional nonce verification"
-            let verification = try await send(operation: "verify", nonce: nonce)
-            try throwIfHelperFailed(verification)
-            guard verification["verified"] as Bool? == true else {
-                throw donorError("ZNMemoryLab.Verify", 7, "The helper did not verify the host-written nonce.")
-            }
+                currentStage = "Verify \(sizeLabel) host nonce"
+                let verification = try await send(operation: "verify", nonce: nonce)
+                try throwIfHelperFailed(verification)
+                guard verification["verified"] as Bool? == true else {
+                    throw donorError("ZNMemoryLab.Verify", 7, "The helper did not verify the host-written nonce at \(sizeLabel).")
+                }
 
-            currentStage = "Host mapping cleanup"
-            guard munmap(address, mappedSize) == 0 else {
+                currentStage = "Release host \(sizeLabel) mapping"
+                guard munmap(address, mappedSize) == 0 else {
+                    didUnmap = true
+                    throw donorError(NSPOSIXErrorDomain, Int32(errno), "Host munmap failed at \(sizeLabel).")
+                }
                 didUnmap = true
-                throw donorError(NSPOSIXErrorDomain, Int32(errno), "Host munmap failed.")
-            }
-            didUnmap = true
 
-            currentStage = "Helper mapping release"
-            let release = try await send(operation: "release")
-            try throwIfHelperFailed(release)
-            guard release["released"] as Bool? == true else {
-                throw donorError("ZNMemoryLab.Release", 8, "The helper did not confirm mapping release.")
+                currentStage = "Release helper \(sizeLabel) mapping"
+                let release = try await send(operation: "release")
+                try throwIfHelperFailed(release)
+                guard release["released"] as Bool? == true else {
+                    throw donorError("ZNMemoryLab.Release", 8, "The helper did not confirm \(sizeLabel) mapping release.")
+                }
+                completedSizes.append("\(sizeLabel) PASS")
             }
 
             tearDown()
-            return "PASS — helper PID: \(helperPID); host PID: \(getpid()); mapped: \(mappedSize) bytes; marker matched; host nonce verified by helper; both mappings released."
+            return "PASS — helper PID: \(helperPID); host PID: \(getpid()); sequential scale test: \(completedSizes.joined(separator: ", ")); marker matched; host nonce verified at every size; mappings released after each test."
         } catch {
             if session != nil { _ = try? await send(operation: "release") }
             tearDown()
@@ -232,13 +235,14 @@ private final class ZNMemoryLabClient {
         }
     }
 
-    private func send(operation: String, nonce: UInt64? = nil) async throws -> XPCDictionary {
+    private func send(operation: String, nonce: UInt64? = nil, size: Int? = nil) async throws -> XPCDictionary {
         guard let session else {
             throw donorError("ZNMemoryLab.Session", 9, "XPC session is not active.")
         }
         var request = XPCDictionary()
         request["operation"] = operation
         if let nonce { request["nonce"] = nonce }
+        if let size { request["size"] = Int64(size) }
 
         NSLog("[ZN Memory Lab][Host] sendSync begin operation=%@", operation)
         return try await withCheckedThrowingContinuation { continuation in
