@@ -14,7 +14,7 @@ extension AppExtensionPoint {
     }
 }
 
-/// On-device diagnostic only. This is a temporary 128 MiB IPC mapping,
+/// On-device diagnostic only. This is a temporary 16 MiB IPC mapping,
 /// not guest heap memory and not additional physical RAM.
 @available(iOS 26.0, *)
 struct ZNMemoryLabView: View {
@@ -33,7 +33,7 @@ struct ZNMemoryLabView: View {
                 LabeledContent("Host Bundle ID", value: hostBundleID)
                     .textSelection(.enabled)
                 LabeledContent("Helper Extension", value: "ZNMemoryHelper")
-                LabeledContent("Diagnostic region", value: "128 MiB (temporary)")
+                LabeledContent("Diagnostic region", value: "16 MiB (temporary)")
             }
 
             Section("Diagnostic") {
@@ -109,7 +109,7 @@ struct ZNMemoryLabView: View {
 @available(iOS 26.0, *)
 @MainActor
 private final class ZNMemoryLabClient {
-    private static let expectedSize = 4 * 1024 * 1024
+    private static let expectedSize = 16 * 1024 * 1024
     private static let expectedMarker: UInt64 = 0x5A4E4D454D4C4142
 
     private var monitor: AppExtensionPoint.Monitor?
@@ -154,7 +154,7 @@ private final class ZNMemoryLabClient {
                 throw donorError("ZNMemoryLab.Identity", 3, "Helper PID was missing or matched the host PID.")
             }
 
-            currentStage = "Helper 128 MiB anonymous mmap probe"
+            currentStage = "Helper 16 MiB anonymous mmap probe"
             let mmapProbe = try await send(operation: "mmapProbe")
             try throwIfHelperFailed(mmapProbe)
             guard mmapProbe["probePassed"] as Bool? == true else {
@@ -180,7 +180,7 @@ private final class ZNMemoryLabClient {
             try throwIfHelperFailed(allocation)
             guard let size = allocation["size"] as Int64?, size == Int64(Self.expectedSize),
                   let sharedObject = allocation["region", as: xpc_object_t.self] else {
-                throw donorError("ZNMemoryLab.Allocate", 4, "Helper did not return the expected 128 MiB shared-memory object.")
+                throw donorError("ZNMemoryLab.Allocate", 4, "Helper did not return the expected 16 MiB shared-memory object.")
             }
 
             currentStage = "Host xpc_shmem_map"
