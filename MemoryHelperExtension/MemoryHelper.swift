@@ -39,6 +39,10 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             case "identify":
                 reply["pid"] = Int64(getpid())
                 reply["helperStage"] = "identify"
+            case "mmapProbe":
+                try probeAnonymousMapping()
+                reply["probePassed"] = true
+                reply["helperStage"] = "128 MiB anonymous mmap probe passed"
             case "allocate":
                 let region = try allocateRegion()
                 reply["region"] = region
@@ -81,6 +85,29 @@ private final class ZNMemoryPeer: XPCPeerHandler {
         }
         print("[ZNMemoryHelper] reply ready operation=\(operation) keys=\(String(describing: reply))")
         return reply
+    }
+
+    private func probeAnonymousMapping() throws {
+        let pageSize = getpagesize()
+        errno = 0
+        print("[ZNMemoryHelper] mmapProbe begin size=\(Self.regionSize) pageSize=\(pageSize)")
+        let raw = mmap(nil, Self.regionSize, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0)
+        let mmapErrno = errno
+        guard let pointer = raw, pointer != MAP_FAILED else {
+            print("[ZNMemoryHelper] mmapProbe failed errno=\(mmapErrno)")
+            throw posixFailure("mmapProbe(MAP_SHARED | MAP_ANON)")
+        }
+        defer {
+            let result = munmap(pointer, Self.regionSize)
+            print("[ZNMemoryHelper] mmapProbe munmap result=\(result) errno=\(errno)")
+        }
+        guard pageSize > 0, UInt(bitPattern: pointer) % UInt(pageSize) == 0,
+              Self.regionSize % Int(pageSize) == 0 else {
+            throw failure("ZNMemoryHelper", 6, "mmapProbe returned an invalid page alignment or size")
+        }
+        pointer.storeBytes(of: Self.initialMarker, as: UInt64.self)
+        pointer.storeBytes(of: UInt8(0x5A), toByteOffset: Self.regionSize - 1, as: UInt8.self)
+        print("[ZNMemoryHelper] mmapProbe success pointer=\(pointer) size=\(Self.regionSize) pageSize=\(pageSize) errno=\(mmapErrno)")
     }
 
     private func allocateRegion() throws -> xpc_object_t {
