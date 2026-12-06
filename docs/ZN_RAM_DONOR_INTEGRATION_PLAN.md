@@ -110,3 +110,32 @@ Before adding any allocator changes, prove on a signed build that the LiveProces
 - acknowledge unmap and release cleanly on normal shutdown and interruption.
 
 Until those checks pass, NxNative must retain its native allocator fallback and the Donor pool must remain unpublished to production allocations.
+
+## Existing LiveProcess host-control channel discovery (2026-12-06, follow-up)
+
+Inspected LiveContainer/Tweaks/NSExtension+GuestHooks.m and confirmed an existing, supported-by-this-project NSXPC auxiliary control channel between the LiveContainer host and each LiveProcess guest-extension request:
+
+- The host creates an anonymous NSXPC listener and embeds its NSXPCListenerEndpoint in the LiveProcess request as LCGuestExtension.auxiliaryEndpoint.
+- LiveProcess receives the request through NSExtensionContext.inputItems in LiveProcess/main.m.
+- LCPrepareGuestExtension passes the request into the guest-extension bootstrap.
+- LCConnectGuestContext in NSExtension+GuestHooks.m consumes auxiliaryEndpoint. In handshake mode it creates a vendor NSXPC listener in LiveProcess and calls the host's lcConnectWithEndpoint:completion: method with that listener endpoint.
+- LCGuestExtensionContextState retains the listener and both NSXPC connections for the request lifetime and invalidates them during teardown.
+- The host-side LCGuestExtension proxy also retains per-request context state and connections, so the channel is scoped to a specific guest extension request.
+
+This is a concrete Host <-> LiveProcess transport already present in the project. It is distinct from the MemoryHelper ExtensionKit XPCSession and does not by itself provide a donor region.
+
+### Revised integration direction
+
+Prefer reusing this existing per-guest auxiliary NSXPC control channel as the LiveProcess-to-host control plane. Do not create a second unrelated discovery path from LiveProcess to the Host-bound MemoryHelper. The host can own the MemoryHelper ExtensionKit XPCSession and expose a narrow, versioned donor broker protocol over the already-established auxiliary NSXPC channel.
+
+Before implementing the broker, verify how the current host creates the auxiliary endpoint and whether the selected NxNative guest extension declares the expected NSExtensionContextHostClass / vendor protocol metadata. Preserve existing guest-extension vendor interfaces and add only a separately versioned donor interface or a narrowly scoped method set.
+
+The NxNative adapter currently expects a donor endpoint that implements DMZNRAMDonorGuestBridgeV1. A host broker could expose that same protocol over an NSXPC listener endpoint to NxNative, while internally forwarding validated operations to the ExtensionKit MemoryHelper client. The host must own session state and region lifecycle; no endpoint or bootstrap dictionary may be fabricated.
+
+### Revised next acceptance gate
+
+1. Trace the exact host-side creation of auxiliaryEndpoint and the selected guest extension's context-class metadata.
+2. Define and compile a versioned host broker protocol with identity checks and bounded request sizes.
+3. Prove a ping/pong over the existing host <-> LiveProcess auxiliary channel without allocating memory.
+4. Only then connect the broker to the existing 128 MiB diagnostic helper and test mapping/nonce/release.
+5. Keep production allocation publication disabled until both process mappings and teardown are verified on a signed device build.
