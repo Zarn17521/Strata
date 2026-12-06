@@ -24,7 +24,7 @@ struct ZNMemoryHelperExtension: AppExtension {
 
 @available(iOS 26.0, *)
 private final class ZNMemoryPeer: XPCPeerHandler {
-    private static let regionSize = 128 * 1024 * 1024
+    private static let regionSize = 4 * 1024 * 1024
     private static let initialMarker: UInt64 = 0x5A4E4D454D4C4142
     private let mapping = Mutex<UnsafeMutableRawPointer?>(nil)
 
@@ -151,7 +151,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
 
             var retained = false
             defer { if !retained { _ = munmap(pointer, Self.regionSize) } }
-            pointer.initializeMemory(as: UInt8.self, repeating: 0, count: Self.regionSize)
+            // Anonymous VM pages are zero-filled by the OS; touch only the marker page.
             pointer.storeBytes(of: Self.initialMarker, as: UInt64.self)
 
             errno = 0
