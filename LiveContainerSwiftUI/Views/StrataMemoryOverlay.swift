@@ -6,20 +6,56 @@ import UIKit
 @MainActor final class StrataMemoryOverlay {
     static let shared = StrataMemoryOverlay()
     static let key = "StrataMemoryOverlay"
-    private var window: UIWindow?
+    private var windows: [String: UIWindow] = [:]
+
+    /// Install an overlay in each active Strata scene. The library and hosted
+    /// game can use different scenes, so selecting the first scene is unreliable.
     func apply() {
-        let enabled = LCUtils.appGroupUserDefault.bool(forKey: Self.key)
-        if !enabled { window?.isHidden = true; window = nil; return }
-        guard window == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }) ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-        let overlay = UIWindow(windowScene: scene)
-        overlay.windowLevel = .alert + 3
-        overlay.isUserInteractionEnabled = false
-        overlay.backgroundColor = .clear
-        let host = UIHostingController(rootView: StrataMemoryOverlayView())
-        host.view.backgroundColor = .clear
-        overlay.rootViewController = host
-        overlay.isHidden = false
-        window = overlay
+        guard LCUtils.appGroupUserDefault.bool(forKey: Self.key) else {
+            windows.values.forEach { $0.isHidden = true }
+            windows.removeAll()
+            return
+        }
+
+        let activeScenes = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .filter { $0.activationState == .foregroundActive }
+        let activeIDs = Set(activeScenes.map { $0.session.persistentIdentifier })
+        let staleIDs = windows.keys.filter { !activeIDs.contains($0) }
+        for identifier in staleIDs {
+            windows[identifier]?.isHidden = true
+            windows.removeValue(forKey: identifier)
+        }
+
+        for scene in activeScenes {
+            let identifier = scene.session.persistentIdentifier
+            if let existing = windows[identifier], existing.windowScene === scene {
+                existing.isHidden = false
+                continue
+            }
+
+            windows[identifier]?.isHidden = true
+            let overlay = StrataMemoryOverlayWindow(windowScene: scene)
+            overlay.windowLevel = .alert + 3
+            overlay.isUserInteractionEnabled = true
+            overlay.backgroundColor = .clear
+            let host = UIHostingController(rootView: StrataMemoryOverlayView())
+            host.view.backgroundColor = .clear
+            overlay.rootViewController = host
+            overlay.isHidden = false
+            windows[identifier] = overlay
+        }
+    }
+}
+private final class StrataMemoryOverlayWindow: UIWindow {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let defaults = LCUtils.appGroupUserDefault
+        let x = defaults.object(forKey: "StrataMemoryOverlayOffsetX") == nil ? 12.0 : defaults.double(forKey: "StrataMemoryOverlayOffsetX")
+        let y = defaults.object(forKey: "StrataMemoryOverlayOffsetY") == nil ? 54.0 : defaults.double(forKey: "StrataMemoryOverlayOffsetY")
+        // Only the HUD rectangle captures touches. Everything outside it remains
+        // transparent to the game, while touches on the HUD reach SwiftUI's drag gesture.
+        guard CGRect(x: x, y: y, width: 144, height: 64).contains(point) else { return nil }
+        return super.hitTest(point, with: event) ?? rootViewController?.view
     }
 }
 
@@ -27,7 +63,8 @@ private struct StrataMemorySample: Identifiable, Equatable {
     let pid: Int
     let role: String
     let name: String
-    let footprint: UInt64
+    let footprint: UInt64?
+    let footprintLabel: String
     let available: UInt64
     var id: Int { pid }
 }
@@ -36,74 +73,185 @@ struct StrataMemoryOverlayView: View {
     @State private var samples: [StrataMemorySample] = []
     @State private var peaks: [Int: UInt64] = [:]
     @State private var peakTotal: UInt64 = 0
+    @State private var bridgeSnapshot: ZNMemorySnapshot?
+    @State private var presentedFPS: Double?
     private let timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
 
+    @AppStorage("StrataMemoryOverlayOffsetX", store: LCUtils.appGroupUserDefault) private var offsetX = 12.0
+    @AppStorage("StrataMemoryOverlayOffsetY", store: LCUtils.appGroupUserDefault) private var offsetY = 54.0
+    @State private var dragOrigin = CGPoint.zero
+    @State private var displayOffset = CGPoint(x: 12, y: 54)
+    @State private var isDragging = false
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            ForEach(samples) { sample in
-                HStack(spacing: 6) {
-                    Circle().fill(color(sample.role)).frame(width: 6, height: 6)
-                    Text(label(sample)).lineLimit(1)
-                    Spacer(minLength: 6)
-                    VStack(alignment: .trailing, spacing: 1) {
-                        Text("\(mb(sample.footprint)) used").monospacedDigit()
-                        Text(sample.available > 0 ? "\(mb(sample.available)) free" : "Free RAM —")
-                            .monospacedDigit()
-                            .foregroundStyle(pressureColor(sample.available))
+        GeometryReader { geometry in
+            VStack(alignment: .leading, spacing: 4) {
+                metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
+                metric("Used RAM", primarySample?.footprint.map { mb($0) } ?? "—")
+                metric("Free RAM", availableBytes > 0 ? mb(availableBytes) : "—")
+                metric("Donate RAM", "Not connected")
+            }
+            .font(.system(size: 10, weight: .semibold, design: .rounded))
+            .foregroundStyle(Color.white)
+            .monospacedDigit()
+            .padding(.horizontal, 7).padding(.vertical, 6)
+            .frame(width: 144, height: 64, alignment: .leading)
+            .background(Color.black.opacity(0.90), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .highPriorityGesture(DragGesture(minimumDistance: 2, coordinateSpace: .global)
+                .onChanged { value in
+                    if !isDragging {
+                        dragOrigin = displayOffset
+                        isDragging = true
                     }
-                    Text("pk \(mb(peaks[sample.pid] ?? sample.footprint))").monospacedDigit().foregroundStyle(.white.opacity(0.6))
+                    // Keep drag updates in view state; writing AppStorage on every
+                    // touch event causes synchronous disk work and visible stutter.
+                    displayOffset = CGPoint(
+                        x: min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 144)),
+                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 64))
+                    )
                 }
-            }
-            Divider().overlay(Color.white.opacity(0.3))
-            HStack {
-                Text("Total Used").bold()
-                Spacer()
-                Text(mb(samples.reduce(0) { $0 + $1.footprint })).monospacedDigit().bold()
-                Text("pk \(mb(peakTotal))").monospacedDigit().foregroundStyle(.white.opacity(0.6))
-            }
-            if samples.isEmpty { Text("Waiting for samples…").foregroundStyle(.white.opacity(0.7)) }
+                .onEnded { _ in
+                    offsetX = displayOffset.x
+                    offsetY = displayOffset.y
+                    isDragging = false
+                })
+            .offset(x: displayOffset.x, y: displayOffset.y)
         }
-        .font(.system(size: 10, weight: .medium, design: .rounded))
-        .foregroundStyle(.white)
-        .padding(8)
-        .frame(width: 250)
-        .background(Color.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .padding(.top, 44).padding(.leading, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onReceive(timer) { _ in refresh() }
-        .onAppear(perform: refresh)
+        // Match the overlay window's full-screen coordinate space so its touch
+        // rectangle and the visible HUD remain aligned in portrait/landscape.
+        .ignoresSafeArea()
+        .background(Color.clear)
+        .onReceive(timer) { _ in if !isDragging { refresh() } }
+        .onAppear {
+            displayOffset = CGPoint(x: offsetX, y: offsetY)
+            refresh()
+        }
+    }
+
+    private func metric(_ title: String, _ value: String) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+            Spacer(minLength: 4)
+            Text(value).multilineTextAlignment(.trailing)
+        }
+    }
+
+    private var primarySample: StrataMemorySample? {
+        samples.first(where: { $0.role == "guest" }) ?? samples.first(where: { $0.role == "helper" || $0.role == "app" }) ?? samples.first
+    }
+    private var availableBytes: UInt64 {
+        primarySample?.available ?? samples.map { $0.available }.max() ?? 0
+    }
+    private var mainPeak: UInt64? {
+        guard let sample = primarySample else { return nil }
+        return peaks[sample.pid]
+    }
+    private func shortName(_ value: String) -> String {
+        if value.contains("01007ef00011e000") { return "BOTW" }
+        if value.lowercased().contains("nxnative") { return "NxNative Game" }
+        return value.components(separatedBy: ".").last ?? value
     }
 
     private func refresh() {
+        let captured = ZNMemoryProbe.capture(
+            origin: "Memory Overlay",
+            statusNote: "Resident set size for this process; physical memory is device RAM."
+        )
+        // Keep HUD samples local: they must not overwrite the LiveProcess heartbeat
+        // shared with Settings through the App Group container.
+        bridgeSnapshot = captured
+
         guard let group = LCSharedUtils.appGroupID(), let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
-        let directory = root.appendingPathComponent("Library/StrataDiagnostics/Live", isDirectory: true)
         let now = Date().timeIntervalSince1970
+
+        // Frame Generation writes measured presentation telemetry to this App Group
+        // report. presentedFPS counts actual presented drawables, not a target/cap.
+        let frameReport = root.appendingPathComponent("Library/StrataFrameGen/latest.json")
+        if let data = try? Data(contentsOf: frameReport),
+           let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let sampledAt = (report["sampledAt"] as? NSNumber)?.doubleValue,
+           now - sampledAt >= 0, now - sampledAt <= 3.5,
+           let value = (report["presentedFPS"] as? NSNumber)?.doubleValue,
+           value.isFinite, value >= 0 {
+            presentedFPS = value
+        } else {
+            presentedFPS = nil
+        }
+
+        let directory = root.appendingPathComponent("Library/StrataDiagnostics/Live", isDirectory: true)
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        var next: [StrataMemorySample] = []
+        var byPID: [Int: StrataMemorySample] = [:]
         for file in files where file.lastPathComponent.hasPrefix("proc-") {
             guard let data = try? Data(contentsOf: file), let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let pid = value["pid"] as? Int, let time = value["time"] as? Double else { continue }
-            if now - time > 4 { try? FileManager.default.removeItem(at: file); continue }   // process gone
-            next.append(StrataMemorySample(pid: pid, role: value["role"] as? String ?? "process", name: value["name"] as? String ?? "",
-                                           footprint: (value["footprint"] as? NSNumber)?.uint64Value ?? 0, available: (value["available"] as? NSNumber)?.uint64Value ?? 0))
+            if now - time > 4 { try? FileManager.default.removeItem(at: file); continue }
+            byPID[pid] = StrataMemorySample(
+                pid: pid, role: value["role"] as? String ?? "process",
+                name: value["name"] as? String ?? "",
+                footprint: (value["footprint"] as? NSNumber)?.uint64Value,
+                footprintLabel: "process used",
+                available: (value["available"] as? NSNumber)?.uint64Value ?? 0
+            )
         }
+
+        // Guest telemetry is authoritative for Guest-only footprint. Merge by PID
+        // so an in-process Guest and Host/Helper process are represented only once.
+        let guestFile = root.appendingPathComponent("Library/StrataDiagnostics/guest-memory.json")
+        if let data = try? Data(contentsOf: guestFile),
+           let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let pid = (value["guestPid"] as? Int) ?? (value["pid"] as? Int),
+           let sampledAt = value["sampledAt"] as? Double,
+           now - sampledAt <= 35 {
+            let guestFootprint = (value["footprintBytes"] as? NSNumber)?.uint64Value
+            let processFootprint = (value["processFootprintBytes"] as? NSNumber)?.uint64Value
+            let available = (value["availableBytes"] as? NSNumber)?.uint64Value ?? byPID[pid]?.available ?? 0
+            let guestName = value["guest"] as? String ?? "Guest"
+            if let guestFootprint {
+                byPID[pid] = StrataMemorySample(
+                    pid: pid, role: "guest", name: guestName,
+                    footprint: guestFootprint, footprintLabel: "guest used",
+                    available: available
+                )
+            } else if let processFootprint {
+                // Show process footprint without labeling it as Guest-only memory.
+                byPID[pid] = StrataMemorySample(
+                    pid: pid, role: "guest", name: guestName,
+                    footprint: processFootprint, footprintLabel: "process used",
+                    available: available
+                )
+            } else if byPID[pid] == nil {
+                byPID[pid] = StrataMemorySample(
+                    pid: pid, role: "guest", name: guestName,
+                    footprint: nil, footprintLabel: "process used",
+                    available: available
+                )
+            }
+        }
+        let next = Array(byPID.values)
         let order = ["Strata": 0, "Strata + app": 0, "app": 1, "helper": 2]
         let sorted = next.sorted { (order[$0.role] ?? 3, $0.pid) < (order[$1.role] ?? 3, $1.pid) }
         if samples != sorted { samples = sorted }
         var nextPeaks: [Int: UInt64] = [:]
-        for sample in sorted { nextPeaks[sample.pid] = max(peaks[sample.pid] ?? 0, sample.footprint) }
+        for sample in sorted {
+            if let footprint = sample.footprint {
+                nextPeaks[sample.pid] = max(peaks[sample.pid] ?? 0, footprint)
+            }
+        }
         if peaks != nextPeaks { peaks = nextPeaks }
-        let total = sorted.reduce(UInt64(0)) { $0 + $1.footprint }
+        let total = sorted.reduce(UInt64(0)) { $0 + ($1.footprint ?? 0) }
         if total > peakTotal { peakTotal = total }
     }
     private func label(_ s: StrataMemorySample) -> String {
         switch s.role {
         case "helper": return "Helper · " + s.name
         case "app": return s.name.isEmpty ? "App" : s.name
+        case "guest": return "Guest · " + s.name
         default: return s.name.isEmpty || s.name == "Strata" || s.name == "ZN" ? "ZN" : "ZN · " + s.name
         }
     }
-    private func color(_ role: String) -> Color { role == "helper" ? .orange : role == "app" ? .green : .cyan }
+    private func color(_ role: String) -> Color { role == "helper" ? .orange : role == "app" ? .green : role == "guest" ? .purple : .cyan }
     // os_proc_available_memory() reports current system headroom, not an app memory limit.
     // Keep the HUD aligned with the sampler's 256 MB / 768 MB pressure thresholds.
     private func pressureColor(_ available: UInt64) -> Color {
@@ -113,4 +261,39 @@ struct StrataMemoryOverlayView: View {
         return .green
     }
     private func mb(_ bytes: UInt64) -> String { bytes >= 1 << 30 ? String(format: "%.2f GB", Double(bytes) / 1_073_741_824) : "\(bytes >> 20) MB" }
+}
+
+
+/// Small control sheet for the floating ZN HUD.
+struct StrataHUDSettingsView: View {
+    @AppStorage(StrataMemoryOverlay.key, store: LCUtils.appGroupUserDefault)
+    private var enabled = false
+
+    private func hudMeasurement(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+            Spacer(minLength: 12)
+            Text(value).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+        }
+    }
+
+    var body: some View {
+        Form {
+            Section("Floating HUD") {
+                Toggle("Show ZN's HUD", isOn: $enabled)
+                    .accessibilityIdentifier("zn.hud.enabled")
+                Text("The HUD stays above the game. Drag it to move it; touches outside the HUD pass through to the game.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Section("Measurements") {
+                hudMeasurement("FPS", "— until live game telemetry is available")
+                hudMeasurement("Used RAM", "Process / guest sample")
+                hudMeasurement("Free RAM", "System available memory")
+                hudMeasurement("Donate RAM", "Not connected")
+            }
+        }
+        .onAppear { StrataMemoryOverlay.shared.apply() }
+        .onChange(of: enabled) { _ in StrataMemoryOverlay.shared.apply() }
+    }
 }
