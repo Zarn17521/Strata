@@ -65,9 +65,25 @@ sed -i '' 's/9SideStore26RefreshAllAppsWidgetIntentV/16SideStoreSupport26Refresh
 
 # AltWidgetExtension
 mv ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/PlugIns/AltWidgetExtension.appex ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex
-widget_host_id="${ZN_INSTALLED_HOST_ID:-com.kdt.livecontainer}"
+# Derive the widget identity from the actual archived host app. The
+# workflow_dispatch host ID is step-scoped and is not guaranteed to exist
+# in this packaging step; using a hard-coded fallback breaks SideStore installs.
+widget_host_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' ./Payload/LiveContainer.app/Info.plist)"
+if [[ -z "$widget_host_id" ]]; then
+  echo "::error::Could not read the packaged host CFBundleIdentifier"
+  exit 1
+fi
 widget_bundle_id="${widget_host_id}.LiveWidget"
-/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $widget_bundle_id"  ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Info.plist
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $widget_bundle_id" ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Info.plist
+actual_widget_bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Info.plist)"
+if [[ "$actual_widget_bundle_id" != "$widget_bundle_id" ]]; then
+  echo "::error::LiveWidget bundle ID mismatch: expected $widget_bundle_id, got $actual_widget_bundle_id"
+  exit 1
+fi
+case "$actual_widget_bundle_id" in
+  "$widget_host_id".*) ;;
+  *) echo "::error::LiveWidget bundle ID is not prefixed by the host bundle ID"; exit 1 ;;
+esac
 /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable LiveWidgetExtension"  ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Info.plist
 mv ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/AltWidgetExtension ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/LiveWidgetExtension
 
