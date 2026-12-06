@@ -63,16 +63,19 @@ struct LCAppSettingsView: View {
         )
     }
 
-    // The Donor endpoint is exposed only for the selected guest app when this
-    // opt-in is enabled. NxNative keeps its normal allocator fallback if the
-    // Host session cannot be opened or the bounded pool is full.
+    // Store the opt-in by the guest bundle identifier. A global switch would
+    // accidentally expose the Donor endpoint to every imported app.
     private var znRAMDonorEnabledBinding: Binding<Bool> {
-        Binding(
+        let guestBundleID = appInfo.bundleIdentifier() ?? model.bundleIdentifier
+        return Binding(
             get: {
-                LCUtils.appGroupUserDefault.bool(forKey: "ZN_RAM_DONOR_ENABLED")
+                let preferences = LCUtils.appGroupUserDefault.dictionary(forKey: "ZN_RAM_DONOR_APPS") as? [String: Bool] ?? [:]
+                return preferences[guestBundleID] ?? false
             },
             set: { enabled in
-                LCUtils.appGroupUserDefault.set(enabled, forKey: "ZN_RAM_DONOR_ENABLED")
+                var preferences = LCUtils.appGroupUserDefault.dictionary(forKey: "ZN_RAM_DONOR_APPS") as? [String: Bool] ?? [:]
+                preferences[guestBundleID] = enabled
+                LCUtils.appGroupUserDefault.set(preferences, forKey: "ZN_RAM_DONOR_APPS")
             }
         )
     }
@@ -190,7 +193,7 @@ struct LCAppSettingsView: View {
                 Toggle(isOn: znRAMDonorEnabledBinding) {
                     Label("ZN Universal RAM Donor", systemImage: "memorychip")
                 }
-                Text("Opens the experimental shared-memory Donor session for this NxNative guest (768 MiB Host ceiling). The current allocator adapter covers supported Unreal Engine games only; native Switch games such as Zelda are not redirected yet. Normal allocator fallback remains enabled.")
+                Text("Experimental shared-memory Donor for this guest only. The Host enforces a 768 MiB maximum capacity; the current guest pool starts at 16 MiB. Allocator redirection is limited to supported Unreal Engine games. Native Switch games such as Zelda are not redirected yet. Normal allocator fallback remains enabled.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Toggle(isOn: $model.uiIsJITNeeded) {
