@@ -26,7 +26,7 @@ struct ZNMemoryHelperExtension: AppExtension {
 private final class ZNMemoryPeer: XPCPeerHandler {
     private static let regionSize = 16 * 1024 * 1024
     private static let initialMarker: UInt64 = 0x5A4E4D454D4C4142
-    private let mapping = Mutex<UnsafeMutableRawPointer?>(nil)
+    private let mapping = Mutex<(pointer: UnsafeMutableRawPointer, size: Int)?>(nil)
 
     deinit { _ = releaseMapping() }
 
@@ -42,14 +42,15 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             case "mmapProbe":
                 try probeAnonymousMapping()
                 reply["probePassed"] = true
-                reply["helperStage"] = "128 MiB anonymous mmap probe passed"
+                reply["helperStage"] = "16 MiB anonymous mmap probe passed"
             case "shmemProbe":
-                let region = try allocateRegion()
+                let region = try allocateRegion(Self.regionSize)
                 _ = region
                 reply["probePassed"] = true
                 reply["helperStage"] = "xpc_shmem_create succeeded; shared object not sent to host"
             case "allocate":
-                let region = try allocateRegion()
+                let requestedSize = Int(message["size"] as Int64? ?? Int64(Self.regionSize))
+                let region = try allocateRegion(requestedSize)
                 reply["region"] = region
                 reply["size"] = Int64(Self.regionSize)
                 reply["marker"] = Self.initialMarker
@@ -60,9 +61,9 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                 guard let expected else {
                     throw failure("ZNMemoryHelper.Request", 2, "verify request is missing nonce")
                 }
-                let observed = mapping.withLock { pointer -> UInt64? in
-                    guard let pointer else { return nil }
-                    return pointer.load(fromByteOffset: MemoryLayout<UInt64>.size, as: UInt64.self)
+                let observed = mapping.withLock { current -> UInt64? in
+                    guard let current else { return nil }
+                    return current.pointer.load(fromByteOffset: MemoryLayout<UInt64>.size, as: UInt64.self)
                 }
                 guard observed == expected else {
                     throw failure("ZNMemoryHelper.Verify", 3, "host nonce mismatch; observed \(String(describing: observed))")
@@ -115,8 +116,12 @@ private final class ZNMemoryPeer: XPCPeerHandler {
         print("[ZNMemoryHelper] mmapProbe success pointer=\(pointer) size=\(Self.regionSize) pageSize=\(pageSize) errno=\(mmapErrno)")
     }
 
-    private func allocateRegion() throws -> xpc_object_t {
-        try mapping.withLock { current in
+    private func allocateRegion(_ requestedSize: Int) throws -> xpc_object_t {
+        guard requestedSize >= 4 * 1024 * 1024, requestedSize <= 128 * 1024 * 1024,
+              requestedSize.isMultiple(of: 4096) else {
+            throw failure("ZNMemoryHelper.Request", 7, "requested shared-memory size is outside the supported 4–128 MiB range")
+        }
+        return try mapping.withLock { current in
             guard current == nil else {
                 throw failure("ZNMemoryHelper", 1, "a shared-memory allocation is already active")
             }
@@ -129,7 +134,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             print("[ZNMemoryHelper] mmap begin size=\(Self.regionSize) pageSize=\(pageSize)")
             let raw = mmap(
                 nil,
-                Self.regionSize,
+                requestedSize,
                 PROT_READ | PROT_WRITE,
                 MAP_SHARED | MAP_ANON,
                 -1,
@@ -143,27 +148,27 @@ private final class ZNMemoryPeer: XPCPeerHandler {
 
             let address = UInt(bitPattern: pointer)
             let alignmentRemainder = pageSize > 0 ? address % UInt(pageSize) : UInt.max
-            let sizeRemainder = pageSize > 0 ? Self.regionSize % Int(pageSize) : -1
-            print("[ZNMemoryHelper] mmap success pointer=\(pointer) size=\(Self.regionSize) pageSize=\(pageSize) addressModuloPage=\(alignmentRemainder) sizeModuloPage=\(sizeRemainder) errnoAfterMmap=\(mmapErrno)")
+            let sizeRemainder = pageSize > 0 ? requestedSize % Int(pageSize) : -1
+            print("[ZNMemoryHelper] mmap success pointer=\(pointer) size=\(requestedSize) pageSize=\(pageSize) addressModuloPage=\(alignmentRemainder) sizeModuloPage=\(sizeRemainder) errnoAfterMmap=\(mmapErrno)")
             guard pageSize > 0, alignmentRemainder == 0, sizeRemainder == 0 else {
                 throw failure("ZNMemoryHelper", 5, "mmap region is not page aligned or size is not a page multiple")
             }
 
             var retained = false
-            defer { if !retained { _ = munmap(pointer, Self.regionSize) } }
+            defer { if !retained { _ = munmap(pointer, requestedSize) } }
             // Anonymous VM pages are zero-filled by the OS; touch only the marker page.
             pointer.storeBytes(of: Self.initialMarker, as: UInt64.self)
 
             errno = 0
             print("[ZNMemoryHelper] zn_create_shared_memory begin pointer=\(pointer) size=\(Self.regionSize)")
-            let shared = zn_create_shared_memory(pointer, Self.regionSize)
+            let shared = zn_create_shared_memory(pointer, requestedSize)
             let shmemErrno = errno
             guard let shared else {
                 print("[ZNMemoryHelper] zn_create_shared_memory returned nil errno=\(shmemErrno)")
                 throw failure("ZNMemoryHelper", 4, "xpc_shmem_create returned nil (errno snapshot: \(shmemErrno))")
             }
             print("[ZNMemoryHelper] zn_create_shared_memory success errnoSnapshot=\(shmemErrno)")
-            current = pointer
+            current = (pointer: pointer, size: requestedSize)
             retained = true
             return shared
         }
@@ -171,8 +176,8 @@ private final class ZNMemoryPeer: XPCPeerHandler {
 
     private func releaseMapping() -> Int32 {
         mapping.withLock { current in
-            guard let pointer = current else { return 0 }
-            guard munmap(pointer, Self.regionSize) == 0 else { return errno == 0 ? EIO : errno }
+            guard let current else { return 0 }
+            guard munmap(current.pointer, current.size) == 0 else { return errno == 0 ? EIO : errno }
             current = nil
             return 0
         }
