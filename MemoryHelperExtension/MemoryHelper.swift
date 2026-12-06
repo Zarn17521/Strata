@@ -32,6 +32,8 @@ private final class ZNMemoryPeer: XPCPeerHandler {
 
     func handleIncomingRequest(_ message: XPCDictionary) -> XPCDictionary? {
         var reply = XPCDictionary()
+        let operation = message["operation", as: String.self] ?? "<missing>"
+        NSLog("[ZNMemoryHelper] request received operation=%@", operation)
         do {
             switch message["operation", as: String.self] {
             case "identify":
@@ -43,6 +45,7 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                 reply["size"] = Int64(Self.regionSize)
                 reply["marker"] = Self.initialMarker
                 reply["helperStage"] = "shared region exported"
+                NSLog("[ZNMemoryHelper] allocate reply packed: shared region exported size=%ld", Self.regionSize)
             case "verify":
                 let expected = message["nonce", as: UInt64.self]
                 guard let expected else {
@@ -70,11 +73,13 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             }
         } catch {
             let e = error as NSError
+            NSLog("[ZNMemoryHelper] request failed operation=%@ domain=%@ code=%ld description=%@", operation, e.domain, e.code, e.localizedDescription)
             reply["error"] = e.localizedDescription
             reply["errorDomain"] = e.domain
             reply["errorCode"] = Int64(e.code)
             reply["helperStage"] = e.userInfo["helperStage"] as? String ?? "request failed"
         }
+        NSLog("[ZNMemoryHelper] reply ready operation=%@ keys=%@", operation, String(describing: reply))
         return reply
     }
 
@@ -87,6 +92,9 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             // Avoid filesystem-backed temporary files: ExtensionKit helper
             // processes may not have a writable temporary-file location.
             // xpc_shmem_create exports this page-aligned anonymous VM region.
+            let pageSize = getpagesize()
+            errno = 0
+            NSLog("[ZNMemoryHelper] mmap begin size=%ld pageSize=%d", Self.regionSize, pageSize)
             let raw = mmap(
                 nil,
                 Self.regionSize,
@@ -95,8 +103,18 @@ private final class ZNMemoryPeer: XPCPeerHandler {
                 -1,
                 0
             )
+            let mmapErrno = errno
             guard let pointer = raw, pointer != MAP_FAILED else {
+                NSLog("[ZNMemoryHelper] mmap failed errno=%d", mmapErrno)
                 throw posixFailure("mmap(MAP_SHARED | MAP_ANON)")
+            }
+
+            let address = UInt(bitPattern: pointer)
+            let alignmentRemainder = pageSize > 0 ? address % UInt(pageSize) : UInt.max
+            let sizeRemainder = pageSize > 0 ? Self.regionSize % pageSize : -1
+            NSLog("[ZNMemoryHelper] mmap success pointer=%p size=%ld pageSize=%d addressModuloPage=%llu sizeModuloPage=%d errnoAfterMmap=%d", pointer, Self.regionSize, pageSize, alignmentRemainder, sizeRemainder, mmapErrno)
+            guard pageSize > 0, alignmentRemainder == 0, sizeRemainder == 0 else {
+                throw failure("ZNMemoryHelper", 5, "mmap region is not page aligned or size is not a page multiple")
             }
 
             var retained = false
@@ -104,9 +122,15 @@ private final class ZNMemoryPeer: XPCPeerHandler {
             pointer.initializeMemory(as: UInt8.self, repeating: 0, count: Self.regionSize)
             pointer.storeBytes(of: Self.initialMarker, as: UInt64.self)
 
-            guard let shared = zn_create_shared_memory(pointer, Self.regionSize) else {
-                throw failure("ZNMemoryHelper", 4, "xpc_shmem_create returned nil")
+            errno = 0
+            NSLog("[ZNMemoryHelper] zn_create_shared_memory begin pointer=%p size=%ld", pointer, Self.regionSize)
+            let shared = zn_create_shared_memory(pointer, Self.regionSize)
+            let shmemErrno = errno
+            guard let shared else {
+                NSLog("[ZNMemoryHelper] zn_create_shared_memory returned nil errno=%d", shmemErrno)
+                throw failure("ZNMemoryHelper", 4, "xpc_shmem_create returned nil (errno snapshot: \(shmemErrno))")
             }
+            NSLog("[ZNMemoryHelper] zn_create_shared_memory success errnoSnapshot=%d", shmemErrno)
             current = pointer
             retained = true
             return shared
