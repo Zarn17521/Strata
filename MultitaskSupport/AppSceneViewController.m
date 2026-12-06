@@ -592,7 +592,9 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     // Diagnostic runs and the explicit ZN Memory settings opt-in share the same bounded service.
     NSUserDefaults *sharedDefaults = NSUserDefaults.lcSharedDefaults;
     BOOL donorTestArmed = [sharedDefaults boolForKey:@"ZN_RAM_DONOR_TEST_ARMED"];
-    BOOL donorEnabled = [sharedDefaults boolForKey:@"ZN_RAM_DONOR_ENABLED"];
+    NSDictionary<NSString *, NSNumber *> *donorApps =
+        [sharedDefaults dictionaryForKey:@"ZN_RAM_DONOR_APPS"];
+    BOOL donorEnabled = [donorApps[_bundleId] boolValue];
     if (donorTestArmed || donorEnabled) {
         self.znRAMDonorHost = [[ZNRAMDonorHost alloc] initWithExpectedGuestBundleID:bundleId];
         self.znRAMDonorListener = [NSXPCListener anonymousListener];
