@@ -61,6 +61,12 @@ checks = {
     "Host passes App Group ID to LiveProcess": 'userInfo[@"strataDiagnosticsGroup"] = [LCSharedUtils appGroupID];' in host and 'NSString *group = appInfo[@"strataDiagnosticsGroup"];' in main,
     "host listener endpoint handoff": "anonymousListener" in host and "znRAMDonorEndpoint" in host,
     "LiveProcess test invocation": "ZNRunRAMDonorRuntimeTest" in main,
+    "staged 128 MB to 1 GB sparse virtual mapping probes": all(token in runner for token in (
+        "ZNRunVirtualMappingCapacityStages", "@[@128, @256, @384, @512, @768, @1024]",
+        "requestedVirtualBytes", "samplePagesTouched", "munmapPassed", "backingFileRemoved")),
+    "virtual mapping test clearly does not claim physical RAM donation": "not extra physical RAM and not production Donor capacity" in runner,
+    "virtual mapping stages stop after first failure": "stopAfterFailure = YES" in runner and "Skipped because the previous capacity stage failed." in runner,
+    "memory test UI explains staged virtual mapping limits": "1024 MB sparse virtual-mapping probes" in ui and "does NOT allocate that amount of physical RAM" in ui,
     "jetsam caveat recorded": "NOT_VERIFIABLE_IN_PROCESS" in runner,
 }
 for label, passed in checks.items():
