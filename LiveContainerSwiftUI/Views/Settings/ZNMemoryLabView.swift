@@ -109,7 +109,7 @@ struct ZNMemoryLabView: View {
 @available(iOS 26.0, *)
 @MainActor
 private final class ZNMemoryLabClient {
-    private static let expectedSize = 128 * 1024 * 1024
+    private static let expectedSize = 4 * 1024 * 1024
     private static let expectedMarker: UInt64 = 0x5A4E4D454D4C4142
 
     private var monitor: AppExtensionPoint.Monitor?
