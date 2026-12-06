@@ -100,13 +100,12 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
         ZNGuestPreviousFrames = ZNGuestPresentedFrames;
         ZNGuestPreviousSample = now;
     }
-    uint64_t used = ZNGuestUsedBytes();
-    size_t freeBytes = os_proc_available_memory();
-    NSString *fpsText = fps >= 1.0 ? [NSString stringWithFormat:@"%.0f", fps] : @"--";
-    double availableGB = (double)freeBytes / (1024.0 * 1024.0 * 1024.0);
-    label.text = [NSString stringWithFormat:@"FPS  %@\nRAM Limit  4 GB\nAvailable  %.1f GB\nDonor  OFF", fpsText, availableGB];
+    size_t availableBytes = os_proc_available_memory();
+    NSString *fpsText = fps >= 0.5 ? [NSString stringWithFormat:@"%.0f", fps] : @"Measuring…";
+    double availableGB = (double)availableBytes / (1024.0 * 1024.0 * 1024.0);
+    label.text = [NSString stringWithFormat:@"  FPS = %@\n  Available RAM = 4 GB / %.1f GB\n  Donated RAM = 0 MB", fpsText, availableGB];
     CGRect frame = label.frame;
-    frame.size = CGSizeMake(174, 84);
+    frame.size = CGSizeMake(194, 76);
     frame.origin.x = MIN(MAX(0, frame.origin.x), MAX(0, window.bounds.size.width - frame.size.width));
     frame.origin.y = MIN(MAX(0, frame.origin.y), MAX(0, window.bounds.size.height - frame.size.height));
     label.frame = frame;
