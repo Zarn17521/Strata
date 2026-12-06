@@ -88,6 +88,13 @@ static void ZNDonorStartControlPing(NSDictionary *appInfo) {
             NSXPCConnection *strongConnection = weakConnection;
             if (strongConnection) ZNDonorFinishControlPing(strongConnection);
         }];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        NSXPCConnection *strongConnection = weakConnection;
+        if (strongConnection && gZNDonorControlPingConnection == strongConnection) {
+            NSLog(@"[ZN Donor Ping] Guest handshake timed out.");
+            ZNDonorFinishControlPing(strongConnection);
+        }
+    });
 }
 
 extern int LiveContainerMain(int argc, char *argv[]);
