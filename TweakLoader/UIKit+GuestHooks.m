@@ -8,6 +8,7 @@
 // ZN Guest HUD: this code runs inside the imported NxNative guest process,
 // not in the LiveContainer home screen. It is deliberately read-only and touch-through.
 #import <QuartzCore/QuartzCore.h>
+#import <objc/message.h>
 #import <mach/mach.h>
 #import <os/proc.h>
 
