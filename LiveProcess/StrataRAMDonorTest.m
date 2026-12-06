@@ -421,10 +421,10 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                 sessionOpened = accepted; capacitySession = token; dispatch_semaphore_signal(opened);
             }];
             BOOL openReply = ZNWaitForReply(opened, 15.0);
-            NSString *capacityRegionID = nil;
-            NSString *capacityRelativePath = nil;
-            uint64_t capacityBytes = 0;
-            BOOL firstAccepted = NO;
+            __block NSString *capacityRegionID = nil;
+            __block NSString *capacityRelativePath = nil;
+            __block uint64_t capacityBytes = 0;
+            __block BOOL firstAccepted = NO;
             if (openReply && sessionOpened && capacitySession.length) {
                 dispatch_semaphore_t requested = dispatch_semaphore_create(0);
                 [capacityBridge requestDonorRegionForSession:capacitySession
@@ -481,7 +481,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                 overLimitRejected = rejectionReply && secondReply && !secondAccepted;
                 managerCapacity[@"overLimitRejected"] = @(overLimitRejected);
             }
-            BOOL firstReleased = NO;
+            __block BOOL firstReleased = NO;
             if (firstAccepted && sparseGuestMapPassed) {
                 dispatch_semaphore_t released = dispatch_semaphore_create(0);
                 [capacityBridge releaseDonorRegionForSession:capacitySession regionID:capacityRegionID
@@ -495,7 +495,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             BOOL backingFileRemoved = capacityFilePath.length &&
                 ![NSFileManager.defaultManager fileExistsAtPath:capacityFilePath];
             managerCapacity[@"backingFileRemoved"] = @(backingFileRemoved);
-            BOOL sessionClosed = NO;
+            __block BOOL sessionClosed = NO;
             if (openReply && sessionOpened && capacitySession.length) {
                 dispatch_semaphore_t closed = dispatch_semaphore_create(0);
                 [capacityBridge closeDonorSession:capacitySession reply:^(BOOL closedOK, NSString *errorMessage) {
