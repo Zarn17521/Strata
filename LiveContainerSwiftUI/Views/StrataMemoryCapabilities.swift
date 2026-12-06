@@ -153,7 +153,7 @@ struct StrataMemorySettings: View {
                 } label: {
                     Label("Run Shared Memory Test on next guest launch", systemImage: "arrow.triangle.2.circlepath")
                 }
-                Text("The next guest launch runs the shared-memory lifecycle suite plus a Guest Bridge v1 session smoke test: version negotiation, session open, 16 MB region request, guest MAP_SHARED, map acknowledgement, guest unmap, Host release, and session close. The previous report is cleared when you arm the test.")
+                Text("The next guest launch runs the shared-memory lifecycle suite and Guest Bridge v1 session smoke test. It also runs sequential 128, 256, 384, 512, 768, and 1024 MB sparse virtual-mapping probes. Only three pages per stage are touched; this does NOT allocate that amount of physical RAM or raise the production Donor 64 MB limit. Testing stops at the first failure, releases the mapping, and records each result in the JSON report. The previous report is cleared when you arm the test.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button {
                     guard let group = LCSharedUtils.appGroupID(),
