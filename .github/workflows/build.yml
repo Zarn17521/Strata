@@ -6,6 +6,7 @@ on:
       team_id:
         description: 'New Apple Personal Team ID (10 uppercase letters/digits; e.g. 8U62H4VW84)'
         required: false
+        default: '8U62H4VW84'
         type: string
       installed_host_bundle_id:
         description: 'Optional exact final host Bundle ID; if omitted it is derived from team_id'
@@ -41,17 +42,16 @@ jobs:
           submodules: recursive
       - name: Configure personalized ExtensionKit host binding
         id: host_identity
-        if: ${{ github.event_name == 'workflow_dispatch' }}
         shell: bash
         env:
-          ZN_TEAM_ID: ${{ inputs.team_id }}
+          ZN_TEAM_ID: ${{ inputs.team_id || '8U62H4VW84' }}
           ZN_INSTALLED_HOST_ID: ${{ inputs.installed_host_bundle_id }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import os, re
           from pathlib import Path
-          team = os.environ.get("ZN_TEAM_ID", "").strip()
+          team = os.environ.get("ZN_TEAM_ID", "").strip() or "8U62H4VW84"
           supplied_host = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip()
           if team and not re.fullmatch(r"[A-Z0-9]{10}", team):
               raise SystemExit("Team ID must be exactly 10 uppercase letters/digits.")
