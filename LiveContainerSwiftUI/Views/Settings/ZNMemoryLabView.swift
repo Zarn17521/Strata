@@ -224,7 +224,14 @@ private final class ZNMemoryLabClient {
     }
 
     private func tearDown() {
+        // XPCSession is stateful: cancel it explicitly before releasing the
+        // final Swift reference so libxpc never disposes an active session.
+        if let activeSession = session {
+            activeSession.cancel(reason: "ZN Memory Lab diagnostic teardown")
+        }
         session = nil
+
+        // Invalidate the helper process only after the XPC session is canceled.
         process?.invalidate()
         process = nil
         monitor = nil
