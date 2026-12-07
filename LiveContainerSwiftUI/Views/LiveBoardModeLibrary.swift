@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct LiveBoardModeLibrary: Codable, Equatable {
-    var categories = ["Games", "Ports", "Tools"]
+    var categories = ["Game", "App"]
     var assignments: [String: String] = [:]
     var hidden: Set<String> = []
     mutating func addCategory(_ value: String) -> Bool {
@@ -40,7 +40,7 @@ struct LiveBoardModeLibrary: Codable, Equatable {
     static func library(_ all: [String: LiveBoardModeLibrary], mode: String) -> LiveBoardModeLibrary {
         var state = all[mode] ?? .init()
         guard enabled else { return state }
-        let shared = all[sharedKey] ?? seed(all)
+        let shared = normalized(all[sharedKey] ?? seed(all))
         state.categories = shared.categories; state.assignments = shared.assignments
         // Hidden apps follow the shared library too: hidden in one interface means hidden in all of them.
         state.hidden = all.values.reduce(into: shared.hidden) { $0.formUnion($1.hidden) }
@@ -48,8 +48,8 @@ struct LiveBoardModeLibrary: Codable, Equatable {
     }
     static func store(_ state: LiveBoardModeLibrary, mode: String, into all: inout [String: LiveBoardModeLibrary]) {
         guard enabled else { all[mode] = state; return }
-        var shared = all[sharedKey] ?? seed(all)
-        shared.categories = state.categories; shared.assignments = state.assignments; shared.hidden = state.hidden
+        var shared = normalized(state)
+        shared.hidden = state.hidden
         all[sharedKey] = shared
         for name in Array(all.keys) where name != sharedKey { all[name]?.hidden = [] }
         mirrorToHome(shared)
@@ -63,7 +63,7 @@ struct LiveBoardModeLibrary: Codable, Equatable {
             for (key, value) in state.assignments where result.assignments[key] == nil { result.assignments[key] = value }
         }
         if result.categories.isEmpty { result.categories = LiveBoardModeLibrary().categories }
-        return result
+        return normalized(result)
     }
     /// Category for automatic Game Mode: Switchboard is now the ONLY active
     /// launcher. Never prefer a stale Cinematic/Big Picture category, which
@@ -96,11 +96,26 @@ struct LiveBoardModeLibrary: Codable, Equatable {
     static func importFromHome() {
         guard enabled else { return }
         var all = LiveBoardLibraryCache.decode(defaults.string(forKey: "LiveBoardModeLibraries") ?? "{}")
-        let home = homeLibrary()
-        var shared = all[sharedKey] ?? seed(all)
+        let home = normalized(homeLibrary())
+        var shared = normalized(all[sharedKey] ?? seed(all))
         guard shared.categories != home.categories || shared.assignments != home.assignments else { return }
         shared.categories = home.categories; shared.assignments = home.assignments; all[sharedKey] = shared
         if let data = try? JSONEncoder().encode(all), let text = String(data: data, encoding: .utf8) { defaults.set(text, forKey: "LiveBoardModeLibraries") }
+        mirrorToHome(shared)
+    }
+    private static func normalized(_ source: LiveBoardModeLibrary) -> LiveBoardModeLibrary {
+        var result = source
+        result.categories = ["Game", "App"]
+        var assignments: [String: String] = [:]
+        for (key, value) in source.assignments {
+            switch value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+            case "game", "games", "port", "ports": assignments[key] = "Game"
+            case "app", "apps", "tool", "tools": assignments[key] = "App"
+            default: break
+            }
+        }
+        result.assignments = assignments
+        return result
     }
 }
 
@@ -166,8 +181,8 @@ struct StrataArrangeMenus: View {
     let assign: (String?) -> Void
     var body: some View {
         Menu {
-            Button { assign(nil) } label: { if current == nil { Label("None", systemImage: "checkmark") } else { Text("None") } }
-            ForEach(categories, id: \.self) { value in
+            Button { assign(nil) } label: { if current == nil { Label("All", systemImage: "checkmark") } else { Text("All") } }
+            ForEach(["Game", "App"], id: \.self) { value in
                 Button { assign(value) } label: { if current == value { Label(value, systemImage: "checkmark") } else { Text(value) } }
             }
         } label: { Label("Category", systemImage: "tag") }

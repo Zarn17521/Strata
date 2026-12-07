@@ -37,7 +37,7 @@ struct LiveBoardHomeScreen: View {
     @StateObject private var toolsStorage = LCStorageManagementModel()
     @EnvironmentObject private var toolsSharedModel: SharedModel
     @State private var toolsMemory: [String: Any] = [:]
-    @AppStorage("LiveBoardHomeCategories", store: LCUtils.appGroupUserDefault) private var homeCategories = "[\"Games\",\"Ports\",\"Tools\"]"
+    @AppStorage("LiveBoardHomeCategories", store: LCUtils.appGroupUserDefault) private var homeCategories = "[\"Game\",\"App\"]"
     @State private var addingCategory = false
     @State private var categoryName = ""
     @State private var categoryApp: String?
@@ -1234,8 +1234,26 @@ struct LiveBoardWallpaperPicker: UIViewControllerRepresentable {
         let completion: (UIImage?) -> Void
         init(_ completion: @escaping (UIImage?) -> Void) { self.completion = completion }
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-            guard let item = results.first?.itemProvider, item.canLoadObject(ofClass: UIImage.self) else { completion(nil); return }
-            item.loadObject(ofClass: UIImage.self) { image, _ in DispatchQueue.main.async { self.completion(image as? UIImage) } }
+            guard let item = results.first?.itemProvider else { finish(nil, picker: picker); return }
+            if item.canLoadObject(ofClass: UIImage.self) {
+                item.loadObject(ofClass: UIImage.self) { [weak self] image, _ in
+                    guard let self else { return }
+                    if let image = image as? UIImage { self.finish(image, picker: picker) }
+                    else { self.loadImageData(from: item, picker: picker) }
+                }
+            } else {
+                loadImageData(from: item, picker: picker)
+            }
+        }
+        private func loadImageData(from item: NSItemProvider, picker: PHPickerViewController) {
+            item.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, _ in
+                self?.finish(data.flatMap { UIImage(data: $0) }, picker: picker)
+            }
+        }
+        private func finish(_ image: UIImage?, picker: PHPickerViewController) {
+            DispatchQueue.main.async {
+                picker.dismiss(animated: true) { self.completion(image) }
+            }
         }
     }
 }

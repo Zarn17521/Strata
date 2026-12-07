@@ -55,10 +55,10 @@ enum StrataSteamGridDB {
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), data.count < 1_000_000 else { throw URLError(.badServerResponse) }
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), data.count < 8_000_000 else { throw URLError(.badServerResponse) }
         let envelope = try JSONDecoder().decode(StrataSGDBEnvelope<T>.self, from: data)
         guard envelope.success else { throw URLError(.cannotParseResponse) }
-        return Array(envelope.data.prefix(20))
+        return envelope.data
     }
     fileprivate static func search(_ title: String, key: String) async throws -> [StrataSGDBGame] {
         guard let term = title.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#"))) else { throw URLError(.badURL) }
@@ -164,6 +164,8 @@ struct StrataSteamGridDBArtworkSearch: View {
                 }
                 if !games.isEmpty { Section("Matching games") { ForEach(games) { game in Button { Task { await load(game) } } label: { HStack { Text(game.name); Spacer(); if selectedGame?.id == game.id { Image(systemName: "checkmark") } } } } } }
                 if !assets.isEmpty { Section(background ? "Background artwork" : "Cover artwork") {
+                    Text("\(assets.count) artwork options — scroll down to see every result.")
+                        .font(.footnote).foregroundStyle(.secondary)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: background ? 1 : 2), spacing: 12) {
                         ForEach(assets) { asset in
                             Button { selectedAsset = asset.id } label: {

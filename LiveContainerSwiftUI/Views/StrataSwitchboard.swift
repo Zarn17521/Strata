@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Darwin
 
 struct StrataSwitchboard: View {
@@ -43,7 +44,6 @@ struct StrataSwitchboard: View {
     @State private var artworkError: String?
     @State private var appOptionsApp: LiveBoardAppearanceSelection?
     @State private var appSettingsApp: LiveBoardAppearanceSelection?
-    @State private var pendingAppOptionsAction: (() -> Void)?
     @State private var shortcutProfilesApp: LiveBoardAppearanceSelection?
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -126,33 +126,22 @@ struct StrataSwitchboard: View {
                             .padding(.horizontal, margin)
                     }
                     Spacer(minLength: 4)
-                    Divider().overlay(foreground.opacity(0.15))
-                    HStack(spacing: 5) {
-                        dockAction("JIT", symbol: "bolt.fill", isOn: builtInJITEnabled) { toggleBuiltInJIT() }
-                        dockAction("Game Mode", symbol: "gamecontroller.fill", isOn: gameModeEnabled) { gameModeEnabled.toggle() }
-                        dockAction("Game Rotation", symbol: selected.map { rotationMode(for: $0) == "landscape" ? "iphone.landscape" : "iphone" } ?? "iphone", isOn: selected.map { rotationMode(for: $0) == "landscape" } ?? false) { if let app = selected { setRotationMode(rotationMode(for: app) == "landscape" ? "auto" : "landscape", for: app) } }
-                        Spacer(minLength: 3)
-                        Button { if let app = selected { activate(app) } } label: {
-                            Label("Launch Game", systemImage: "rocket.fill")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 12)
-                                .frame(minHeight: 46)
-                                .background(LinearGradient(colors: [Color.blue, Color.purple], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
-                                .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                                .shadow(color: Color.blue.opacity(0.3), radius: 8, y: 3)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(selected == nil || busy)
-                        .accessibilityIdentifier("switchboard.launchGame")
+                    Button {
+                        guard let app = selected else { return }
+                        playHaptic(.medium)
+                        activate(app)
+                    } label: {
+                        Text("Play")
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundStyle(background)
+                            .frame(width: 184, height: 54)
+                            .background(foreground, in: Capsule())
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, margin)
-                    .padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(foreground.opacity(0.12), lineWidth: 1))
-                    .padding(.horizontal, margin)
-                    .animation(.spring(response: 0.32, dampingFraction: 0.78), value: launcherOrder)
+                    .buttonStyle(.plain)
+                    .disabled(selected == nil || busy)
+                    .accessibilityIdentifier("switchboard.play")
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 14)
 
                     if controller.connected {
                         HStack(spacing: 18) {
@@ -291,13 +280,6 @@ struct StrataSwitchboard: View {
         .sheet(item: $appSettingsApp, onDismiss: bind) { selection in
             appSettingsSheet(selection)
         }
-        .sheet(item: $appOptionsApp, onDismiss: {
-            let action = pendingAppOptionsAction
-            pendingAppOptionsAction = nil
-            if let action { action() } else { bind() }
-        }) { selection in
-            appOptionsSheet(selection)
-        }
         .sheet(item: $shortcutProfilesApp, onDismiss: bind) { selection in
             LiveBoardShortcutProfilesSheet(app: selection.app) { action in
                 launchShortcut(selection.app, action)
@@ -309,8 +291,9 @@ struct StrataSwitchboard: View {
             NavigationView {
                 Form {
                     Section("Categories") {
-                        HStack { TextField("New category", text: $newCategory); Button("Add") { update { _ = $0.addCategory(newCategory) }; newCategory = "" } }
-                        ForEach(library.categories, id: \.self) { value in HStack { Text(value); Spacer(); Button("Remove") { update { $0.removeCategory(value) }; if category == value { category = nil } } } }
+                        Text("All")
+                        Text("Game")
+                        Text("App")
                     }
                     Section { Toggle("Navigation sounds", isOn: $sounds) }
                     Section("Hidden apps") {
@@ -363,10 +346,11 @@ struct StrataSwitchboard: View {
                                         selectedKey = key
                                         switch result {
                                         case .first:
+                                            playHaptic(.medium)
                                             controller.stop()
                                             appOptionsApp = LiveBoardAppearanceSelection(app: app)
                                         case .second:
-                                            break
+                                            playHaptic(.light)
                                         }
                                     }
                             )
@@ -383,6 +367,21 @@ struct StrataSwitchboard: View {
                     }
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("switchboard.gameTile." + key)
+                    .popover(isPresented: Binding(
+                        get: { appOptionsApp?.id == key },
+                        set: { presented in
+                            if !presented && appOptionsApp?.id == key { closeAppOptions() }
+                        }
+                    ), attachmentAnchor: .rect(.bounds), arrowEdge: .trailing) {
+                        if #available(iOS 16.4, *) {
+                            appOptionsSheet(LiveBoardAppearanceSelection(app: app))
+                                .frame(width: 340, height: 520)
+                                .presentationCompactAdaptation(.popover)
+                        } else {
+                            appOptionsSheet(LiveBoardAppearanceSelection(app: app))
+                                .frame(width: 340, height: 520)
+                        }
+                    }
                 }
                 if canAddGame {
                     VStack(spacing: 9) {
@@ -605,8 +604,7 @@ struct StrataSwitchboard: View {
                         .listRowBackground(buttonSurface.opacity(0.55))
                     }
                     appOptions(selection.app, perform: { action in
-                        pendingAppOptionsAction = action
-                        appOptionsApp = nil
+                        closeAppOptions(then: action)
                     })
                 }
                 .background(background)
@@ -616,15 +614,19 @@ struct StrataSwitchboard: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { appOptionsApp = nil }
+                    Button("Done") { closeAppOptions() }
                 }
             }
         }.navigationViewStyle(.stack)
             .preferredColorScheme(darkMode ? .dark : .light)
-        if #available(iOS 16.0, *) {
-            content.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
-        } else {
-            content
+        content
+    }
+
+    private func closeAppOptions(then action: (() -> Void)? = nil) {
+        playHaptic(.light)
+        appOptionsApp = nil
+        DispatchQueue.main.async {
+            if let action { action() } else { bind() }
         }
     }
 
@@ -643,23 +645,10 @@ struct StrataSwitchboard: View {
         }
     }
 
-    private func dockAction(_ title: String, symbol: String, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).symbolRenderingMode(.monochrome)
-                    .foregroundStyle(isOn ? Color.green : foreground.opacity(0.48))
-                Text(title).font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.72)
-                    .foregroundStyle(foreground.opacity(0.68))
-            }
-            .frame(minWidth: 55, maxWidth: .infinity, minHeight: 48)
-            .padding(.horizontal, 2)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(buttonSurface.opacity(0.55)))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(foreground.opacity(0.07), lineWidth: 0.7))
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(isOn ? "On" : "Off")
-        .disabled(busy)
+    private func playHaptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
+        let generator = UIImpactFeedbackGenerator(style: style)
+        generator.prepare()
+        generator.impactOccurred()
     }
 
     private var categoryStrip: some View {
@@ -667,7 +656,7 @@ struct StrataSwitchboard: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 18) {
                 Button("All") { category = nil }.opacity(category == nil ? 1 : 0.55)
-                ForEach(library.visibleCategories(apps), id: \.self) { value in
+                ForEach(["Game", "App"], id: \.self) { value in
                     Button(value) { category = value }.opacity(category == value ? 1 : 0.55)
                 }
             }
