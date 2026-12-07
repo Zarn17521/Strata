@@ -125,7 +125,7 @@ jobs:
           assert "LiveBoardOrientation.setLandscape(false" not in console
           overlay = Path("LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").read_text()
           assert "StrataMemoryOverlay.shared.apply()" in launcher
-          assert all(label in overlay for label in ("FPS", "RAM Limit", "Available", "Donor", "DragGesture"))
+          assert all(label in overlay for label in ("FPS", "RAM Limit", "Available", "DragGesture")) and 'metric("Donor"' not in overlay
           assert "Color.black.opacity(0.90)" in overlay and "foregroundStyle(Color.white)" in overlay
           assert "prepare_zn_icon.py" not in Path(".github/build_github.sh").read_text()
           assert "ZNInstallStandaloneHUD" not in guest
@@ -136,7 +136,7 @@ jobs:
               entry = catalog["strings"][key]
               assert entry["localizations"]["en"]["stringUnit"]["value"]
               assert entry["localizations"]["my"]["stringUnit"]["value"]
-          assert 'metric("RAM Limit", "4 GB")' in overlay and 'metric("Donor", "OFF")' in overlay
+          assert 'metric("RAM Limit", "4 GB")' in overlay and 'metric("Available", availableBytes > 0 ? gb(availableBytes) : "Waiting…")' in overlay
           print("PASS: memory timer, disabled controller skins, live ZN HUD labels, plist metadata and Burmese native UI strings.")
           PY
 
