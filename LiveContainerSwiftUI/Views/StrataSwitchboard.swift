@@ -128,11 +128,9 @@ struct StrataSwitchboard: View {
                     Spacer(minLength: 4)
                     Divider().overlay(foreground.opacity(0.15))
                     HStack(spacing: 5) {
-                        dockAction("Frame Gen", symbol: "square.stack.3d.up.fill", tint: Color.blue, isOn: frameGenEnabled) { toggleFrameGeneration() }
-                        dockAction("JIT", symbol: "bolt.fill", tint: Color.orange, isOn: builtInJITEnabled) { toggleBuiltInJIT() }
-                        dockAction("Game Mode", symbol: "gamecontroller.fill", tint: Color.green, isOn: gameModeEnabled) { gameModeEnabled.toggle() }
-                        dockAction("RAM Donor", symbol: "memorychip.fill", tint: Color.purple, isOn: ramDonorEnabled) { toggleRAMDonor() }
-                        dockAction("Game Rotation", symbol: selected.map { rotationMode(for: $0) == "landscape" ? "iphone.landscape" : "iphone" } ?? "iphone", tint: Color.pink, isOn: selected.map { rotationMode(for: $0) == "landscape" } ?? false) { if let app = selected { setRotationMode(rotationMode(for: app) == "landscape" ? "auto" : "landscape", for: app) } }
+                        dockAction("JIT", symbol: "bolt.fill", isOn: builtInJITEnabled) { toggleBuiltInJIT() }
+                        dockAction("Game Mode", symbol: "gamecontroller.fill", isOn: gameModeEnabled) { gameModeEnabled.toggle() }
+                        dockAction("Game Rotation", symbol: selected.map { rotationMode(for: $0) == "landscape" ? "iphone.landscape" : "iphone" } ?? "iphone", isOn: selected.map { rotationMode(for: $0) == "landscape" } ?? false) { if let app = selected { setRotationMode(rotationMode(for: app) == "landscape" ? "auto" : "landscape", for: app) } }
                         Spacer(minLength: 3)
                         Button { if let app = selected { activate(app) } } label: {
                             Label("Launch Game", systemImage: "rocket.fill")
@@ -645,19 +643,18 @@ struct StrataSwitchboard: View {
         }
     }
 
-    private func dockAction(_ title: String, symbol: String, tint: Color, isOn: Bool, action: @escaping () -> Void) -> some View {
+    private func dockAction(_ title: String, symbol: String, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 18, weight: .bold)).symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(isOn ? tint : foreground.opacity(0.48))
+                Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).symbolRenderingMode(.monochrome)
+                    .foregroundStyle(isOn ? Color.green : foreground.opacity(0.48))
                 Text(title).font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.72)
-                    .foregroundStyle(foreground.opacity(isOn ? 1 : 0.58))
+                    .foregroundStyle(foreground.opacity(0.68))
             }
             .frame(minWidth: 55, maxWidth: .infinity, minHeight: 48)
             .padding(.horizontal, 2)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(isOn ? tint.opacity(darkMode ? 0.22 : 0.13) : buttonSurface.opacity(0.55)))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(isOn ? tint.opacity(0.75) : foreground.opacity(0.07), lineWidth: isOn ? 1.2 : 0.7))
-            .shadow(color: isOn ? tint.opacity(0.22) : .clear, radius: 7, y: 2)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(buttonSurface.opacity(0.55)))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(foreground.opacity(0.07), lineWidth: 0.7))
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
