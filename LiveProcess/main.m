@@ -9,6 +9,7 @@
 #import "StrataJITGuestGate.h"
 #import "StrataGuestMemory.h"
 #import "StrataRAMDonorTest.h"
+#import "ZNDonorBootstrap.h"
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../LiveContainer/StrataRuntimePath.h"
 #import <UIKit/UIKit.h>
@@ -79,6 +80,16 @@ static BOOL gZNDonorDiagnosticsCompleted;
              @"protocolVersion":@1};
 }
 @end
+
+// Stable C entry point for NxNative and other code loaded in this process.
+// Keep the NSXPC endpoint opaque at the ABI boundary; the caller receives the
+// retained Foundation dictionary and may bridge its endpoint value in ObjC++.
+CFDictionaryRef ZNLiveProcessCopyDonorBootstrap(void) {
+    @autoreleasepool {
+        NSDictionary *bootstrap = [ZNLiveProcessDonorBootstrap copyBootstrap];
+        return bootstrap ? (CFDictionaryRef)CFBridgingRetain(bootstrap) : NULL;
+    }
+}
 
 
 // Publish a short-lived heartbeat into the same App Group suite used by the host.
