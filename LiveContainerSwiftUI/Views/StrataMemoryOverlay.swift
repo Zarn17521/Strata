@@ -89,13 +89,12 @@ struct StrataMemoryOverlayView: View {
                 metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
                 metric("RAM Limit", "4 GB")
                 metric("Available", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
-                metric("Donor", "OFF")
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
             .monospacedDigit()
             .padding(.horizontal, 7).padding(.vertical, 6)
-            .frame(width: 174, height: 86, alignment: .leading)
+            .frame(width: 174, height: 70, alignment: .leading)
             .background(Color.black.opacity(0.90), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -283,7 +282,7 @@ struct StrataHUDSettingsView: View {
             Section("Floating HUD") {
                 Toggle("Show ZN's HUD", isOn: $enabled)
                     .accessibilityIdentifier("zn.hud.enabled")
-                Text("Move the HUD by dragging it anywhere on the Home screen or over a game. iOS Available is estimated memory headroom, not guaranteed free RAM. Donor Allocated and Donor Used stay unavailable until live allocator telemetry is connected.")
+                Text("Move the HUD by dragging it anywhere on the Home screen or over a game. iOS Available is estimated memory headroom, not guaranteed free RAM.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -291,8 +290,6 @@ struct StrataHUDSettingsView: View {
                 hudMeasurement("FPS", "— until live game telemetry is available")
                 hudMeasurement("RAM Used", "Memory used by the selected game process")
                 hudMeasurement("iOS Available", "iOS estimated memory headroom; not guaranteed free RAM")
-                hudMeasurement("Donor Allocated", "Not connected; 768 MB is only the configured ceiling")
-                hudMeasurement("Donor Used", "Not tracked until the game allocator is integrated")
             }
         }
     }
