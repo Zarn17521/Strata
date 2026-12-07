@@ -97,11 +97,11 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
         ZNGuestPreviousSample = now;
     }
     size_t availableBytes = os_proc_available_memory();
-    NSString *fpsText = fps >= 0.5 ? [NSString stringWithFormat:@"≈%.0f", fps] : @"Measuring…";
+    NSString *fpsText = fps >= 0.5 ? [NSString stringWithFormat:@"≈%.0f", fps] : @"—";
     double availableGB = (double)availableBytes / (1024.0 * 1024.0 * 1024.0);
-    label.text = [NSString stringWithFormat:@"  FPS = %@\n  Available RAM = 4 GB / %.1f GB\n  Donated RAM = 0 MB", fpsText, availableGB];
+    label.text = [NSString stringWithFormat:@"  FPS = %@\n  Available RAM = 4 GB / %.1f GB", fpsText, availableGB];
     CGRect frame = label.frame;
-    frame.size = CGSizeMake(194, 76);
+    frame.size = CGSizeMake(194, 54);
     frame.origin.x = MIN(MAX(0, frame.origin.x), MAX(0, window.bounds.size.width - frame.size.width));
     frame.origin.y = MIN(MAX(0, frame.origin.y), MAX(0, window.bounds.size.height - frame.size.height));
     label.frame = frame;
@@ -128,8 +128,8 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
         NSUserDefaults *defaults = NSUserDefaults.lcSharedDefaults;
         CGFloat x = [defaults objectForKey:@"ZNHUDOffsetX"] ? [defaults doubleForKey:@"ZNHUDOffsetX"] : 12;
         CGFloat y = [defaults objectForKey:@"ZNHUDOffsetY"] ? [defaults doubleForKey:@"ZNHUDOffsetY"] : 54;
-        label = [[UILabel alloc] initWithFrame:CGRectMake(x, y, 194, 76)];
-        label.numberOfLines = 3;
+        label = [[UILabel alloc] initWithFrame:CGRectMake(x, y, 194, 54)];
+        label.numberOfLines = 2;
         label.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightSemibold];
         label.textColor = UIColor.whiteColor;
         label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.58];
