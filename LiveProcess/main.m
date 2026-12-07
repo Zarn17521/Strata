@@ -70,8 +70,12 @@ static BOOL gZNDonorDiagnosticsCompleted;
     if ((!testArmed && !donorEnabled) ||
         ![endpoint isKindOfClass:NSXPCListenerEndpoint.class] ||
         !group.length || !guest.length) return nil;
+    // LiveProcess is the guest-extension process that hosts NxNative. Pass the
+    // execution mode explicitly so NxNative telemetry never reports an
+    // unknown transport for a successfully bootstrapped guest.
     return @{@"endpoint":endpoint, @"group":group, @"guest":guest,
              @"test":@(testArmed), @"enabled":@(donorEnabled),
+             @"guestExtension":@YES, @"executionMode":@"guestExtension",
              @"protocolVersion":@1};
 }
 @end
