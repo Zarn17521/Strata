@@ -48,7 +48,7 @@ struct StrataSettingsApp: View {
         [
             Entry(id: "jit", title: "JIT", symbol: "bolt.fill", tint: .yellow, section: "Performance", keywords: "jit enabler stikjit debugger script universal localdevvpn pairing") { AnyView(LiveBoardJITSetup()) },
             Entry(id: "memory", title: "Memory & Signing", symbol: "memorychip", tint: .green, section: "Performance", keywords: "ram memory limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
-            Entry(id: "hud", title: "ZN HUD", symbol: "gauge.with.needle", tint: .cyan, section: "Performance", keywords: "floating overlay fps used ram free ram donate ram draggable game hud") { AnyView(StrataHUDSettingsView()) },
+            Entry(id: "hud", title: "ZN HUD", symbol: "gauge.with.needle", tint: .cyan, section: "Performance", keywords: "floating overlay fps used ram free ram draggable game hud") { AnyView(StrataHUDSettingsView()) },
             Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
             Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "System", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
             Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Performance", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
@@ -156,7 +156,7 @@ struct StrataSettingsApp: View {
         Section {
             link("jit"); link("memory"); link("hud")
             link("gameoptimization"); link("storage")
-        } header: { Text("Performance") } footer: { Text("ZN HUD displays live FPS and memory measurements when the active runtime exposes telemetry. RAM donation is shown only when a donor adapter reports a verified session.") }
+        } header: { Text("Performance") } footer: { Text("ZN HUD displays live FPS and memory measurements when the active runtime exposes telemetry.") }
         Section("System") { link("runtime"); link("refresh"); link("identity"); link("framegen"); link("advanced") }
         Section("About") {
             link("about")
