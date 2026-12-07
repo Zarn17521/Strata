@@ -126,9 +126,6 @@ struct StrataMemorySettings: View {
     @StateObject private var capability = StrataMemoryCapabilities()
     @AppStorage("StrataAnisetteServer", store: LCUtils.appGroupUserDefault) private var server = ""
     @State private var snapshot: [String: Any] = [:]
-    @State private var ramDonorStatus = "Not armed."
-    @State private var entitlementReportURL: URL?
-    @AppStorage("ZN_RAM_DONOR_ENABLED", store: LCUtils.appGroupUserDefault) private var ramDonorEnabled = false
     private var signingTeam: String { snapshot["teamID"] as? String ?? "" }
     private var hostIdentity: String {
         StrataMemoryRequestPolicy.bundleIdentity(signedID: snapshot["hostSignedID"] as? String ?? "", team: signingTeam, fallback: Bundle.main.bundleIdentifier ?? "")
@@ -138,103 +135,6 @@ struct StrataMemorySettings: View {
     }
     var body: some View {
         Form {
-            Section("ZN Shared Memory Test") {
-                Button {
-                    guard let group = LCSharedUtils.appGroupID(),
-                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
-                        ramDonorStatus = "Cannot access the Strata App Group container."
-                        return
-                    }
-                    let reportURL = root.appendingPathComponent("Library/StrataDiagnostics/ram-donor-test.json")
-                    try? FileManager.default.removeItem(at: reportURL)
-                    LCUtils.appGroupUserDefault.set(true, forKey: "ZN_RAM_DONOR_TEST_ARMED")
-                    LCUtils.appGroupUserDefault.synchronize()
-                    ramDonorStatus = "Armed. Now launch a guest through the normal multitask/seamless path."
-                } label: {
-                    Label("Run Shared Memory Test on next guest launch", systemImage: "arrow.triangle.2.circlepath")
-                }
-                Text("The next guest launch runs the shared-memory lifecycle suite and Guest Bridge v1 session smoke test. It also runs sequential 128, 256, 384, 512, 768, and 1024 MB sparse virtual-mapping probes. Only three pages per stage are touched; this does NOT allocate that amount of physical RAM or prove physical RAM donation; the configured Host Donor ceiling is 768 MB, but the game allocator is not yet connected. Testing stops at the first failure, releases the mapping, and records each result in the JSON report. The previous report is cleared when you arm the test.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                Button {
-                    guard let group = LCSharedUtils.appGroupID(),
-                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
-                        ramDonorStatus = "Cannot access the Strata App Group container."
-                        return
-                    }
-                    let url = root.appendingPathComponent("Library/StrataDiagnostics/ram-donor-test.json")
-                    guard let data = try? Data(contentsOf: url),
-                          let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                          (report["schemaVersion"] as? NSNumber)?.intValue == 4,
-                          report["testName"] as? String == "ZN Shared Memory Read Write Proof",
-                          let json = String(data: data, encoding: .utf8) else {
-                        ramDonorStatus = "No Schema v4 report yet. Arm the test and launch a guest first."
-                        return
-                    }
-                    UIPasteboard.general.string = json
-                    ramDonorStatus = "Schema v4 Donor Manager Lifecycle Proof JSON copied."
-                } label: {
-                    Label("Copy Shared Memory Proof JSON", systemImage: "doc.on.doc")
-                }
-                Button {
-                    guard let group = LCSharedUtils.appGroupID(),
-                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
-                        ramDonorStatus = "Cannot access the Strata App Group container."
-                        entitlementReportURL = nil
-                        return
-                    }
-                    let reportURL = root.appendingPathComponent("Library/StrataDiagnostics/app-group-entitlement.json")
-                    guard let data = try? Data(contentsOf: reportURL),
-                          let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                          report["testName"] as? String == "ZN LiveProcess Signed App Group Entitlement" else {
-                        ramDonorStatus = "No App Group entitlement report yet. Launch a guest through the normal path, return here, then try again."
-                        entitlementReportURL = nil
-                        return
-                    }
-                    let exportURL = FileManager.default.temporaryDirectory
-                        .appendingPathComponent("app-group-entitlement-\(UUID().uuidString).json")
-                    do {
-                        try data.write(to: exportURL, options: .atomic)
-                        entitlementReportURL = exportURL
-                        let status = report["status"] as? String ?? "UNKNOWN"
-                        ramDonorStatus = "Entitlement report ready. Runtime status: \(status)."
-                    } catch {
-                        entitlementReportURL = nil
-                        ramDonorStatus = "Could not prepare entitlement report: \(error.localizedDescription)"
-                    }
-                } label: {
-                    Label("Prepare App Group Entitlement JSON", systemImage: "doc.badge.arrow.up")
-                }
-                if let entitlementReportURL {
-                    if #available(iOS 16.0, *) {
-                        ShareLink(item: entitlementReportURL) {
-                            Label("Export App Group Entitlement JSON", systemImage: "square.and.arrow.up")
-                        }
-                    } else {
-                        Text("JSON export sharing requires iOS 16 or newer.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Button {
-                    guard let report = LCUtils.strataWriteHostAppGroupEntitlementDiagnostic() as? [String: Any],
-                          let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]),
-                          let json = String(data: data, encoding: .utf8) else {
-                        ramDonorStatus = "Could not create the Host App entitlement diagnostic."
-                        return
-                    }
-                    UIPasteboard.general.string = json
-                    let status = report["status"] as? String ?? "UNKNOWN"
-                    ramDonorStatus = "Host App entitlement report copied. Runtime status: \(status)."
-                } label: {
-                    Label("Run & Copy Host App Entitlement Check", systemImage: "checkmark.shield")
-                }
-                Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
-            }
-            Section("ZN RAM Donor") {
-                Toggle("Enable for compatible NxNative games", isOn: $ramDonorEnabled)
-                Text("ZN's Library starts a bounded Host Donor session for the next eligible guest launch. The guest must contain a compatible runtime adapter and confirm its mapping before any Donor region is usable. Unsupported games continue with their normal allocator. This does not add physical iPhone RAM.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
             Section("Installed memory permissions") {
                 Label(snapshot["hostMemory"] as? Bool == true ? "ZN: extra memory allowed" : "ZN: standard memory permission", systemImage: "memorychip")
                 Label(snapshot["guestMemory"] as? Bool == true ? "Guest process: extra memory requested in signature" : "Guest process: standard memory signature", systemImage: "app.connected.to.app.below.fill")
