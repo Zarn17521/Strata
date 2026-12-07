@@ -525,9 +525,6 @@ struct LiveBoardHomeScreen: View {
             dockAction("Game Mode", symbol: "gamecontroller.fill", id: "game-mode") {
                 gameModePickerPresented = true
             }
-            dockAction("RAM Donor", symbol: "memorychip.fill", id: "ram-donor") {
-                memorySetup = true
-            }
         }
         .frame(width: max(0, width - 24), height: 76)
         .liveBoardGlass(radius: 25, interactive: false)
