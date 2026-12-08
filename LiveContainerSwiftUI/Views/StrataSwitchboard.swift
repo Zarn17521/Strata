@@ -23,6 +23,7 @@ struct StrataSwitchboard: View {
     @State private var selectedKey = ""
     @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
     @AppStorage("StrataSwitchboardGameRotation", store: LCUtils.appGroupUserDefault) private var gameRotationEnabled = false
+    @AppStorage("ZNHomeOrientation", store: LCUtils.appGroupUserDefault) private var homeOrientation = "landscape"
     @AppStorage("StrataGameRotationPerApp", store: LCUtils.appGroupUserDefault) private var gameRotationPerApp = "{}"
     @State private var category: String?
     @State private var editingLibrary = false
@@ -105,9 +106,9 @@ struct StrataSwitchboard: View {
     }
     private func switchboardMainView(_ geo: GeometryProxy) -> AnyView {
             // Nintendo Switch-style horizontal game shelf. Swipe to navigate games.
-            let landscape = geo.size.width > geo.size.height
-            let margin = landscape ? CGFloat(16) : max(16, geo.safeAreaInsets.leading + 12)
-            let tile = max(96, min(geo.size.height * 0.46, geo.size.width - margin * 2 - 10))
+            let portrait = homeOrientation == "portrait"
+            let margin = portrait ? CGFloat(14) : CGFloat(16)
+            let tile = max(72, min(geo.size.height * 0.46, geo.size.width - margin * 2 - 10))
             let items = filtered
         return AnyView(
             ZStack {
@@ -118,7 +119,7 @@ struct StrataSwitchboard: View {
                     // Optional library categories sit directly below the system header.
                     categoryStrip.padding(.horizontal, margin).padding(.top, 4)
                     Spacer(minLength: 4)
-                    libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2)
+                    libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2, portrait: portrait)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     if filtered.isEmpty && !canAddGame {
                         Text("No apps here. Add apps or change this category.")
@@ -307,105 +308,113 @@ struct StrataSwitchboard: View {
             }
         }.onChange(of: editingLibrary) { value in if value { controller.stop() } }
     }
-    /// Nintendo Switch-style horizontal game shelf.
-    @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat) -> some View {
-        // Double the previous 104–148 pt shelf artwork while keeping it scrollable.
-        let iconSide = min(148, max(104, width * 0.24))
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .center, spacing: 22) {
-                ForEach(items, id: \.self) { app in
-                    let key = liveBoardAppKey(app)
-                    let isSelected = selectedKey == key
-                    VStack(spacing: 9) {
-                        LiveBoardCoverImage(store: artwork, key: key, app: app, darkMode: darkMode)
-                            .frame(width: iconSide, height: iconSide)
-                            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                    .strokeBorder(isSelected ? Color.accentColor : foreground.opacity(0.12),
-                                                  lineWidth: isSelected ? 4 : 1)
-                            }
-                            .shadow(color: isSelected ? Color.accentColor.opacity(0.34) : .black.opacity(0.16),
-                                    radius: isSelected ? 14 : 8, y: isSelected ? 6 : 4)
-                            .scaleEffect(isSelected ? 1.045 : 1)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                    .strokeBorder(
-                                        LinearGradient(colors: [Color.accentColor.opacity(0.95), Color.accentColor.opacity(0.28)],
-                                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                                        lineWidth: isSelected ? 2 : 0
-                                    )
-                                    .shadow(color: Color.accentColor.opacity(isSelected ? 0.38 : 0), radius: 9)
-                            }
-                            .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isSelected)
-                            .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                            .gesture(
-                                LongPressGesture(minimumDuration: 0.48)
-                                    .exclusively(before: TapGesture())
-                                    .onEnded { result in
-                                        guard !busy else { return }
-                                        selectedKey = key
-                                        switch result {
-                                        case .first:
-                                            playHaptic(.medium)
-                                            controller.stop()
-                                            appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                                        case .second:
-                                            playHaptic(.light)
-                                        }
-                                    }
-                            )
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityLabel(customization.name(app))
-                            .accessibilityHint("Tap to select. Drag to reorder. Touch and hold for app options.")
-                            .accessibilityAction { selectedKey = key }
-                        Text(customization.name(app))
-                            .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
-                            .foregroundStyle(foreground)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                            .frame(width: iconSide + 8)
-                    }
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("switchboard.gameTile." + key)
-                    .popover(isPresented: Binding(
-                        get: { appOptionsApp?.id == key },
-                        set: { presented in
-                            if !presented && appOptionsApp?.id == key { closeAppOptions() }
-                        }
-                    ), attachmentAnchor: .rect(.bounds), arrowEdge: .leading) {
-                        if #available(iOS 16.4, *) {
-                            appOptionsSheet(LiveBoardAppearanceSelection(app: app))
-                                .frame(width: 340, height: 520)
-                                .presentationCompactAdaptation(.popover)
-                        } else {
-                            appOptionsSheet(LiveBoardAppearanceSelection(app: app))
-                                .frame(width: 340, height: 520)
-                        }
-                    }
+    /// Landscape keeps the horizontal shelf; Portrait presents a compact 3-column app grid.
+    @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat, portrait: Bool) -> some View {
+        let iconSide = portrait ? min(88, max(64, (width - 42) / 3)) : min(148, max(104, width * 0.24))
+        if portrait {
+            ScrollView(.vertical, showsIndicators: false) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 16) {
+                    ForEach(items, id: \.self) { app in appTile(app, iconSide: iconSide) }
+                    if canAddGame { addGameTile(iconSide: iconSide) }
                 }
-                if canAddGame {
-                    VStack(spacing: 9) {
-                        Button(action: addGame) {
-                            Image(systemName: "plus")
-                                .font(.system(size: 34, weight: .medium))
-                                .foregroundStyle(foreground)
-                                .frame(width: iconSide, height: iconSide)
-                                .background(buttonSurface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(foreground.opacity(0.16), lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                        Text("Add Game")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(foreground)
-                    }
-                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 10)
             }
-            .padding(.horizontal, max(18, (width - iconSide) / 2))
-            .frame(minHeight: max(190, iconSide + 54))
-            .animation(.spring(response: 0.38, dampingFraction: 0.78), value: launcherOrder)
+            .accessibilityIdentifier("switchboard.portraitGrid")
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .center, spacing: 22) {
+                    ForEach(items, id: \.self) { app in appTile(app, iconSide: iconSide) }
+                    if canAddGame { addGameTile(iconSide: iconSide) }
+                }
+                .padding(.horizontal, max(18, (width - iconSide) / 2))
+                .frame(minHeight: max(190, iconSide + 54))
+                .animation(.spring(response: 0.38, dampingFraction: 0.78), value: launcherOrder)
+            }
+            .accessibilityIdentifier("switchboard.gameShelf")
         }
-        .accessibilityIdentifier("switchboard.gameShelf")
+    }
+
+    @ViewBuilder private func appTile(_ app: LCAppModel, iconSide: CGFloat) -> some View {
+        let key = liveBoardAppKey(app)
+        let isSelected = selectedKey == key
+        VStack(spacing: 9) {
+            LiveBoardCoverImage(store: artwork, key: key, app: app, darkMode: darkMode)
+                .frame(width: iconSide, height: iconSide)
+                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .strokeBorder(isSelected ? Color.accentColor : foreground.opacity(0.12), lineWidth: isSelected ? 4 : 1)
+                }
+                .shadow(color: isSelected ? Color.accentColor.opacity(0.34) : .black.opacity(0.16), radius: isSelected ? 14 : 8, y: isSelected ? 6 : 4)
+                .scaleEffect(isSelected ? 1.045 : 1)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .strokeBorder(LinearGradient(colors: [Color.accentColor.opacity(0.95), Color.accentColor.opacity(0.28)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: isSelected ? 2 : 0)
+                        .shadow(color: Color.accentColor.opacity(isSelected ? 0.38 : 0), radius: 9)
+                }
+                .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isSelected)
+                .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .gesture(
+                    LongPressGesture(minimumDuration: 0.48)
+                        .exclusively(before: TapGesture())
+                        .onEnded { result in
+                            guard !busy else { return }
+                            selectedKey = key
+                            switch result {
+                            case .first:
+                                playHaptic(.medium)
+                                controller.stop()
+                                appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                            case .second:
+                                playHaptic(.light)
+                            }
+                        }
+                )
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(customization.name(app))
+                .accessibilityHint("Tap to select. Drag to reorder. Touch and hold for app options.")
+                .accessibilityAction { selectedKey = key }
+            Text(customization.name(app))
+                .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                .foregroundStyle(foreground)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(width: iconSide + 8)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("switchboard.gameTile." + key)
+        .popover(isPresented: Binding(
+            get: { appOptionsApp?.id == key },
+            set: { presented in if !presented && appOptionsApp?.id == key { closeAppOptions() } }
+        ), attachmentAnchor: .rect(.bounds), arrowEdge: .leading) {
+            if #available(iOS 16.4, *) {
+                appOptionsSheet(LiveBoardAppearanceSelection(app: app))
+                    .frame(width: 340, height: 520)
+                    .presentationCompactAdaptation(.popover)
+            } else {
+                appOptionsSheet(LiveBoardAppearanceSelection(app: app))
+                    .frame(width: 340, height: 520)
+            }
+        }
+    }
+
+    private func addGameTile(iconSide: CGFloat) -> some View {
+        VStack(spacing: 9) {
+            Button(action: addGame) {
+                Image(systemName: "plus")
+                    .font(.system(size: 30, weight: .medium))
+                    .foregroundStyle(foreground)
+                    .frame(width: iconSide, height: iconSide)
+                    .background(buttonSurface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(foreground.opacity(0.16), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            Text("Add Game")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(foreground)
+                .lineLimit(1)
+        }
     }
 
     private func gameTile(_ app: LCAppModel, size tile: CGFloat) -> some View {
@@ -579,6 +588,25 @@ struct StrataSwitchboard: View {
             .disabled(busy)
             .accessibilityLabel("About Me")
             .accessibilityIdentifier("switchboard.open.aboutMe")
+            Button {
+                playHaptic(.light)
+                homeOrientation = homeOrientation == "landscape" ? "portrait" : "landscape"
+            } label: {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 25, weight: .semibold))
+                    .symbolRenderingMode(.monochrome)
+                    .foregroundStyle(foreground)
+                    .frame(width: 40, height: 44)
+                    .contentShape(Rectangle())
+                    .rotationEffect(.degrees(homeOrientation == "portrait" ? 90 : 0))
+                    .animation(.spring(response: 0.3, dampingFraction: 0.72), value: homeOrientation)
+            }
+            .buttonStyle(.plain)
+            .disabled(busy)
+            .accessibilityLabel("Rotate Home Screen")
+            .accessibilityValue(homeOrientation.capitalized)
+            .accessibilityHint("Tap to switch between Portrait and Landscape home layouts.")
+            .accessibilityIdentifier("switchboard.toggle.homeRotation")
         }
     }
     @ViewBuilder private func appOptionsSheet(_ selection: LiveBoardAppearanceSelection) -> some View {
