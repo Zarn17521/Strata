@@ -116,8 +116,10 @@ struct StrataInstalledAppPicker: View {
     }
     private func reload() async {
         loading = true
-        let result = await Task.detached(priority: .userInitiated) { LCUtils.strataPhoneApplications() }.value
-        let values = (result?["apps"] as? [[String: String]] ?? []).compactMap { value -> StrataInstalledPhoneApp? in
+        let result: NSDictionary = await Task.detached(priority: .userInitiated) { () -> NSDictionary in
+            LCUtils.strataPhoneApplications()
+        }.value
+        let values = (result["apps"] as? [[String: String]] ?? []).compactMap { value -> StrataInstalledPhoneApp? in
             guard let id = value["id"], let name = value["name"], StrataPhoneAppPolicy.validBundleIdentifier(id), id != Bundle.main.bundleIdentifier else { return nil }
             return .init(id: id, name: String(name.prefix(120)))
         }
