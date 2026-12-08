@@ -167,6 +167,9 @@ struct StrataSwitchboard: View {
         }.foregroundStyle(foreground)
         .environment(\.locale, Locale(identifier: strataLanguage))
         .preferredColorScheme(darkMode ? .dark : .light)
+        // The Switchboard owns the Home Screen orientation. This lock affects
+        // only the launcher; it is released when a guest app takes over.
+        .background(LiveBoardOrientationLock(mask: homeOrientation == "portrait" ? .portrait : .landscape))
         .onChange(of: selectedKey) { _ in
             if sounds && phase == .active && visible && !busy { audio.play() }
         }
