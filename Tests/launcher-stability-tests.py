@@ -15,6 +15,7 @@ launcher = (ROOT / "LiveContainerSwiftUI/Views/LiveBoard.swift").read_text()
 
 checks = {
     "Home rotation button stays upright and changes only the home layout": 'Image(systemName: "arrow.triangle.2.circlepath")' in switchboard and '.rotationEffect(.degrees(homeOrientation' not in switchboard,
+    "Switchboard applies the selected Home Screen orientation": 'LiveBoardOrientationLock(mask: homeOrientation == "portrait" ? .portrait : .landscape)' in (ROOT / "LiveContainerSwiftUI/Views/StrataSwitchboard.swift").read_text(),
     "Home rotation toggles Portrait and Landscape; Portrait uses a 3-column app grid": 'LiveBoardOrientationLock(mask: homeOrientation == "portrait" ? .portrait : .landscape)' in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardHomeScreen.swift").read_text() and '@AppStorage("ZNHomeOrientation"' in switchboard and 'switchboard.toggle.homeRotation' in switchboard and 'LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)' in switchboard and 'switchboard.portraitGrid' in switchboard and "StrataSwitchboardGameRotation" in switchboard and 'Picker("Orientation"' in switchboard,
     "About ZN is available from Settings": 'Entry(id: "about", title: "About ZN"' in settings,
     "Nintendo-style horizontal game shelf exists": 'accessibilityIdentifier("switchboard.gameShelf")' in switchboard and "ScrollView(.horizontal" in switchboard,
