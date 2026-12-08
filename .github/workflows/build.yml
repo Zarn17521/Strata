@@ -123,10 +123,12 @@ jobs:
           assert "LiveBoardOrientationLock(mask: .landscape)" in home
           assert "LiveBoardLandscapeLock(" not in console
           assert "LiveBoardOrientation.setLandscape(false" not in console
-          overlay = Path("LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").read_text()
-          assert "StrataMemoryOverlay.shared.apply()" in launcher
-          assert all(label in overlay for label in ("FPS", "RAM Limit", "Available", "DragGesture")) and 'metric("Donor"' not in overlay
-          assert "Color.black.opacity(0.90)" in overlay and "foregroundStyle(Color.white)" in overlay
+          hooks = Path("TweakLoader/UIKit+GuestHooks.m").read_text()
+          assert "StrataMemoryOverlay.shared.apply()" not in launcher
+          assert "StrataMemoryOverlay.shared.apply()" not in settings
+          assert "ZNGuestHUDStart()" not in hooks
+          assert "ZN HUD" not in settings and "ZN HUD" not in home
+          print("PASS: ZN HUD and floating memory overlay remain detached from the launcher and guest runtime.")
           assert "prepare_zn_icon.py" not in Path(".github/build_github.sh").read_text()
           assert "ZNInstallStandaloneHUD" not in guest
           assert "ZNCompactPerformanceHUD.h" not in guest
