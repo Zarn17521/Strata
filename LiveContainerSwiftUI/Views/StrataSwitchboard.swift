@@ -598,9 +598,7 @@ struct StrataSwitchboard: View {
                     .foregroundStyle(foreground)
                     .frame(width: 40, height: 44)
                     .contentShape(Rectangle())
-                    .rotationEffect(.degrees(homeOrientation == "portrait" ? 90 : 0))
-                    .animation(.spring(response: 0.3, dampingFraction: 0.72), value: homeOrientation)
-            }
+                                }
             .buttonStyle(.plain)
             .disabled(busy)
             .accessibilityLabel("Rotate Home Screen")
