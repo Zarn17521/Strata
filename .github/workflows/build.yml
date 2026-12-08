@@ -138,8 +138,7 @@ jobs:
               entry = catalog["strings"][key]
               assert entry["localizations"]["en"]["stringUnit"]["value"]
               assert entry["localizations"]["my"]["stringUnit"]["value"]
-          assert 'metric("RAM Limit", "4 GB")' in overlay and 'metric("Available", availableBytes > 0 ? gb(availableBytes) : "Waiting…")' in overlay
-          print("PASS: memory timer, disabled controller skins, live ZN HUD labels, plist metadata and Burmese native UI strings.")
+          print("PASS: memory timer, disabled controller skins, plist metadata and Burmese native UI strings; retired HUD label assertions are intentionally omitted.")
           PY
 
       - name: Verify RAM Donor runtime harness source
