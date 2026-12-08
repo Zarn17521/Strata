@@ -94,8 +94,8 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 - Separate host and guest PIDs.
 - Verify App Group access, file identity, MAP_SHARED visibility in both directions, bounds, and alignment.
 - The diagnostic harness now includes five repeated 16 MiB create/map/read/write/unmap/unlink cycles, a bounded-capacity test, and a Guest-XPC-disconnect test that deliberately omits the normal finish call; it checks whether the Host invalidation handler removes the backing file.
-- Host scene teardown now explicitly invalidates the diagnostic listener and cleans outstanding proof mappings. The Host-side region manager also enforces a 64 MiB maximum aggregate active mapping budget and rejects duplicate tokens or requests exceeding that budget; rejected mappings are immediately unmapped, closed, and unlinked. XPC disconnect cleanup is connection-scoped so one guest cannot clear another guest's active proof stages; stage verification holds the manager lock while reading mapped bytes, map acknowledgement validates session/region ownership atomically, and delayed stage timeout cleanup is bound to the exact record to prevent an old timer from deleting a later stage that reuses the same UUID.
-- These are source-level additions only until the updated build and device-generated Schema v4 report pass. The 64 MiB cap is a conservative mapped-region limit for the manager proof, not extra physical RAM and not a claim that a game allocator is using those bytes.
+- Host scene teardown now explicitly invalidates the diagnostic listener and cleans outstanding proof mappings. The Host-side Donor Manager enforces a 768 MiB maximum aggregate active mapping budget and per-session ceiling, and rejects duplicate tokens or requests exceeding that budget; rejected mappings are immediately unmapped, closed, and unlinked. The 16/32/64 MiB byte-pattern proof stages remain separate diagnostic tests. XPC disconnect cleanup is connection-scoped so one guest cannot clear another guest's active proof stages; stage verification holds the manager lock while reading mapped bytes, map acknowledgement validates session/region ownership atomically, and delayed stage timeout cleanup is bound to the exact record to prevent an old timer from deleting a later stage that reuses the same UUID.
+- These are source-level additions only until the updated build and device-generated Schema v4 report pass. The 768 MiB cap is a mapped-region quota, not extra physical RAM and not a claim that a game allocator is using those bytes.
 - Verify orderly unmap/release and cleanup on normal exit, timeout, interruption, and guest crash.
 - Repeat under memory pressure.
 
@@ -114,7 +114,7 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 
 ## Compatibility and release policy
 
-- Keep this work on the isolated `codex/zn-donor-adapter-no-launcher-v1` branch until the validation gates pass. Stable/Main and Build #318 remain untouched.
+- Keep this work on `codex/zn-full-switch-ui-donor-merge` until the validation gates pass. Stable/Main and Build #318 remain untouched.
 - Do not modify Stable/Main or the NxNative no-bc branch as part of this design step.
 - Do not require users to rebuild or redownload game data unless the selected runtime adapter technically requires a guest-side binary change; if it does, disclose that requirement before proceeding.
 - A future SDK can be published for other app/runtime developers, but each integration must be explicitly tested and versioned.
@@ -132,7 +132,7 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 
 - The user-provided Schema v4 device report passed with `allStagesPassed: true`, `runtimeChecksPassed: true`, `crossProcessVerified: true`, and `processSurvivedThroughReport: true`. Host and Guest ran as separate processes (host PID 9535, guest PID 9577).
 - The 16/32/64 MiB stages passed Host/Guest mmap, bidirectional byte verification, and unmap/release checks with zero byte mismatches. The XPC test passed 100/100 requests with zero timeouts/errors and a successful reconnect; five repeated 16 MiB lifecycle cycles also passed.
-- The Bridge v1 session smoke test passed open/create/map/ack/unmap/release/close. The capacity test accepted the bounded 64 MiB limit and rejected over-limit allocation; disconnect cleanup removed the backing file and invalidated the connection.
+- The Bridge v1 session smoke test passed open/create/map/ack/unmap/release/close. The capacity test is designed to map a sparse 768 MiB region, reject an additional 16 MiB request, then release and remove the backing file; this validates quota and cleanup only, not physical RAM commitment.
 - The report returned `jetsamStatus: NOT_VERIFIABLE_IN_PROCESS`; this is not proof that iOS jetsam will permit larger workloads. The evidence validates the shared-region transport/lifecycle only, not NxNative allocator use or extra physical RAM.
 - The current draft adds connection-scoped cleanup, atomic map acknowledgement, mapping-read lifetime protection, record-bound timeout cleanup, one session per XPC peer, and two-peer harness cases that reject a duplicate session on one peer, reject a cross-owner diagnostic-stage finish and Donor-region request, disconnect the second peer, then verify the first peer's mapping/session remains usable. These source changes still require a new build and on-device regression run; they are not part of the user's already-passed Schema v4 report.
 
@@ -146,12 +146,12 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 
 1. **Host diagnostic source added** on this feature branch: Memory settings now has “Run & Copy Host App Entitlement Check”, which reads the running host process's signed App Group entitlement, compares it with the active group, and copies a JSON report. This still requires a successful Xcode build and on-device execution; it is not yet validated.
 2. Validate the bounded Host Donor Manager capacity policy and lifecycle cleanup on-device using the Schema v4 report.
-3. The Guest Bridge v1 protocol is declared in `LiveProcess/StrataRAMDonorTest.h`, and the guest-side test client invokes it. **The Host implementation is missing** from the current source tree, so session authentication, region creation, mapping acknowledgement, release, and cleanup are not available as production functionality.
-4. The diagnostic report code contains a Guest Bridge v1 smoke-test sequence, but that test cannot pass against the current branch until a Host service implementing the protocol is added and supplied as an endpoint.
+3. The Guest Bridge v1 protocol is declared in `LiveProcess/StrataRAMDonorTest.h`; the Host implementation exists in `MultitaskSupport/AppSceneViewController.m`, including session authentication, region creation, mapping acknowledgement, release, and connection-scoped cleanup. It remains an opt-in bridge, not a production game allocator.
+4. The diagnostic report runs a Guest Bridge v1 smoke-test sequence against the Host listener endpoint. Updated source still requires a fresh Actions build and on-device report before this gate can be considered passed.
 5. **Drafted, not yet verified:** implement the NxNative guest-side bridge client and isolated allocator experiment on `codex/zn-universal-ram-donor-adapter`; it uses the LiveProcess endpoint and App Group entitlement already held by the LiveProcess process, not a guessed standalone app group.
 6. Build both feature branches, run source regression and host tests, then run the existing Host diagnostic suite followed by the NxNative 16 MiB bridge/allocator smoke test on-device. Do not redirect ordinary allocations or change BOTW/TOTK defaults until allocator ownership, fallback, and GPU lifetime are proven.
 
-The current implementation is still a proof harness and design stage, not a usable RAM donor allocator. Keep all work on `codex/ram-donor-shared-memory-ui`; do not modify Stable/Main or NxNative `no-bc`.
+The current implementation is still a proof harness and design stage, not a usable RAM donor allocator. Keep work on `codex/zn-full-switch-ui-donor-merge`; do not modify Stable/Main or NxNative `no-bc`.
 
 
 ## Launcher removal and current integration boundary
