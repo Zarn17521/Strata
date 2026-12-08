@@ -136,6 +136,7 @@ struct StrataSwitchboard: View {
                             .foregroundStyle(background)
                             .frame(width: 184, height: 54)
                             .background(foreground, in: Capsule())
+                            .liveBoardGlass(radius: 27)
                     }
                     .buttonStyle(.plain)
                     .disabled(selected == nil || busy)
@@ -620,6 +621,7 @@ struct StrataSwitchboard: View {
         }.navigationViewStyle(.stack)
             .preferredColorScheme(darkMode ? .dark : .light)
         content
+            .liveBoardGlass(radius: 26)
     }
 
     private func closeAppOptions(then action: (() -> Void)? = nil) {
