@@ -42,6 +42,7 @@ struct LiveBoardHomeScreen: View {
     @State private var categoryApp: String?
 
     @AppStorage("LiveBoardHomeLayout", store: LCUtils.appGroupUserDefault) private var savedLayout = ""
+    @AppStorage("ZNHomeOrientation", store: LCUtils.appGroupUserDefault) private var homeOrientation = "landscape"
     @AppStorage("LiveBoardFavorites", store: LCUtils.appGroupUserDefault) private var favorites = "[]"
     @AppStorage("LiveBoardCategories", store: LCUtils.appGroupUserDefault) private var categories = "{}"
     @AppStorage("LiveBoardLargeIcons", store: LCUtils.appGroupUserDefault) private var largeIcons = false
@@ -191,7 +192,7 @@ struct LiveBoardHomeScreen: View {
             }
         }
         .onChange(of: scenePhase) { phase in if phase == .active { wallpapers.reload() } }
-        .background(LiveBoardOrientationLock(mask: .landscape))
+        .background(LiveBoardOrientationLock(mask: homeOrientation == "portrait" ? .portrait : .landscape))
                 .onChange(of: categories) { _ in LiveBoardSharedCategories.importFromHome() }
         .onChange(of: homeCategories) { _ in LiveBoardSharedCategories.importFromHome() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
