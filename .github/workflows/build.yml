@@ -140,7 +140,7 @@ jobs:
           PY
 
       - name: Verify RAM Donor runtime harness source
-        if: startsWith(github.ref, 'refs/heads/codex/ram-donor-xpc-alloc-test') || startsWith(github.ref, 'refs/heads/codex/shared-memory-rw-proof') || startsWith(github.ref, 'refs/heads/codex/ram-donor-shared-memory-ui')
+        if: startsWith(github.ref, 'refs/heads/codex/ram-donor-xpc-alloc-test') || startsWith(github.ref, 'refs/heads/codex/shared-memory-rw-proof') || startsWith(github.ref, 'refs/heads/codex/ram-donor-shared-memory-ui') || startsWith(github.ref, 'refs/heads/codex/zn-full-switch-ui-donor-merge')
         shell: bash
         run: |
           set -euo pipefail
