@@ -316,7 +316,7 @@ struct StrataSwitchboard: View {
                     let key = liveBoardAppKey(app)
                     let isSelected = selectedKey == key
                     VStack(spacing: 9) {
-                        LiveBoardIconImage(app: app, dark: darkMode)
+                        LiveBoardCoverImage(store: artwork, key: key, app: app, darkMode: darkMode)
                             .frame(width: iconSide, height: iconSide)
                             .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                             .overlay {
@@ -372,7 +372,7 @@ struct StrataSwitchboard: View {
                         set: { presented in
                             if !presented && appOptionsApp?.id == key { closeAppOptions() }
                         }
-                    ), attachmentAnchor: .rect(.bounds), arrowEdge: .trailing) {
+                    ), attachmentAnchor: .rect(.bounds), arrowEdge: .leading) {
                         if #available(iOS 16.4, *) {
                             appOptionsSheet(LiveBoardAppearanceSelection(app: app))
                                 .frame(width: 340, height: 520)
