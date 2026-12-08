@@ -411,7 +411,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     if (!managerAccepted) {
         [self cleanupRecord:record];
         reply(NO, getpid(), 0, 0,
-              @"ZN Donor Manager capacity limit reached (64 MiB) or duplicate stage token.");
+              @"ZN Donor Manager capacity limit reached (768 MiB) or duplicate stage token.");
         return;
     }
     // A lost XPC connection or Guest timeout must not leave an App Group file indefinitely.
