@@ -52,7 +52,7 @@ jobs:
           fi
           test "$(stat -f %z "$archive")" -gt 50000000 || { echo "::error::idevice archive is incomplete"; exit 1; }
           lipo -info "$archive"
-          xcrun lipo -verify_arch arm64 "$archive"
+          xcrun lipo "$archive" -verify_arch arm64
           echo "idevice FFI restored and Git object identity verified."
 
       - name: Set Scheme
