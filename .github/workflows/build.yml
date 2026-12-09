@@ -12,6 +12,10 @@ on:
       - codex/zn-donor-adapter-no-launcher-v1
       - codex/zn-full-switch-ui-donor-merge
 
+concurrency:
+  group: strata-donor-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build using xcodebuild command
