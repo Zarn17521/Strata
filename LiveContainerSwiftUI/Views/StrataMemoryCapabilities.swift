@@ -200,7 +200,7 @@ struct StrataMemorySettings: View {
                     Label("Copy Donor Runtime Status JSON", systemImage: "doc.on.doc")
                 }
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
-                Text("512 MiB is the maximum mapped guest-heap backing window, not extra physical iPhone RAM. This status confirms mapping only; it does not report actual bytes touched or per-allocation usage. GPU and alias mappings remain separate.")
+                Text("768 MiB is the maximum mapped guest-heap backing window, not extra physical iPhone RAM. This status confirms mapping only; it does not report actual bytes touched or per-allocation usage. GPU and alias mappings remain separate.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Installed memory permissions") {
