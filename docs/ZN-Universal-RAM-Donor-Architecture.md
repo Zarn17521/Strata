@@ -1,6 +1,6 @@
 # ZN Universal RAM Donor — Architecture
 
-Status: Strata contains a Host-side `ZNRAMDonorHost` implementing the versioned `ZNDonorGuestBridgeV1` XPC contract, bounded region/session ownership, map/release acknowledgements, and per-connection cleanup in `MultitaskSupport/AppSceneViewController.m`. It hands an anonymous listener endpoint to LiveProcess for an explicitly opted-in guest launch. Device evidence validates the Host/LiveProcess App Group entitlements and the separate-process shared-memory/XPC lifecycle. A separate NxNative branch contains an opt-in bridge client and isolated pool smoke-test draft, but its latest workflow run failed without returning job logs; runtime adapter compilation and in-game allocator use remain unverified. No normal game or GPU allocations have been proven to use Donor memory.
+Status: Strata contains a Host-side `ZNRAMDonorHost` implementing the versioned `ZNDonorGuestBridgeV1` XPC contract, bounded region/session ownership, map/release acknowledgements, and per-connection cleanup in `MultitaskSupport/AppSceneViewController.m`. It hands an anonymous listener endpoint to LiveProcess for an explicitly opted-in guest launch. Device evidence validates the Host/LiveProcess App Group entitlements and the separate-process shared-memory/XPC lifecycle. NxNative `no-bc` now requests a 512 MiB Host region and maps that shared file at the beginning of the real guest heap before `SetHeapSize` opens it. This is a source-level guest heap backing integration; device validation of page commitment, sustained game allocations, memory pressure, and performance remains pending. GPU alias/Metal allocations are not redirected.
 
 ## Goal
 
@@ -56,8 +56,8 @@ The API must define ownership, alignment, lifetime, concurrency, failure, and fa
 
 Adapters connect a specific runtime allocator to the Guest Bridge SDK.
 
-- NxNative adapter (first): the draft now consumes the LiveProcess-provided XPC endpoint, maps a Host-created App Group region, confirms mapping/release, and exercises an isolated allocator. It deliberately does not redirect the existing heap, alias mapping, guest-file backing, page punching, zeroing, guest_release, NVN, or Metal allocations. Keep those separate until a complete ownership and GPU lifetime model is proven.
-- NxNative source audit (`dm/host/hle_svc.c`, `no-bc`, read-only): `SetHeapSize` grows/shrinks one contiguous `g_heap` range, checks the application-pool budget, and calls `guest_release` on shrink. The guest address block may already be backed by MAP_SHARED guest files; released pages can be punched and zeroed on reuse. Alias-region mappings have separate tracking and accounting. Therefore, a Donor region cannot safely be inserted by merely changing the heap base, increasing `SetHeapSize`, or reusing an alias pointer. A future adapter must be a separately owned pool with explicit allocation call sites, bounded accounting, and GPU/no-copy lifetime rules.
+- NxNative adapter (first): the opt-in LiveProcess bridge requests a 512 MiB region, then maps the Host-created file at the start of `g_heap` with `MAP_SHARED | MAP_FIXED` before the game opens `SetHeapSize`. The game's normal heap pointers and allocator remain unchanged; `SetHeapSize` commits pages on demand. The donor window is punched on heap shrink and zero-checked on reuse. The remainder of the heap continues using the existing guest-file/anonymous backing. Alias `MapPhysicalMemory`, NVN, and Metal allocations remain separate.
+- NxNative source audit (`dm/host/hle_svc.c`, `no-bc`): `SetHeapSize` grows/shrinks one contiguous `g_heap` range and calls `guest_release` on shrink. The Donor adapter now replaces the first 512 MiB of that reservation with the Host's shared file before the heap opens. Donor heap pages are punched on shrink and zero-checked on reuse; the guest-file watchdog counts their dirty pages and disk blocks. Alias-region mappings and GPU/no-copy lifetimes remain separate and require their own integration.
 - Other runtimes/apps: require their own adapter or embedded SDK integration. No universal injection into arbitrary apps is assumed.
 
 ### 5. ZN Memory HUD
@@ -95,16 +95,16 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 - Verify App Group access, file identity, MAP_SHARED visibility in both directions, bounds, and alignment.
 - The diagnostic harness now includes five repeated 16 MiB create/map/read/write/unmap/unlink cycles, a bounded-capacity test, and a Guest-XPC-disconnect test that deliberately omits the normal finish call; it checks whether the Host invalidation handler removes the backing file.
 - Host scene teardown now explicitly invalidates the diagnostic listener and cleans outstanding proof mappings. The Host-side Donor Manager now enforces a 512 MiB maximum aggregate active mapping budget and per-session ceiling, and rejects duplicate tokens or requests exceeding that budget; rejected mappings are immediately unmapped, closed, and unlinked. The 16/32/64 MiB byte-pattern proof stages remain separate diagnostic tests. XPC disconnect cleanup is connection-scoped so one guest cannot clear another guest's active proof stages; stage verification holds the manager lock while reading mapped bytes, map acknowledgement validates session/region ownership atomically, and delayed stage timeout cleanup is bound to the exact record to prevent an old timer from deleting a later stage that reuses the same UUID.
-- These are source-level additions only until the updated build and device-generated Schema v4 report pass. The 512 MiB cap is a mapped-region quota, not extra physical RAM and not a claim that a game allocator is using those bytes.
+- These are source-level additions only until the updated build and device-generated Schema v4 report pass. The 512 MiB cap is a mapped-region quota, not extra physical RAM. The current source maps it as the first 512 MiB of the guest heap, but actual pages touched, allocation volume, and in-game stability still require device telemetry.
 - Verify orderly unmap/release and cleanup on normal exit, timeout, interruption, and guest crash.
 - Repeat under memory pressure.
 
 ### Gate C — first runtime adapter
-- Draft implementation now exists on NxNative branch codex/zn-universal-ram-donor-adapter: an opt-in LiveProcess bootstrap handoff plus a separate 16 MiB region allocator smoke test. The existing 16/32/64 MiB Host diagnostics are made to complete before this second test starts, avoiding overlap under the Host's 64 MiB cap.
+- NxNative `no-bc` now has an opt-in LiveProcess bootstrap that attaches the 512 MiB shared file to the real guest heap before game startup. The separate 16/32/64 MiB Host diagnostics and sparse 512 MiB capacity regression remain distinct from the game heap test.
 - Build both draft branches and run the opt-in on-device bridge/allocator smoke test before treating this gate as passed.
-- Integrate one NxNative test runtime at a documented allocator boundary.
-- Prove that allocations are actually served from the donor region and that deallocations return to the correct owner.
-- Keep ordinary guest heap and donor allocations separately accounted.
+- Run Link's Awakening and verify its `SetHeapSize`/StandardAllocator heap pages are actually committed in the Donor-backed window.
+- Add runtime telemetry for Donor-backed heap pages and free/dirty bytes; the current Host status reports the attached heap window but not per-allocation counts.
+- Keep alias `MapPhysicalMemory` and GPU allocations separately accounted.
 - Test fragmentation, concurrency, failure fallback, and repeated launch/exit cycles.
 
 ### Gate D — device testing
@@ -151,14 +151,14 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 5. **Drafted, not yet verified:** implement the NxNative guest-side bridge client and isolated allocator experiment on `codex/zn-universal-ram-donor-adapter`; it uses the LiveProcess endpoint and App Group entitlement already held by the LiveProcess process, not a guessed standalone app group.
 6. Build both feature branches, run source regression and host tests, then run the existing Host diagnostic suite followed by the NxNative 16 MiB bridge/allocator smoke test on-device. Do not redirect ordinary allocations or change BOTW/TOTK defaults until allocator ownership, fallback, and GPU lifetime are proven.
 
-The current implementation is still a proof harness and design stage, not a usable RAM donor allocator. Keep work on `codex/zn-full-switch-ui-donor-merge`; do not modify Stable/Main or NxNative `no-bc`.
+The source now contains a real guest-heap backing path, but it is not yet device-validated or a physical-RAM expansion. Do not label the feature production-ready until the Link IPA build, device-generated heap-page telemetry, memory-pressure tests, and sustained gameplay pass. Keep work on `codex/zn-full-switch-ui-donor-merge`; do not modify Stable/Main.
 
 
 ## Launcher removal and current integration boundary
 
 The Built-in ZN Launcher was scaffolding for game-profile cataloguing and cloud IPA builds, not a requirement for the Host Donor Manager. Its Swift module, profile JSON resource, and launcher-specific documentation were removed from the no-launcher feature branch. The existing ZN Library app icon and imported game icons are not launcher assets and remain intact. The Donor enable switch is in the existing Memory settings screen and writes the same App Group preference read by the Host scene.
 
-The Host session is not a universal allocator injector. The next required gate is to deliver and load a compatible guest adapter in the LiveProcess address space, prove its XPC handshake, and then integrate allocations at a documented runtime allocator boundary. Existing NxNative source integration still requires an updated guest build unless a separately signed and safely injected adapter can be proven to work with the target IPA. Do not describe imported BOTW/TOTK IPAs as Donor-enabled until that proof exists.
+The Host session is not a universal allocator injector. The guest adapter now loads in LiveProcess and maps the Donor file into the guest heap. The next gate is to prove on-device that Link's Awakening actually commits and uses those pages safely. Existing NxNative source integration still requires an updated guest build unless a separately signed and safely injected adapter can be proven to work with the target IPA. Do not describe imported BOTW/TOTK IPAs as Donor-enabled until that proof exists.
 
 
 ## 2026-12-06 — Configured 768 MiB Host ceiling
@@ -172,4 +172,4 @@ The Host session is not a universal allocator injector. The next required gate i
 
 - The active Host Donor aggregate/per-session mapping quota is set to 512 MiB; the Strata regression now requests a sparse 512 MiB region and checks over-limit rejection and cleanup.
 - NxNative's opt-in guest bootstrap requests a 512 MiB region and verifies the Host-negotiated maximum before requesting it.
-- This remains a shared-file mapping/capacity integration. It does not yet route Link's Awakening's Grezzo/NintendoWare allocations or Horizon `MapPhysicalMemory` pages through the Donor pool. The existing 128–1024 MiB virtual-address probes are not physical RAM tests. Do not label the 512 MiB quota as 512 MiB of extra physical RAM or claim in-game allocation use until a guest allocator bridge and device telemetry prove it.
+- NxNative now attaches the 512 MiB Host-owned `MAP_SHARED` file to the first 512 MiB of Link's Awakening's real guest heap before `SetHeapSize` runs. This allows ordinary heap allocations to use the Donor-backed window without pointer rewriting; the remainder of the heap uses the existing guest backing. This is still source-level until the updated IPA runs on the iPhone and confirms committed/touched pages, cleanup, memory pressure, and sustained gameplay. It does not add physical RAM, and alias `MapPhysicalMemory`/GPU allocations remain outside this integration. The 128–1024 MiB virtual-address probes are not physical RAM tests.
