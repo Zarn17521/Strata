@@ -7,7 +7,12 @@ HOST_ENTITLEMENTS="$RUNNER_TEMP/zn-host-signed-entitlements.plist"
 HELPER_ENTITLEMENTS="$RUNNER_TEMP/zn-helper-signed-entitlements.plist"
 WIDGET_ENTITLEMENTS=".github/sidelc/LiveWidgetExtension_adhoc.xml"
 
-wget --https-only https://github.com/LiveContainer/dylibify/releases/download/1.0/dylibify
+# Build dylibify from its pinned upstream source instead of downloading a
+# precompiled binary whose CPU architecture may not match the Intel runner.
+curl --fail --location --retry 5 --retry-delay 3 --show-error \
+  "https://raw.githubusercontent.com/LiveContainer/dylibify/5daf713df9fb07724510490c88aa8e00061be14a/main.m" \
+  --output "$RUNNER_TEMP/dylibify-main.m"
+clang "$RUNNER_TEMP/dylibify-main.m" -framework Foundation -fobjc-arc -o dylibify
 chmod +x dylibify
 brew install ldid
 
