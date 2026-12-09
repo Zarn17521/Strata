@@ -399,10 +399,10 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
 
         // Exercise the production Donor Bridge manager, not the smaller diagnostic
         // proof-stage API (which intentionally supports only 16/32/64 MiB and
-        // touches every byte). The 512 MiB region is sparse and only mapped, never
+        // touches every byte). The 768 MiB region is sparse and only mapped, never
         // populated, so this validates virtual reservation/cap accounting safely.
         NSMutableDictionary *managerCapacity = [@{
-            @"activeLimitBytes": @(512ull * 1024ull * 1024ull),
+            @"activeLimitBytes": @(768ull * 1024ull * 1024ull),
             @"firstRegionAccepted": @NO, @"guestSparseMapPassed": @NO,
             @"overLimitRejected": @NO, @"firstRegionReleased": @NO,
             @"backingFileRemoved": @NO, @"sessionClosed": @NO, @"passed": @NO
@@ -428,10 +428,10 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             if (openReply && sessionOpened && capacitySession.length) {
                 dispatch_semaphore_t requested = dispatch_semaphore_create(0);
                 [capacityBridge requestDonorRegionForSession:capacitySession
-                                                 minimumBytes:512ull * 1024ull * 1024ull
-                                                preferredBytes:512ull * 1024ull * 1024ull
+                                                 minimumBytes:768ull * 1024ull * 1024ull
+                                                preferredBytes:768ull * 1024ull * 1024ull
                                                     alignment:4096
-                                                       purpose:@"sparse-512mb-capacity-proof"
+                                                       purpose:@"sparse-768mb-capacity-proof"
                                                          reply:^(BOOL accepted, NSString *regionID, NSString *relativePath, uint64_t bytes, NSString *errorMessage) {
                     (void)errorMessage; firstAccepted = accepted; capacityRegionID = regionID;
                     capacityRelativePath = relativePath; capacityBytes = bytes;
@@ -439,7 +439,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                 }];
                 BOOL requestReply = ZNWaitForReply(requested, 20.0);
                 firstAccepted = requestReply && firstAccepted && capacityRegionID.length &&
-                                capacityBytes == 512ull * 1024ull * 1024ull &&
+                                capacityBytes == 768ull * 1024ull * 1024ull &&
                                 [capacityRelativePath hasPrefix:@"Library/StrataDonor/Regions/"] &&
                                 ![capacityRelativePath containsString:@".."] &&
                                 ![capacityRelativePath hasPrefix:@"/"];
