@@ -167,10 +167,10 @@ The Host session is not a universal allocator injector. The next required gate i
 - The runtime capacity regression reserves a sparse 768 MiB file-backed mapping and verifies that a concurrent 16 MiB request is rejected, then confirms cleanup. This is a mapping/quota test only; it does not commit 768 MiB of physical pages.
 - The NxNative game allocator is still not proven to allocate from these Donor regions. Do not label this setting as 768 MiB of usable extra RAM or assume BOTW/TOTK consume it. Physical page commitment, memory-pressure behavior, and jetsam validation remain required before treating 768 MiB as a safe in-game operating limit.
 
-## 2026-12-09 — v0.1.2(final) 512 MiB Donor integration
+## 2026-12-09 — v0.1.2(final) Donor integration (768 MiB ceiling)
 
-- The `v0.1.2(final)` branch now carries the Host Guest Bridge runtime status writer, normalized per-game Donor preference lookup, and a 512 MiB aggregate/per-session mapped-region ceiling.
-- The Guest Bridge capacity regression now reserves a sparse 512 MiB region, checks over-limit rejection, and verifies release/cleanup. The separate 16/32/64 MiB shared-memory proof remains a transport/lifecycle test.
+- The `v0.1.2(final)` branch now carries the Host Guest Bridge runtime status writer, normalized per-game Donor preference lookup, and a 768 MiB aggregate/per-session mapped-region ceiling.
+- The Guest Bridge capacity regression now reserves a sparse 768 MiB region, checks over-limit rejection, and verifies release/cleanup. The separate 16/32/64 MiB shared-memory proof remains a transport/lifecycle test.
 - Memory settings now expose controls to arm the shared-memory proof and copy its Schema v4 report, plus a Donor runtime status JSON action that reports whether the region and guest-heap backing window were mapped.
 - `guestHeapBackingAttached` and `guestHeapBackingBytes` describe the mapped window only. They do not measure touched pages or per-allocation usage and do not mean the iPhone gained physical RAM. GPU and alias allocations remain separate.
 - The branch's GitHub Actions build now runs the Donor source verifier. A successful archive/IPA build is still not an on-device runtime PASS; install and test on the iPhone, inspect the runtime JSON, then validate cleanup and memory-pressure behavior.
