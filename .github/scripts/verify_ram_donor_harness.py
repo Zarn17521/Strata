@@ -58,7 +58,7 @@ checks = {
     "helper PID is not fabricated": '"helperPid":[NSNull null]' in runner,
     "Schema v4 lifecycle JSON export UI": 'ram-donor-test.json' in runner and "Copy Shared Memory Proof JSON" in ui and "schemaVersion" in ui and "== 4" in ui and "ZN Shared Memory Read Write Proof" in ui,
     "Shared Memory Test arm UI": 'Section("ZN Shared Memory Test")' in ui and "ZN_RAM_DONOR_TEST_ARMED" in ui and "Run Shared Memory Test on next guest launch" in ui,
-    "Per-game Swift JSON preference is decoded by Host": 'objectForKey:@"ZN_RAM_DONOR_APPS"' in host and "NSJSONSerialization JSONObjectWithData:donorAppsData" in host and 'settings[app.bundleIdentifier]' in (root / "LiveContainerSwiftUI/Views/StrataSwitchboard.swift").read_text(),
+    "Per-game Swift JSON preference is decoded and bundle IDs are normalized by Host": 'objectForKey:@"ZN_RAM_DONOR_APPS"' in host and "NSJSONSerialization JSONObjectWithData:donorAppsData" in host and "ZNDonorPreferenceEnabledForBundleID" in host and "ZNNormalizedDonorBundleID" in host and 'settings[app.bundleIdentifier]' in (root / "LiveContainerSwiftUI/Views/StrataSwitchboard.swift").read_text(),
     "Host Donor listener readiness is written to a diagnostic JSON": "donor-runtime-status.json" in host and "HOST_LISTENER_READY" in host and "hostListenerReady" in host,
     "Guest session and map acknowledgements update runtime status": "GUEST_SESSION_ESTABLISHED" in host and "GUEST_REGION_MAPPED" in host and "GUEST_DISCONNECTED_CLEANED_UP" in host,
     "Runtime status explicitly avoids claiming game allocator use": "guestAllocationTelemetryAvailable" in host and "Guest allocator use is not proven" in host,
