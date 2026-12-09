@@ -31,6 +31,45 @@
 static const uint64_t ZNDonorManagerMaximumActiveBytes =
     ZN_DONOR_MANAGER_MAX_ACTIVE_MIB * 1024ull * 1024ull;
 
+static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
+                                      NSString *status,
+                                      BOOL hostListenerReady,
+                                      BOOL guestSessionEstablished,
+                                      BOOL regionMapped,
+                                      uint64_t mappedBytes,
+                                      NSString *errorMessage) {
+    NSString *groupID = [LCSharedUtils appGroupID];
+    NSURL *root = groupID.length
+        ? [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:groupID]
+        : nil;
+    if (!root) return;
+    NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics" isDirectory:YES];
+    NSError *directoryError = nil;
+    if (![NSFileManager.defaultManager createDirectoryAtURL:directory
+                                withIntermediateDirectories:YES
+                                                 attributes:nil
+                                                      error:&directoryError]) return;
+    NSMutableDictionary *report = [@{
+        @"schemaVersion": @1,
+        @"testName": @"ZN RAM Donor Runtime Status",
+        @"timestamp": @(NSDate.date.timeIntervalSince1970),
+        @"hostPID": @(getpid()),
+        @"guestBundleID": guestBundleID ?: @"",
+        @"status": status ?: @"UNKNOWN",
+        @"hostListenerReady": @(hostListenerReady),
+        @"guestSessionEstablished": @(guestSessionEstablished),
+        @"regionMapped": @(regionMapped),
+        @"mappedBytes": @(mappedBytes),
+        @"guestAllocatedBytes": @0,
+        @"guestAllocationTelemetryAvailable": @NO,
+        @"note": @"Host/bridge lifecycle only. Guest allocator use is not proven by this report."
+    } mutableCopy];
+    if (errorMessage.length) report[@"lastError"] = errorMessage;
+    NSData *data = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];
+    if (data) [data writeToURL:[directory URLByAppendingPathComponent:@"donor-runtime-status.json"]
+                       options:NSDataWritingAtomic error:nil];
+}
+
 static uint8_t ZNHostPatternByte(size_t offset) {
     static const uint8_t magic[] = {'Z','N','M','A','P','S','H','R'};
     if (offset < sizeof(magic)) return magic[offset];
@@ -93,6 +132,10 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         }
     }
     for (NSDictionary *record in records) [self cleanupRecord:record];
+    if (records.count) {
+        ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_DISCONNECTED_CLEANED_UP",
+                                  YES, NO, NO, 0, nil);
+    }
 }
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
     (void)listener;
@@ -151,6 +194,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
               @"This Guest connection already owns an active Donor session.");
         return;
     }
+    ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_SESSION_ESTABLISHED",
+                              YES, YES, NO, 0, nil);
     reply(YES, token, ZNDonorGuestBridgeProtocolVersion,
           ZNDonorManagerMaximumActiveBytes, enabled, nil);
 }
@@ -229,6 +274,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }
     if (!accepted) { [self cleanupRecord:record]; reply(NO, nil, nil, 0, @"Capacity changed while allocating region."); return; }
     NSString *relativePath = [NSString stringWithFormat:@"Library/StrataDonor/Regions/%@", filename];
+    ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"REGION_CREATED_WAITING_FOR_MAP_ACK",
+                              YES, YES, NO, 0, nil);
     reply(YES, regionID, relativePath, size, nil);
 }
 - (void)confirmDonorRegionMappedForSession:(NSString *)sessionToken
@@ -251,6 +298,13 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
             accepted = YES;
         }
     }
+    if (accepted) {
+        ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_REGION_MAPPED",
+                                  YES, YES, YES, guestMappedBytes, nil);
+    } else {
+        ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"MAP_ACK_REJECTED",
+                                  YES, YES, NO, 0, @"Region/session mismatch or mapped-size mismatch.");
+    }
     reply(accepted, accepted ? nil : @"Region/session mismatch, disconnected session, or mapped-size mismatch.");
 }
 - (void)releaseDonorRegionForSession:(NSString *)sessionToken
@@ -268,6 +322,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }
     if (!record) { reply(NO, @"Unknown region, wrong session, or Guest unmap was not confirmed."); return; }
     [self cleanupRecord:record];
+    ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_REGION_RELEASED",
+                              YES, YES, NO, 0, nil);
     reply(YES, nil);
 }
 - (void)closeDonorSession:(NSString *)sessionToken
@@ -592,18 +648,31 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     // Diagnostic runs and the explicit ZN Memory settings opt-in share the same bounded service.
     NSUserDefaults *sharedDefaults = NSUserDefaults.lcSharedDefaults;
     BOOL donorTestArmed = [sharedDefaults boolForKey:@"ZN_RAM_DONOR_TEST_ARMED"];
-    NSDictionary<NSString *, NSNumber *> *donorApps =
-        [sharedDefaults dictionaryForKey:@"ZN_RAM_DONOR_APPS"];
+    id donorAppsValue = [sharedDefaults objectForKey:@"ZN_RAM_DONOR_APPS"];
+    NSDictionary<NSString *, NSNumber *> *donorApps = nil;
+    if ([donorAppsValue isKindOfClass:NSDictionary.class]) {
+        donorApps = donorAppsValue;
+    } else if ([donorAppsValue isKindOfClass:NSString.class]) {
+        NSData *donorAppsData = [(NSString *)donorAppsValue dataUsingEncoding:NSUTF8StringEncoding];
+        id decoded = donorAppsData ? [NSJSONSerialization JSONObjectWithData:donorAppsData options:0 error:nil] : nil;
+        if ([decoded isKindOfClass:NSDictionary.class]) donorApps = decoded;
+    }
     BOOL donorEnabled = [donorApps[_bundleId] boolValue];
     if (donorTestArmed || donorEnabled) {
         self.znRAMDonorHost = [[ZNRAMDonorHost alloc] initWithExpectedGuestBundleID:bundleId];
         self.znRAMDonorListener = [NSXPCListener anonymousListener];
         self.znRAMDonorListener.delegate = self.znRAMDonorHost;
         [self.znRAMDonorListener resume];
+        BOOL listenerReady = self.znRAMDonorListener.endpoint != nil;
         if (donorTestArmed) userInfo[@"znRAMDonorTest"] = @YES;
         if (donorEnabled) userInfo[@"znRAMDonorEnabled"] = @YES;
-        userInfo[@"znRAMDonorEndpoint"] = self.znRAMDonorListener.endpoint;
+        if (listenerReady) userInfo[@"znRAMDonorEndpoint"] = self.znRAMDonorListener.endpoint;
         userInfo[@"strataDiagnosticsGroup"] = [LCSharedUtils appGroupID];
+        ZNWriteDonorRuntimeStatus(bundleId, listenerReady ? @"HOST_LISTENER_READY" : @"HOST_LISTENER_FAILED",
+                                  listenerReady, NO, NO, 0,
+                                  listenerReady ? nil : @"Anonymous Donor listener endpoint was unavailable.");
+    } else {
+        ZNWriteDonorRuntimeStatus(bundleId, @"DISABLED", NO, NO, NO, 0, nil);
     }
     item.userInfo = userInfo;
     
