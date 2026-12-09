@@ -94,8 +94,8 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 - Separate host and guest PIDs.
 - Verify App Group access, file identity, MAP_SHARED visibility in both directions, bounds, and alignment.
 - The diagnostic harness now includes five repeated 16 MiB create/map/read/write/unmap/unlink cycles, a bounded-capacity test, and a Guest-XPC-disconnect test that deliberately omits the normal finish call; it checks whether the Host invalidation handler removes the backing file.
-- Host scene teardown now explicitly invalidates the diagnostic listener and cleans outstanding proof mappings. The Host-side Donor Manager enforces a 768 MiB maximum aggregate active mapping budget and per-session ceiling, and rejects duplicate tokens or requests exceeding that budget; rejected mappings are immediately unmapped, closed, and unlinked. The 16/32/64 MiB byte-pattern proof stages remain separate diagnostic tests. XPC disconnect cleanup is connection-scoped so one guest cannot clear another guest's active proof stages; stage verification holds the manager lock while reading mapped bytes, map acknowledgement validates session/region ownership atomically, and delayed stage timeout cleanup is bound to the exact record to prevent an old timer from deleting a later stage that reuses the same UUID.
-- These are source-level additions only until the updated build and device-generated Schema v4 report pass. The 768 MiB cap is a mapped-region quota, not extra physical RAM and not a claim that a game allocator is using those bytes.
+- Host scene teardown now explicitly invalidates the diagnostic listener and cleans outstanding proof mappings. The Host-side Donor Manager now enforces a 512 MiB maximum aggregate active mapping budget and per-session ceiling, and rejects duplicate tokens or requests exceeding that budget; rejected mappings are immediately unmapped, closed, and unlinked. The 16/32/64 MiB byte-pattern proof stages remain separate diagnostic tests. XPC disconnect cleanup is connection-scoped so one guest cannot clear another guest's active proof stages; stage verification holds the manager lock while reading mapped bytes, map acknowledgement validates session/region ownership atomically, and delayed stage timeout cleanup is bound to the exact record to prevent an old timer from deleting a later stage that reuses the same UUID.
+- These are source-level additions only until the updated build and device-generated Schema v4 report pass. The 512 MiB cap is a mapped-region quota, not extra physical RAM and not a claim that a game allocator is using those bytes.
 - Verify orderly unmap/release and cleanup on normal exit, timeout, interruption, and guest crash.
 - Repeat under memory pressure.
 
@@ -166,3 +166,10 @@ The Host session is not a universal allocator injector. The next required gate i
 - The Host-side aggregate Donor region ceiling and per-session requested-region ceiling are now configured to 768 MiB. The Guest Bridge advertises the same maximum.
 - The runtime capacity regression reserves a sparse 768 MiB file-backed mapping and verifies that a concurrent 16 MiB request is rejected, then confirms cleanup. This is a mapping/quota test only; it does not commit 768 MiB of physical pages.
 - The NxNative game allocator is still not proven to allocate from these Donor regions. Do not label this setting as 768 MiB of usable extra RAM or assume BOTW/TOTK consume it. Physical page commitment, memory-pressure behavior, and jetsam validation remain required before treating 768 MiB as a safe in-game operating limit.
+
+
+## 2026-12-09 — 512 MiB Link's Awakening target
+
+- The active Host Donor aggregate/per-session mapping quota is set to 512 MiB; the Strata regression now requests a sparse 512 MiB region and checks over-limit rejection and cleanup.
+- NxNative's opt-in guest bootstrap requests a 512 MiB region and verifies the Host-negotiated maximum before requesting it.
+- This remains a shared-file mapping/capacity integration. It does not yet route Link's Awakening's Grezzo/NintendoWare allocations or Horizon `MapPhysicalMemory` pages through the Donor pool. The existing 128–1024 MiB virtual-address probes are not physical RAM tests. Do not label the 512 MiB quota as 512 MiB of extra physical RAM or claim in-game allocation use until a guest allocator bridge and device telemetry prove it.
