@@ -126,6 +126,7 @@ struct StrataMemorySettings: View {
     @StateObject private var capability = StrataMemoryCapabilities()
     @AppStorage("StrataAnisetteServer", store: LCUtils.appGroupUserDefault) private var server = ""
     @State private var snapshot: [String: Any] = [:]
+    @State private var ramDonorStatus = "Not checked."
     private var signingTeam: String { snapshot["teamID"] as? String ?? "" }
     private var hostIdentity: String {
         StrataMemoryRequestPolicy.bundleIdentity(signedID: snapshot["hostSignedID"] as? String ?? "", team: signingTeam, fallback: Bundle.main.bundleIdentifier ?? "")
@@ -135,6 +136,73 @@ struct StrataMemorySettings: View {
     }
     var body: some View {
         Form {
+            Section("ZN Shared Memory Test") {
+                Button {
+                    guard let group = LCSharedUtils.appGroupID(),
+                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+                        ramDonorStatus = "Cannot access the Strata App Group container."
+                        return
+                    }
+                    let reportURL = root.appendingPathComponent("Library/StrataDiagnostics/ram-donor-test.json")
+                    try? FileManager.default.removeItem(at: reportURL)
+                    LCUtils.appGroupUserDefault.set(true, forKey: "ZN_RAM_DONOR_TEST_ARMED")
+                    LCUtils.appGroupUserDefault.synchronize()
+                    ramDonorStatus = "Armed. Launch a guest through the normal multitask path."
+                } label: {
+                    Label("Run Shared Memory Test on next guest launch", systemImage: "arrow.triangle.2.circlepath")
+                }
+                Button {
+                    guard let group = LCSharedUtils.appGroupID(),
+                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+                        ramDonorStatus = "Cannot access the Strata App Group container."
+                        return
+                    }
+                    let url = root.appendingPathComponent("Library/StrataDiagnostics/ram-donor-test.json")
+                    guard let data = try? Data(contentsOf: url),
+                          let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          (report["schemaVersion"] as? NSNumber)?.intValue == 4,
+                          report["testName"] as? String == "ZN Shared Memory Read Write Proof",
+                          let json = String(data: data, encoding: .utf8) else {
+                        ramDonorStatus = "No Schema v4 report. Arm the test and launch a guest first."
+                        return
+                    }
+                    UIPasteboard.general.string = json
+                    ramDonorStatus = "Schema v4 shared-memory proof JSON copied."
+                } label: {
+                    Label("Copy Shared Memory Proof JSON", systemImage: "doc.on.doc")
+                }
+                Text("The 16/32/64 MiB shared-memory stages verify file-backed cross-process access and lifecycle. Sparse virtual mapping probes are not physical RAM allocation tests.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Section("ZN RAM Donor Runtime") {
+                Button {
+                    guard let group = LCSharedUtils.appGroupID(),
+                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+                        ramDonorStatus = "Cannot access the Strata App Group container."
+                        return
+                    }
+                    let url = root.appendingPathComponent("Library/StrataDiagnostics/donor-runtime-status.json")
+                    guard let data = try? Data(contentsOf: url),
+                          let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          report["testName"] as? String == "ZN RAM Donor Runtime Status",
+                          let json = String(data: data, encoding: .utf8) else {
+                        ramDonorStatus = "No Donor runtime status yet. Enable RAM Donor for a game and launch it once."
+                        return
+                    }
+                    UIPasteboard.general.string = json
+                    let status = report["status"] as? String ?? "UNKNOWN"
+                    let mapped = report["regionMapped"] as? Bool == true
+                    let heapBacking = report["guestHeapBackingAttached"] as? Bool == true
+                    let heapBytes = (report["guestHeapBackingBytes"] as? NSNumber)?.uint64Value ?? 0
+                    let heapText = heapBacking ? "\(heapBytes / 1048576) MiB" : "No"
+                    ramDonorStatus = "Donor status copied: \(status). Region mapped: \(mapped ? "Yes" : "No"). Guest heap backing: \(heapText)."
+                } label: {
+                    Label("Copy Donor Runtime Status JSON", systemImage: "doc.on.doc")
+                }
+                Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                Text("512 MiB is the maximum mapped guest-heap backing window, not extra physical iPhone RAM. This status confirms mapping only; it does not report actual bytes touched or per-allocation usage. GPU and alias mappings remain separate.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             Section("Installed memory permissions") {
                 Label(snapshot["hostMemory"] as? Bool == true ? "ZN: extra memory allowed" : "ZN: standard memory permission", systemImage: "memorychip")
                 Label(snapshot["guestMemory"] as? Bool == true ? "Guest process: extra memory requested in signature" : "Guest process: standard memory signature", systemImage: "app.connected.to.app.below.fill")
