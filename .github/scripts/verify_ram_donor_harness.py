@@ -43,7 +43,7 @@ checks = {
     "Guest cleanup failure remains a failed release": "guestMunmapPassed" in runner and "releasePassed" in runner and "finishReply && released" in runner,
     "Schema v4, lifecycle, and process proof gates": '"schemaVersion":@4' in runner and "sameProcessProof" in runner and "crossProcessVerified" in runner and "lifecycleChecksPassed" in runner,
     "five repeated shared-region lifecycle cycles": "cycle <= 5" in runner and "repeatedCyclesPassed" in runner,
-    "bounded 768 MiB Host Donor Manager capacity": "#define ZN_DONOR_MANAGER_MAX_ACTIVE_MIB 512ull" in host and "ZN_DONOR_MANAGER_MAX_ACTIVE_MIB * 1024ull * 1024ull" in host and "activeBytes <= ZNDonorManagerMaximumActiveBytes - size" in host,
+    "bounded 512 MiB Host Donor Manager capacity": "#define ZN_DONOR_MANAGER_MAX_ACTIVE_MIB 512ull" in host and "ZN_DONOR_MANAGER_MAX_ACTIVE_MIB * 1024ull * 1024ull" in host and "activeBytes <= ZNDonorManagerMaximumActiveBytes - size" in host and "capacityBytes == 512ull * 1024ull * 1024ull" in runner and "sparse-512mb-capacity-proof" in runner,
     "runtime Donor Manager capacity rejection and cleanup proof": "managerCapacity" in runner and "overLimitRejected" in runner and "backingFileRemoved" in runner,
     "Guest disconnect cleanup proof without finish call": "disconnectConnection invalidate" in runner and "backingFileRemoved" in runner and "Host invalidation handler" in runner,
     "second XPC peer cannot finish another Guest's stage": "intruderConnection" in runner and "wrongPeerFinishRejected" in runner and "intruderXPCError" in runner,
