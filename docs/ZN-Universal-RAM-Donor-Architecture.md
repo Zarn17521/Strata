@@ -101,6 +101,7 @@ Mapped bytes must not be labelled as actively used RAM. System available memory 
 
 ### Gate C — first runtime adapter
 - NxNative `no-bc` now has an opt-in LiveProcess bootstrap that attaches the 512 MiB shared file to the real guest heap before game startup. The separate 16/32/64 MiB Host diagnostics and sparse 512 MiB capacity regression remain distinct from the game heap test.
+- The guest enables `DM_GUEST_FILE=1` before module preload only when the Host Donor is enabled and the user has not explicitly disabled it. Attachment is refused unless the guest-file watchdog is running, the configured minimum free-space reserve is at least the requested 512 MiB, and both files are on the same APFS volume. On failure the Host region is released and the game continues without Donor backing.
 - Build both draft branches and run the opt-in on-device bridge/allocator smoke test before treating this gate as passed.
 - Run Link's Awakening and verify its `SetHeapSize`/StandardAllocator heap pages are actually committed in the Donor-backed window.
 - Add runtime telemetry for Donor-backed heap pages and free/dirty bytes; the current Host status reports the attached heap window but not per-allocation counts.
