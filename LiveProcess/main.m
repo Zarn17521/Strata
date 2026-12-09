@@ -258,9 +258,9 @@ int LiveProcessMain(int argc, char *argv[]) {
                 ZNRunRAMDonorRuntimeTest(endpoint, group, appInfo[@"selected"]);
                 dispatch_semaphore_signal(diagnosticsDone);
             });
-            // Run the existing 16/32/64 MiB and lifecycle suite before NxNative's
-            // 16 MiB pool smoke test, so the Host's 64 MiB active cap is never
-            // contested by overlapping diagnostic reservations.
+            // Run the existing 16/32/64 MiB lifecycle suite and sparse 512 MiB
+            // capacity check before NxNative attaches its 512 MiB guest-heap window.
+            // The diagnostic region is fully released before the game requests its own.
             if (dispatch_semaphore_wait(diagnosticsDone,
                     dispatch_time(DISPATCH_TIME_NOW, 180 * NSEC_PER_SEC)) == 0) {
                 [ZNLiveProcessDonorBootstrap markDiagnosticsCompleted];
