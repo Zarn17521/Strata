@@ -26,7 +26,7 @@
 // MiB value at compile time after physical-residency testing is implemented.
 // This is a capacity ceiling, not a promise that iOS will provide this RAM.
 #ifndef ZN_DONOR_MANAGER_MAX_ACTIVE_MIB
-#define ZN_DONOR_MANAGER_MAX_ACTIVE_MIB 512ull
+#define ZN_DONOR_MANAGER_MAX_ACTIVE_MIB 768ull
 #endif
 static const uint64_t ZNDonorManagerMaximumActiveBytes =
     ZN_DONOR_MANAGER_MAX_ACTIVE_MIB * 1024ull * 1024ull;
