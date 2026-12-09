@@ -247,12 +247,15 @@ struct StrataMemorySettings: View {
                     UIPasteboard.general.string = json
                     let status = report["status"] as? String ?? "UNKNOWN"
                     let mapped = report["regionMapped"] as? Bool == true
-                    ramDonorStatus = "Donor status copied: \(status). Region mapped: \(mapped ? "Yes" : "No")."
+                    let heapBacking = report["guestHeapBackingAttached"] as? Bool == true
+                    let heapBytes = (report["guestHeapBackingBytes"] as? NSNumber)?.uint64Value ?? 0
+                    let heapText = heapBacking ? "\(heapBytes / 1048576) MiB" : "No"
+                    ramDonorStatus = "Donor status copied: \(status). Region mapped: \(mapped ? "Yes" : "No"). Guest heap backing: \(heapText)."
                 } label: {
                     Label("Copy Donor Runtime Status JSON", systemImage: "doc.on.doc")
                 }
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
-                Text("Use the RAM Donor ON/OFF dock control for each selected game. ON starts the Host listener on the next launch; OFF prevents it on the next launch. This report shows Host and Guest Bridge state only. It will show a mapped region only after a compatible guest adapter requests and confirms one. It does not claim that BOTW's normal heap or GPU allocations use Donor memory, and it does not add physical iPhone RAM.")
+                Text("Use the RAM Donor ON/OFF dock control for each selected game. ON starts the Host listener on the next launch; OFF prevents it on the next launch. A heap-backed status means the Donor file is attached to the first 512 MiB of Link's Awakening's guest heap; it does not report how many bytes the game has actually touched. GPU/alias allocations remain separate, and this does not add physical iPhone RAM.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Installed memory permissions") {
