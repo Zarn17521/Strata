@@ -70,6 +70,30 @@ static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
                        options:NSDataWritingAtomic error:nil];
 }
 
+static NSString *ZNNormalizedDonorBundleID(NSString *bundleID) {
+    NSString *normalized = [[bundleID stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] lowercaseString];
+    if ([normalized hasSuffix:@".app"]) {
+        normalized = [normalized substringToIndex:normalized.length - 4];
+    }
+    return normalized;
+}
+
+static BOOL ZNDonorPreferenceEnabledForBundleID(NSDictionary<NSString *, NSNumber *> *settings,
+                                                NSString *bundleID) {
+    if (!settings.count || !bundleID.length) return NO;
+    NSNumber *exactValue = settings[bundleID];
+    if (exactValue) return exactValue.boolValue;
+    NSString *normalizedBundleID = ZNNormalizedDonorBundleID(bundleID);
+    if (!normalizedBundleID.length) return NO;
+    for (id key in settings) {
+        if (![key isKindOfClass:NSString.class]) continue;
+        if ([ZNNormalizedDonorBundleID((NSString *)key) isEqualToString:normalizedBundleID]) {
+            return [settings[key] respondsToSelector:@selector(boolValue)] && [settings[key] boolValue];
+        }
+    }
+    return NO;
+}
+
 static uint8_t ZNHostPatternByte(size_t offset) {
     static const uint8_t magic[] = {'Z','N','M','A','P','S','H','R'};
     if (offset < sizeof(magic)) return magic[offset];
@@ -657,7 +681,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         id decoded = donorAppsData ? [NSJSONSerialization JSONObjectWithData:donorAppsData options:0 error:nil] : nil;
         if ([decoded isKindOfClass:NSDictionary.class]) donorApps = decoded;
     }
-    BOOL donorEnabled = [donorApps[_bundleId] boolValue];
+    BOOL donorEnabled = ZNDonorPreferenceEnabledForBundleID(donorApps, _bundleId);
     if (donorTestArmed || donorEnabled) {
         self.znRAMDonorHost = [[ZNRAMDonorHost alloc] initWithExpectedGuestBundleID:bundleId];
         self.znRAMDonorListener = [NSXPCListener anonymousListener];
