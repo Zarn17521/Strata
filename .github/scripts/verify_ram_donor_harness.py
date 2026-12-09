@@ -61,7 +61,7 @@ checks = {
     "Per-game Swift JSON preference is decoded and bundle IDs are normalized by Host": 'objectForKey:@"ZN_RAM_DONOR_APPS"' in host and "NSJSONSerialization JSONObjectWithData:donorAppsData" in host and "ZNDonorPreferenceEnabledForBundleID" in host and "ZNNormalizedDonorBundleID" in host and 'settings[app.bundleIdentifier]' in (root / "LiveContainerSwiftUI/Views/StrataSwitchboard.swift").read_text(),
     "Host Donor listener readiness is written to a diagnostic JSON": "donor-runtime-status.json" in host and "HOST_LISTENER_READY" in host and "hostListenerReady" in host,
     "Guest session and map acknowledgements update runtime status": "GUEST_SESSION_ESTABLISHED" in host and "GUEST_REGION_MAPPED" in host and "GUEST_DISCONNECTED_CLEANED_UP" in host,
-    "Runtime status explicitly avoids claiming game allocator use": "guestAllocationTelemetryAvailable" in host and "Guest allocator use is not proven" in host,
+    "Runtime status distinguishes attached guest heap backing from allocation telemetry": "guestHeapBackingAttached" in host and "guestHeapBackingBytes" in host and "guestAllocationTelemetryAvailable" in host and "Per-allocation usage is not measured" in host,
     "Memory settings exposes runtime status JSON": "Copy Donor Runtime Status JSON" in ui and "donor-runtime-status.json" in ui and "Region mapped" in ui,
     "Host passes App Group ID to LiveProcess": 'userInfo[@"strataDiagnosticsGroup"] = [LCSharedUtils appGroupID];' in host and 'NSString *group = appInfo[@"strataDiagnosticsGroup"];' in main,
     "host listener endpoint handoff": "anonymousListener" in host and "znRAMDonorEndpoint" in host,
