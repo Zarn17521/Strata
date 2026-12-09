@@ -62,7 +62,7 @@ checks = {
     "host listener endpoint handoff": "anonymousListener" in host and "znRAMDonorEndpoint" in host,
     "runtime status reports guest heap backing without allocation claims": "ZNWriteDonorRuntimeStatus" in host and "guestHeapBackingAttached" in host and "guestAllocationTelemetryAvailable" in host and "GUEST_HEAP_BACKING_MAPPED" in host,
     "per-game Donor preference accepts normalized bundle IDs and JSON storage": "ZNDonorPreferenceEnabledForBundleID" in host and "ZNNormalizedDonorBundleID" in host and "NSJSONSerialization JSONObjectWithData" in host,
-    "512 MiB Donor runtime status UI and physical-RAM disclaimer": 'Section("ZN RAM Donor Runtime")' in ui and "guestHeapBackingAttached" in ui and "not extra physical iPhone RAM" in ui,
+    "768 MiB Donor runtime status UI and physical-RAM disclaimer": 'Section("ZN RAM Donor Runtime")' in ui and "guestHeapBackingAttached" in ui and "not extra physical iPhone RAM" in ui,
     "shared-memory proof arm and Schema v4 copy UI": 'Section("ZN Shared Memory Test")' in ui and "ZN_RAM_DONOR_TEST_ARMED" in ui and "Run Shared Memory Test on next guest launch" in ui and "Copy Shared Memory Proof JSON" in ui and "schemaVersion" in ui and "== 4" in ui and "ZN Shared Memory Read Write Proof" in ui,
     "LiveProcess test invocation": "ZNRunRAMDonorRuntimeTest" in main,
     "staged 128 MB to 1 GB sparse virtual mapping probes": all(token in runner for token in (
