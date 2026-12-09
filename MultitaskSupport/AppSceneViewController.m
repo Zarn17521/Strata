@@ -49,6 +49,7 @@ static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
                                 withIntermediateDirectories:YES
                                                  attributes:nil
                                                       error:&directoryError]) return;
+    BOOL guestHeapBackingAttached = [status isEqualToString:@"GUEST_HEAP_BACKING_MAPPED"];
     NSMutableDictionary *report = [@{
         @"schemaVersion": @1,
         @"testName": @"ZN RAM Donor Runtime Status",
@@ -60,9 +61,13 @@ static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
         @"guestSessionEstablished": @(guestSessionEstablished),
         @"regionMapped": @(regionMapped),
         @"mappedBytes": @(mappedBytes),
+        @"guestHeapBackingAttached": @(guestHeapBackingAttached),
+        @"guestHeapBackingBytes": @(guestHeapBackingAttached ? mappedBytes : 0),
         @"guestAllocatedBytes": @0,
         @"guestAllocationTelemetryAvailable": @NO,
-        @"note": @"Host/bridge lifecycle only. Guest allocator use is not proven by this report."
+        @"note": guestHeapBackingAttached
+            ? @"The Donor MAP_SHARED region is attached at the beginning of the guest's real heap. Per-allocation usage is not measured."
+            : @"Host/bridge lifecycle only. A mapped region is not proof of guest heap allocation use."
     } mutableCopy];
     if (errorMessage.length) report[@"lastError"] = errorMessage;
     NSData *data = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];
@@ -281,7 +286,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }
     NSString *path = [directory URLByAppendingPathComponent:filename].path;
     NSDictionary *record = @{@"session":sessionToken, @"owner":owner, @"path":path,
-                             @"size":@(size), @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
+                             @"purpose":[purpose copy], @"size":@(size),
+                             @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
     BOOL accepted = NO;
     @synchronized (self) {
         uint64_t latestBytes = 0, latestSessionBytes = 0;
@@ -323,7 +329,11 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         }
     }
     if (accepted) {
-        ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_REGION_MAPPED",
+        NSDictionary *record = nil;
+        @synchronized (self) { record = self.donorRegions[regionID]; }
+        BOOL heapBacking = [record[@"purpose"] isEqualToString:@"nxnative-guest-heap-backing-512mb"];
+        ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID,
+                                  heapBacking ? @"GUEST_HEAP_BACKING_MAPPED" : @"GUEST_REGION_MAPPED",
                                   YES, YES, YES, guestMappedBytes, nil);
     } else {
         ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"MAP_ACK_REJECTED",
