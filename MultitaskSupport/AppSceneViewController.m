@@ -331,7 +331,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     if (accepted) {
         NSDictionary *record = nil;
         @synchronized (self) { record = self.donorRegions[regionID]; }
-        BOOL heapBacking = [record[@"purpose"] isEqualToString:@"nxnative-guest-heap-backing-512mb"];
+        BOOL heapBacking = [record[@"purpose"] isEqualToString:@"nxnative-guest-heap-backing-768mb"];
         ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID,
                                   heapBacking ? @"GUEST_HEAP_BACKING_MAPPED" : @"GUEST_REGION_MAPPED",
                                   YES, YES, YES, guestMappedBytes, nil);
