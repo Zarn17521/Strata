@@ -128,7 +128,6 @@ struct StrataMemorySettings: View {
     @State private var snapshot: [String: Any] = [:]
     @State private var ramDonorStatus = "Not armed."
     @State private var entitlementReportURL: URL?
-    @AppStorage("ZN_RAM_DONOR_ENABLED", store: LCUtils.appGroupUserDefault) private var ramDonorEnabled = false
     private var signingTeam: String { snapshot["teamID"] as? String ?? "" }
     private var hostIdentity: String {
         StrataMemoryRequestPolicy.bundleIdentity(signedID: snapshot["hostSignedID"] as? String ?? "", team: signingTeam, fallback: Bundle.main.bundleIdentifier ?? "")
@@ -230,9 +229,30 @@ struct StrataMemorySettings: View {
                 }
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
             }
-            Section("ZN RAM Donor") {
-                Toggle("Enable for compatible NxNative games", isOn: $ramDonorEnabled)
-                Text("ZN's Library starts a bounded Host Donor session for the next eligible guest launch. The guest must contain a compatible runtime adapter and confirm its mapping before any Donor region is usable. Unsupported games continue with their normal allocator. This does not add physical iPhone RAM.")
+            Section("ZN RAM Donor Runtime") {
+                Button {
+                    guard let group = LCSharedUtils.appGroupID(),
+                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+                        ramDonorStatus = "Cannot access the Strata App Group container."
+                        return
+                    }
+                    let url = root.appendingPathComponent("Library/StrataDiagnostics/donor-runtime-status.json")
+                    guard let data = try? Data(contentsOf: url),
+                          let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          report["testName"] as? String == "ZN RAM Donor Runtime Status",
+                          let json = String(data: data, encoding: .utf8) else {
+                        ramDonorStatus = "No Donor runtime status yet. Turn RAM Donor ON for a game in the Switchboard, launch that game once, then return here."
+                        return
+                    }
+                    UIPasteboard.general.string = json
+                    let status = report["status"] as? String ?? "UNKNOWN"
+                    let mapped = report["regionMapped"] as? Bool == true
+                    ramDonorStatus = "Donor status copied: \(status). Region mapped: \(mapped ? "Yes" : "No")."
+                } label: {
+                    Label("Copy Donor Runtime Status JSON", systemImage: "doc.on.doc")
+                }
+                Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                Text("Use the RAM Donor ON/OFF dock control for each selected game. ON starts the Host listener on the next launch; OFF prevents it on the next launch. This report shows Host and Guest Bridge state only. It will show a mapped region only after a compatible guest adapter requests and confirms one. It does not claim that BOTW's normal heap or GPU allocations use Donor memory, and it does not add physical iPhone RAM.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Installed memory permissions") {
