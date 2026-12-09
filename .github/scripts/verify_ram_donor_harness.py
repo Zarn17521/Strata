@@ -62,7 +62,7 @@ checks = {
     "Host Donor listener readiness is written to a diagnostic JSON": "donor-runtime-status.json" in host and "HOST_LISTENER_READY" in host and "hostListenerReady" in host,
     "Guest session and map acknowledgements update runtime status": "GUEST_SESSION_ESTABLISHED" in host and "GUEST_REGION_MAPPED" in host and "GUEST_DISCONNECTED_CLEANED_UP" in host,
     "Runtime status distinguishes attached guest heap backing from allocation telemetry": "guestHeapBackingAttached" in host and "guestHeapBackingBytes" in host and "guestAllocationTelemetryAvailable" in host and "Per-allocation usage is not measured" in host,
-    "Memory settings exposes runtime status JSON": "Copy Donor Runtime Status JSON" in ui and "donor-runtime-status.json" in ui and "Region mapped" in ui,
+    "Memory settings exposes runtime status JSON": "Copy Donor Runtime Status JSON" in ui and "donor-runtime-status.json" in ui and "Region mapped" in ui and "Guest heap backing" in ui and "guestHeapBackingBytes" in ui,
     "Host passes App Group ID to LiveProcess": 'userInfo[@"strataDiagnosticsGroup"] = [LCSharedUtils appGroupID];' in host and 'NSString *group = appInfo[@"strataDiagnosticsGroup"];' in main,
     "host listener endpoint handoff": "anonymousListener" in host and "znRAMDonorEndpoint" in host,
     "LiveProcess test invocation": "ZNRunRAMDonorRuntimeTest" in main,
