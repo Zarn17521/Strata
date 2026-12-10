@@ -45,7 +45,6 @@ struct StrataSwitchboard: View {
     @State private var artworkError: String?
     @State private var appOptionsApp: LiveBoardAppearanceSelection?
     @State private var appSettingsApp: LiveBoardAppearanceSelection?
-    @State private var shortcutProfilesApp: LiveBoardAppearanceSelection?
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var libraries: [String: LiveBoardModeLibrary] { LiveBoardLibraryCache.decode(savedLibrary) }
@@ -56,7 +55,6 @@ struct StrataSwitchboard: View {
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var jitProvider = JITEnablerType.BuiltIn.rawValue
     @AppStorage("StrataFrameGenApps", store: LCUtils.appGroupUserDefault) private var frameGenSettings = "{}"
-    @AppStorage("ZN_RAM_DONOR_APPS", store: LCUtils.appGroupUserDefault) private var ramDonorApps = "{}"
     @AppStorage("ZN_GAME_MODE_ENABLED", store: LCUtils.appGroupUserDefault) private var gameModeEnabled = false
     private var builtInJITEnabled: Bool { _ = dockRefreshToken; return jitProvider == JITEnablerType.BuiltIn.rawValue && (selected?.uiIsJITNeeded ?? false) }
     private var frameGenEnabled: Bool {
@@ -66,8 +64,11 @@ struct StrataSwitchboard: View {
     }
     private var ramDonorEnabled: Bool {
         guard let app = selected else { return false }
-        let settings = (try? JSONDecoder().decode([String: Bool].self, from: Data(ramDonorApps.utf8))) ?? [:]
-        return settings[app.bundleIdentifier] ?? false
+        // Match LCAppSettingsView's per-guest App Group preference. Read the
+        // persisted dictionary directly so the ON state survives guest exits.
+        let settings = LCUtils.appGroupUserDefault.dictionary(forKey: "ZN_RAM_DONOR_APPS") as? [String: Bool] ?? [:]
+        let guestBundleID = app.appInfo.bundleIdentifier() ?? app.bundleIdentifier
+        return settings[guestBundleID] ?? false
     }
     private var foreground: Color { darkMode ? .white : .black }
     private var background: Color { darkMode ? .black : .white }
@@ -285,11 +286,6 @@ struct StrataSwitchboard: View {
         .sheet(item: $appSettingsApp, onDismiss: bind) { selection in
             appSettingsSheet(selection)
         }
-        .sheet(item: $shortcutProfilesApp, onDismiss: bind) { selection in
-            LiveBoardShortcutProfilesSheet(app: selection.app) { action in
-                launchShortcut(selection.app, action)
-            }
-        }
         .alert("Artwork", isPresented: Binding(get: { artworkError != nil }, set: { if !$0 { artworkError = nil } })) { Button("OK") { artworkError = nil } } message: { Text(artworkError ?? "") }
         .onChange(of: canAddGame) { _ in reconcileSelection(filtered.map(liveBoardAppKey)) }
         .sheet(isPresented: $editingLibrary, onDismiss: bind) {
@@ -493,11 +489,10 @@ struct StrataSwitchboard: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                Button("Launch default shortcut", systemImage: "play.fill") {
-                    perform { launchShortcut(app, LiveBoardShortcutProfiles.defaultProfile(for: app)?.action ?? .normal) }
+                Button("App settings", systemImage: "gearshape") {
+                    perform { controller.stop(); appSettingsApp = LiveBoardAppearanceSelection(app: app) }
                 }
                 if !(app.appInfo is StrataPhoneAppInfo) && !(app.appInfo is BuiltInSideStoreAppInfo) {
-                    Button("Shortcut Profiles…", systemImage: "square.stack.3d.up") { perform { controller.stop(); shortcutProfilesApp = LiveBoardAppearanceSelection(app: app) } }
                     if let launchWithJIT {
                         Button("Launch with JIT", systemImage: "bolt.fill") {
                             perform { prepareForLaunch(app, using: launchWithJIT) }
@@ -523,9 +518,6 @@ struct StrataSwitchboard: View {
                             perform { prepareForLaunch(app, using: launchWithMetalHUD) }
                         }
                     }
-                }
-                Button("App settings", systemImage: "gearshape") {
-                    perform { controller.stop(); appSettingsApp = LiveBoardAppearanceSelection(app: app) }
                 }
                 Button("Choose cover artwork", systemImage: "photo") {
                     perform { coverKey = key; choosingCover = true; controller.stop() }
