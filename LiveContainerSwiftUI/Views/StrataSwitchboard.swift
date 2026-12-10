@@ -165,7 +165,11 @@ struct StrataSwitchboard: View {
     var body: some View {
         GeometryReader { geo in
             switchboardMainView(geo)
-        }.foregroundStyle(foreground)
+        }
+        // Rebuild the geometry-dependent page layout when the Home Screen
+        // orientation changes; the icon artwork itself is never rotated.
+        .id(homeOrientation)
+        .foregroundStyle(foreground)
         .environment(\.locale, Locale(identifier: strataLanguage))
         .preferredColorScheme(darkMode ? .dark : .light)
         // The Switchboard owns the Home Screen orientation. This lock affects
@@ -472,8 +476,33 @@ struct StrataSwitchboard: View {
                 }
             )
             .accessibilityHint("Tap to launch or select. Touch and hold for app options.")
+            
+            // Compact v0.1.1-style page HUD below the selected app artwork.
+            let pageIndex = (filtered.firstIndex(where: { liveBoardAppKey($0) == key }) ?? 0) + 1
+            let pageTotal = max(1, filtered.count + (canAddGame ? 1 : 0))
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(isSelected ? Color.accentColor : foreground.opacity(0.35))
+                    .frame(width: 4, height: 4)
+                Text("PAGE \\(String(format: "%02d", pageIndex)) / \\(String(format: "%02d", pageTotal))")
+            }
+            .font(.system(size: 9, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(foreground.opacity(isSelected ? 0.9 : 0.55))
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(buttonSurface.opacity(0.75), in: Capsule())
+            .accessibilityIdentifier("switchboard.pageHUD." + key)
         }
         .frame(width: tile + 10)
+        .sheet(item: Binding(
+            get: { appOptionsApp?.id == key ? appOptionsApp : nil },
+            set: { value in
+                if value == nil && appOptionsApp?.id == key { appOptionsApp = nil }
+            }
+        ), onDismiss: bind) { selection in
+            appOptionsSheet(selection)
+        }
     }
 
     @ViewBuilder private func appOptions(_ app: LCAppModel, perform: @escaping (@escaping () -> Void) -> Void) -> some View {
@@ -489,7 +518,7 @@ struct StrataSwitchboard: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                Button("App settings", systemImage: "gearshape") {
+                Button("App Settings", systemImage: "gearshape") {
                     perform { controller.stop(); appSettingsApp = LiveBoardAppearanceSelection(app: app) }
                 }
                 if !(app.appInfo is StrataPhoneAppInfo) && !(app.appInfo is BuiltInSideStoreAppInfo) {
