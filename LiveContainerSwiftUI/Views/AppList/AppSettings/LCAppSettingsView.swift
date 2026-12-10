@@ -174,10 +174,10 @@ struct LCAppSettingsView: View {
 
             Section {
                 Toggle(isOn: znRAMDonorEnabledBinding) {
-                    Label("ZN Universal RAM Donor", systemImage: "memorychip")
+                    Label("Enable ZN Universal RAM Donor", systemImage: "memorychip")
                 }
             } header: {
-                Text("ZN Universal RAM Donor")
+                Text("RAM Donor")
             } footer: {
                 Text("Experimental shared-memory Donor for this guest only. The ON/OFF preference is saved per guest and persists between launches. Memory mappings are recreated for each game session. Host capacity is capped at 768 MiB; the guest pool currently starts at 16 MiB. Allocator redirection is supported only for compatible Unreal Engine games; native Switch titles such as Zelda are not redirected yet. Normal allocator fallback remains enabled.")
             }
