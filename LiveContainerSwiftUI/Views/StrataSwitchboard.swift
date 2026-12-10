@@ -447,10 +447,9 @@ struct StrataSwitchboard: View {
                 .frame(width: tile + 10)
                 .opacity(isSelected ? 1 : 0)
 
-            // Long press raises only this cover button (including its border).
-            Button {
-                if selectedKey == key { activate(app) } else { selectedKey = key }
-            } label: {
+            // Use mutually exclusive tap/hold recognition so a long press
+            // opens options without also firing the launch action.
+            Button {} label: {
                 ZStack {
                     tilePlaceholder
                     LiveBoardCoverImage(store: artwork, key: key, app: app, darkMode: darkMode)
@@ -470,13 +469,22 @@ struct StrataSwitchboard: View {
             .buttonStyle(.plain)
             .accessibilityLabel(customization.name(app))
             .accessibilityIdentifier("switchboard.tile." + key)
-            .simultaneousGesture(
-                LongPressGesture(minimumDuration: 0.55).onEnded { _ in
-                    guard !busy else { return }
-                    controller.stop()
-                    selectedKey = key
-                    appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                }
+            .gesture(
+                LongPressGesture(minimumDuration: 0.55)
+                    .exclusively(before: TapGesture())
+                    .onEnded { result in
+                        guard !busy else { return }
+                        switch result {
+                        case .first:
+                            playHaptic(.medium)
+                            controller.stop()
+                            selectedKey = key
+                            appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                        case .second:
+                            playHaptic(.light)
+                            if selectedKey == key { activate(app) } else { selectedKey = key }
+                        }
+                    }
             )
             .accessibilityHint("Tap to launch or select. Touch and hold for app options.")
             
@@ -487,7 +495,7 @@ struct StrataSwitchboard: View {
                 Circle()
                     .fill(isSelected ? Color.accentColor : foreground.opacity(0.35))
                     .frame(width: 4, height: 4)
-                Text("PAGE \\(String(format: "%02d", pageIndex)) / \\(String(format: "%02d", pageTotal))")
+                Text("PAGE \(String(format: "%02d", pageIndex)) / \(String(format: "%02d", pageTotal))")
             }
             .font(.system(size: 9, weight: .semibold, design: .rounded))
             .monospacedDigit()
