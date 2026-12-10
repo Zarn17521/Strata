@@ -78,7 +78,9 @@ struct StrataSettingsApp: View {
     private var matches: [Entry] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return entries }
-        return entries.filter { $0.title.localizedCaseInsensitiveContains(text) || $0.keywords.localizedCaseInsensitiveContains(text) || $0.section.localizedCaseInsensitiveContains(text) }
+        // Keep these destinations implemented, but temporarily omit them from the Settings index.
+        let hiddenRows: Set<String> = ["recentgames", "sources", "tweaks", "identity"]
+        return entries.filter { !hiddenRows.contains($0.id) && ($0.title.localizedCaseInsensitiveContains(text) || $0.keywords.localizedCaseInsensitiveContains(text) || $0.section.localizedCaseInsensitiveContains(text)) }
     }
 
     @State private var path: [String] = []
@@ -136,15 +138,13 @@ struct StrataSettingsApp: View {
         Section {
             link("sounds")
             link("steamgriddb")
-            link("recentgames")
         } header: {
             Text("Interface")
         } footer: {
             Text("Navigation Sounds and ZN Real Controller Engine customize the library and controller experience.")
         }
         Section("Apps") {
-            actionRow("Manage Apps", symbol: "square.stack.3d.up", tint: .blue, id: "settings.manage") { openManagement() }
-            link("extensions"); link("sources"); link("tweaks")
+            link("extensions")
         }
         Section {
             Toggle(isOn: $keepGuestAlive) { row("Keep running app alive", symbol: "moon.zzz.fill", tint: .teal) }
@@ -155,7 +155,7 @@ struct StrataSettingsApp: View {
             link("jit"); link("memory")
             link("gameoptimization"); link("storage")
         } header: { Text("Performance") }
-        Section("System") { link("runtime"); link("refresh"); link("identity"); link("framegen"); link("advanced") }
+        Section("System") { link("runtime"); link("refresh"); link("framegen"); link("advanced") }
         Section("About") {
             link("about")
             valueRow("Version", StrataVersion.full)
