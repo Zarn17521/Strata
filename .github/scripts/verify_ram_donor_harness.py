@@ -43,8 +43,8 @@ checks = {
     "Guest cleanup failure remains a failed release": "guestMunmapPassed" in runner and "releasePassed" in runner and "finishReply && released" in runner,
     "Schema v4, lifecycle, and process proof gates": '"schemaVersion":@4' in runner and "sameProcessProof" in runner and "crossProcessVerified" in runner and "lifecycleChecksPassed" in runner,
     "five repeated shared-region lifecycle cycles": "cycle <= 5" in runner and "repeatedCyclesPassed" in runner,
-    "bounded 768 MiB Host Donor Manager capacity": "768ull * 1024ull * 1024ull" in host and "activeBytes <= ZNDonorManagerMaximumActiveBytes - size" in host,
-    "runtime Donor Manager capacity rejection and cleanup proof": "managerCapacity" in runner and "overLimitRejected" in runner and "rejectedBackingFileRemoved" in runner,
+    "bounded 768 MiB Host Donor Manager capacity": "#define ZN_DONOR_MANAGER_MAX_ACTIVE_MIB 768ull" in host and "ZN_DONOR_MANAGER_MAX_ACTIVE_MIB * 1024ull * 1024ull" in host and "activeBytes > ZNDonorManagerMaximumActiveBytes - size" in host,
+    "runtime Donor Manager capacity rejection and region cleanup proof": "managerCapacity" in runner and "overLimitRejected" in runner and "firstRegionReleased" in runner and "backingFileRemoved" in runner and "sessionClosed" in runner,
     "Guest disconnect cleanup proof without finish call": "disconnectConnection invalidate" in runner and "backingFileRemoved" in runner and "Host invalidation handler" in runner,
     "second XPC peer cannot finish another Guest's stage": "intruderConnection" in runner and "wrongPeerFinishRejected" in runner and "intruderXPCError" in runner,
     "intruder connection is cleaned on stage prepare failure": "if (intruderConnection) [intruderConnection invalidate];" in runner,
@@ -70,7 +70,7 @@ checks = {
         "requestedVirtualBytes", "samplePagesTouched", "munmapPassed", "backingFileRemoved")),
     "virtual mapping test clearly does not claim physical RAM donation": "not extra physical RAM and not production Donor capacity" in runner,
     "virtual mapping stages stop after first failure": "stopAfterFailure = YES" in runner and "Skipped because the previous capacity stage failed." in runner,
-    "memory test UI explains staged virtual mapping limits": "1024 MB sparse virtual-mapping probes" in ui and "does NOT allocate that amount of physical RAM" in ui,
+    "memory test UI explains staged virtual mapping limits": "Sparse virtual mapping probes are not physical RAM allocation tests." in ui,
     "jetsam caveat recorded": "NOT_VERIFIABLE_IN_PROCESS" in runner,
 }
 for label, passed in checks.items():
