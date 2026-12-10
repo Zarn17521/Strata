@@ -719,11 +719,13 @@ struct StrataSwitchboard: View {
     }
     private func toggleRAMDonor() {
         guard let app = selected else { return }
-        var settings = (try? JSONDecoder().decode([String: Bool].self, from: Data(ramDonorApps.utf8))) ?? [:]
-        settings[app.bundleIdentifier] = !(settings[app.bundleIdentifier] ?? false)
-        if let data = try? JSONEncoder().encode(settings), let value = String(data: data, encoding: .utf8) {
-            ramDonorApps = value
-        }
+        // Keep the dock toggle in sync with LCAppSettingsView's per-guest
+        // App Group preference. Use the guest bundle ID, not the container ID.
+        let guestBundleID = app.appInfo.bundleIdentifier() ?? app.bundleIdentifier
+        var preferences = LCUtils.appGroupUserDefault.dictionary(forKey: "ZN_RAM_DONOR_APPS") as? [String: Bool] ?? [:]
+        preferences[guestBundleID] = !(preferences[guestBundleID] ?? false)
+        LCUtils.appGroupUserDefault.set(preferences, forKey: "ZN_RAM_DONOR_APPS")
+        dockRefreshToken &+= 1
     }
     private func toggleFrameGeneration() {
         guard let app = selected else { return }
