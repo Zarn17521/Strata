@@ -165,13 +165,24 @@ struct LCAppSettingsView: View {
                     Text("lc.appSettings.helperProcessesSupport".loc)
                 }
                 .disabled(model.uiIs32bit)
-                Text("Zn declares system Game Mode support for both host and guest processes. Request Game Mode uses a fullscreen launch; Game Mode + JIT also requests JIT. Turn system Game Mode on or off in Control Center while Zn is active. iOS controls activation for the host, not independently for each library item. This does not grant extra RAM.").font(.footnote).foregroundStyle(.secondary)
+                Text("Helper-process support is required by some apps. System Game Mode is controlled in Control Center while Zn is active; requesting Game Mode uses a fullscreen launch, and Game Mode + JIT also requests JIT. iOS controls activation for the host process. This does not grant extra RAM.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Runtime & Compatibility")
+            }
+
+            Section {
                 Toggle(isOn: znRAMDonorEnabledBinding) {
                     Label("ZN Universal RAM Donor", systemImage: "memorychip")
                 }
-                Text("Experimental shared-memory Donor for this guest only. Your ON/OFF choice is saved per guest and remains ON after closing and reopening the game. Donor memory mappings are session-scoped and are recreated for each launch. The Host enforces a 768 MiB maximum capacity; the current guest pool starts at 16 MiB. Allocator redirection is limited to supported Unreal Engine games. Native Switch games such as Zelda are not redirected yet. Normal allocator fallback remains enabled.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            } header: {
+                Text("ZN Universal RAM Donor")
+            } footer: {
+                Text("Experimental shared-memory Donor for this guest only. The ON/OFF preference is saved per guest and persists between launches. Memory mappings are recreated for each game session. Host capacity is capped at 768 MiB; the guest pool currently starts at 16 MiB. Allocator redirection is supported only for compatible Unreal Engine games; native Switch titles such as Zelda are not redirected yet. Normal allocator fallback remains enabled.")
+            }
+
+            Section {
                 Toggle(isOn: $model.uiIsJITNeeded) {
                     Text("lc.appSettings.launchWithJit".loc)
                 }
@@ -185,7 +196,6 @@ struct LCAppSettingsView: View {
                         Text("lc.appSettings.jit26.script".loc)
                         Spacer()
                         if let base64String = model.jitLaunchScriptJs, !base64String.isEmpty {
-                            // Show a generic name since we're not storing the filename
                             Text("lc.appSettings.jit26.scriptLoaded".loc)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
@@ -203,13 +213,11 @@ struct LCAppSettingsView: View {
                                 .foregroundColor(.gray)
                         }
                         Button(action: {
-                            // This will trigger the file picker
                             let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.javaScript], asCopy: true)
                             picker.allowsMultipleSelection = false
                             documentPickerCoordinator.onDocumentPicked = { url in
                                 do {
                                     let data = try Data(contentsOf: url)
-                                    // Store the Base64-encoded string of the file content
                                     model.jitLaunchScriptJs = data.base64EncodedString()
                                 } catch {
                                     errorInfo = "Failed to read file: \(error.localizedDescription)"
@@ -238,15 +246,13 @@ struct LCAppSettingsView: View {
                     }
                 }
             } footer: {
-                    if #available(iOS 26.0, *), model.uiIsJITNeeded {
-                        // Keep localized strings separately typed to reduce SwiftUI type-check complexity.
-                        let launchDescription = "lc.appSettings.launchWithJitDesc".loc
-                        let scriptDescription = "lc.appSettings.jit26.scriptDesc".loc
-                        Text(launchDescription + "\n" + scriptDescription)
-
-                    } else {
-                        Text("lc.appSettings.launchWithJitDesc".loc)
-                    }
+                if #available(iOS 26.0, *), model.uiIsJITNeeded {
+                    let launchDescription = "lc.appSettings.launchWithJitDesc".loc
+                    let scriptDescription = "lc.appSettings.jit26.scriptDesc".loc
+                    Text(launchDescription + "\n" + scriptDescription)
+                } else {
+                    Text("lc.appSettings.launchWithJitDesc".loc)
+                }
             }
 
             Section {
