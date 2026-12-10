@@ -125,6 +125,7 @@ import StosSign_Anisette
 struct StrataMemorySettings: View {
     @StateObject private var capability = StrataMemoryCapabilities()
     @AppStorage("StrataAnisetteServer", store: LCUtils.appGroupUserDefault) private var server = ""
+    @AppStorage("StrataMemoryOverlay", store: LCUtils.appGroupUserDefault) private var memoryOverlayEnabled = false
     @State private var snapshot: [String: Any] = [:]
     @State private var ramDonorStatus = "Not checked."
     private var signingTeam: String { snapshot["teamID"] as? String ?? "" }
@@ -136,6 +137,13 @@ struct StrataMemorySettings: View {
     }
     var body: some View {
         Form {
+            Section("Floating Memory Overlay") {
+                Toggle(isOn: $memoryOverlayEnabled) {
+                    Label("Floating Memory Overlay", systemImage: "memorychip")
+                }
+                Text("Show a movable HUD over the Home Screen and running games. Metrics appear only when runtime telemetry is available.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             Section("ZN Shared Memory Test") {
                 Button {
                     guard let group = LCSharedUtils.appGroupID(),
@@ -280,7 +288,11 @@ struct StrataMemorySettings: View {
             }
         }
         .navigationTitle("Memory").navigationBarTitleDisplayMode(.inline)
-        .onAppear { snapshot = LCUtils.strataMemoryStatus() as? [String: Any] ?? [:] }
+        .onAppear {
+            snapshot = LCUtils.strataMemoryStatus() as? [String: Any] ?? [:]
+            StrataMemoryOverlay.shared.apply()
+        }
+        .onChange(of: memoryOverlayEnabled) { _ in StrataMemoryOverlay.shared.apply() }
         .onDisappear { capability.signOut() }
         .alert("Apple verification code", isPresented: $capability.needsCode) {
             TextField("6-digit code", text: $capability.code).keyboardType(.numberPad)
