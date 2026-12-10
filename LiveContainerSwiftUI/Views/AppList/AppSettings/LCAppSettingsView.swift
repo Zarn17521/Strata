@@ -176,10 +176,24 @@ struct LCAppSettingsView: View {
                 Toggle(isOn: znRAMDonorEnabledBinding) {
                     Label("Enable ZN Universal RAM Donor", systemImage: "memorychip")
                 }
+                HStack {
+                    Label("Host mapping ceiling", systemImage: "gauge")
+                    Spacer()
+                    Text("768 MiB").foregroundStyle(.secondary).monospacedDigit()
+                }
+                HStack {
+                    Label("Guest integration test target", systemImage: "testtube.2")
+                    Spacer()
+                    Text("16 MiB").foregroundStyle(.secondary).monospacedDigit()
+                }
+                Label("Guest heap integration", systemImage: "info.circle")
+                    .foregroundStyle(.secondary)
+                Text("The shared-memory bridge and lifecycle tests pass, but BOTW/NxNative guest-heap backing and real donor-backed allocations are not yet verified.")
+                    .font(.footnote).foregroundStyle(.secondary)
             } header: {
-                Text("RAM Donor")
+                Text("ZN Universal RAM Donor")
             } footer: {
-                Text("Experimental shared-memory Donor for this guest only. The ON/OFF preference is saved per guest and persists between launches. Memory mappings are recreated for each game session. Host capacity is capped at 768 MiB; the guest pool currently starts at 16 MiB. Allocator redirection is supported only for compatible Unreal Engine games; native Switch titles such as Zelda are not redirected yet. Normal allocator fallback remains enabled.")
+                Text("This opt-in is saved per guest and persists between launches. Regions are recreated for each game session. 768 MiB is a Host mapping ceiling, not extra physical iPhone RAM or a guarantee that the Guest can allocate that amount. Normal allocator fallback remains enabled until a compatible runtime adapter proves ownership, allocation, and release.")
             }
 
             Section {
