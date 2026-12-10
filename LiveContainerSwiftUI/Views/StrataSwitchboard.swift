@@ -315,15 +315,22 @@ struct StrataSwitchboard: View {
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat, portrait: Bool) -> some View {
         let iconSide = portrait ? min(88, max(64, (width - 42) / 3)) : min(148, max(104, width * 0.24))
         if portrait {
-            ScrollView(.vertical, showsIndicators: false) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 16) {
-                    ForEach(items, id: \.self) { app in appTile(app, iconSide: iconSide) }
-                    if canAddGame { addGameTile(iconSide: iconSide) }
+            // Match the v0.1.1 Stable portrait Home Screen: one centered app
+            // cover per page, navigated by swiping. No app artwork rotation.
+            TabView(selection: $selectedKey) {
+                ForEach(items, id: \.self) { app in
+                    gameTile(app, size: tile)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .tag(liveBoardAppKey(app))
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 10)
+                if canAddGame {
+                    addGameTile(iconSide: min(tile, 112))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .tag(addGameKey)
+                }
             }
-            .accessibilityIdentifier("switchboard.portraitGrid")
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .accessibilityIdentifier("switchboard.portraitPages")
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .center, spacing: 22) {
