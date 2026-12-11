@@ -169,7 +169,7 @@ struct StrataMemorySettings: View {
                 }
                 if ramDonorAuto {
                     Text(systemAvailableMiB > 0
-                         ? "Auto is ON. SideStore Provider checks its own live process memory headroom for every new region, keeps 768 MiB for iOS, and uses at most half of the remaining headroom. This estimate uses the Library host sample and may differ from the Provider. Estimated ceiling: \(effectiveDonorLimitMiB) MiB. Refresh status to update it."
+                         ? "Auto is ON. SideStore Provider checks its own live iOS memory headroom from the Provider process for every new region, keeps 768 MiB for iOS, and uses at most half of the remaining headroom. This estimate uses the Library host sample and may differ from the Provider. Estimated ceiling: \(effectiveDonorLimitMiB) MiB. Refresh status to update it."
                          : "Auto is ON. Host checks live iOS memory headroom for every new region and keeps a 768 MiB safety reserve. Refresh status to see the current estimate.")
                         .font(.footnote).foregroundStyle(.secondary)
                 } else {
