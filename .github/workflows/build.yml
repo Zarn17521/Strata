@@ -4,9 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       installed_host_bundle_id:
-        description: 'Exact final installed host bundle ID (for example com.kdt.livecontainer.2N8YAYCZ53)'
+        description: 'Host bundle ID before SideInstaller signing'
         required: false
         default: 'com.kdt.livecontainer.8U62H4VW84'
+        type: string
+      final_signed_host_bundle_id:
+        description: 'Final host bundle ID after SideInstaller appends its Team ID'
+        required: false
+        default: 'com.kdt.livecontainer.8U62H4VW84.83K37AS24C'
         type: string
   push:
     branches:
@@ -23,8 +28,9 @@ jobs:
     env:
       scheme: LiveContainer
       archive_path: archive
-      # Push builds use the current phone's installed ID; manual builds can override it.
+      # Xcode embeds the base ID; SideInstaller appends its Team ID during signing.
       ZN_INSTALLED_HOST_ID: ${{ github.event.inputs.installed_host_bundle_id || 'com.kdt.livecontainer.8U62H4VW84' }}
+      ZN_FINAL_SIGNED_HOST_ID: ${{ github.event.inputs.final_signed_host_bundle_id || 'com.kdt.livecontainer.8U62H4VW84.83K37AS24C' }}
     outputs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
@@ -46,16 +52,19 @@ jobs:
           import os, re
           from pathlib import Path
           host = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip()
-          if not re.fullmatch(r"com\.kdt\.livecontainer\.[A-Z0-9]{10}", host):
-              raise SystemExit("Expected com.kdt.livecontainer.<10-character Team ID>.")
+          final_host = os.environ.get("ZN_FINAL_SIGNED_HOST_ID", "").strip()
+          if not re.fullmatch(r"com\\.kdt\\.livecontainer\\.[A-Z0-9]{10}", host):
+              raise SystemExit("Expected base host ID com.kdt.livecontainer.<10-character suffix>.")
+          if not re.fullmatch(re.escape(host) + r"\\.[A-Z0-9]{10}", final_host):
+              raise SystemExit("Final signed host ID must be the base host ID plus SideInstaller's 10-character Team ID.")
           path = Path("MemoryHelperExtension/MemoryHelper.swift")
           source = path.read_text()
           old = 'AppExtensionPoint.Identifier(host: "com.kdt.livecontainer", name: "ZNMemoryHelper")'
-          new = f'AppExtensionPoint.Identifier(host: "{host}", name: "ZNMemoryHelper")'
+          new = f'AppExtensionPoint.Identifier(host: "{final_host}", name: "ZNMemoryHelper")'
           if source.count(old) != 1:
               raise SystemExit("Expected exactly one default Release host binding in MemoryHelper.swift")
           path.write_text(source.replace(old, new, 1))
-          print(f"Configured ExtensionKit helper host binding for {host}")
+          print(f"Configured ExtensionKit helper host binding for final signed host {final_host}")
           PY
 
       - name: Restore pinned upstream idevice FFI library for StikJIT
@@ -206,9 +215,10 @@ jobs:
               raise SystemExit("Generated helper Info.plist is missing EXAppExtensionAttributes; ExtensionKit binding metadata was not generated")
           extension_point = extension_attributes.get("EXExtensionPointIdentifier")
           expected = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip()
-          if not expected:
-              raise SystemExit("ZN_INSTALLED_HOST_ID must be set; refusing to fall back to the generic host ID.")
-          expected_point = expected + ".ZNMemoryHelper"
+          final_host = os.environ.get("ZN_FINAL_SIGNED_HOST_ID", "").strip()
+          if not expected or not final_host:
+              raise SystemExit("Both base and final signed host IDs must be set; refusing generic fallback.")
+          expected_point = final_host + ".ZNMemoryHelper"
           if extension_point != expected_point:
               raise SystemExit(f"Extension Point ID mismatch: expected {expected_point}, got {extension_point}")
           print("Generated ExtensionKit binding metadata:", extension_point)
