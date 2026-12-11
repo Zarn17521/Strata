@@ -15,6 +15,7 @@ checks = {
     "connection-bound Host Donor sessions": "currentConnectionKey" in host and "cleanupDonorResourcesForConnectionKey" in host and "expectedGuestBundleID" in host,
     "one atomic Donor session per Guest connection": "connectionAlreadyHasSession" in host and "sessionAccepted" in host and "This Guest connection already owns an active Donor session." in host,
     "Host region size, alignment, and live Auto quota enforcement": "sessionLimit" in host and "alignment < page" in host and "ZNDonorEffectiveCapacityBytes()" in host and "activeBytes > sessionLimit - size" in host,
+    "diagnostic shared-memory stages retain independent 64 MiB proof cap": "ZNSharedStageMaximumBytes = 64ull * ZNDonorMiB" in host and "activeBytes <= ZNSharedStageMaximumBytes - size" in host,
     "Host map acknowledgement and guest-confirmed release": "confirmDonorRegionMappedForSession" in host and "guestUnmapConfirmed" in host,
     "Map acknowledgement is atomic with session disconnect": "BOOL accepted = NO;" in host and "self.donorSessions[sessionToken]" in host and "disconnected session" in host,
     "Guest Bridge shared-region runtime proof": "bridgeSession" in runner and "guestMappedBytes:regionBytes" in runner and "guestUnmapConfirmed:YES" in runner,
