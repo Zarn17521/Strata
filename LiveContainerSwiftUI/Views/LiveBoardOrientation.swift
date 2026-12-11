@@ -6,9 +6,10 @@ import UIKit
     static var owner: UUID?
     // Global guest orientation selected in the Strata dock. Applied whenever
     // any LiveContainer app is handed the shared window, not only NxNative.
-    static var guestMask: UIInterfaceOrientationMask = .landscape
-    // Invalidate any queued launcher orientation request when a guest takes over.
+    static var guestMask: UIInterfaceOrientationMask = .allButUpsideDown
+    // Invalidate queued orientation requests when ownership or target changes.
     static var handoffGeneration: UInt64 = 0
+    private static var requestGeneration: UInt64 = 0
     static func setGlobalGuestOrientation(landscape: Bool, window: UIWindow?) {
         guestMask = landscape ? .landscape : .portrait
         handoffGeneration &+= 1
@@ -29,20 +30,46 @@ import UIKit
     static func releaseForGuestLaunch(window: UIWindow?) {
         handoffGeneration &+= 1
         owner = nil
-        // Keep the selected global orientation for every guest app. The app
-        // may still narrow its own supported mask, which UIKit will respect.
+        // The same host-window policy applies to every guest, not only NxNative.
         apply(guestMask, window: window)
+    }
+    static func releaseForManagement(window: UIWindow?) {
+        handoffGeneration &+= 1
+        owner = nil
+        // App management is portrait-first even when the launcher is Landscape.
+        apply(.portrait, window: window)
     }
     static func apply(_ next: UIInterfaceOrientationMask, window: UIWindow?) {
         let changed = mask != next
         mask = next
         guard let scene = window?.windowScene else { return }
-        let wrongOrientation = (next == .portrait && scene.interfaceOrientation != .portrait) || (next == .landscape && !scene.interfaceOrientation.isLandscape)
+        let wrongOrientation = (next == .portrait && scene.interfaceOrientation != .portrait)
+            || (next == .landscape && !scene.interfaceOrientation.isLandscape)
         guard changed || wrongOrientation else { return }
+        requestGeneration &+= 1
+        let generation = requestGeneration
+        requestOrientation(next, scene: scene, window: window, generation: generation, attempt: 0)
+    }
+    private static func requestOrientation(
+        _ next: UIInterfaceOrientationMask,
+        scene: UIWindowScene,
+        window: UIWindow?,
+        generation: UInt64,
+        attempt: Int
+    ) {
+        guard generation == requestGeneration else { return }
         if #available(iOS 16.0, *) {
             window?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: next)) { _ in }
-        } else { UIViewController.attemptRotationToDeviceOrientation() }
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: next)) { _ in
+                guard generation == requestGeneration, attempt < 3 else { return }
+                let delays: [TimeInterval] = [0.15, 0.45, 1.0]
+                DispatchQueue.main.asyncAfter(deadline: .now() + delays[attempt]) {
+                    requestOrientation(next, scene: scene, window: window, generation: generation, attempt: attempt + 1)
+                }
+            }
+        } else {
+            UIViewController.attemptRotationToDeviceOrientation()
+        }
     }
     static func setLandscape(_ enabled: Bool, window: UIWindow?) {
         handoffGeneration &+= 1
@@ -112,7 +139,13 @@ struct LiveBoardOrientationLock: UIViewRepresentable {
         }
         view.requestedMask = mask
         view.enabled = active
-        guard active else { view.release(); return }
+        guard active else {
+            if LiveBoardOrientation.owner == view.token {
+                LiveBoardOrientation.releaseForManagement(window: view.window)
+            }
+            view.applied = false
+            return
+        }
         guard !view.applied else { return }
         let revision = view.revision
         let generation = LiveBoardOrientation.handoffGeneration
