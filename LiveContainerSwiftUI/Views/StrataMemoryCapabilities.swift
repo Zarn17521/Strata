@@ -158,44 +158,6 @@ struct StrataMemorySettings: View {
                 Text("Show a movable HUD over the Home Screen and running games. Metrics appear only when runtime telemetry is available.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            Section("ZN Shared Memory Test") {
-                Button {
-                    guard let group = LCSharedUtils.appGroupID(),
-                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
-                        ramDonorStatus = "Cannot access the Strata App Group container."
-                        return
-                    }
-                    let reportURL = root.appendingPathComponent("Library/StrataDiagnostics/ram-donor-test.json")
-                    try? FileManager.default.removeItem(at: reportURL)
-                    LCUtils.appGroupUserDefault.set(true, forKey: "ZN_RAM_DONOR_TEST_ARMED")
-                    LCUtils.appGroupUserDefault.synchronize()
-                    ramDonorStatus = "Armed. Launch a guest through the normal multitask path."
-                } label: {
-                    Label("Run Shared Memory Test on next guest launch", systemImage: "arrow.triangle.2.circlepath")
-                }
-                Button {
-                    guard let group = LCSharedUtils.appGroupID(),
-                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
-                        ramDonorStatus = "Cannot access the Strata App Group container."
-                        return
-                    }
-                    let url = root.appendingPathComponent("Library/StrataDiagnostics/ram-donor-test.json")
-                    guard let data = try? Data(contentsOf: url),
-                          let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                          (report["schemaVersion"] as? NSNumber)?.intValue == 4,
-                          report["testName"] as? String == "ZN Shared Memory Read Write Proof",
-                          let json = String(data: data, encoding: .utf8) else {
-                        ramDonorStatus = "No Schema v4 report. Arm the test and launch a guest first."
-                        return
-                    }
-                    UIPasteboard.general.string = json
-                    ramDonorStatus = "Schema v4 shared-memory proof JSON copied."
-                } label: {
-                    Label("Copy Shared Memory Proof JSON", systemImage: "doc.on.doc")
-                }
-                Text("The 16/32/64 MiB shared-memory stages verify file-backed cross-process access and lifecycle. Sparse virtual mapping probes are not physical RAM allocation tests.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
             Section("ZN RAM Donor Runtime") {
                 Toggle("Auto Adjust Donor Capacity", isOn: $ramDonorAuto)
                 Stepper(value: $ramDonorLimitMiB, in: 128...2048, step: 64) {
