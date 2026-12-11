@@ -161,12 +161,14 @@ The Built-in ZN Launcher was scaffolding for game-profile cataloguing and cloud 
 The Host session is not a universal allocator injector. The next required gate is to deliver and load a compatible guest adapter in the LiveProcess address space, prove its XPC handshake, and then integrate allocations at a documented runtime allocator boundary. Existing NxNative source integration still requires an updated guest build unless a separately signed and safely injected adapter can be proven to work with the target IPA. Do not describe imported BOTW/TOTK IPAs as Donor-enabled until that proof exists.
 
 
-## 2026-12-11 — Global device-aware Donor MiB limit
+## 2026-12-11 — Global live Auto Donor capacity
 
-- Memory Settings now expose one global `ZN_RAM_DONOR_MAX_MIB` value shared by every game, defaulting to 768 MiB and adjustable from 128 to 2048 MiB.
-- The Host clamps the selected value per device to one-sixth of that device's reported physical RAM. The effective value is captured when the guest Host session is created and is used for both aggregate and per-session region quotas.
-- The HUD reports the effective device-aware Donor ceiling rather than a fixed `4 GB` label. This is still a mapped-region quota, not extra physical RAM or proof of guest allocation usage.
-- Sparse mapping/quota tests do not commit all mapped pages. Physical page commitment, memory-pressure behavior, and jetsam validation remain required before treating any selected value as a safe in-game operating limit.
+- Memory Settings expose one global `ZN_RAM_DONOR_AUTO` mode and `ZN_RAM_DONOR_MAX_MIB` ceiling shared by every game. Auto is enabled by default; the ceiling is configurable from 128 to 2048 MiB.
+- The Host is model-independent: it reads the current device's physical RAM and `os_proc_available_memory()` rather than matching a hard-coded iPhone model. This includes newer devices such as iPhone 17 Pro Max without a model-specific table.
+- The device ceiling remains one-sixth of reported physical RAM. In Auto mode, the Host also preserves a 768 MiB system reserve and permits Donor growth up to half of the remaining currently reported headroom. It recalculates this budget for each new region request, and reduces a new preferred request to the current safe budget when its minimum still fits.
+- Existing Guest mappings are never revoked by a falling headroom estimate. If available memory is at or below the reserve, new Auto Donor regions are rejected. Auto does not currently force-release mapped regions or promise that iOS will not jetsam a process.
+- The Settings estimate refreshes from the latest memory sample; the Host's live check is authoritative. The HUD estimate is informational only.
+- This remains a mapped-region quota, not extra physical RAM or proof of guest allocation usage. Sparse mapping/quota tests do not commit all mapped pages. Physical page commitment, pressure-transition tests, jetsam validation, and sustained in-game adapter use remain required before treating any capacity as a safe operating limit.
 
 ## 2026-12-06 — Initial 768 MiB Host ceiling
 
