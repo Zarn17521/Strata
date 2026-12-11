@@ -313,6 +313,12 @@ struct StrataSwitchboard: View {
         .sheet(item: $appSettingsApp, onDismiss: bind) { selection in
             appSettingsSheet(selection)
         }
+        // Present App Options from the stable root host, not from an individual
+        // game tile. Landscape's horizontal shelf can recycle/re-layout tiles
+        // while the Option button is presenting the sheet.
+        .sheet(item: $appOptionsApp, onDismiss: bind) { selection in
+            appOptionsSheet(selection)
+        }
         .alert("Artwork", isPresented: Binding(get: { artworkError != nil }, set: { if !$0 { artworkError = nil } })) { Button("OK") { artworkError = nil } } message: { Text(artworkError ?? "") }
         .onChange(of: canAddGame) { _ in reconcileSelection(filtered.map(liveBoardAppKey)) }
         .sheet(isPresented: $editingLibrary, onDismiss: bind) {
@@ -490,14 +496,6 @@ struct StrataSwitchboard: View {
             .accessibilityIdentifier("switchboard.pageHUD." + key)
         }
         .frame(width: tile + 10)
-        .sheet(item: Binding(
-            get: { appOptionsApp?.id == key ? appOptionsApp : nil },
-            set: { value in
-                if value == nil && appOptionsApp?.id == key { appOptionsApp = nil }
-            }
-        ), onDismiss: bind) { selection in
-            appOptionsSheet(selection)
-        }
     }
 
     @ViewBuilder private func appOptions(_ app: LCAppModel, perform: @escaping (@escaping () -> Void) -> Void) -> some View {
