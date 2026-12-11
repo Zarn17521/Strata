@@ -34,7 +34,12 @@ static NSTimeInterval znDonorRendezvousDeadline = 0;
 @implementation ZNDonorRendezvousServer
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
     (void)listener;
-    newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorProviderRendezvous)];
+    NSXPCInterface *interface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorProviderRendezvous)];
+    [interface setClasses:[NSSet setWithObject:NSXPCListenerEndpoint.class]
+              forSelector:@selector(registerProviderEndpoint:protocolVersion:sessionID:nonce:reply:)
+            argumentIndex:0
+                  ofReply:NO];
+    newConnection.exportedInterface = interface;
     newConnection.exportedObject = self;
     [newConnection resume];
     return YES;
