@@ -21,20 +21,30 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <errno.h>
+#import <os/proc.h>
 
-// The selected MiB ceiling is shared by every game. Each device clamps it
-// against its own physical RAM so a value chosen on a larger iPhone is not
-// blindly applied to a smaller model. This remains a mapped-region quota,
-// not a promise of physically available or usable extra RAM.
+// A single device-independent policy is used by every game and iPhone model.
+// Auto mode re-evaluates live system headroom whenever a new region is requested.
+// Keep at least 768 MiB available to iOS and expose at most half of the remainder
+// to Donor growth. This is only a mapped-region quota, never a RAM guarantee.
 static const uint64_t ZNDonorMiB = 1024ull * 1024ull;
-static uint64_t ZNDonorEffectiveCapacityBytes(void) {
+static const uint64_t ZNDonorSystemReserveBytes = 768ull * ZNDonorMiB;
+static uint64_t ZNDonorConfiguredCapacityBytes(void) {
     NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]];
     NSInteger configuredMiB = [shared integerForKey:@"ZN_RAM_DONOR_MAX_MIB"];
-    if (configuredMiB <= 0) configuredMiB = 768;
+    if (configuredMiB <= 0) configuredMiB = 2048;
     configuredMiB = MAX(128, MIN(configuredMiB, 2048));
-    uint64_t deviceCeilingMiB = NSProcessInfo.processInfo.physicalMemory / 6ull / ZNDonorMiB;
-    deviceCeilingMiB = MAX(128ull, deviceCeilingMiB);
-    return MIN((uint64_t)configuredMiB, deviceCeilingMiB) * ZNDonorMiB;
+    uint64_t deviceCeilingBytes = (NSProcessInfo.processInfo.physicalMemory / 6ull / ZNDonorMiB) * ZNDonorMiB;
+    return MIN((uint64_t)configuredMiB * ZNDonorMiB, deviceCeilingBytes);
+}
+static uint64_t ZNDonorEffectiveCapacityBytes(void) {
+    uint64_t deviceAndUserCeiling = ZNDonorConfiguredCapacityBytes();
+    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]];
+    if (![shared boolForKey:@"ZN_RAM_DONOR_AUTO"]) return deviceAndUserCeiling;
+    uint64_t availableBytes = os_proc_available_memory();
+    if (availableBytes <= ZNDonorSystemReserveBytes) return 0;
+    uint64_t safeGrowthBudget = (availableBytes - ZNDonorSystemReserveBytes) / 2ull;
+    return MIN(deviceAndUserCeiling, safeGrowthBudget);
 }
 
 static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
@@ -234,7 +244,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_SESSION_ESTABLISHED",
                               YES, YES, NO, 0, nil);
     reply(YES, token, ZNDonorGuestBridgeProtocolVersion,
-          self.maximumActiveBytes, enabled, nil);
+          ZNDonorConfiguredCapacityBytes(), enabled, nil);
 }
 - (void)requestDonorRegionForSession:(NSString *)sessionToken
                          minimumBytes:(uint64_t)minimumBytes
@@ -249,15 +259,19 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         reply(NO, nil, nil, 0, @"Unknown session or connection ownership mismatch."); return;
     }
     const uint64_t page = 4096;
-    const uint64_t sessionLimit = self.maximumActiveBytes;
-    if (!minimumBytes || preferredBytes < minimumBytes || preferredBytes > sessionLimit ||
+    const uint64_t sessionLimit = ZNDonorEffectiveCapacityBytes();
+    self.maximumActiveBytes = sessionLimit;
+    if (!minimumBytes || preferredBytes < minimumBytes || minimumBytes > sessionLimit ||
         alignment < page || alignment > 1024ull * 1024ull ||
         (alignment & (alignment - 1)) != 0 || !purpose.length || purpose.length > 96) {
-        reply(NO, nil, nil, 0, @"Invalid region size, alignment, or purpose."); return;
+        reply(NO, nil, nil, 0, @"Auto Donor capacity is currently unavailable or the request is invalid."); return;
     }
-    uint64_t size = (preferredBytes + alignment - 1) & ~(alignment - 1);
+    // If headroom has fallen since session negotiation, reduce this new region
+    // to the current safe budget rather than rejecting an otherwise satisfiable
+    // minimum request. Existing Guest mappings are never revoked here.
+    uint64_t size = (MIN(preferredBytes, sessionLimit) / alignment) * alignment;
     if (size < minimumBytes || size > sessionLimit) {
-        reply(NO, nil, nil, 0, @"Requested region exceeds the per-session limit."); return;
+        reply(NO, nil, nil, 0, @"Current Auto Donor budget is below the requested minimum."); return;
     }
     uint64_t activeBytes = 0, sessionBytes = 0;
     @synchronized (self) {
@@ -267,7 +281,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
             if ([region[@"session"] isEqualToString:sessionToken]) sessionBytes += bytes;
         }
     }
-    if (sessionBytes > sessionLimit - size || activeBytes > self.maximumActiveBytes - size) {
+    if (sessionBytes > sessionLimit - size || activeBytes > sessionLimit - size) {
         reply(NO, nil, nil, 0, @"Donor Manager capacity limit reached."); return;
     }
     NSString *regionID = NSUUID.UUID.UUIDString.lowercaseString;
@@ -306,7 +320,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         if (self.donorSessions[sessionToken] &&
             [self.donorSessions[sessionToken][@"owner"] isEqualToString:owner] &&
             size <= sessionLimit && latestSessionBytes <= sessionLimit - size &&
-            latestBytes <= self.maximumActiveBytes - size) {
+            latestBytes <= sessionLimit - size) {
             self.donorRegions[regionID] = record; accepted = YES;
         }
     }
