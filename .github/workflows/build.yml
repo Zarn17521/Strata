@@ -289,4 +289,17 @@ jobs:
         with:
           name: ZN-Library-v1.0.0-Beta+ZN-Launcher.ipa
           path: ${{ env.scheme }}+ZN-Launcher.ipa
+      - name: Create Host-only diagnostic IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/create_host_only_diagnostic.sh "${scheme}.ipa" "ZN-HostOnly-Diagnostic.ipa"
+
+      - name: Upload Host-only diagnostic IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: ZN-HostOnly-Diagnostic.ipa
+          path: ZN-HostOnly-Diagnostic.ipa
+          if-no-files-found: error
+          retention-days: 14
 
