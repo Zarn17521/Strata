@@ -249,7 +249,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         reply(NO, nil, nil, 0, @"Unknown session or connection ownership mismatch."); return;
     }
     const uint64_t page = 4096;
-    const uint64_t sessionLimit = ZNDonorManagerMaximumActiveBytes;
+    const uint64_t sessionLimit = self.maximumActiveBytes;
     if (!minimumBytes || preferredBytes < minimumBytes || preferredBytes > sessionLimit ||
         alignment < page || alignment > 1024ull * 1024ull ||
         (alignment & (alignment - 1)) != 0 || !purpose.length || purpose.length > 96) {
@@ -267,7 +267,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
             if ([region[@"session"] isEqualToString:sessionToken]) sessionBytes += bytes;
         }
     }
-    if (sessionBytes > sessionLimit - size || activeBytes > ZNDonorManagerMaximumActiveBytes - size) {
+    if (sessionBytes > sessionLimit - size || activeBytes > self.maximumActiveBytes - size) {
         reply(NO, nil, nil, 0, @"Donor Manager capacity limit reached."); return;
     }
     NSString *regionID = NSUUID.UUID.UUIDString.lowercaseString;
@@ -306,7 +306,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         if (self.donorSessions[sessionToken] &&
             [self.donorSessions[sessionToken][@"owner"] isEqualToString:owner] &&
             size <= sessionLimit && latestSessionBytes <= sessionLimit - size &&
-            latestBytes <= ZNDonorManagerMaximumActiveBytes - size) {
+            latestBytes <= self.maximumActiveBytes - size) {
             self.donorRegions[regionID] = record; accepted = YES;
         }
     }
@@ -500,8 +500,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         // Keep the Host Donor Manager bounded even if a Guest issues concurrent
         // requests. A rejected mapping is fully unwound before the XPC reply.
         if (!self.sharedStages[stageToken] &&
-            size <= ZNDonorManagerMaximumActiveBytes &&
-            activeBytes <= ZNDonorManagerMaximumActiveBytes - size) {
+            size <= self.maximumActiveBytes &&
+            activeBytes <= self.maximumActiveBytes - size) {
             self.sharedStages[stageToken] = record;
             managerAccepted = YES;
         }
