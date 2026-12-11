@@ -74,7 +74,14 @@ sed -i '' 's/9SideStore20RefreshAllAppsIntentV/16SideStoreSupport20RefreshAllApp
 sed -i '' 's/9SideStore26RefreshAllAppsWidgetIntentV/16SideStoreSupport26RefreshAllAppsWidgetIntentV/g' "$PACKAGE_APP/Metadata.appintents/extract.actionsdata"
 
 mv "$PACKAGE_APP/Frameworks/SideStoreApp.framework/PlugIns/AltWidgetExtension.appex" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex"
-widget_host_id="${ZN_INSTALLED_HOST_ID:-com.kdt.livecontainer}"
+# Derive the embedded widget identity from the archived host app. This keeps
+# every extension bundle ID under the exact host prefix (including the
+# installed Team-ID suffix) and avoids hard-coding the unsuffixed upstream ID.
+widget_host_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PACKAGE_APP/Info.plist")
+if [[ -z "$widget_host_id" || "$widget_host_id" != com.kdt.livecontainer.* ]]; then
+  echo "Unexpected host bundle identifier for SideStore widget: $widget_host_id" >&2
+  exit 1
+fi
 widget_bundle_id="${widget_host_id}.LiveWidget"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $widget_bundle_id" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable LiveWidgetExtension" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/Info.plist"
