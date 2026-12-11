@@ -208,12 +208,6 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         reply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil, @"Unsupported Guest Bridge protocol version.");
         return;
     }
-    @synchronized (self) {
-        if (self.providerConnections[owner]) {
-            reply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil, @"This Guest connection already owns a Donor session.");
-            return;
-        }
-    }
     NSXPCListenerEndpoint *providerEndpoint = ZNGetDonorProviderEndpoint();
     if (!providerEndpoint) {
         reply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil, @"SideStore RAM Donor Provider is unavailable. Start the built-in SideStore session first.");
@@ -221,31 +215,50 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }
     NSXPCConnection *providerConnection = [[NSXPCConnection alloc] initWithListenerEndpoint:providerEndpoint];
     providerConnection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)];
+    __weak typeof(self) weakSelf = self;
+    providerConnection.invalidationHandler = ^{
+        @synchronized (weakSelf) {
+            if (weakSelf.providerConnections[owner] == providerConnection) {
+                [weakSelf.providerConnections removeObjectForKey:owner];
+            }
+        }
+    };
+    @synchronized (self) {
+        // Reserve the guest slot before issuing the upstream request so two
+        // simultaneous opens cannot create two Provider sessions for one peer.
+        if (self.providerConnections[owner]) {
+            reply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil, @"This Guest connection already owns a Donor session.");
+            return;
+        }
+        self.providerConnections[owner] = providerConnection;
+    }
     [providerConnection resume];
+    __block BOOL didReply = NO;
+    void (^finishReply)(BOOL, NSString *, NSUInteger, uint64_t, NSArray<NSString *> *, NSString *) =
+    ^(BOOL accepted, NSString *token, NSUInteger version, uint64_t maximumBytes, NSArray<NSString *> *features, NSString *errorMessage) {
+        @synchronized (providerConnection) {
+            if (didReply) return;
+            didReply = YES;
+        }
+        if (!accepted || !token.length) {
+            @synchronized (self) {
+                if (self.providerConnections[owner] == providerConnection) [self.providerConnections removeObjectForKey:owner];
+            }
+            [providerConnection invalidate];
+            reply(NO, nil, version, 0, nil, errorMessage ?: @"SideStore Provider rejected the session.");
+            return;
+        }
+        reply(YES, token, version, maximumBytes, features, nil);
+    };
     id<ZNDonorGuestBridgeV1> provider = [providerConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
-        NSLog(@"[ZN Donor Broker] Provider connection failed: %@", error);
+        finishReply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil,
+                    error.localizedDescription ?: @"SideStore Provider connection failed.");
     }];
     [provider openDonorSessionForGuestBundleID:guestBundleID
                                protocolVersion:protocolVersion
                             requestedFeatures:requestedFeatures
                                         reply:^(BOOL accepted, NSString *token, NSUInteger version, uint64_t maximumBytes, NSArray<NSString *> *features, NSString *errorMessage) {
-        if (!accepted || !token.length) {
-            [providerConnection invalidate];
-            reply(NO, nil, version, 0, nil, errorMessage ?: @"SideStore Provider rejected the session.");
-            return;
-        }
-        @synchronized (self) {
-            self.providerConnections[owner] = providerConnection;
-        }
-        __weak typeof(self) weakSelf = self;
-        providerConnection.invalidationHandler = ^{
-            @synchronized (weakSelf) {
-                if (weakSelf.providerConnections[owner] == providerConnection) {
-                    [weakSelf.providerConnections removeObjectForKey:owner];
-                }
-            }
-        };
-        reply(YES, token, version, maximumBytes, features, nil);
+        finishReply(accepted, token, version, maximumBytes, features, errorMessage);
     }];
 }
 - (void)requestDonorRegionForSession:(NSString *)sessionToken
