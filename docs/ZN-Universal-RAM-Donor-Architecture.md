@@ -161,11 +161,16 @@ The Built-in ZN Launcher was scaffolding for game-profile cataloguing and cloud 
 The Host session is not a universal allocator injector. The next required gate is to deliver and load a compatible guest adapter in the LiveProcess address space, prove its XPC handshake, and then integrate allocations at a documented runtime allocator boundary. Existing NxNative source integration still requires an updated guest build unless a separately signed and safely injected adapter can be proven to work with the target IPA. Do not describe imported BOTW/TOTK IPAs as Donor-enabled until that proof exists.
 
 
-## 2026-12-06 — Configured 768 MiB Host ceiling
+## 2026-12-11 — Global device-aware Donor MiB limit
 
-- The Host-side aggregate Donor region ceiling and per-session requested-region ceiling are now configured to 768 MiB. The Guest Bridge advertises the same maximum.
-- The runtime capacity regression reserves a sparse 768 MiB file-backed mapping and verifies that a concurrent 16 MiB request is rejected, then confirms cleanup. This is a mapping/quota test only; it does not commit 768 MiB of physical pages.
-- The NxNative game allocator is still not proven to allocate from these Donor regions. Do not label this setting as 768 MiB of usable extra RAM or assume BOTW/TOTK consume it. Physical page commitment, memory-pressure behavior, and jetsam validation remain required before treating 768 MiB as a safe in-game operating limit.
+- Memory Settings now expose one global `ZN_RAM_DONOR_MAX_MIB` value shared by every game, defaulting to 768 MiB and adjustable from 128 to 2048 MiB.
+- The Host clamps the selected value per device to one-sixth of that device's reported physical RAM. The effective value is captured when the guest Host session is created and is used for both aggregate and per-session region quotas.
+- The HUD reports the effective device-aware Donor ceiling rather than a fixed `4 GB` label. This is still a mapped-region quota, not extra physical RAM or proof of guest allocation usage.
+- Sparse mapping/quota tests do not commit all mapped pages. Physical page commitment, memory-pressure behavior, and jetsam validation remain required before treating any selected value as a safe in-game operating limit.
+
+## 2026-12-06 — Initial 768 MiB Host ceiling
+
+- The original Host-side aggregate Donor region ceiling and per-session requested-region ceiling were fixed at 768 MiB. This is now the default global setting, not a universal hard-coded limit.
 
 ## 2026-12-09 — v0.1.2(final) Donor integration (768 MiB ceiling)
 
