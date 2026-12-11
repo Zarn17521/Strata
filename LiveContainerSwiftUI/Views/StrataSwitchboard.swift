@@ -166,9 +166,9 @@ struct StrataSwitchboard: View {
         GeometryReader { geo in
             switchboardMainView(geo)
         }
-        // Rebuild the geometry-dependent page layout when the Home Screen
-        // orientation changes; the icon artwork itself is never rotated.
-        .id(homeOrientation)
+        // Keep the same SwiftUI hierarchy while the window rotates.
+        // Recreating the root here tears down the old orientation observer,
+        // which can release the lock while the new observer is applying it.
         .foregroundStyle(foreground)
         .environment(\.locale, Locale(identifier: strataLanguage))
         .preferredColorScheme(darkMode ? .dark : .light)
@@ -176,7 +176,6 @@ struct StrataSwitchboard: View {
         // only the launcher; it is released when a guest app takes over.
         .background(
             LiveBoardOrientationLock(mask: homeOrientation == "portrait" ? .portrait : .landscape)
-                .id(homeOrientation)
         )
         .onChange(of: selectedKey) { _ in
             if sounds && phase == .active && visible && !busy { audio.play() }
@@ -314,7 +313,7 @@ struct StrataSwitchboard: View {
             }
         }.onChange(of: editingLibrary) { value in if value { controller.stop() } }
     }
-    /// Landscape keeps the horizontal shelf; Portrait presents a compact 3-column app grid.
+    /// Landscape uses the horizontal shelf; Portrait uses one centered, swipeable game page.
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat, portrait: Bool) -> some View {
         let iconSide = portrait ? min(88, max(64, (width - 42) / 3)) : min(148, max(104, width * 0.24))
         if portrait {
@@ -634,18 +633,20 @@ struct StrataSwitchboard: View {
                 playHaptic(.light)
                 homeOrientation = homeOrientation == "landscape" ? "portrait" : "landscape"
             } label: {
-                Image(systemName: "arrow.triangle.2.circlepath")
+                Image(systemName: "iphone")
                     .font(.system(size: 25, weight: .semibold))
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(foreground)
-                    .frame(width: 40, height: 44)
+                    .rotationEffect(.degrees(homeOrientation == "portrait" ? 0 : 90))
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
-                                }
+                    .animation(.easeInOut(duration: 0.22), value: homeOrientation)
+            }
             .buttonStyle(.plain)
             .disabled(busy)
-            .accessibilityLabel("Rotate Home Screen")
+            .accessibilityLabel(homeOrientation == "portrait" ? "Switch Home Screen to Landscape" : "Switch Home Screen to Portrait")
             .accessibilityValue(homeOrientation.capitalized)
-            .accessibilityHint("Tap to switch between Portrait and Landscape home layouts.")
+            .accessibilityHint("The phone icon shows the current Home Screen orientation. Tap to switch layouts.")
             .accessibilityIdentifier("switchboard.toggle.homeRotation")
         }
     }
