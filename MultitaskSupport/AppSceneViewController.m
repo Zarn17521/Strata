@@ -22,14 +22,20 @@
 #include <sys/stat.h>
 #include <errno.h>
 
-// Keep the production cap conservative. A future test build may override the
-// MiB value at compile time after physical-residency testing is implemented.
-// This is a capacity ceiling, not a promise that iOS will provide this RAM.
-#ifndef ZN_DONOR_MANAGER_MAX_ACTIVE_MIB
-#define ZN_DONOR_MANAGER_MAX_ACTIVE_MIB 768ull
-#endif
-static const uint64_t ZNDonorManagerMaximumActiveBytes =
-    ZN_DONOR_MANAGER_MAX_ACTIVE_MIB * 1024ull * 1024ull;
+// The selected MiB ceiling is shared by every game. Each device clamps it
+// against its own physical RAM so a value chosen on a larger iPhone is not
+// blindly applied to a smaller model. This remains a mapped-region quota,
+// not a promise of physically available or usable extra RAM.
+static const uint64_t ZNDonorMiB = 1024ull * 1024ull;
+static uint64_t ZNDonorEffectiveCapacityBytes(void) {
+    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]];
+    NSInteger configuredMiB = [shared integerForKey:@"ZN_RAM_DONOR_MAX_MIB"];
+    if (configuredMiB <= 0) configuredMiB = 768;
+    configuredMiB = MAX(128, MIN(configuredMiB, 2048));
+    uint64_t deviceCeilingMiB = NSProcessInfo.processInfo.physicalMemory / 6ull / ZNDonorMiB;
+    deviceCeilingMiB = MAX(128ull, deviceCeilingMiB);
+    return MIN((uint64_t)configuredMiB, deviceCeilingMiB) * ZNDonorMiB;
+}
 
 static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
                                       NSString *status,
@@ -115,6 +121,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *donorSessions;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *donorRegions;
 @property(nonatomic, copy) NSString *expectedGuestBundleID;
+@property(nonatomic, assign) uint64_t maximumActiveBytes;
 - (instancetype)initWithExpectedGuestBundleID:(NSString *)bundleID;
 - (void)cleanupAllSharedStages;
 - (void)cleanupSharedStagesForConnectionKey:(NSString *)connectionKey;
@@ -129,6 +136,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         _sharedStages = [NSMutableDictionary dictionary];
         _donorSessions = [NSMutableDictionary dictionary];
         _donorRegions = [NSMutableDictionary dictionary];
+        _maximumActiveBytes = ZNDonorEffectiveCapacityBytes();
     }
     return self;
 }
@@ -226,7 +234,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_SESSION_ESTABLISHED",
                               YES, YES, NO, 0, nil);
     reply(YES, token, ZNDonorGuestBridgeProtocolVersion,
-          ZNDonorManagerMaximumActiveBytes, enabled, nil);
+          self.maximumActiveBytes, enabled, nil);
 }
 - (void)requestDonorRegionForSession:(NSString *)sessionToken
                          minimumBytes:(uint64_t)minimumBytes
@@ -501,7 +509,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     if (!managerAccepted) {
         [self cleanupRecord:record];
         reply(NO, getpid(), 0, 0,
-              @"ZN Donor Manager capacity limit reached (768 MiB) or duplicate stage token.");
+              @"ZN Donor Manager device-aware capacity limit reached or duplicate stage token.");
         return;
     }
     // A lost XPC connection or Guest timeout must not leave an App Group file indefinitely.
