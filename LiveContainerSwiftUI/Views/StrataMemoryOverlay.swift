@@ -79,6 +79,7 @@ struct StrataMemoryOverlayView: View {
 
     @AppStorage("StrataMemoryOverlayOffsetX", store: LCUtils.appGroupUserDefault) private var offsetX = 12.0
     @AppStorage("StrataMemoryOverlayOffsetY", store: LCUtils.appGroupUserDefault) private var offsetY = 54.0
+    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var donorLimitMiB = 768
     @State private var dragOrigin = CGPoint.zero
     @State private var displayOffset = CGPoint(x: 12, y: 54)
     @State private var isDragging = false
@@ -87,7 +88,7 @@ struct StrataMemoryOverlayView: View {
         GeometryReader { geometry in
             VStack(alignment: .leading, spacing: 4) {
                 metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
-                metric("RAM Limit", "4 GB")
+                metric("Donor Limit", "\(min(donorLimitMiB, max(128, Int(ProcessInfo.processInfo.physicalMemory / 6 / 1_048_576)))) MiB")
                 metric("Available", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
