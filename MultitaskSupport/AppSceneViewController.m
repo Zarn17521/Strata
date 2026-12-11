@@ -178,7 +178,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 }
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
     (void)listener;
-    newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorProviderV1)];
+    newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)];
     newConnection.exportedObject = self;
     __weak typeof(self) weakSelf = self;
     NSString *connectionKey = [NSString stringWithFormat:@"%p", newConnection];
@@ -214,7 +214,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         return;
     }
     NSXPCConnection *providerConnection = [[NSXPCConnection alloc] initWithListenerEndpoint:providerEndpoint];
-    providerConnection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)];
+    providerConnection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorProviderV1)];
     __weak typeof(self) weakSelf = self;
     providerConnection.invalidationHandler = ^{
         @synchronized (weakSelf) {
@@ -269,7 +269,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                                  reply:(void (^)(BOOL, NSString *, NSString *, uint64_t, NSString *))reply {
     NSXPCConnection *connection = [self providerConnectionForCurrentGuest];
     if (!connection) { reply(NO, nil, nil, 0, @"SideStore Provider session is not connected."); return; }
-    id<ZNDonorGuestBridgeV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+    id<ZNDonorProviderV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
         reply(NO, nil, nil, 0, error.localizedDescription ?: @"SideStore Provider disconnected.");
     }];
     [provider requestDonorRegionForSession:sessionToken minimumBytes:minimumBytes
@@ -282,7 +282,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                                       reply:(void (^)(BOOL, NSString *))reply {
     NSXPCConnection *connection = [self providerConnectionForCurrentGuest];
     if (!connection) { reply(NO, @"SideStore Provider session is not connected."); return; }
-    id<ZNDonorGuestBridgeV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+    id<ZNDonorProviderV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
         reply(NO, error.localizedDescription ?: @"SideStore Provider disconnected.");
     }];
     [provider confirmDonorRegionMappedForSession:sessionToken regionID:regionID
@@ -294,7 +294,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                                  reply:(void (^)(BOOL, NSString *))reply {
     NSXPCConnection *connection = [self providerConnectionForCurrentGuest];
     if (!connection) { reply(NO, @"SideStore Provider session is not connected."); return; }
-    id<ZNDonorGuestBridgeV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+    id<ZNDonorProviderV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
         reply(NO, error.localizedDescription ?: @"SideStore Provider disconnected.");
     }];
     [provider releaseDonorRegionForSession:sessionToken regionID:regionID
@@ -305,7 +305,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     NSString *owner = [self currentConnectionKey];
     NSXPCConnection *connection = [self providerConnectionForCurrentGuest];
     if (!connection) { reply(NO, @"SideStore Provider session is not connected."); return; }
-    id<ZNDonorGuestBridgeV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+    id<ZNDonorProviderV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
         reply(NO, error.localizedDescription ?: @"SideStore Provider disconnected.");
     }];
     [provider closeDonorSession:sessionToken reply:^(BOOL closed, NSString *errorMessage) {
