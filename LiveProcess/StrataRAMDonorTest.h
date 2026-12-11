@@ -95,6 +95,7 @@ static const NSUInteger ZNDonorGuestBridgeProtocolVersion = 1;
 /// ZNDonorGuestBridgeV1 so diagnostic/test methods never become Provider API.
 static const NSUInteger ZNDonorProviderProtocolVersion = 1;
 @protocol ZNDonorProviderV1
+- (void)ping:(uint64_t)sequence reply:(void (^)(uint64_t echoedSequence, double providerTimestamp))reply;
 - (void)openDonorSessionForGuestBundleID:(NSString *)guestBundleID
                          protocolVersion:(NSUInteger)protocolVersion
                       requestedFeatures:(NSArray<NSString *> *)requestedFeatures
