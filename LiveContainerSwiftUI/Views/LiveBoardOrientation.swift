@@ -42,13 +42,21 @@ import UIKit
     static func apply(_ next: UIInterfaceOrientationMask, window: UIWindow?) {
         let changed = mask != next
         mask = next
-        guard let scene = window?.windowScene else { return }
+        // A guest launch can request rotation before SwiftUI's window observer
+        // is dismantled. Resolve the foreground key window instead of silently
+        // dropping the request when the caller has no UIWindow reference.
+        let targetWindow = window ?? UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .filter { $0.activationState == .foregroundActive }
+            .flatMap(\.windows)
+            .first(where: { $0.isKeyWindow })
+        guard let targetWindow, let scene = targetWindow.windowScene else { return }
         let wrongOrientation = (next == .portrait && scene.interfaceOrientation != .portrait)
             || (next == .landscape && !scene.interfaceOrientation.isLandscape)
         guard changed || wrongOrientation else { return }
         requestGeneration &+= 1
         let generation = requestGeneration
-        requestOrientation(next, scene: scene, window: window, generation: generation, attempt: 0)
+        requestOrientation(next, scene: scene, window: targetWindow, generation: generation, attempt: 0)
     }
     private static func requestOrientation(
         _ next: UIInterfaceOrientationMask,
