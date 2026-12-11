@@ -323,7 +323,6 @@ struct StrataSwitchboard: View {
                         Text("Game")
                         Text("App")
                     }
-                    Section { Toggle("Navigation sounds", isOn: $sounds) }
                     Section("Hidden apps") {
                         ForEach(apps.filter { library.hidden.contains(liveBoardAppKey($0)) }, id: \.self) { app in
                             Button("Show \(customization.name(app))") { update { _ = $0.hidden.remove(liveBoardAppKey(app)) } }
