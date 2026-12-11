@@ -89,8 +89,8 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
         reply(NO, nil, ZNDonorProviderProtocolVersion, 0, nil, @"Invalid Library broker or guest identity.");
         return;
     }
-    if (protocolVersion != ZNProviderProtocolVersion) {
-        reply(NO, nil, ZNProviderProtocolVersion, 0, nil, @"Unsupported Provider protocol version.");
+    if (protocolVersion != ZNDonorProviderProtocolVersion) {
+        reply(NO, nil, ZNDonorProviderProtocolVersion, 0, nil, @"Unsupported Provider protocol version.");
         return;
     }
     NSSet *supported = [NSSet setWithArray:@[@"shared-region-v1", @"explicit-map-ack", @"explicit-release-ack"]];
@@ -111,10 +111,10 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
         }
     }
     if (!accepted) {
-        reply(NO, nil, ZNProviderProtocolVersion, 0, nil, @"This Library connection already owns a Provider session.");
+        reply(NO, nil, ZNDonorProviderProtocolVersion, 0, nil, @"This Library connection already owns a Provider session.");
         return;
     }
-    reply(YES, token, ZNProviderProtocolVersion, ZNProviderEffectiveCapacity(self.groupID), enabled, nil);
+    reply(YES, token, ZNDonorProviderProtocolVersion, ZNProviderEffectiveCapacity(self.groupID), enabled, nil);
 }
 
 - (void)requestDonorRegionForSession:(NSString *)sessionToken
@@ -332,7 +332,7 @@ void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
             NSLog(@"[ZN Donor Provider] Rendezvous connection failed: %@", error);
         }];
     [rendezvous registerProviderEndpoint:znProviderListener.endpoint
-                         protocolVersion:ZNProviderProtocolVersion
+                         protocolVersion:ZNDonorProviderProtocolVersion
                                sessionID:sessionID
                                    nonce:nonce
                                    reply:^(BOOL accepted, NSString *errorMessage) {
