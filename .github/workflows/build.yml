@@ -204,6 +204,13 @@ jobs:
           helper_plist = plistlib.loads((helper / "Info.plist").read_bytes())
           host_id = host_plist.get("CFBundleIdentifier", "")
           helper_id = helper_plist.get("CFBundleIdentifier", "")
+          extension_attributes = helper_plist.get("EXAppExtensionAttributes")
+          if not isinstance(extension_attributes, dict):
+              raise SystemExit("Generated helper Info.plist is missing EXAppExtensionAttributes; ExtensionKit binding metadata was not generated")
+          extension_point = extension_attributes.get("EXExtensionPointIdentifier")
+          if not isinstance(extension_point, str) or not extension_point:
+              raise SystemExit("Generated helper Info.plist is missing EXExtensionPointIdentifier")
+          print("Generated ExtensionKit binding metadata:", extension_point)
           expected = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip() or host_id
           print("Archive host bundle ID:", host_id)
           print("Archive helper bundle ID:", helper_id)
