@@ -88,14 +88,8 @@ struct LCSettingsView: View {
                 Section("ZN") {
                     StrataCreditsButton(location: "settings.about")
                     NavigationLink { ZNWhatsNewView() } label: { Label("What’s New", systemImage: "sparkles") }
-                    NavigationLink("App Extensions") { StrataExtensionsView(apps: sharedModel.apps) }
                     NavigationLink("iPhone Apps") { StrataPhoneAppsView() }
-                    NavigationLink("Refresh") { StrataAutoRefreshSettings() }
                     if #available(iOS 16.0, *) {
-                    NavigationLink("Runtime Manager · ZN " + StrataVersion.display) { StrataRuntimeCenter(apps: sharedModel.apps + sharedModel.hiddenApps, launch: { app in Task { do {
-                        if app.uiIsLocked && !sharedModel.isHiddenAppUnlocked { guard try await LCUtils.authenticateUser() else { return } }
-                        try await app.runApp()
-                    } catch { errorInfo = error.localizedDescription; errorShow = true } } }, manage: { _ in sharedModel.selectedTab = .apps }) }
                     NavigationLink("LocalSigner · Signing Identity") { StrataIdentitySettings() }
                     }
                 }
@@ -193,13 +187,6 @@ struct LCSettingsView: View {
                                 .multilineTextAlignment(.trailing)
                         }
                     }
-                    Picker(selection: $JITEnabler) {
-                        ForEach(JITEnablerType.allCases) { enablerType in
-                            Text(enablerType.displayName).tag(enablerType)
-                        }
-                    } label: {
-                        Text("lc.settings.jitEnabler".loc)
-                    }
 
                 } header: {
                     Text("JIT")
@@ -208,8 +195,6 @@ struct LCSettingsView: View {
                 }
                 
                 Section {
-                    NavigationLink("Automatic refresh") { StrataAutoRefreshSettings() }
-                    NavigationLink("Memory and signing permissions") { StrataMemorySettings() }
                     ZNMemoryHelperStatusRow()
                 }
                 Section {
