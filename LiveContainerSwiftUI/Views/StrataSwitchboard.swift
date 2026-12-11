@@ -130,6 +130,25 @@ struct StrataSwitchboard: View {
                     Spacer(minLength: 4)
                     HStack(spacing: 12) {
                         Button {
+                            guard let app = selected, !busy else { return }
+                            playHaptic(.light)
+                            controller.stop()
+                            appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                        } label: {
+                            Text("Option")
+                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .foregroundStyle(foreground)
+                                .frame(minWidth: 84, minHeight: 54)
+                                .padding(.horizontal, 10)
+                                .background(buttonSurface, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(selected == nil || busy)
+                        .accessibilityLabel("Option")
+                        .accessibilityHint("Open launch and app controls for the selected app")
+                        .accessibilityIdentifier("switchboard.options")
+
+                        Button {
                             guard let app = selected else { return }
                             playHaptic(.medium)
                             activate(app)
@@ -144,25 +163,6 @@ struct StrataSwitchboard: View {
                         .buttonStyle(.plain)
                         .disabled(selected == nil || busy)
                         .accessibilityIdentifier("switchboard.play")
-
-                        Button {
-                            guard let app = selected, !busy else { return }
-                            playHaptic(.light)
-                            controller.stop()
-                            appSettingsApp = LiveBoardAppearanceSelection(app: app)
-                        } label: {
-                            Text("Option")
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                                .foregroundStyle(foreground)
-                                .frame(minWidth: 84, minHeight: 54)
-                                .padding(.horizontal, 10)
-                                .background(buttonSurface, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(selected == nil || busy)
-                        .accessibilityLabel("Option")
-                        .accessibilityHint("Open settings for the selected app")
-                        .accessibilityIdentifier("switchboard.options")
                     }
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 14)
