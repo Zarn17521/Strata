@@ -29,6 +29,7 @@
 // to Donor growth. This is only a mapped-region quota, never a RAM guarantee.
 static const uint64_t ZNDonorMiB = 1024ull * 1024ull;
 static const uint64_t ZNDonorSystemReserveBytes = 768ull * ZNDonorMiB;
+static const uint64_t ZNSharedStageMaximumBytes = 64ull * ZNDonorMiB;
 static uint64_t ZNDonorConfiguredCapacityBytes(void) {
     NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]];
     NSInteger configuredMiB = [shared integerForKey:@"ZN_RAM_DONOR_MAX_MIB"];
@@ -40,7 +41,9 @@ static uint64_t ZNDonorConfiguredCapacityBytes(void) {
 static uint64_t ZNDonorEffectiveCapacityBytes(void) {
     uint64_t deviceAndUserCeiling = ZNDonorConfiguredCapacityBytes();
     NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]];
-    if (![shared boolForKey:@"ZN_RAM_DONOR_AUTO"]) return deviceAndUserCeiling;
+    id autoSetting = [shared objectForKey:@"ZN_RAM_DONOR_AUTO"];
+    BOOL autoEnabled = autoSetting ? [autoSetting boolValue] : YES;
+    if (!autoEnabled) return deviceAndUserCeiling;
     uint64_t availableBytes = os_proc_available_memory();
     if (availableBytes <= ZNDonorSystemReserveBytes) return 0;
     uint64_t safeGrowthBudget = (availableBytes - ZNDonorSystemReserveBytes) / 2ull;
@@ -131,7 +134,6 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *donorSessions;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *donorRegions;
 @property(nonatomic, copy) NSString *expectedGuestBundleID;
-@property(nonatomic, assign) uint64_t maximumActiveBytes;
 - (instancetype)initWithExpectedGuestBundleID:(NSString *)bundleID;
 - (void)cleanupAllSharedStages;
 - (void)cleanupSharedStagesForConnectionKey:(NSString *)connectionKey;
@@ -146,7 +148,6 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         _sharedStages = [NSMutableDictionary dictionary];
         _donorSessions = [NSMutableDictionary dictionary];
         _donorRegions = [NSMutableDictionary dictionary];
-        _maximumActiveBytes = ZNDonorEffectiveCapacityBytes();
     }
     return self;
 }
@@ -260,7 +261,6 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }
     const uint64_t page = 4096;
     const uint64_t sessionLimit = ZNDonorEffectiveCapacityBytes();
-    self.maximumActiveBytes = sessionLimit;
     if (!minimumBytes || preferredBytes < minimumBytes || minimumBytes > sessionLimit ||
         alignment < page || alignment > 1024ull * 1024ull ||
         (alignment & (alignment - 1)) != 0 || !purpose.length || purpose.length > 96) {
@@ -514,8 +514,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         // Keep the Host Donor Manager bounded even if a Guest issues concurrent
         // requests. A rejected mapping is fully unwound before the XPC reply.
         if (!self.sharedStages[stageToken] &&
-            size <= self.maximumActiveBytes &&
-            activeBytes <= self.maximumActiveBytes - size) {
+            size <= ZNSharedStageMaximumBytes &&
+            activeBytes <= ZNSharedStageMaximumBytes - size) {
             self.sharedStages[stageToken] = record;
             managerAccepted = YES;
         }
