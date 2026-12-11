@@ -1,0 +1,351 @@
+#import "ZNDonorProvider.h"
+#import "StrataRAMDonorTest.h"
+#import "../SideStoreSupport/XPCServer.h"
+#import "../LiveContainer/LCSharedUtils.h"
+#import <os/proc.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <errno.h>
+
+static const NSUInteger ZNProviderProtocolVersion = 1;
+static const uint64_t ZNProviderMiB = 1024ull * 1024ull;
+static const uint64_t ZNProviderSystemReserve = 768ull * ZNProviderMiB;
+
+static uint64_t ZNProviderConfiguredCapacity(NSUserDefaults *shared) {
+    NSInteger configured = [shared integerForKey:@"ZN_RAM_DONOR_MAX_MIB"];
+    if (configured <= 0) configured = 2048;
+    configured = MAX(128, MIN(configured, 2048));
+    uint64_t physicalCeiling = (NSProcessInfo.processInfo.physicalMemory / 6ull / ZNProviderMiB) * ZNProviderMiB;
+    return MIN((uint64_t)configured * ZNProviderMiB, physicalCeiling);
+}
+
+static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
+    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:groupID];
+    uint64_t ceiling = ZNProviderConfiguredCapacity(shared);
+    id autoValue = [shared objectForKey:@"ZN_RAM_DONOR_AUTO"];
+    BOOL autoEnabled = autoValue ? [autoValue boolValue] : YES;
+    if (!autoEnabled) return ceiling;
+    uint64_t available = os_proc_available_memory();
+    if (available <= ZNProviderSystemReserve) return 0;
+    uint64_t budget = ((available - ZNProviderSystemReserve) / 2ull / ZNProviderMiB) * ZNProviderMiB;
+    return MIN(ceiling, budget);
+}
+
+@interface ZNDonorProviderService : NSObject <NSXPCListenerDelegate, ZNDonorGuestBridgeV1>
+@property(nonatomic, copy) NSString *groupID;
+@property(nonatomic) int32_t expectedClientPID;
+@property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *sessions;
+@property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *regions;
+- (instancetype)initWithGroupID:(NSString *)groupID expectedClientPID:(int32_t)pid;
+- (void)cleanupResourcesForConnectionKey:(NSString *)key;
+@end
+
+@implementation ZNDonorProviderService
+
+- (instancetype)initWithGroupID:(NSString *)groupID expectedClientPID:(int32_t)pid {
+    self = [super init];
+    if (self) {
+        _groupID = [groupID copy];
+        _expectedClientPID = pid;
+        _sessions = [NSMutableDictionary dictionary];
+        _regions = [NSMutableDictionary dictionary];
+    }
+    return self;
+}
+
+- (NSString *)currentConnectionKey {
+    NSXPCConnection *connection = [NSXPCConnection currentConnection];
+    return connection ? [NSString stringWithFormat:@"%p", connection] : @"";
+}
+
+- (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)connection {
+    (void)listener;
+    // The Library host is the only permitted Provider client. Guest runtimes
+    // connect to the Library broker, never directly to this Provider endpoint.
+    if (self.expectedClientPID <= 0 || connection.processIdentifier != self.expectedClientPID) {
+        [connection invalidate];
+        return NO;
+    }
+    connection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)];
+    connection.exportedObject = self;
+    NSString *key = [NSString stringWithFormat:@"%p", connection];
+    __weak typeof(self) weakSelf = self;
+    connection.invalidationHandler = ^{ [weakSelf cleanupResourcesForConnectionKey:key]; };
+    [connection resume];
+    return YES;
+}
+
+- (void)ping:(uint64_t)sequence reply:(void (^)(uint64_t, double))reply {
+    reply(sequence, NSProcessInfo.processInfo.systemUptime);
+}
+
+- (void)openDonorSessionForGuestBundleID:(NSString *)guestBundleID
+                         protocolVersion:(NSUInteger)protocolVersion
+                      requestedFeatures:(NSArray<NSString *> *)requestedFeatures
+                                  reply:(void (^)(BOOL, NSString *, NSUInteger, uint64_t, NSArray<NSString *> *, NSString *))reply {
+    NSString *owner = [self currentConnectionKey];
+    if (!owner.length || !guestBundleID.length || guestBundleID.length > 256) {
+        reply(NO, nil, ZNProviderProtocolVersion, 0, nil, @"Invalid Library broker or guest identity.");
+        return;
+    }
+    if (protocolVersion != ZNProviderProtocolVersion) {
+        reply(NO, nil, ZNProviderProtocolVersion, 0, nil, @"Unsupported Provider protocol version.");
+        return;
+    }
+    NSSet *supported = [NSSet setWithArray:@[@"shared-region-v1", @"explicit-map-ack", @"explicit-release-ack"]];
+    NSMutableArray *enabled = [NSMutableArray array];
+    for (id feature in requestedFeatures ?: @[]) {
+        if ([feature isKindOfClass:NSString.class] && [supported containsObject:feature]) [enabled addObject:feature];
+    }
+    NSString *token = NSUUID.UUID.UUIDString.lowercaseString;
+    BOOL accepted = NO;
+    @synchronized (self) {
+        BOOL existing = NO;
+        for (NSDictionary *session in self.sessions.allValues) {
+            if ([session[@"owner"] isEqualToString:owner]) { existing = YES; break; }
+        }
+        if (!existing) {
+            self.sessions[token] = @{@"owner":owner, @"guest":guestBundleID, @"created":NSDate.date};
+            accepted = YES;
+        }
+    }
+    if (!accepted) {
+        reply(NO, nil, ZNProviderProtocolVersion, 0, nil, @"This Library connection already owns a Provider session.");
+        return;
+    }
+    reply(YES, token, ZNProviderProtocolVersion, ZNProviderEffectiveCapacity(self.groupID), enabled, nil);
+}
+
+- (void)requestDonorRegionForSession:(NSString *)sessionToken
+                         minimumBytes:(uint64_t)minimumBytes
+                        preferredBytes:(uint64_t)preferredBytes
+                            alignment:(uint64_t)alignment
+                               purpose:(NSString *)purpose
+                                 reply:(void (^)(BOOL, NSString *, NSString *, uint64_t, NSString *))reply {
+    NSString *owner = [self currentConnectionKey];
+    NSDictionary *session = nil;
+    @synchronized (self) { session = self.sessions[sessionToken]; }
+    if (!session || !owner.length || ![session[@"owner"] isEqualToString:owner]) {
+        reply(NO, nil, nil, 0, @"Unknown Provider session or connection ownership mismatch.");
+        return;
+    }
+    const uint64_t page = 4096;
+    uint64_t limit = ZNProviderEffectiveCapacity(self.groupID);
+    if (!minimumBytes || preferredBytes < minimumBytes || minimumBytes > limit ||
+        alignment < page || alignment > ZNProviderMiB ||
+        (alignment & (alignment - 1)) != 0 || !purpose.length || purpose.length > 96) {
+        reply(NO, nil, nil, 0, @"Provider Auto capacity is unavailable or the region request is invalid.");
+        return;
+    }
+    uint64_t size = (MIN(preferredBytes, limit) / alignment) * alignment;
+    if (size < minimumBytes || size > limit || size > SIZE_MAX) {
+        reply(NO, nil, nil, 0, @"Current Provider capacity is below the requested minimum.");
+        return;
+    }
+    uint64_t activeBytes = 0;
+    @synchronized (self) {
+        for (NSDictionary *region in self.regions.allValues) activeBytes += [region[@"size"] unsignedLongLongValue];
+    }
+    if (activeBytes > limit - size) {
+        reply(NO, nil, nil, 0, @"Provider region quota reached.");
+        return;
+    }
+
+    NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:self.groupID];
+    NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDonor/Regions" isDirectory:YES];
+    NSError *directoryError = nil;
+    if (!root || ![NSFileManager.defaultManager createDirectoryAtURL:directory
+                                         withIntermediateDirectories:YES
+                                                          attributes:@{NSFilePosixPermissions:@0700}
+                                                               error:&directoryError]) {
+        reply(NO, nil, nil, 0, directoryError.localizedDescription ?: @"Cannot create Provider region directory.");
+        return;
+    }
+    NSString *regionID = NSUUID.UUID.UUIDString.lowercaseString;
+    NSString *filename = [regionID stringByAppendingString:@".region"];
+    int dirFD = open(directory.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+    if (dirFD < 0) { reply(NO, nil, nil, 0, @"Cannot open trusted Provider region directory."); return; }
+    int fd = openat(dirFD, filename.fileSystemRepresentation, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+    int saved = errno;
+    close(dirFD);
+    if (fd < 0) { reply(NO, nil, nil, 0, [NSString stringWithFormat:@"Provider region create failed: %d", saved]); return; }
+    if (ftruncate(fd, (off_t)size) != 0) {
+        saved = errno; close(fd); unlink([[directory URLByAppendingPathComponent:filename].path fileSystemRepresentation]);
+        reply(NO, nil, nil, 0, [NSString stringWithFormat:@"Provider region sizing failed: %d", saved]); return;
+    }
+    void *mapping = mmap(NULL, (size_t)size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (mapping == MAP_FAILED) {
+        saved = errno; close(fd); unlink([[directory URLByAppendingPathComponent:filename].path fileSystemRepresentation]);
+        reply(NO, nil, nil, 0, [NSString stringWithFormat:@"Provider MAP_SHARED failed: %d", saved]); return;
+    }
+    NSString *path = [directory URLByAppendingPathComponent:filename].path;
+    NSDictionary *record = @{@"session":sessionToken, @"owner":owner, @"path":path,
+                              @"size":@(size), @"purpose":[purpose copy],
+                              @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
+    BOOL stored = NO;
+    @synchronized (self) {
+        uint64_t currentBytes = 0;
+        for (NSDictionary *region in self.regions.allValues) currentBytes += [region[@"size"] unsignedLongLongValue];
+        if (self.sessions[sessionToken] && [self.sessions[sessionToken][@"owner"] isEqualToString:owner] &&
+            currentBytes <= limit - size && !self.regions[regionID]) {
+            self.regions[regionID] = record;
+            stored = YES;
+        }
+    }
+    if (!stored) {
+        [self cleanupRecord:record];
+        reply(NO, nil, nil, 0, @"Provider capacity changed during region allocation.");
+        return;
+    }
+    NSString *relativePath = [NSString stringWithFormat:@"Library/StrataDonor/Regions/%@", filename];
+    reply(YES, regionID, relativePath, size, nil);
+}
+
+- (void)confirmDonorRegionMappedForSession:(NSString *)sessionToken
+                                  regionID:(NSString *)regionID
+                           guestMappedBytes:(uint64_t)guestMappedBytes
+                                      reply:(void (^)(BOOL, NSString *))reply {
+    NSString *owner = [self currentConnectionKey];
+    BOOL accepted = NO;
+    @synchronized (self) {
+        NSDictionary *session = self.sessions[sessionToken];
+        NSDictionary *record = self.regions[regionID];
+        if (session && record && owner.length &&
+            [session[@"owner"] isEqualToString:owner] &&
+            [record[@"owner"] isEqualToString:owner] &&
+            [record[@"session"] isEqualToString:sessionToken] &&
+            [record[@"size"] unsignedLongLongValue] == guestMappedBytes) {
+            NSMutableDictionary *updated = [record mutableCopy];
+            updated[@"mapped"] = @YES;
+            self.regions[regionID] = updated;
+            accepted = YES;
+        }
+    }
+    reply(accepted, accepted ? nil : @"Provider map acknowledgement rejected.");
+}
+
+- (void)releaseDonorRegionForSession:(NSString *)sessionToken
+                            regionID:(NSString *)regionID
+                   guestUnmapConfirmed:(BOOL)guestUnmapConfirmed
+                                 reply:(void (^)(BOOL, NSString *))reply {
+    NSString *owner = [self currentConnectionKey];
+    NSDictionary *record = nil;
+    @synchronized (self) {
+        NSDictionary *candidate = self.regions[regionID];
+        if (candidate && guestUnmapConfirmed &&
+            [candidate[@"session"] isEqualToString:sessionToken] &&
+            [candidate[@"owner"] isEqualToString:owner]) {
+            record = candidate;
+            [self.regions removeObjectForKey:regionID];
+        }
+    }
+    if (!record) {
+        reply(NO, @"Unknown Provider region, wrong session, or Guest unmap was not confirmed.");
+        return;
+    }
+    [self cleanupRecord:record];
+    reply(YES, nil);
+}
+
+- (void)closeDonorSession:(NSString *)sessionToken reply:(void (^)(BOOL, NSString *))reply {
+    NSString *owner = [self currentConnectionKey];
+    BOOL closed = NO;
+    @synchronized (self) {
+        NSDictionary *session = self.sessions[sessionToken];
+        if (session && [session[@"owner"] isEqualToString:owner]) {
+            BOOL hasRegions = NO;
+            for (NSDictionary *region in self.regions.allValues) {
+                if ([region[@"session"] isEqualToString:sessionToken]) { hasRegions = YES; break; }
+            }
+            if (!hasRegions) {
+                [self.sessions removeObjectForKey:sessionToken];
+                closed = YES;
+            }
+        }
+    }
+    reply(closed, closed ? nil : @"Release every Provider region before closing its session.");
+}
+
+- (void)cleanupRecord:(NSDictionary *)record {
+    void *mapping = [record[@"mapping"] pointerValue];
+    size_t size = [record[@"size"] unsignedLongLongValue];
+    int fd = [record[@"fd"] intValue];
+    NSString *path = record[@"path"];
+    if (mapping && mapping != MAP_FAILED) munmap(mapping, size);
+    if (fd >= 0) close(fd);
+    if (path.length) unlink(path.fileSystemRepresentation);
+}
+
+- (void)cleanupResourcesForConnectionKey:(NSString *)key {
+    if (!key.length) return;
+    NSMutableArray *records = [NSMutableArray array];
+    @synchronized (self) {
+        for (NSString *token in [self.sessions.allKeys copy]) {
+            if ([self.sessions[token][@"owner"] isEqualToString:key]) {
+                [self.sessions removeObjectForKey:token];
+                for (NSString *regionID in [self.regions.allKeys copy]) {
+                    NSDictionary *region = self.regions[regionID];
+                    if ([region[@"session"] isEqualToString:token]) {
+                        [records addObject:region];
+                        [self.regions removeObjectForKey:regionID];
+                    }
+                }
+            }
+        }
+    }
+    for (NSDictionary *record in records) [self cleanupRecord:record];
+}
+@end
+
+static NSXPCListener *znProviderListener = nil;
+static ZNDonorProviderService *znProviderService = nil;
+static NSXPCConnection *znProviderRendezvousConnection = nil;
+
+void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
+    if (![appInfo[@"selected"] isEqualToString:@"builtinSideStore"] ||
+        ![appInfo[@"znDonorProviderEnabled"] boolValue]) return;
+
+    NSXPCListenerEndpoint *rendezvousEndpoint = appInfo[@"znDonorRendezvousEndpoint"];
+    NSString *sessionID = appInfo[@"znDonorProviderSessionID"];
+    NSString *nonce = appInfo[@"znDonorProviderNonce"];
+    NSString *groupID = [LCSharedUtils appGroupID];
+    if (!rendezvousEndpoint || !sessionID.length || !nonce.length || !groupID.length) {
+        NSLog(@"[ZN Donor Provider] Missing rendezvous bootstrap data.");
+        return;
+    }
+
+    znProviderService = [[ZNDonorProviderService alloc] initWithGroupID:groupID expectedClientPID:0];
+    znProviderListener = [NSXPCListener anonymousListener];
+    znProviderListener.delegate = znProviderService;
+    [znProviderListener resume];
+
+    znProviderRendezvousConnection = [[NSXPCConnection alloc] initWithListenerEndpoint:rendezvousEndpoint];
+    znProviderRendezvousConnection.remoteObjectInterface =
+        [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorProviderRendezvous)];
+    [znProviderRendezvousConnection resume];
+    int32_t libraryPID = znProviderRendezvousConnection.processIdentifier;
+    znProviderService.expectedClientPID = libraryPID;
+
+    id<ZNDonorProviderRendezvous> rendezvous =
+        [znProviderRendezvousConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+            NSLog(@"[ZN Donor Provider] Rendezvous connection failed: %@", error);
+        }];
+    [rendezvous registerProviderEndpoint:znProviderListener.endpoint
+                         protocolVersion:ZNProviderProtocolVersion
+                               sessionID:sessionID
+                                   nonce:nonce
+                                   reply:^(BOOL accepted, NSString *errorMessage) {
+        if (!accepted) {
+            NSLog(@"[ZN Donor Provider] Registration rejected: %@", errorMessage);
+            [znProviderListener invalidate];
+            znProviderListener = nil;
+            znProviderService = nil;
+        } else {
+            NSLog(@"[ZN Donor Provider] Registered with Library host PID %d.", libraryPID);
+        }
+        [znProviderRendezvousConnection invalidate];
+        znProviderRendezvousConnection = nil;
+    }];
+}
