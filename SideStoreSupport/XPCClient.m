@@ -32,22 +32,35 @@ void installSideStoreHooks(void);
     return sharedClient;
 }
 
-+ (void)load {
-    if(!NSUserDefaults.isSideStore) return;
-    
-    installSideStoreHooks();
-    
-    if(!NSUserDefaults.isLiveProcess) return;
-    
-    handler = [PrivClass(LiveProcessSideStoreHandler) shared];
-    installSideStoreNotificationHooks();
-    handler.connection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(RefreshClient)];
-    handler.connection.exportedObject = SideStoreClient.shared;
+static dispatch_once_t sideStoreSupportActivationOnce;
 
-    [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(appDidFinishLaunching:)
-                                                 name:UIApplicationDidFinishLaunchingNotification
-                                               object:nil];
+void ZNActivateSideStoreSupport(void) {
+    if (!NSUserDefaults.isSideStore) {
+        NSLog(@"[SideStoreSupport] activation deferred: current process is not SideStore");
+        return;
+    }
+
+    dispatch_once(&sideStoreSupportActivationOnce, ^{
+        installSideStoreHooks();
+        NSLog(@"[SideStoreSupport] SideStore hooks installed (liveProcess=%d)", NSUserDefaults.isLiveProcess);
+
+        if (!NSUserDefaults.isLiveProcess) return;
+
+        handler = [PrivClass(LiveProcessSideStoreHandler) shared];
+        installSideStoreNotificationHooks();
+        handler.connection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(RefreshClient)];
+        handler.connection.exportedObject = SideStoreClient.shared;
+
+        [[NSNotificationCenter defaultCenter] addObserver:SideStoreClient.class
+                                                 selector:@selector(appDidFinishLaunching:)
+                                                     name:UIApplicationDidFinishLaunchingNotification
+                                                   object:nil];
+        NSLog(@"[SideStoreSupport] LiveProcess refresh bridge activated");
+    });
+}
+
++ (void)load {
+    ZNActivateSideStoreSupport();
 }
 
 // Implement the callback method
