@@ -22,9 +22,11 @@ if [[ "$before" == "$after" ]]; then echo '::error::Extension inventory unchange
 # Keep host-generated ExtensionKit point registration intact; this test removes only the helper bundle.
 if ! find "$app" -type f -name '*.appexpt' -print -quit | grep -q .; then echo '::warning::No .appexpt registration file found'; fi
 mkdir -p "$(dirname "$output_ipa")"
-rm -f "$output_ipa"
-(cd "$work" && zip -qry "$OLDPWD/$output_ipa" Payload -x '._*' -x '.DS_Store' -x '__MACOSX')
-test -s "$output_ipa"
+output_dir="$(cd "$(dirname "$output_ipa")" && pwd)"
+output_path="$output_dir/$(basename "$output_ipa")"
+rm -f "$output_path"
+(cd "$work" && zip -qry "$output_path" Payload -x '._*' -x '.DS_Store' -x '__MACOSX')
+test -s "$output_path"
 echo "Source IPA: $source_ipa"
 echo 'Removed: PlugIns/MemoryHelperExtension.appex'
 echo 'Remaining PlugIns extensions:'
