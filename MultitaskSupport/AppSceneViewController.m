@@ -201,9 +201,12 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     NSXPCConnection *providerConnection = [[NSXPCConnection alloc] initWithListenerEndpoint:providerEndpoint];
     providerConnection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorProviderV1)];
     __weak typeof(self) weakSelf = self;
+    __weak NSXPCConnection *weakProviderConnection = providerConnection;
     providerConnection.invalidationHandler = ^{
+        NSXPCConnection *invalidatedConnection = weakProviderConnection;
+        if (!weakSelf || !invalidatedConnection) return;
         @synchronized (weakSelf) {
-            if (weakSelf.providerConnections[owner] == providerConnection) {
+            if (weakSelf.providerConnections[owner] == invalidatedConnection) {
                 [weakSelf.providerConnections removeObjectForKey:owner];
             }
         }
@@ -303,7 +306,10 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         reply(NO, error.localizedDescription ?: @"SideStore Provider disconnected.");
     }];
     [provider confirmDonorRegionMappedForSession:sessionToken regionID:regionID
-                                  guestMappedBytes:guestMappedBytes reply:reply];
+                                  guestMappedBytes:guestMappedBytes
+                                             reply:^(BOOL accepted, NSString *errorMessage) {
+        reply(accepted, errorMessage);
+    }];
 }
 - (void)releaseDonorRegionForSession:(NSString *)sessionToken
                             regionID:(NSString *)regionID
