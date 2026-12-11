@@ -23,6 +23,9 @@
 #include <sys/stat.h>
 #include <errno.h>
 
+static const uint64_t ZNDonorMiB = 1024ull * 1024ull;
+static const uint64_t ZNSharedStageMaximumBytes = 64ull * ZNDonorMiB;
+
 static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
                                       NSString *status,
                                       BOOL hostListenerReady,
