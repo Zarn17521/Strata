@@ -145,7 +145,7 @@ jobs:
           PY
 
       - name: Verify RAM Donor runtime harness source
-        if: startsWith(github.ref, 'refs/heads/codex/ram-donor-xpc-alloc-test') || startsWith(github.ref, 'refs/heads/codex/shared-memory-rw-proof') || startsWith(github.ref, 'refs/heads/codex/ram-donor-shared-memory-ui') || github.ref == 'refs/heads/v0.1.2(final)'
+        if: startsWith(github.ref, 'refs/heads/codex/ram-donor-xpc-alloc-test') || startsWith(github.ref, 'refs/heads/codex/shared-memory-rw-proof') || startsWith(github.ref, 'refs/heads/codex/ram-donor-shared-memory-ui') || github.ref == 'refs/heads/v0.1.2(final)' || github.ref == 'refs/heads/codex/sidestore-donor-provider-v1'
         shell: bash
         run: |
           set -euo pipefail
