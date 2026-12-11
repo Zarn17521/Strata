@@ -18,7 +18,7 @@ jobs:
   build:
     name: Build using xcodebuild command
     if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-ram-donor-port-v1' || github.ref == 'refs/heads/codex/zn-ram-donor-sideStore-binding-fix' || github.ref == 'refs/heads/codex/zn-launcher-ramdonor-v1'
-    runs-on: xcode-27
+    runs-on: macos-15-intel
     env:
       scheme: LiveContainer
       archive_path: archive
