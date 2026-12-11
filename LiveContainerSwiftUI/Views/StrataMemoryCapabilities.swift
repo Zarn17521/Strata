@@ -126,6 +126,9 @@ struct StrataMemorySettings: View {
     @StateObject private var capability = StrataMemoryCapabilities()
     @AppStorage("StrataAnisetteServer", store: LCUtils.appGroupUserDefault) private var server = ""
     @AppStorage("StrataMemoryOverlay", store: LCUtils.appGroupUserDefault) private var memoryOverlayEnabled = false
+    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var ramDonorLimitMiB = 768
+    private var deviceDonorCeilingMiB: Int { Int(ProcessInfo.processInfo.physicalMemory / 6 / 1_048_576) }
+    private var effectiveDonorLimitMiB: Int { min(ramDonorLimitMiB, max(128, deviceDonorCeilingMiB)) }
     @State private var snapshot: [String: Any] = [:]
     @State private var ramDonorStatus = "Not checked."
     private var signingTeam: String { snapshot["teamID"] as? String ?? "" }
@@ -183,6 +186,15 @@ struct StrataMemorySettings: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("ZN RAM Donor Runtime") {
+                Stepper(value: $ramDonorLimitMiB, in: 128...2048, step: 64) {
+                    HStack {
+                        Label("Global Donor Limit", systemImage: "memorychip")
+                        Spacer()
+                        Text("\(ramDonorLimitMiB) MiB").monospacedDigit().foregroundStyle(.secondary)
+                    }
+                }
+                Text("One setting for every game and every supported iPhone/iPad. The Host automatically clamps the effective limit to one-sixth of this device’s physical RAM: currently up to \(effectiveDonorLimitMiB) MiB on this device.")
+                    .font(.footnote).foregroundStyle(.secondary)
                 Button {
                     guard let group = LCSharedUtils.appGroupID(),
                           let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
@@ -208,7 +220,7 @@ struct StrataMemorySettings: View {
                     Label("Copy Donor Runtime Status JSON", systemImage: "doc.on.doc")
                 }
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
-                Text("768 MiB is the maximum mapped guest-heap backing window, not extra physical iPhone RAM. This status confirms mapping only; it does not report actual bytes touched or per-allocation usage. GPU and alias mappings remain separate.")
+                Text("The configured value is a mapped-region ceiling, not extra physical RAM. The effective limit is device-aware and shared by all games. Mapping does not prove physical pages were touched or that guest allocations use this region; GPU and alias mappings remain separate.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Installed memory permissions") {
