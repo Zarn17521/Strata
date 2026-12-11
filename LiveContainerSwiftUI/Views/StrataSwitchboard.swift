@@ -745,7 +745,8 @@ struct StrataSwitchboard: View {
     }
     private func rotationMode(for app: LCAppModel) -> String {
         let settings = (try? JSONDecoder().decode([String: String].self, from: Data(gameRotationPerApp.utf8))) ?? [:]
-        return settings[liveBoardAppKey(app)] ?? universalGameRotation
+        let savedMode = settings[liveBoardAppKey(app)]
+        return (savedMode == nil || savedMode == "auto") ? universalGameRotation : savedMode!
     }
     private func setRotationMode(_ mode: String, for app: LCAppModel) {
         var settings = (try? JSONDecoder().decode([String: String].self, from: Data(gameRotationPerApp.utf8))) ?? [:]
