@@ -53,9 +53,9 @@ jobs:
           from pathlib import Path
           host = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip()
           final_host = os.environ.get("ZN_FINAL_SIGNED_HOST_ID", "").strip()
-          if not re.fullmatch(r"com\\.kdt\\.livecontainer\\.[A-Z0-9]{10}", host):
+          if not re.fullmatch(r"com\.kdt\.livecontainer\.[A-Z0-9]{10}", host):
               raise SystemExit("Expected base host ID com.kdt.livecontainer.<10-character suffix>.")
-          if not re.fullmatch(re.escape(host) + r"\\.[A-Z0-9]{10}", final_host):
+          if not re.fullmatch(re.escape(host) + r"\.[A-Z0-9]{10}", final_host):
               raise SystemExit("Final signed host ID must be the base host ID plus SideInstaller's 10-character Team ID.")
           path = Path("MemoryHelperExtension/MemoryHelper.swift")
           source = path.read_text()
