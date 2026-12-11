@@ -399,10 +399,10 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
 
         // Exercise the production Donor Bridge manager, not the smaller diagnostic
         // proof-stage API (which intentionally supports only 16/32/64 MiB and
-        // touches every byte). The 768 MiB region is sparse and only mapped, never
-        // populated, so this validates virtual reservation/cap accounting safely.
+        // touches every byte). Negotiate the live Auto budget, then sparsely map
+        // that current ceiling without populating pages.
         NSMutableDictionary *managerCapacity = [@{
-            @"activeLimitBytes": @(768ull * 1024ull * 1024ull),
+            @"activeLimitBytes": @0,
             @"firstRegionAccepted": @NO, @"guestSparseMapPassed": @NO,
             @"overLimitRejected": @NO, @"firstRegionReleased": @NO,
             @"backingFileRemoved": @NO, @"sessionClosed": @NO, @"passed": @NO
@@ -413,12 +413,15 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             dispatch_semaphore_t opened = dispatch_semaphore_create(0);
             __block BOOL sessionOpened = NO;
             __block NSString *capacitySession = nil;
+            __block uint64_t negotiatedCapacityBytes = 0;
             [capacityBridge openDonorSessionForGuestBundleID:guestBundleID
                                              protocolVersion:ZNDonorGuestBridgeProtocolVersion
                                           requestedFeatures:@[@"shared-region-v1", @"explicit-map-ack", @"explicit-release-ack"]
                                                       reply:^(BOOL accepted, NSString *token, NSUInteger version, uint64_t maxBytes, NSArray<NSString *> *features, NSString *errorMessage) {
-                (void)version; (void)maxBytes; (void)features; (void)errorMessage;
-                sessionOpened = accepted; capacitySession = token; dispatch_semaphore_signal(opened);
+                (void)version; (void)features; (void)errorMessage;
+                sessionOpened = accepted; capacitySession = token; negotiatedCapacityBytes = maxBytes;
+                managerCapacity[@"activeLimitBytes"] = @(maxBytes);
+                dispatch_semaphore_signal(opened);
             }];
             BOOL openReply = ZNWaitForReply(opened, 15.0);
             __block NSString *capacityRegionID = nil;
@@ -428,10 +431,10 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             if (openReply && sessionOpened && capacitySession.length) {
                 dispatch_semaphore_t requested = dispatch_semaphore_create(0);
                 [capacityBridge requestDonorRegionForSession:capacitySession
-                                                 minimumBytes:768ull * 1024ull * 1024ull
-                                                preferredBytes:768ull * 1024ull * 1024ull
+                                                 minimumBytes:16ull * 1024ull * 1024ull
+                                                preferredBytes:negotiatedCapacityBytes
                                                     alignment:4096
-                                                       purpose:@"sparse-768mb-capacity-proof"
+                                                       purpose:@"sparse-auto-capacity-proof"
                                                          reply:^(BOOL accepted, NSString *regionID, NSString *relativePath, uint64_t bytes, NSString *errorMessage) {
                     (void)errorMessage; firstAccepted = accepted; capacityRegionID = regionID;
                     capacityRelativePath = relativePath; capacityBytes = bytes;
@@ -439,7 +442,8 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                 }];
                 BOOL requestReply = ZNWaitForReply(requested, 20.0);
                 firstAccepted = requestReply && firstAccepted && capacityRegionID.length &&
-                                capacityBytes == 768ull * 1024ull * 1024ull &&
+                                capacityBytes >= 16ull * 1024ull * 1024ull &&
+                                capacityBytes <= negotiatedCapacityBytes &&
                                 [capacityRelativePath hasPrefix:@"Library/StrataDonor/Regions/"] &&
                                 ![capacityRelativePath containsString:@".."] &&
                                 ![capacityRelativePath hasPrefix:@"/"];
