@@ -16,6 +16,7 @@
 #import "utils.h"
 #import "UIKitPrivate+MultitaskSupport.h"
 #import "../LiveProcess/StrataRAMDonorTest.h"
+#import "../SideStoreSupport/XPCServer.h"
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -132,8 +133,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 
 @interface ZNRAMDonorHost : NSObject <NSXPCListenerDelegate, ZNDonorGuestBridgeV1>
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *sharedStages;
-@property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *donorSessions;
-@property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *donorRegions;
+@property(nonatomic, strong) NSMutableDictionary<NSString *, NSXPCConnection *> *providerConnections;
 @property(nonatomic, copy) NSString *expectedGuestBundleID;
 - (instancetype)initWithExpectedGuestBundleID:(NSString *)bundleID;
 - (void)cleanupAllSharedStages;
@@ -147,8 +147,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     self = [super init];
     if (self) {
         _sharedStages = [NSMutableDictionary dictionary];
-        _donorSessions = [NSMutableDictionary dictionary];
-        _donorRegions = [NSMutableDictionary dictionary];
+        _providerConnections = [NSMutableDictionary dictionary];
     }
     return self;
 }
@@ -163,28 +162,19 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 }
 - (void)cleanupDonorResourcesForConnectionKey:(NSString *)connectionKey {
     if (!connectionKey.length) return;
-    NSMutableArray<NSDictionary *> *records = [NSMutableArray array];
+    NSXPCConnection *providerConnection = nil;
     @synchronized (self) {
-        NSArray *sessionTokens = [self.donorSessions.allKeys copy];
-        for (NSString *token in sessionTokens) {
-            NSDictionary *session = self.donorSessions[token];
-            if ([session[@"owner"] isEqualToString:connectionKey]) {
-                [self.donorSessions removeObjectForKey:token];
-                for (NSString *regionID in [self.donorRegions.allKeys copy]) {
-                    NSDictionary *region = self.donorRegions[regionID];
-                    if ([region[@"session"] isEqualToString:token]) {
-                        [records addObject:region];
-                        [self.donorRegions removeObjectForKey:regionID];
-                    }
-                }
-            }
-        }
+        providerConnection = self.providerConnections[connectionKey];
+        [self.providerConnections removeObjectForKey:connectionKey];
     }
-    for (NSDictionary *record in records) [self cleanupRecord:record];
-    if (records.count) {
-        ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_DISCONNECTED_CLEANED_UP",
-                                  YES, NO, NO, 0, nil);
-    }
+    // Invalidating this one upstream connection makes the SideStore Provider
+    // release only the session and regions owned by this guest broker.
+    [providerConnection invalidate];
+}
+- (NSXPCConnection *)providerConnectionForCurrentGuest {
+    NSString *owner = [self currentConnectionKey];
+    if (!owner.length) return nil;
+    @synchronized (self) { return self.providerConnections[owner]; }
 }
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
     (void)listener;
@@ -211,42 +201,52 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     NSString *owner = [self currentConnectionKey];
     if (!owner.length || !self.expectedGuestBundleID.length ||
         ![guestBundleID isEqualToString:self.expectedGuestBundleID]) {
-        reply(NO, nil, 0, 0, nil, @"Guest identity does not match the app selected by the Host scene.");
+        reply(NO, nil, 0, 0, nil, @"Guest identity does not match the app selected by the Library scene.");
         return;
     }
     if (protocolVersion != ZNDonorGuestBridgeProtocolVersion) {
         reply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil, @"Unsupported Guest Bridge protocol version.");
         return;
     }
-    NSSet *supported = [NSSet setWithArray:@[@"shared-region-v1", @"explicit-map-ack", @"explicit-release-ack"]];
-    NSMutableArray *enabled = [NSMutableArray array];
-    for (id feature in requestedFeatures ?: @[]) {
-        if ([feature isKindOfClass:NSString.class] && [supported containsObject:feature]) [enabled addObject:feature];
-    }
-    NSString *token = NSUUID.UUID.UUIDString.lowercaseString;
-    NSDictionary *session = @{@"owner":owner, @"guest":guestBundleID, @"created":NSDate.date, @"regions":@0};
-    BOOL sessionAccepted = NO;
     @synchronized (self) {
-        BOOL connectionAlreadyHasSession = NO;
-        for (NSDictionary *active in self.donorSessions.allValues) {
-            if ([active[@"owner"] isEqualToString:owner]) { connectionAlreadyHasSession = YES; break; }
-        }
-        // One authenticated Bridge session per XPC peer. Check and insert under
-        // the same lock so simultaneous open requests cannot create duplicates.
-        if (!connectionAlreadyHasSession) {
-            self.donorSessions[token] = session;
-            sessionAccepted = YES;
+        if (self.providerConnections[owner]) {
+            reply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil, @"This Guest connection already owns a Donor session.");
+            return;
         }
     }
-    if (!sessionAccepted) {
-        reply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil,
-              @"This Guest connection already owns an active Donor session.");
+    NSXPCListenerEndpoint *providerEndpoint = ZNGetDonorProviderEndpoint();
+    if (!providerEndpoint) {
+        reply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil, @"SideStore RAM Donor Provider is unavailable. Start the built-in SideStore session first.");
         return;
     }
-    ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_SESSION_ESTABLISHED",
-                              YES, YES, NO, 0, nil);
-    reply(YES, token, ZNDonorGuestBridgeProtocolVersion,
-          ZNDonorEffectiveCapacityBytes(), enabled, nil);
+    NSXPCConnection *providerConnection = [[NSXPCConnection alloc] initWithListenerEndpoint:providerEndpoint];
+    providerConnection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)];
+    [providerConnection resume];
+    id<ZNDonorGuestBridgeV1> provider = [providerConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+        NSLog(@"[ZN Donor Broker] Provider connection failed: %@", error);
+    }];
+    [provider openDonorSessionForGuestBundleID:guestBundleID
+                               protocolVersion:protocolVersion
+                            requestedFeatures:requestedFeatures
+                                        reply:^(BOOL accepted, NSString *token, NSUInteger version, uint64_t maximumBytes, NSArray<NSString *> *features, NSString *errorMessage) {
+        if (!accepted || !token.length) {
+            [providerConnection invalidate];
+            reply(NO, nil, version, 0, nil, errorMessage ?: @"SideStore Provider rejected the session.");
+            return;
+        }
+        @synchronized (self) {
+            self.providerConnections[owner] = providerConnection;
+        }
+        __weak typeof(self) weakSelf = self;
+        providerConnection.invalidationHandler = ^{
+            @synchronized (weakSelf) {
+                if (weakSelf.providerConnections[owner] == providerConnection) {
+                    [weakSelf.providerConnections removeObjectForKey:owner];
+                }
+            }
+        };
+        reply(YES, token, version, maximumBytes, features, nil);
+    }];
 }
 - (void)requestDonorRegionForSession:(NSString *)sessionToken
                          minimumBytes:(uint64_t)minimumBytes
@@ -254,154 +254,56 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                             alignment:(uint64_t)alignment
                                purpose:(NSString *)purpose
                                  reply:(void (^)(BOOL, NSString *, NSString *, uint64_t, NSString *))reply {
-    NSString *owner = [self currentConnectionKey];
-    NSDictionary *session = nil;
-    @synchronized (self) { session = self.donorSessions[sessionToken]; }
-    if (!session || !owner.length || ![session[@"owner"] isEqualToString:owner]) {
-        reply(NO, nil, nil, 0, @"Unknown session or connection ownership mismatch."); return;
-    }
-    const uint64_t page = 4096;
-    const uint64_t sessionLimit = ZNDonorEffectiveCapacityBytes();
-    if (!minimumBytes || preferredBytes < minimumBytes || minimumBytes > sessionLimit ||
-        alignment < page || alignment > 1024ull * 1024ull ||
-        (alignment & (alignment - 1)) != 0 || !purpose.length || purpose.length > 96) {
-        reply(NO, nil, nil, 0, @"Auto Donor capacity is currently unavailable or the request is invalid."); return;
-    }
-    // If headroom has fallen since session negotiation, reduce this new region
-    // to the current safe budget rather than rejecting an otherwise satisfiable
-    // minimum request. Existing Guest mappings are never revoked here.
-    uint64_t size = (MIN(preferredBytes, sessionLimit) / alignment) * alignment;
-    if (size < minimumBytes || size > sessionLimit) {
-        reply(NO, nil, nil, 0, @"Current Auto Donor budget is below the requested minimum."); return;
-    }
-    uint64_t activeBytes = 0, sessionBytes = 0;
-    @synchronized (self) {
-        for (NSDictionary *region in self.donorRegions.allValues) {
-            uint64_t bytes = [region[@"size"] unsignedLongLongValue];
-            activeBytes += bytes;
-            if ([region[@"session"] isEqualToString:sessionToken]) sessionBytes += bytes;
-        }
-    }
-    if (sessionBytes > sessionLimit - size || activeBytes > sessionLimit - size) {
-        reply(NO, nil, nil, 0, @"Donor Manager capacity limit reached."); return;
-    }
-    NSString *regionID = NSUUID.UUID.UUIDString.lowercaseString;
-    NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
-    NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDonor/Regions" isDirectory:YES];
-    NSError *directoryError = nil;
-    if (!root || ![NSFileManager.defaultManager createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700} error:&directoryError]) {
-        reply(NO, nil, nil, 0, directoryError.localizedDescription ?: @"Cannot create Donor region directory."); return;
-    }
-    NSString *filename = [NSString stringWithFormat:@"%@.region", regionID];
-    int dirFD = open(directory.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
-    if (dirFD < 0) { reply(NO, nil, nil, 0, @"Cannot open trusted Donor directory."); return; }
-    int fd = openat(dirFD, filename.fileSystemRepresentation, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
-    int saved = errno; close(dirFD);
-    if (fd < 0) { reply(NO, nil, nil, 0, [NSString stringWithFormat:@"Cannot create region backing file: %d", saved]); return; }
-    if (ftruncate(fd, (off_t)size) != 0) {
-        saved = errno; close(fd); unlink([[directory URLByAppendingPathComponent:filename].path fileSystemRepresentation]);
-        reply(NO, nil, nil, 0, [NSString stringWithFormat:@"Cannot size region backing file: %d", saved]); return;
-    }
-    void *mapping = mmap(NULL, (size_t)size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-    if (mapping == MAP_FAILED) {
-        saved = errno; close(fd); unlink([[directory URLByAppendingPathComponent:filename].path fileSystemRepresentation]);
-        reply(NO, nil, nil, 0, [NSString stringWithFormat:@"Cannot map Host region: %d", saved]); return;
-    }
-    NSString *path = [directory URLByAppendingPathComponent:filename].path;
-    NSDictionary *record = @{@"session":sessionToken, @"owner":owner, @"path":path,
-                             @"purpose":[purpose copy], @"size":@(size),
-                             @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
-    BOOL accepted = NO;
-    @synchronized (self) {
-        uint64_t latestBytes = 0, latestSessionBytes = 0;
-        for (NSDictionary *region in self.donorRegions.allValues) {
-            uint64_t bytes = [region[@"size"] unsignedLongLongValue]; latestBytes += bytes;
-            if ([region[@"session"] isEqualToString:sessionToken]) latestSessionBytes += bytes;
-        }
-        if (self.donorSessions[sessionToken] &&
-            [self.donorSessions[sessionToken][@"owner"] isEqualToString:owner] &&
-            size <= sessionLimit && latestSessionBytes <= sessionLimit - size &&
-            latestBytes <= sessionLimit - size) {
-            self.donorRegions[regionID] = record; accepted = YES;
-        }
-    }
-    if (!accepted) { [self cleanupRecord:record]; reply(NO, nil, nil, 0, @"Capacity changed while allocating region."); return; }
-    NSString *relativePath = [NSString stringWithFormat:@"Library/StrataDonor/Regions/%@", filename];
-    ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"REGION_CREATED_WAITING_FOR_MAP_ACK",
-                              YES, YES, NO, 0, nil);
-    reply(YES, regionID, relativePath, size, nil);
+    NSXPCConnection *connection = [self providerConnectionForCurrentGuest];
+    if (!connection) { reply(NO, nil, nil, 0, @"SideStore Provider session is not connected."); return; }
+    id<ZNDonorGuestBridgeV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+        reply(NO, nil, nil, 0, error.localizedDescription ?: @"SideStore Provider disconnected.");
+    }];
+    [provider requestDonorRegionForSession:sessionToken minimumBytes:minimumBytes
+                            preferredBytes:preferredBytes alignment:alignment purpose:purpose
+                                     reply:reply];
 }
 - (void)confirmDonorRegionMappedForSession:(NSString *)sessionToken
                                   regionID:(NSString *)regionID
                            guestMappedBytes:(uint64_t)guestMappedBytes
                                       reply:(void (^)(BOOL, NSString *))reply {
-    NSString *owner = [self currentConnectionKey];
-    BOOL accepted = NO;
-    @synchronized (self) {
-        NSDictionary *session = self.donorSessions[sessionToken];
-        NSDictionary *record = self.donorRegions[regionID];
-        BOOL valid = owner.length && session && [session[@"owner"] isEqualToString:owner] &&
-                     record && [record[@"session"] isEqualToString:sessionToken] &&
-                     [record[@"owner"] isEqualToString:owner] &&
-                     [record[@"size"] unsignedLongLongValue] == guestMappedBytes;
-        if (valid) {
-            NSMutableDictionary *updated = [record mutableCopy];
-            updated[@"mapped"] = @YES;
-            self.donorRegions[regionID] = updated;
-            accepted = YES;
-        }
-    }
-    if (accepted) {
-        NSDictionary *record = nil;
-        @synchronized (self) { record = self.donorRegions[regionID]; }
-        BOOL heapBacking = [record[@"purpose"] isEqualToString:@"nxnative-guest-heap-backing-768mb"];
-        ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID,
-                                  heapBacking ? @"GUEST_HEAP_BACKING_MAPPED" : @"GUEST_REGION_MAPPED",
-                                  YES, YES, YES, guestMappedBytes, nil);
-    } else {
-        ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"MAP_ACK_REJECTED",
-                                  YES, YES, NO, 0, @"Region/session mismatch or mapped-size mismatch.");
-    }
-    reply(accepted, accepted ? nil : @"Region/session mismatch, disconnected session, or mapped-size mismatch.");
+    NSXPCConnection *connection = [self providerConnectionForCurrentGuest];
+    if (!connection) { reply(NO, @"SideStore Provider session is not connected."); return; }
+    id<ZNDonorGuestBridgeV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+        reply(NO, error.localizedDescription ?: @"SideStore Provider disconnected.");
+    }];
+    [provider confirmDonorRegionMappedForSession:sessionToken regionID:regionID
+                                  guestMappedBytes:guestMappedBytes reply:reply];
 }
 - (void)releaseDonorRegionForSession:(NSString *)sessionToken
                             regionID:(NSString *)regionID
                    guestUnmapConfirmed:(BOOL)guestUnmapConfirmed
                                  reply:(void (^)(BOOL, NSString *))reply {
-    NSString *owner = [self currentConnectionKey];
-    NSDictionary *record = nil;
-    @synchronized (self) {
-        record = self.donorRegions[regionID];
-        if (record && [record[@"session"] isEqualToString:sessionToken] &&
-            [record[@"owner"] isEqualToString:owner] && guestUnmapConfirmed) {
-            [self.donorRegions removeObjectForKey:regionID];
-        } else record = nil;
-    }
-    if (!record) { reply(NO, @"Unknown region, wrong session, or Guest unmap was not confirmed."); return; }
-    [self cleanupRecord:record];
-    ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_REGION_RELEASED",
-                              YES, YES, NO, 0, nil);
-    reply(YES, nil);
+    NSXPCConnection *connection = [self providerConnectionForCurrentGuest];
+    if (!connection) { reply(NO, @"SideStore Provider session is not connected."); return; }
+    id<ZNDonorGuestBridgeV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+        reply(NO, error.localizedDescription ?: @"SideStore Provider disconnected.");
+    }];
+    [provider releaseDonorRegionForSession:sessionToken regionID:regionID
+                         guestUnmapConfirmed:guestUnmapConfirmed reply:reply];
 }
 - (void)closeDonorSession:(NSString *)sessionToken
                     reply:(void (^)(BOOL, NSString *))reply {
     NSString *owner = [self currentConnectionKey];
-    BOOL closed = NO;
-    @synchronized (self) {
-        NSDictionary *session = self.donorSessions[sessionToken];
-        if (session && [session[@"owner"] isEqualToString:owner]) {
-            BOOL hasLiveRegions = NO;
-            for (NSDictionary *region in self.donorRegions.allValues) {
-                if ([region[@"session"] isEqualToString:sessionToken]) { hasLiveRegions = YES; break; }
+    NSXPCConnection *connection = [self providerConnectionForCurrentGuest];
+    if (!connection) { reply(NO, @"SideStore Provider session is not connected."); return; }
+    id<ZNDonorGuestBridgeV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+        reply(NO, error.localizedDescription ?: @"SideStore Provider disconnected.");
+    }];
+    [provider closeDonorSession:sessionToken reply:^(BOOL closed, NSString *errorMessage) {
+        if (closed) {
+            @synchronized (self) {
+                if (self.providerConnections[owner] == connection) [self.providerConnections removeObjectForKey:owner];
             }
-            // A normal close must not silently unmap storage still owned by the Guest.
-            if (!hasLiveRegions) {
-                [self.donorSessions removeObjectForKey:sessionToken];
-                closed = YES;
-            }
+            [connection invalidate];
         }
-    }
-    reply(closed, closed ? nil : @"Unknown session or release every Guest region before closing the session.");
+        reply(closed, errorMessage);
+    }];
 }
 - (void)cleanupRecord:(NSDictionary *)record {
     void *mapping = [record[@"mapping"] pointerValue];
@@ -441,11 +343,15 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 }
 - (void)cleanupAllSharedStages {
     NSArray<NSDictionary *> *records = nil;
+    NSArray<NSXPCConnection *> *providers = nil;
     @synchronized (self) {
         records = self.sharedStages.allValues;
         [self.sharedStages removeAllObjects];
+        providers = self.providerConnections.allValues;
+        [self.providerConnections removeAllObjects];
     }
     for (NSDictionary *record in records) [self cleanupRecord:record];
+    for (NSXPCConnection *connection in providers) [connection invalidate];
 }
 - (void)prepareSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
                            reply:(void (^)(BOOL, uint64_t, uint64_t, uint64_t, NSString *))reply {
