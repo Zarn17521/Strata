@@ -128,21 +128,41 @@ struct StrataSwitchboard: View {
                             .padding(.horizontal, margin)
                     }
                     Spacer(minLength: 4)
-                    Button {
-                        guard let app = selected else { return }
-                        playHaptic(.medium)
-                        activate(app)
-                    } label: {
-                        Text("Play")
-                            .font(.system(size: 18, weight: .bold, design: .rounded))
-                            .foregroundStyle(background)
-                            .frame(width: 184, height: 54)
-                            .background(foreground, in: Capsule())
-                            .liveBoardGlass(radius: 27)
+                    HStack(spacing: 12) {
+                        Button {
+                            guard let app = selected else { return }
+                            playHaptic(.medium)
+                            activate(app)
+                        } label: {
+                            Label("Play", systemImage: "play.fill")
+                                .font(.system(size: 18, weight: .bold, design: .rounded))
+                                .foregroundStyle(background)
+                                .frame(width: 184, height: 54)
+                                .background(foreground, in: Capsule())
+                                .liveBoardGlass(radius: 27)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(selected == nil || busy)
+                        .accessibilityIdentifier("switchboard.play")
+
+                        Button {
+                            guard let app = selected, !busy else { return }
+                            playHaptic(.light)
+                            controller.stop()
+                            appSettingsApp = LiveBoardAppearanceSelection(app: app)
+                        } label: {
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.system(size: 21, weight: .semibold))
+                                .foregroundStyle(foreground)
+                                .frame(width: 54, height: 54)
+                                .background(buttonSurface, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(selected == nil || busy)
+                        .accessibilityLabel("Options")
+                        .accessibilityHint("Open settings for the selected app")
+                        .accessibilityIdentifier("switchboard.options")
                     }
-                    .buttonStyle(.plain)
-                    .disabled(selected == nil || busy)
-                    .accessibilityIdentifier("switchboard.play")
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 14)
 
@@ -367,25 +387,14 @@ struct StrataSwitchboard: View {
                 }
                 .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isSelected)
                 .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .gesture(
-                    LongPressGesture(minimumDuration: 0.48)
-                        .exclusively(before: TapGesture())
-                        .onEnded { result in
-                            guard !busy else { return }
-                            selectedKey = key
-                            switch result {
-                            case .first:
-                                playHaptic(.medium)
-                                controller.stop()
-                                appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                            case .second:
-                                playHaptic(.light)
-                            }
-                        }
-                )
+                .onTapGesture {
+                    guard !busy else { return }
+                    playHaptic(.light)
+                    selectedKey = key
+                }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(customization.name(app))
-                .accessibilityHint("Tap to select. Drag to reorder. Touch and hold for app options.")
+                .accessibilityHint("Tap to select. Use the Options shortcut to open this app's settings.")
                 .accessibilityAction { selectedKey = key }
             Text(customization.name(app))
                 .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
@@ -396,19 +405,7 @@ struct StrataSwitchboard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("switchboard.gameTile." + key)
-        .popover(isPresented: Binding(
-            get: { appOptionsApp?.id == key },
-            set: { presented in if !presented && appOptionsApp?.id == key { closeAppOptions() } }
-        ), attachmentAnchor: .rect(.bounds), arrowEdge: .leading) {
-            if #available(iOS 16.4, *) {
-                appOptionsSheet(LiveBoardAppearanceSelection(app: app))
-                    .frame(width: 340, height: 520)
-                    .presentationCompactAdaptation(.popover)
-            } else {
-                appOptionsSheet(LiveBoardAppearanceSelection(app: app))
-                    .frame(width: 340, height: 520)
-            }
-        }
+
     }
 
     private func addGameTile(iconSide: CGFloat) -> some View {
@@ -468,24 +465,12 @@ struct StrataSwitchboard: View {
             .buttonStyle(.plain)
             .accessibilityLabel(customization.name(app))
             .accessibilityIdentifier("switchboard.tile." + key)
-            .gesture(
-                LongPressGesture(minimumDuration: 0.55)
-                    .exclusively(before: TapGesture())
-                    .onEnded { result in
-                        guard !busy else { return }
-                        switch result {
-                        case .first:
-                            playHaptic(.medium)
-                            controller.stop()
-                            selectedKey = key
-                            appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                        case .second:
-                            playHaptic(.light)
-                            if selectedKey == key { activate(app) } else { selectedKey = key }
-                        }
-                    }
-            )
-            .accessibilityHint("Tap to launch or select. Touch and hold for app options.")
+            .onTapGesture {
+                guard !busy else { return }
+                playHaptic(.light)
+                selectedKey = key
+            }
+            .accessibilityHint("Tap to select this app. Use the Options shortcut to open its settings.")
             
             // Compact v0.1.1-style page HUD below the selected app artwork.
             let pageIndex = (filtered.firstIndex(where: { liveBoardAppKey($0) == key }) ?? 0) + 1
