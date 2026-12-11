@@ -515,7 +515,7 @@ struct StrataSwitchboard: View {
                 }
                 Section("This App") {
                     Picker("Game Rotation", selection: Binding(
-                        get: { rotationMode(for: app) == universalGameRotation ? "auto" : rotationMode(for: app) },
+                        get: { appRotationOverride(for: app) ?? "auto" },
                         set: { setRotationMode($0, for: app) }
                     )) {
                         Text("Use Universal").tag("auto")
@@ -743,10 +743,13 @@ struct StrataSwitchboard: View {
         // invalidate the dock so its active state updates immediately.
         dockRefreshToken &+= 1
     }
-    private func rotationMode(for app: LCAppModel) -> String {
+    private func appRotationOverride(for app: LCAppModel) -> String? {
         let settings = (try? JSONDecoder().decode([String: String].self, from: Data(gameRotationPerApp.utf8))) ?? [:]
-        let savedMode = settings[liveBoardAppKey(app)]
-        return (savedMode == nil || savedMode == "auto") ? universalGameRotation : savedMode!
+        guard let savedMode = settings[liveBoardAppKey(app)], savedMode != "auto" else { return nil }
+        return savedMode
+    }
+    private func rotationMode(for app: LCAppModel) -> String {
+        appRotationOverride(for: app) ?? universalGameRotation
     }
     private func setRotationMode(_ mode: String, for app: LCAppModel) {
         var settings = (try? JSONDecoder().decode([String: String].self, from: Data(gameRotationPerApp.utf8))) ?? [:]
