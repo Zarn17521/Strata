@@ -69,11 +69,17 @@ helper = read(sys.argv[2])
 key = "com.apple.security.application-groups"
 host_groups = host.get(key, [])
 helper_groups = helper.get(key, [])
+expected_sidestore_group = "group.com.SideStore.SideStore.8U62H4VW84"
 if not helper_groups or not all(isinstance(g, str) and g.startswith("group.") for g in helper_groups):
     raise SystemExit("FAIL: signed LiveProcess extension has no valid group.* App Group entitlement")
+if expected_sidestore_group not in helper_groups:
+    raise SystemExit("FAIL: LiveProcess is missing the installed SideStore App Group " + expected_sidestore_group)
+if host_groups and expected_sidestore_group not in host_groups:
+    raise SystemExit("FAIL: Host app is missing the installed SideStore App Group " + expected_sidestore_group)
 if host_groups and host_groups != helper_groups:
     raise SystemExit("FAIL: signed host app and LiveProcess App Group entitlements differ")
 print("LiveProcess signed App Group entitlements: PRESENT")
+print("Installed SideStore App Group: MATCH — " + expected_sidestore_group)
 if host_groups:
     print("Signed host/LiveProcess App Group IDs: IDENTICAL")
 else:
