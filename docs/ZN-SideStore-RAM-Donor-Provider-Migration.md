@@ -99,6 +99,20 @@ The Library must transition Donor status to unavailable when the provider disapp
 8. Verify SideStore interruption makes the Library client unavailable without leaving orphaned regions.
 9. Verify guest runtime adapter integration separately; XPC mapping tests do not prove actual NxNative/MeloNX/EspressU allocator adoption.
 
+## Implementation snapshot
+
+The implementation branch now contains the first Provider/Broker migration slice:
+- SideStore starts a dedicated Provider rendezvous channel alongside its existing Refresh session.
+- LiveProcess starts the Provider only when it is hosting the built-in SideStore selection.
+- The Provider uses its own versioned XPC interface, a one-shot nonce/session challenge, and a Library-host PID gate.
+- The Library guest bridge forwards per-guest sessions to the Provider using a separate upstream XPC connection per guest.
+- The Library tracks returned region paths so it can clean orphaned files after Provider loss and guest disconnect.
+- Existing diagnostic shared-memory stages remain on the Library side and keep their independent 64 MiB proof cap.
+
+Current startup limitation: the Provider bootstrap is attached to the built-in SideStore launch performed by RefreshHandler. The Provider is not a persistent daemon; the Library broker reports it unavailable until that SideStore LiveProcess session has registered. An on-demand start action from a game launch has not yet been added.
+
+Build/CI and device validation remain required. Passing Xcode compilation or static source checks does not prove the SideStore extension stays alive, that guest mappings work on-device, or that NxNative/MeloNX/EspressU allocators adopt the regions.
+
 ## Migration phases
 
 - **Phase 0 — baseline and contract:** completed by source inspection and this contract.
