@@ -2,8 +2,6 @@
 //  XPCServer.m
 //  LiveContainer
 //
-//  Created by s s on 2025/7/20.
-//
 
 #import <Foundation/Foundation.h>
 #import "XPCServer.h"
@@ -13,7 +11,6 @@
 @end
 
 @implementation ServerDelegate
-
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
     newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(RefreshServer)];
     newConnection.exportedObject = self.reporter;
@@ -21,10 +18,97 @@
     [newConnection resume];
     return YES;
 }
-
 @end
 
-ServerDelegate* staticDelegate = nil;
+static ServerDelegate *staticDelegate = nil;
+static NSXPCListener *znDonorRendezvousListener = nil;
+static NSXPCListenerEndpoint *znDonorProviderEndpoint = nil;
+static NSString *znDonorRendezvousSessionID = nil;
+static NSString *znDonorRendezvousNonce = nil;
+static int32_t znDonorRendezvousExpectedPID = 0;
+static NSTimeInterval znDonorRendezvousDeadline = 0;
+
+@interface ZNDonorRendezvousServer : NSObject <NSXPCListenerDelegate>
+@end
+
+@implementation ZNDonorRendezvousServer
+- (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
+    (void)listener;
+    newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorProviderRendezvous)];
+    newConnection.exportedObject = self;
+    [newConnection resume];
+    return YES;
+}
+
+- (void)registerProviderEndpoint:(NSXPCListenerEndpoint *)endpoint
+                 protocolVersion:(NSUInteger)protocolVersion
+                       sessionID:(NSString *)sessionID
+                           nonce:(NSString *)nonce
+                           reply:(void (^)(BOOL, NSString *))reply {
+    BOOL accepted = NO;
+    NSString *errorMessage = nil;
+    @synchronized ([ZNDonorRendezvousServer class]) {
+        NSXPCConnection *connection = [NSXPCConnection currentConnection];
+        BOOL peerMatches = znDonorRendezvousExpectedPID <= 0 ||
+                           connection.processIdentifier == znDonorRendezvousExpectedPID;
+        BOOL challengeMatches = endpoint && protocolVersion == 1 &&
+            [sessionID isEqualToString:znDonorRendezvousSessionID] &&
+            [nonce isEqualToString:znDonorRendezvousNonce] &&
+            NSDate.date.timeIntervalSince1970 <= znDonorRendezvousDeadline &&
+            peerMatches;
+        if (challengeMatches) {
+            znDonorProviderEndpoint = endpoint;
+            accepted = YES;
+        } else {
+            errorMessage = @"Donor rendezvous rejected: invalid endpoint, peer, version, nonce, session, or expired challenge.";
+        }
+    }
+    reply(accepted, errorMessage);
+}
+@end
+
+static ZNDonorRendezvousServer *znDonorRendezvousServer = nil;
+
+NSXPCListener *ZNStartDonorRendezvousListener(NSString *sessionID, NSString *nonce) {
+    if (!sessionID.length || !nonce.length) return nil;
+    ZNClearDonorProviderEndpoint();
+    @synchronized ([ZNDonorRendezvousServer class]) {
+        znDonorRendezvousSessionID = [sessionID copy];
+        znDonorRendezvousNonce = [nonce copy];
+        znDonorRendezvousExpectedPID = 0;
+        znDonorRendezvousDeadline = NSDate.date.timeIntervalSince1970 + 180.0;
+        znDonorRendezvousServer = [ZNDonorRendezvousServer new];
+        znDonorRendezvousListener = [NSXPCListener anonymousListener];
+        znDonorRendezvousListener.delegate = znDonorRendezvousServer;
+        [znDonorRendezvousListener resume];
+        return znDonorRendezvousListener;
+    }
+}
+
+void ZNSetDonorRendezvousExpectedPID(int32_t processID) {
+    @synchronized ([ZNDonorRendezvousServer class]) {
+        znDonorRendezvousExpectedPID = processID;
+    }
+}
+
+NSXPCListenerEndpoint *ZNGetDonorProviderEndpoint(void) {
+    @synchronized ([ZNDonorRendezvousServer class]) {
+        return znDonorProviderEndpoint;
+    }
+}
+
+void ZNClearDonorProviderEndpoint(void) {
+    @synchronized ([ZNDonorRendezvousServer class]) {
+        [znDonorRendezvousListener invalidate];
+        znDonorRendezvousListener = nil;
+        znDonorRendezvousServer = nil;
+        znDonorProviderEndpoint = nil;
+        znDonorRendezvousSessionID = nil;
+        znDonorRendezvousNonce = nil;
+        znDonorRendezvousExpectedPID = 0;
+        znDonorRendezvousDeadline = 0;
+    }
+}
 
 NSXPCListener* startAnonymousListener(NSObject<RefreshServer>* reporter) {
     ServerDelegate *delegate = [ServerDelegate new];
