@@ -6,6 +6,7 @@ on:
       installed_host_bundle_id:
         description: 'Exact final installed host bundle ID (for example com.kdt.livecontainer.2N8YAYCZ53)'
         required: false
+        default: 'com.kdt.livecontainer.8U62H4VW84'
         type: string
   push:
     branches:
@@ -22,6 +23,8 @@ jobs:
     env:
       scheme: LiveContainer
       archive_path: archive
+      # Push builds use the current phone's installed ID; manual builds can override it.
+      ZN_INSTALLED_HOST_ID: ${{ github.event.inputs.installed_host_bundle_id || 'com.kdt.livecontainer.8U62H4VW84' }}
     outputs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
@@ -35,17 +38,14 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: recursive
-      - name: Configure personalized ExtensionKit host binding
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.installed_host_bundle_id != '' }}
+      - name: Configure and validate required ExtensionKit host binding
         shell: bash
-        env:
-          ZN_INSTALLED_HOST_ID: ${{ inputs.installed_host_bundle_id }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import os, re
           from pathlib import Path
-          host = os.environ["ZN_INSTALLED_HOST_ID"].strip()
+          host = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip()
           if not re.fullmatch(r"com\.kdt\.livecontainer\.[A-Z0-9]{10}", host):
               raise SystemExit("Expected com.kdt.livecontainer.<10-character Team ID>.")
           path = Path("MemoryHelperExtension/MemoryHelper.swift")
@@ -162,7 +162,6 @@ jobs:
           scheme: ${{ steps.scheme.outputs.scheme }}
           filetype_parameter: ${{ steps.filetype_parameter.outputs.filetype_parameter }}
           file_to_build: ${{ steps.file_to_build.outputs.file_to_build }}
-          ZN_INSTALLED_HOST_ID: ${{ inputs.installed_host_bundle_id }}
         run: |
           set +e
           # Preserve the raw compiler output; xcpretty often hides the exact Swift
@@ -211,7 +210,9 @@ jobs:
           if not isinstance(extension_point, str) or not extension_point:
               raise SystemExit("Generated helper Info.plist is missing EXExtensionPointIdentifier")
           print("Generated ExtensionKit binding metadata:", extension_point)
-          expected = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip() or host_id
+          expected = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip()
+          if not expected:
+              raise SystemExit("ZN_INSTALLED_HOST_ID must be set; refusing to fall back to the generic host ID.")
           print("Archive host bundle ID:", host_id)
           print("Archive helper bundle ID:", helper_id)
           registrations = list(app.rglob("*.appexpt"))
