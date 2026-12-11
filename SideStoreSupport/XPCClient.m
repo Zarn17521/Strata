@@ -20,18 +20,6 @@
 static LiveProcessSideStoreHandler* handler = nil;
 void installSideStoreHooks(void);
 
-@implementation SideStoreClient
-
-+ (SideStoreClient*)shared {
-    static SideStoreClient* sharedClient = nil;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        sharedClient = [SideStoreClient new];
-    });
-
-    return sharedClient;
-}
-
 static dispatch_once_t sideStoreSupportActivationOnce;
 
 void ZNActivateSideStoreSupport(void) {
@@ -58,6 +46,20 @@ void ZNActivateSideStoreSupport(void) {
         NSLog(@"[SideStoreSupport] LiveProcess refresh bridge activated");
     });
 }
+
+
+@implementation SideStoreClient
+
++ (SideStoreClient*)shared {
+    static SideStoreClient* sharedClient = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        sharedClient = [SideStoreClient new];
+    });
+
+    return sharedClient;
+}
+
 
 + (void)load {
     ZNActivateSideStoreSupport();
