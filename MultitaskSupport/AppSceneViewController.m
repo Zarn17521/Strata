@@ -47,6 +47,7 @@ static uint64_t ZNDonorEffectiveCapacityBytes(void) {
     uint64_t availableBytes = os_proc_available_memory();
     if (availableBytes <= ZNDonorSystemReserveBytes) return 0;
     uint64_t safeGrowthBudget = (availableBytes - ZNDonorSystemReserveBytes) / 2ull;
+    safeGrowthBudget = (safeGrowthBudget / ZNDonorMiB) * ZNDonorMiB;
     return MIN(deviceAndUserCeiling, safeGrowthBudget);
 }
 
@@ -245,7 +246,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_SESSION_ESTABLISHED",
                               YES, YES, NO, 0, nil);
     reply(YES, token, ZNDonorGuestBridgeProtocolVersion,
-          ZNDonorConfiguredCapacityBytes(), enabled, nil);
+          ZNDonorEffectiveCapacityBytes(), enabled, nil);
 }
 - (void)requestDonorRegionForSession:(NSString *)sessionToken
                          minimumBytes:(uint64_t)minimumBytes
