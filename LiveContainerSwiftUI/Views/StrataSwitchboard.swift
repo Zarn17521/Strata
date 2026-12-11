@@ -9,6 +9,7 @@ struct StrataSwitchboard: View {
     let openInterface: () -> Void
     let openManagement: () -> Void
     var canAddGame: Bool = true
+    var orientationActive: Bool = true
     private let addGameKey = "__zn_library_add_game__"
     var launchWithJIT: ((LCAppModel) -> Void)? = nil
     var launchMultitask: ((LCAppModel) -> Void)? = nil
@@ -25,6 +26,7 @@ struct StrataSwitchboard: View {
     @AppStorage("StrataSwitchboardGameRotation", store: LCUtils.appGroupUserDefault) private var gameRotationEnabled = false
     @AppStorage("ZNHomeOrientation", store: LCUtils.appGroupUserDefault) private var homeOrientation = "landscape"
     @AppStorage("StrataGameRotationPerApp", store: LCUtils.appGroupUserDefault) private var gameRotationPerApp = "{}"
+    @AppStorage("ZNUniversalGameRotation", store: LCUtils.appGroupUserDefault) private var universalGameRotation = "auto"
     @State private var category: String?
     @State private var editingLibrary = false
     @State private var newCategory = ""
@@ -196,7 +198,7 @@ struct StrataSwitchboard: View {
         // The Switchboard owns the Home Screen orientation. This lock affects
         // only the launcher; it is released when a guest app takes over.
         .background(
-            LiveBoardOrientationLock(mask: homeOrientation == "portrait" ? .portrait : .landscape)
+            LiveBoardOrientationLock(mask: homeOrientation == "portrait" ? .portrait : .landscape, active: orientationActive)
         )
         .onChange(of: selectedKey) { _ in
             if sounds && phase == .active && visible && !busy { audio.play() }
@@ -500,12 +502,23 @@ struct StrataSwitchboard: View {
 
     @ViewBuilder private func appOptions(_ app: LCAppModel, perform: @escaping (@escaping () -> Void) -> Void) -> some View {
         let key = liveBoardAppKey(app)
-                Section("Game Rotation") {
-                    Picker("Orientation", selection: Binding(
-                        get: { rotationMode(for: app) },
+                Section("Universal Game Rotation") {
+                    Picker("All Apps", selection: $universalGameRotation) {
+                        Text("Auto").tag("auto")
+                        Text("Portrait").tag("portrait")
+                        Text("Landscape").tag("landscape")
+                    }
+                    .pickerStyle(.segmented)
+                    Text("Applies to every app launched from Zn’s Library unless that app has its own rotation override.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Section("This App") {
+                    Picker("Game Rotation", selection: Binding(
+                        get: { rotationMode(for: app) == universalGameRotation ? "auto" : rotationMode(for: app) },
                         set: { setRotationMode($0, for: app) }
                     )) {
-                        Text("Auto").tag("auto")
+                        Text("Use Universal").tag("auto")
                         Text("Portrait").tag("portrait")
                         Text("Landscape").tag("landscape")
                     }
@@ -732,11 +745,16 @@ struct StrataSwitchboard: View {
     }
     private func rotationMode(for app: LCAppModel) -> String {
         let settings = (try? JSONDecoder().decode([String: String].self, from: Data(gameRotationPerApp.utf8))) ?? [:]
-        return settings[liveBoardAppKey(app)] ?? "auto"
+        return settings[liveBoardAppKey(app)] ?? universalGameRotation
     }
     private func setRotationMode(_ mode: String, for app: LCAppModel) {
         var settings = (try? JSONDecoder().decode([String: String].self, from: Data(gameRotationPerApp.utf8))) ?? [:]
-        settings[liveBoardAppKey(app)] = mode
+        let key = liveBoardAppKey(app)
+        if mode == "auto" {
+            settings.removeValue(forKey: key) // Auto inherits Universal Game Rotation.
+        } else {
+            settings[key] = mode
+        }
         if let data = try? JSONEncoder().encode(settings), let value = String(data: data, encoding: .utf8) {
             gameRotationPerApp = value
         }
