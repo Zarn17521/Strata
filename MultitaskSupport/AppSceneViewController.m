@@ -178,7 +178,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 }
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
     (void)listener;
-    newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)];
+    newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorProviderV1)];
     newConnection.exportedObject = self;
     __weak typeof(self) weakSelf = self;
     NSString *connectionKey = [NSString stringWithFormat:@"%p", newConnection];
@@ -250,7 +250,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         }
         reply(YES, token, version, maximumBytes, features, nil);
     };
-    id<ZNDonorGuestBridgeV1> provider = [providerConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+    id<ZNDonorProviderV1> provider = [providerConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
         finishReply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil,
                     error.localizedDescription ?: @"SideStore Provider connection failed.");
     }];
