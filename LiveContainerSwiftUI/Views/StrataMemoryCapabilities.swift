@@ -126,9 +126,20 @@ struct StrataMemorySettings: View {
     @StateObject private var capability = StrataMemoryCapabilities()
     @AppStorage("StrataAnisetteServer", store: LCUtils.appGroupUserDefault) private var server = ""
     @AppStorage("StrataMemoryOverlay", store: LCUtils.appGroupUserDefault) private var memoryOverlayEnabled = false
-    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var ramDonorLimitMiB = 768
+    @AppStorage("ZN_RAM_DONOR_AUTO", store: LCUtils.appGroupUserDefault) private var ramDonorAuto = true
+    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var ramDonorLimitMiB = 2048
     private var deviceDonorCeilingMiB: Int { Int(ProcessInfo.processInfo.physicalMemory / 6 / 1_048_576) }
-    private var effectiveDonorLimitMiB: Int { min(ramDonorLimitMiB, max(128, deviceDonorCeilingMiB)) }
+    private var systemAvailableMiB: UInt64 {
+        (snapshot["availableMB"] as? NSNumber)?.uint64Value ?? 0
+    }
+    private var effectiveDonorLimitMiB: Int {
+        let deviceAndUserCeiling = min(ramDonorLimitMiB, max(0, deviceDonorCeilingMiB))
+        guard ramDonorAuto else { return deviceAndUserCeiling }
+        let reserveMiB: UInt64 = 768
+        guard systemAvailableMiB > reserveMiB else { return 0 }
+        let liveBudgetMiB = Int((systemAvailableMiB - reserveMiB) / 2)
+        return min(deviceAndUserCeiling, liveBudgetMiB)
+    }
     @State private var snapshot: [String: Any] = [:]
     @State private var ramDonorStatus = "Not checked."
     private var signingTeam: String { snapshot["teamID"] as? String ?? "" }
@@ -186,15 +197,23 @@ struct StrataMemorySettings: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("ZN RAM Donor Runtime") {
+                Toggle("Auto Adjust Donor Capacity", isOn: $ramDonorAuto)
                 Stepper(value: $ramDonorLimitMiB, in: 128...2048, step: 64) {
                     HStack {
-                        Label("Global Donor Limit", systemImage: "memorychip")
+                        Label("Maximum Auto Ceiling", systemImage: "memorychip")
                         Spacer()
                         Text("\(ramDonorLimitMiB) MiB").monospacedDigit().foregroundStyle(.secondary)
                     }
                 }
-                Text("One setting for every game and every supported iPhone/iPad. The Host automatically clamps the effective limit to one-sixth of this device’s physical RAM: currently up to \(effectiveDonorLimitMiB) MiB on this device.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                if ramDonorAuto {
+                    Text(systemAvailableMiB > 0
+                         ? "Auto is ON. Host checks live iOS memory headroom for every new region, keeps 768 MiB for iOS, and uses at most half of the remaining headroom. Current estimated ceiling: \(effectiveDonorLimitMiB) MiB. Refresh status to update this estimate."
+                         : "Auto is ON. Host checks live iOS memory headroom for every new region and keeps a 768 MiB safety reserve. Refresh status to see the current estimate.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Text("Auto is OFF. The selected ceiling is still clamped to one-sixth of this device’s physical RAM. Existing mapped regions are not revoked when the setting changes.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Button {
                     guard let group = LCSharedUtils.appGroupID(),
                           let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
@@ -220,7 +239,7 @@ struct StrataMemorySettings: View {
                     Label("Copy Donor Runtime Status JSON", systemImage: "doc.on.doc")
                 }
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
-                Text("The configured value is a mapped-region ceiling, not extra physical RAM. The effective limit is device-aware and shared by all games. Mapping does not prove physical pages were touched or that guest allocations use this region; GPU and alias mappings remain separate.")
+                Text("The configured value is a mapped-region ceiling, not extra physical RAM. The Auto ceiling is shared by all games and adapts to each supported device and its live memory headroom. Mapping does not prove physical pages were touched or that guest allocations use this region; GPU and alias mappings remain separate.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Installed memory permissions") {
