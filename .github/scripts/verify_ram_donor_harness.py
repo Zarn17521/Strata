@@ -57,8 +57,8 @@ checks = {
     "primary Donor session survives intruder disconnect": "bridgeIntruderDisconnectObserved" in runner and "primarySessionSurvivedPeerDisconnect" in runner,
     "Host explicit scene teardown releases active mappings": "[self.znRAMDonorHost cleanupAllSharedStages]" in host and "[self.znRAMDonorListener invalidate]" in host,
     "helper PID is not fabricated": '"helperPid":[NSNull null]' in runner,
-    "Schema v4 lifecycle JSON export UI": 'ram-donor-test.json' in runner and "Copy Shared Memory Proof JSON" in ui and "schemaVersion" in ui and "== 4" in ui and "ZN Shared Memory Read Write Proof" in ui,
-    "Shared Memory Test arm UI": 'Section("ZN Shared Memory Test")' in ui and "ZN_RAM_DONOR_TEST_ARMED" in ui and "Run Shared Memory Test on next guest launch" in ui,
+    "runtime Donor status JSON export UI": "ZNWriteDonorRuntimeStatus" in host and "Copy Donor Runtime Status JSON" in ui and "ZN RAM Donor Runtime Status" in ui and "guestHeapBackingAttached" in ui,
+    "Donor Auto capacity controls UI": 'Section("ZN RAM Donor Runtime")' in ui and "ZN_RAM_DONOR_AUTO" in ui and "ZN_RAM_DONOR_MAX_MIB" in ui and "Auto Adjust Donor Capacity" in ui and "Maximum Auto Ceiling" in ui,
     "Host passes App Group ID to LiveProcess": 'userInfo[@"strataDiagnosticsGroup"] = [LCSharedUtils appGroupID];' in host and 'NSString *group = appInfo[@"strataDiagnosticsGroup"];' in main,
     "host listener endpoint handoff": "anonymousListener" in host and "znRAMDonorEndpoint" in host,
     "SideStore Provider uses its own versioned XPC protocol": "ZNDonorProviderV1" in header and "ZNDonorProviderProtocolVersion" in header and "ZNDonorProviderV1" in (root / "LiveProcess/ZNDonorProvider.m").read_text(),
@@ -69,14 +69,14 @@ checks = {
     "runtime status reports guest heap backing without allocation claims": "ZNWriteDonorRuntimeStatus" in host and "guestHeapBackingAttached" in host and "guestAllocationTelemetryAvailable" in host and "GUEST_HEAP_BACKING_MAPPED" in host,
     "per-game Donor preference accepts normalized bundle IDs and JSON storage": "ZNDonorPreferenceEnabledForBundleID" in host and "ZNNormalizedDonorBundleID" in host and "NSJSONSerialization JSONObjectWithData" in host,
     "global Auto Donor controls and physical-RAM disclaimer": 'Section("ZN RAM Donor Runtime")' in ui and "ZN_RAM_DONOR_AUTO" in ui and "Auto Adjust Donor Capacity" in ui and "Maximum Auto Ceiling" in ui and "live iOS memory headroom" in ui and "guestHeapBackingAttached" in ui and "not extra physical RAM" in ui,
-    "shared-memory proof arm and Schema v4 copy UI": 'Section("ZN Shared Memory Test")' in ui and "ZN_RAM_DONOR_TEST_ARMED" in ui and "Run Shared Memory Test on next guest launch" in ui and "Copy Shared Memory Proof JSON" in ui and "schemaVersion" in ui and "== 4" in ui and "ZN Shared Memory Read Write Proof" in ui,
+    "Donor runtime status and physical-memory disclaimer UI": 'Section("ZN RAM Donor Runtime")' in ui and "Copy Donor Runtime Status JSON" in ui and "guestHeapBackingAttached" in ui and "not extra physical RAM" in ui,
     "LiveProcess test invocation": "ZNRunRAMDonorRuntimeTest" in main,
     "staged 128 MB to 1 GB sparse virtual mapping probes": all(token in runner for token in (
         "ZNRunVirtualMappingCapacityStages", "@[@128, @256, @384, @512, @768, @1024]",
         "requestedVirtualBytes", "samplePagesTouched", "munmapPassed", "backingFileRemoved")),
     "virtual mapping test clearly does not claim physical RAM donation": "not extra physical RAM and not production Donor capacity" in runner,
     "virtual mapping stages stop after first failure": "stopAfterFailure = YES" in runner and "Skipped because the previous capacity stage failed." in runner,
-    "memory test UI explains staged virtual mapping limits": "Sparse virtual mapping probes are not physical RAM allocation tests." in ui,
+    "memory UI distinguishes mapped regions from physical allocation": "mapped-region ceiling, not extra physical RAM" in ui and "Mapping does not prove physical pages were touched" in ui and "GPU and alias mappings remain separate" in ui,
     "jetsam caveat recorded": "NOT_VERIFIABLE_IN_PROCESS" in runner,
 }
 for label, passed in checks.items():
