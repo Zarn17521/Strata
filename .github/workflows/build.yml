@@ -181,8 +181,6 @@ jobs:
           exit "$result"
       - name: Validate archived ExtensionKit registration
         shell: bash
-        env:
-          ZN_INSTALLED_HOST_ID: ${{ inputs.installed_host_bundle_id }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -207,8 +205,12 @@ jobs:
           if not isinstance(extension_attributes, dict):
               raise SystemExit("Generated helper Info.plist is missing EXAppExtensionAttributes; ExtensionKit binding metadata was not generated")
           extension_point = extension_attributes.get("EXExtensionPointIdentifier")
-          if not isinstance(extension_point, str) or not extension_point:
-              raise SystemExit("Generated helper Info.plist is missing EXExtensionPointIdentifier")
+          expected = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip()
+          if not expected:
+              raise SystemExit("ZN_INSTALLED_HOST_ID must be set; refusing to fall back to the generic host ID.")
+          expected_point = expected + ".ZNMemoryHelper"
+          if extension_point != expected_point:
+              raise SystemExit(f"Extension Point ID mismatch: expected {expected_point}, got {extension_point}")
           print("Generated ExtensionKit binding metadata:", extension_point)
           expected = os.environ.get("ZN_INSTALLED_HOST_ID", "").strip()
           if not expected:
