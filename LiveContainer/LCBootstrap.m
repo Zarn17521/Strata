@@ -694,11 +694,29 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
         dlopen([lcMainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/TweakLoader.dylib"].UTF8String, RTLD_LAZY|RTLD_GLOBAL);
     }
     
-    if(sideStoreExist) {
+    if (sideStoreExist) {
+        void *sideStoreSupportHandle = NULL;
         if (!isLiveProcess && (isSideStore || ![guestAppInfo[@"dontInjectTweakLoader"] boolValue])) {
-            dlopen([lcMainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/SideStoreSupport.framework/SideStoreSupport"].UTF8String, RTLD_LAZY);
+            NSString *supportPath = [lcMainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/SideStoreSupport.framework/SideStoreSupport"];
+            sideStoreSupportHandle = dlopen(supportPath.UTF8String, RTLD_LAZY | RTLD_GLOBAL);
         } else if (isLiveProcess && isSideStore) {
-            dlopen([lcMainBundle.bundlePath stringByAppendingPathComponent:@"../../Frameworks/SideStoreSupport.framework/SideStoreSupport"].UTF8String, RTLD_LAZY);
+            NSString *supportPath = [lcMainBundle.bundlePath stringByAppendingPathComponent:@"../../Frameworks/SideStoreSupport.framework/SideStoreSupport"];
+            sideStoreSupportHandle = dlopen(supportPath.UTF8String, RTLD_LAZY | RTLD_GLOBAL);
+        }
+
+        // SideStoreSupport may have been preloaded by the launcher while isSideStore was
+        // false. In that case Objective-C +load already ran and will not run again.
+        // Explicit activation here is safe and idempotent, and only occurs for SideStore.
+        if (isSideStore && sideStoreSupportHandle) {
+            void (*activateSideStoreSupport)(void) =
+                (void (*)(void))dlsym(sideStoreSupportHandle, "ZNActivateSideStoreSupport");
+            if (activateSideStoreSupport) {
+                activateSideStoreSupport();
+            } else {
+                NSLog(@"[LCBootstrap] SideStoreSupport loaded but activation symbol is missing: %s", dlerror() ?: "unknown");
+            }
+        } else if (isSideStore) {
+            NSLog(@"[LCBootstrap] SideStoreSupport failed to load: %s", dlerror() ?: "unknown");
         }
     }
     
