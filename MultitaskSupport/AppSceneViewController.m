@@ -22,35 +22,6 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <errno.h>
-#import <os/proc.h>
-
-// A single device-independent policy is used by every game and iPhone model.
-// Auto mode re-evaluates live system headroom whenever a new region is requested.
-// Keep at least 768 MiB available to iOS and expose at most half of the remainder
-// to Donor growth. This is only a mapped-region quota, never a RAM guarantee.
-static const uint64_t ZNDonorMiB = 1024ull * 1024ull;
-static const uint64_t ZNDonorSystemReserveBytes = 768ull * ZNDonorMiB;
-static const uint64_t ZNSharedStageMaximumBytes = 64ull * ZNDonorMiB;
-static uint64_t ZNDonorConfiguredCapacityBytes(void) {
-    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]];
-    NSInteger configuredMiB = [shared integerForKey:@"ZN_RAM_DONOR_MAX_MIB"];
-    if (configuredMiB <= 0) configuredMiB = 2048;
-    configuredMiB = MAX(128, MIN(configuredMiB, 2048));
-    uint64_t deviceCeilingBytes = (NSProcessInfo.processInfo.physicalMemory / 6ull / ZNDonorMiB) * ZNDonorMiB;
-    return MIN((uint64_t)configuredMiB * ZNDonorMiB, deviceCeilingBytes);
-}
-static uint64_t ZNDonorEffectiveCapacityBytes(void) {
-    uint64_t deviceAndUserCeiling = ZNDonorConfiguredCapacityBytes();
-    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]];
-    id autoSetting = [shared objectForKey:@"ZN_RAM_DONOR_AUTO"];
-    BOOL autoEnabled = autoSetting ? [autoSetting boolValue] : YES;
-    if (!autoEnabled) return deviceAndUserCeiling;
-    uint64_t availableBytes = os_proc_available_memory();
-    if (availableBytes <= ZNDonorSystemReserveBytes) return 0;
-    uint64_t safeGrowthBudget = (availableBytes - ZNDonorSystemReserveBytes) / 2ull;
-    safeGrowthBudget = (safeGrowthBudget / ZNDonorMiB) * ZNDonorMiB;
-    return MIN(deviceAndUserCeiling, safeGrowthBudget);
-}
 
 static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
                                       NSString *status,
