@@ -8,6 +8,7 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <stdint.h>
 
 static const uint64_t ZNProviderMiB = 1024ull * 1024ull;
 static const uint64_t ZNProviderSystemReserve = 768ull * ZNProviderMiB;
@@ -26,6 +27,9 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
     id autoValue = [shared objectForKey:@"ZN_RAM_DONOR_AUTO"];
     BOOL autoEnabled = autoValue ? [autoValue boolValue] : YES;
     if (!autoEnabled) return ceiling;
+    // This is the SideStore LiveProcess process view of available memory, not
+    // an aggregate host+guest measurement. Keep the reserve conservative and
+    // treat the result only as a region quota, never a physical-RAM guarantee.
     uint64_t available = os_proc_available_memory();
     if (available <= ZNProviderSystemReserve) return 0;
     uint64_t budget = ((available - ZNProviderSystemReserve) / 2ull / ZNProviderMiB) * ZNProviderMiB;
@@ -34,7 +38,7 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
 
 @interface ZNDonorProviderService : NSObject <NSXPCListenerDelegate, ZNDonorProviderV1>
 @property(nonatomic, copy) NSString *groupID;
-@property(nonatomic) int32_t expectedClientPID;
+@property(atomic) int32_t expectedClientPID;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *sessions;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *regions;
 - (instancetype)initWithGroupID:(NSString *)groupID expectedClientPID:(int32_t)pid;
