@@ -214,11 +214,9 @@ struct ZNLibraryInformationView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 Divider()
-                Text("My name is Pyae Sone Phyo, but most people know me as Min Pyae Zn.")
-                Text("Zn’s Library is my very first fork project, created at the age of 23 with the help of ChatGPT AI.")
-                Text("This project is especially meaningful to me because I created it as a gift for my beloved daughter on her 6th birthday. ❤️")
-                Text("As this is my first project, there may be some bugs and errors. I kindly ask for your patience and understanding.")
-                Text("If you have any suggestions, feedback, or ideas for improvement, please feel free to contact me.")
+                Text("Zn’s Library is my first fork project, created at age 23 with help from ChatGPT AI.")
+                Text("I made this project as a gift for my daughter on her 6th birthday. ❤️")
+                Text("As I continue learning and improving the project, your suggestions and feedback are always welcome.")
                 if let email = URL(string: "mailto:Minpyaezn17521@gmail.com") {
                     Link(destination: email) {
                         HStack(spacing: 12) {
@@ -237,14 +235,12 @@ struct ZNLibraryInformationView: View {
                     .foregroundStyle(foreground)
                 }
                 Divider()
-                VStack(spacing: 10) {
-                    Image(systemName: "heart.fill").font(.title2).foregroundStyle(Color.red)
-                    Text("Made with love, dedicated to my daughter.").italic()
-                        .multilineTextAlignment(.center)
-                    Text("Zn’s Library").font(.title2.weight(.heavy)).foregroundStyle(Color.red)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
+                Text("Thank you for supporting Zn’s Library.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 8)
             }
             .font(.body)
             .padding(20)
