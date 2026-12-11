@@ -12,11 +12,12 @@ on:
       - beta/v1.0.0
       - codex/zn-ram-donor-port-v1
       - codex/zn-ram-donor-sideStore-binding-fix
+      - codex/zn-launcher-ramdonor-v1
 
 jobs:
   build:
     name: Build using xcodebuild command
-    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-ram-donor-port-v1' || github.ref == 'refs/heads/codex/zn-ram-donor-sideStore-binding-fix'
+    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-ram-donor-port-v1' || github.ref == 'refs/heads/codex/zn-ram-donor-sideStore-binding-fix' || github.ref == 'refs/heads/codex/zn-launcher-ramdonor-v1'
     runs-on: xcode-27
     env:
       scheme: LiveContainer
@@ -25,7 +26,7 @@ jobs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
       artifact: ${{ env.scheme }}.ipa
-      artifact2: ${{ env.scheme }}+SideStore.ipa
+      artifact2: ${{ env.scheme }}+ZN-Launcher.ipa
     steps:
       - uses: maxim-lobanov/setup-xcode@v1
         with:
@@ -273,9 +274,9 @@ jobs:
           name: ZN-Library-v1.0.0-Beta.ipa
           path: ${{ env.scheme }}.ipa
       
-      - name: Upload LiveContainer+SideStore
+      - name: Upload LiveContainer+ZN-Launcher
         uses: actions/upload-artifact@v7
         with:
-          name: ZN-Library-v1.0.0-Beta+SideStore.ipa
-          path: ${{ env.scheme }}+SideStore.ipa
+          name: ZN-Library-v1.0.0-Beta+ZN-Launcher.ipa
+          path: ${{ env.scheme }}+ZN-Launcher.ipa
 
