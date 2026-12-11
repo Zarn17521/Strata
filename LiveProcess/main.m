@@ -10,6 +10,7 @@
 #import "StrataGuestMemory.h"
 #import "StrataRAMDonorTest.h"
 #import "ZNDonorBootstrap.h"
+#import "ZNDonorProvider.h"
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../LiveContainer/StrataRuntimePath.h"
 #import <UIKit/UIKit.h>
@@ -240,6 +241,9 @@ int LiveProcessMain(int argc, char *argv[]) {
     // Ensure app info is delivered
     NSDictionary *appInfo = LiveProcessHandler.retrievedAppInfo;
     NSCAssert(appInfo, @"Failed to retrieve app info");
+    // SideStore owns the upstream Provider endpoint; the Library host receives
+    // it over the separate nonce-validated rendezvous channel.
+    ZNStartDonorProviderFromAppInfo(appInfo);
     ZNStartLiveProcessMemoryHeartbeat();
     ZNWriteAppGroupEntitlementDiagnostic();
     NSDictionary *guestExtension = appInfo[@"LCGuestExtension"];
