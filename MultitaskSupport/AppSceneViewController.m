@@ -108,6 +108,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 @interface ZNRAMDonorHost : NSObject <NSXPCListenerDelegate, ZNDonorGuestBridgeV1>
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *sharedStages;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSXPCConnection *> *providerConnections;
+@property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *providerRegions;
 @property(nonatomic, copy) NSString *expectedGuestBundleID;
 - (instancetype)initWithExpectedGuestBundleID:(NSString *)bundleID;
 - (void)cleanupAllSharedStages;
@@ -122,6 +123,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     if (self) {
         _sharedStages = [NSMutableDictionary dictionary];
         _providerConnections = [NSMutableDictionary dictionary];
+        _providerRegions = [NSMutableDictionary dictionary];
     }
     return self;
 }
@@ -137,13 +139,22 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 - (void)cleanupDonorResourcesForConnectionKey:(NSString *)connectionKey {
     if (!connectionKey.length) return;
     NSXPCConnection *providerConnection = nil;
+    NSMutableArray<NSString *> *paths = [NSMutableArray array];
     @synchronized (self) {
         providerConnection = self.providerConnections[connectionKey];
         [self.providerConnections removeObjectForKey:connectionKey];
+        for (NSString *regionID in [self.providerRegions.allKeys copy]) {
+            NSDictionary *record = self.providerRegions[regionID];
+            if ([record[@"owner"] isEqualToString:connectionKey]) {
+                if ([record[@"path"] isKindOfClass:NSString.class]) [paths addObject:record[@"path"]];
+                [self.providerRegions removeObjectForKey:regionID];
+            }
+        }
     }
-    // Invalidating this one upstream connection makes the SideStore Provider
-    // release only the session and regions owned by this guest broker.
+    // Provider-side invalidation cleans live mappings. The Library also removes
+    // any tracked path left behind if the Provider process died before cleanup.
     [providerConnection invalidate];
+    for (NSString *path in paths) unlink(path.fileSystemRepresentation);
 }
 - (NSXPCConnection *)providerConnectionForCurrentGuest {
     NSString *owner = [self currentConnectionKey];
@@ -241,6 +252,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                             alignment:(uint64_t)alignment
                                purpose:(NSString *)purpose
                                  reply:(void (^)(BOOL, NSString *, NSString *, uint64_t, NSString *))reply {
+    NSString *owner = [self currentConnectionKey];
     NSXPCConnection *connection = [self providerConnectionForCurrentGuest];
     if (!connection) { reply(NO, nil, nil, 0, @"SideStore Provider session is not connected."); return; }
     id<ZNDonorProviderV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
@@ -248,7 +260,38 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }];
     [provider requestDonorRegionForSession:sessionToken minimumBytes:minimumBytes
                             preferredBytes:preferredBytes alignment:alignment purpose:purpose
-                                     reply:reply];
+                                     reply:^(BOOL accepted, NSString *regionID, NSString *relativePath, uint64_t size, NSString *errorMessage) {
+        if (!accepted) { reply(NO, nil, nil, 0, errorMessage); return; }
+        NSUUID *regionUUID = [[NSUUID alloc] initWithUUIDString:regionID ?: @""];
+        NSString *prefix = @"Library/StrataDonor/Regions/";
+        NSString *filename = [relativePath hasPrefix:prefix] ? [relativePath substringFromIndex:prefix.length] : @"";
+        if (!regionUUID || ![filename isEqualToString:[regionID stringByAppendingString:@".region"]]) {
+            // The Provider is trusted, but reject malformed paths before exposing
+            // them to the Guest. The Guest has not mapped this region yet.
+            [provider releaseDonorRegionForSession:sessionToken regionID:regionID
+                                 guestUnmapConfirmed:YES reply:^(BOOL released, NSString *cleanupError) {
+                (void)released; (void)cleanupError;
+            }];
+            reply(NO, nil, nil, 0, @"Provider returned an invalid App Group region path.");
+            return;
+        }
+        NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
+        NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDonor/Regions" isDirectory:YES];
+        NSString *absolutePath = [[directory URLByAppendingPathComponent:filename] path];
+        if (!root || !absolutePath.length) {
+            [provider releaseDonorRegionForSession:sessionToken regionID:regionID
+                                 guestUnmapConfirmed:YES reply:^(BOOL released, NSString *cleanupError) {
+                (void)released; (void)cleanupError;
+            }];
+            reply(NO, nil, nil, 0, @"Library cannot resolve the Provider App Group region path.");
+            return;
+        }
+        @synchronized (self) {
+            self.providerRegions[regionID] = @{@"owner":owner, @"session":sessionToken,
+                                                @"path":absolutePath, @"size":@(size)};
+        }
+        reply(YES, regionID, relativePath, size, nil);
+    }];
 }
 - (void)confirmDonorRegionMappedForSession:(NSString *)sessionToken
                                   regionID:(NSString *)regionID
@@ -266,13 +309,26 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                             regionID:(NSString *)regionID
                    guestUnmapConfirmed:(BOOL)guestUnmapConfirmed
                                  reply:(void (^)(BOOL, NSString *))reply {
+    NSString *owner = [self currentConnectionKey];
     NSXPCConnection *connection = [self providerConnectionForCurrentGuest];
     if (!connection) { reply(NO, @"SideStore Provider session is not connected."); return; }
     id<ZNDonorProviderV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
         reply(NO, error.localizedDescription ?: @"SideStore Provider disconnected.");
     }];
     [provider releaseDonorRegionForSession:sessionToken regionID:regionID
-                         guestUnmapConfirmed:guestUnmapConfirmed reply:reply];
+                         guestUnmapConfirmed:guestUnmapConfirmed
+                                      reply:^(BOOL released, NSString *errorMessage) {
+        if (released) {
+            @synchronized (self) {
+                NSDictionary *record = self.providerRegions[regionID];
+                if ([record[@"owner"] isEqualToString:owner] &&
+                    [record[@"session"] isEqualToString:sessionToken]) {
+                    [self.providerRegions removeObjectForKey:regionID];
+                }
+            }
+        }
+        reply(released, errorMessage);
+    }];
 }
 - (void)closeDonorSession:(NSString *)sessionToken
                     reply:(void (^)(BOOL, NSString *))reply {
@@ -331,14 +387,21 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 - (void)cleanupAllSharedStages {
     NSArray<NSDictionary *> *records = nil;
     NSArray<NSXPCConnection *> *providers = nil;
+    NSArray<NSDictionary *> *providerRegions = nil;
     @synchronized (self) {
         records = self.sharedStages.allValues;
         [self.sharedStages removeAllObjects];
         providers = self.providerConnections.allValues;
         [self.providerConnections removeAllObjects];
+        providerRegions = self.providerRegions.allValues;
+        [self.providerRegions removeAllObjects];
     }
     for (NSDictionary *record in records) [self cleanupRecord:record];
     for (NSXPCConnection *connection in providers) [connection invalidate];
+    for (NSDictionary *region in providerRegions) {
+        NSString *path = region[@"path"];
+        if (path.length) unlink(path.fileSystemRepresentation);
+    }
 }
 - (void)prepareSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
                            reply:(void (^)(BOOL, uint64_t, uint64_t, uint64_t, NSString *))reply {
