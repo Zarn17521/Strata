@@ -196,6 +196,9 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     }
     NSXPCListenerEndpoint *providerEndpoint = ZNGetDonorProviderEndpoint();
     if (!providerEndpoint) {
+        ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"PROVIDER_UNAVAILABLE",
+                                  YES, NO, NO, 0,
+                                  @"Start the built-in SideStore session through Refresh All before launching a Donor-enabled guest.");
         reply(NO, nil, ZNDonorGuestBridgeProtocolVersion, 0, nil, @"SideStore RAM Donor Provider is unavailable. Start the built-in SideStore session first.");
         return;
     }
