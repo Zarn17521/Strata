@@ -155,6 +155,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     // any tracked path left behind if the Provider process died before cleanup.
     [providerConnection invalidate];
     for (NSString *path in paths) unlink(path.fileSystemRepresentation);
+    if (paths.count) ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_DISCONNECTED_CLEANED_UP", YES, NO, NO, 0, nil);
 }
 - (NSXPCConnection *)providerConnectionForCurrentGuest {
     NSString *owner = [self currentConnectionKey];
@@ -205,11 +206,12 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     providerConnection.invalidationHandler = ^{
         NSXPCConnection *invalidatedConnection = weakProviderConnection;
         if (!weakSelf || !invalidatedConnection) return;
+        BOOL providerWasActive = NO;
         @synchronized (weakSelf) {
-            if (weakSelf.providerConnections[owner] == invalidatedConnection) {
-                [weakSelf.providerConnections removeObjectForKey:owner];
-            }
+            providerWasActive = weakSelf.providerConnections[owner] == invalidatedConnection;
+            if (providerWasActive) [weakSelf.providerConnections removeObjectForKey:owner];
         }
+        if (providerWasActive) ZNWriteDonorRuntimeStatus(weakSelf.expectedGuestBundleID, @"PROVIDER_DISCONNECTED", YES, NO, NO, 0, @"SideStore Provider XPC connection ended.");
     };
     @synchronized (self) {
         // Reserve the guest slot before issuing the upstream request so two
@@ -236,6 +238,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
             reply(NO, nil, version, 0, nil, errorMessage ?: @"SideStore Provider rejected the session.");
             return;
         }
+        ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_SESSION_ESTABLISHED", YES, YES, NO, 0, nil);
         reply(YES, token, version, maximumBytes, features, nil);
     };
     id<ZNDonorProviderV1> provider = [providerConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
@@ -291,8 +294,9 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         }
         @synchronized (self) {
             self.providerRegions[regionID] = @{@"owner":owner, @"session":sessionToken,
-                                                @"path":absolutePath, @"size":@(size)};
+                                                @"path":absolutePath, @"size":@(size), @"purpose":[purpose copy]};
         }
+        ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"REGION_CREATED_WAITING_FOR_MAP_ACK", YES, YES, NO, 0, nil);
         reply(YES, regionID, relativePath, size, nil);
     }];
 }
@@ -308,6 +312,17 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     [provider confirmDonorRegionMappedForSession:sessionToken regionID:regionID
                                   guestMappedBytes:guestMappedBytes
                                              reply:^(BOOL accepted, NSString *errorMessage) {
+        NSDictionary *record = nil;
+        @synchronized (self) { record = self.providerRegions[regionID]; }
+        if (accepted) {
+            BOOL heapBacking = [record[@"purpose"] isEqualToString:@"nxnative-guest-heap-backing-768mb"];
+            ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID,
+                                      heapBacking ? @"GUEST_HEAP_BACKING_MAPPED" : @"GUEST_REGION_MAPPED",
+                                      YES, YES, YES, guestMappedBytes, nil);
+        } else {
+            ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"MAP_ACK_REJECTED",
+                                      YES, YES, NO, 0, errorMessage ?: @"Provider map acknowledgement rejected.");
+        }
         reply(accepted, errorMessage);
     }];
 }
@@ -333,6 +348,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                 }
             }
         }
+        if (released) ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_REGION_RELEASED", YES, YES, NO, 0, nil);
         reply(released, errorMessage);
     }];
 }
