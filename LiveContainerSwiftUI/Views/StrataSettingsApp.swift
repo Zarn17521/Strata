@@ -140,8 +140,6 @@ struct StrataSettingsApp: View {
             link("steamgriddb")
         } header: {
             Text("Interface")
-        } footer: {
-            Text("Navigation Sounds and ZN Real Controller Engine customize the library and controller experience.")
         }
         Section("Apps") {
             link("extensions")
@@ -150,7 +148,7 @@ struct StrataSettingsApp: View {
             Toggle(isOn: $keepGuestAlive) { row("Keep running app alive", symbol: "moon.zzz.fill", tint: .teal) }
             Toggle(isOn: $seamlessSwitching) { row("Seamless app switching", symbol: "rectangle.stack.fill", tint: .indigo) }
             Toggle(isOn: $resumeAfterSystemClose) { row("Reopen app after iOS closes it", symbol: "arrow.uturn.backward.circle.fill", tint: .green) }
-        } header: { Text("Multitasking") } footer: { Text("Keep alive plays silent audio while you're in another app so the game isn't suspended. Uses more battery. Seamless switching returns to a running app where you left it instead of restarting it. Turn off for apps that misbehave; HostJIT, Classic Mode and Request Game Mode always run inside Strata.") }
+        } header: { Text("Multitasking") }
         Section {
             link("jit"); link("memory")
             link("gameoptimization"); link("storage")
