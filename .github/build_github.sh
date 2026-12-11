@@ -31,8 +31,24 @@ zip -r "$scheme.ipa" "Payload" -x "._*" -x ".DS_Store" -x "__MACOSX"
 # Restore SideStore support and perform all SideStore-specific edits first.
 mv ./tmp/SideStoreSupport.framework "$PACKAGE_APP/Frameworks/"
 
+# SideStore must discover the exact App Group provisioned for this host.
+# A bare group.com.SideStore.SideStore value is not the installed container ID.
+host_app_group=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' "$HOST_ENTITLEMENTS")
+case "$host_app_group" in
+  group.com.SideStore.SideStore.*) ;;
+  *)
+    echo "Host signing entitlements do not contain the expected SideStore App Group: $host_app_group" >&2
+    exit 1
+    ;;
+esac
 /usr/libexec/PlistBuddy -c 'Add :ALTAppGroups array' "$PACKAGE_APP/Info.plist"
-/usr/libexec/PlistBuddy -c 'Add :ALTAppGroups: string group.com.SideStore.SideStore' "$PACKAGE_APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :ALTAppGroups: string $host_app_group" "$PACKAGE_APP/Info.plist"
+alt_app_group=$(/usr/libexec/PlistBuddy -c 'Print :ALTAppGroups:0' "$PACKAGE_APP/Info.plist")
+if [[ "$alt_app_group" != "$host_app_group" ]]; then
+  echo "SideStore ALTAppGroups mismatch: $alt_app_group != $host_app_group" >&2
+  exit 1
+fi
+echo "SideStore App Group: $alt_app_group"
 
 /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1 dict" "$PACKAGE_APP/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLName string com.kdt.livecontainer.sidestoreurlscheme" "$PACKAGE_APP/Info.plist"
