@@ -9,7 +9,10 @@ DEVELOPMENT_TEAM[config=Debug] = AAAAA11111
 DEVELOPMENT_TEAM[config=Release] = AAAAA11111
 
 DEVELOPMENT_TEAM_SUFFIX[config=Debug] = .$(DEVELOPMENT_TEAM)
-DEVELOPMENT_TEAM_SUFFIX[config=Release] =
+// SideStore's installed LiveContainer identity uses the Team-ID suffix in
+// both the host bundle identifier and its shared App Group. Keep Release
+// aligned with the existing installation instead of emitting unsuffixed IDs.
+DEVELOPMENT_TEAM_SUFFIX[config=Release] = .8U62H4VW84
 
 APP_GROUP_SIDESTORE = group.com.SideStore.SideStore$(DEVELOPMENT_TEAM_SUFFIX)
 APP_GROUP_ALTSTORE = group.com.rileytestut.AltStore$(DEVELOPMENT_TEAM_SUFFIX)
