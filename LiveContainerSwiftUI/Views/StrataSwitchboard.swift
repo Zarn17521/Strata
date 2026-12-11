@@ -151,15 +151,16 @@ struct StrataSwitchboard: View {
                             controller.stop()
                             appSettingsApp = LiveBoardAppearanceSelection(app: app)
                         } label: {
-                            Image(systemName: "slider.horizontal.3")
-                                .font(.system(size: 21, weight: .semibold))
+                            Text("Option")
+                                .font(.system(size: 15, weight: .semibold, design: .rounded))
                                 .foregroundStyle(foreground)
-                                .frame(width: 54, height: 54)
-                                .background(buttonSurface, in: Circle())
+                                .frame(minWidth: 84, minHeight: 54)
+                                .padding(.horizontal, 10)
+                                .background(buttonSurface, in: Capsule())
                         }
                         .buttonStyle(.plain)
                         .disabled(selected == nil || busy)
-                        .accessibilityLabel("Options")
+                        .accessibilityLabel("Option")
                         .accessibilityHint("Open settings for the selected app")
                         .accessibilityIdentifier("switchboard.options")
                     }
