@@ -9,7 +9,6 @@
 #include <sys/stat.h>
 #include <errno.h>
 
-static const NSUInteger ZNProviderProtocolVersion = 1;
 static const uint64_t ZNProviderMiB = 1024ull * 1024ull;
 static const uint64_t ZNProviderSystemReserve = 768ull * ZNProviderMiB;
 
@@ -33,7 +32,7 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
     return MIN(ceiling, budget);
 }
 
-@interface ZNDonorProviderService : NSObject <NSXPCListenerDelegate, ZNDonorGuestBridgeV1>
+@interface ZNDonorProviderService : NSObject <NSXPCListenerDelegate, ZNDonorProviderV1>
 @property(nonatomic, copy) NSString *groupID;
 @property(nonatomic) int32_t expectedClientPID;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *sessions;
@@ -68,7 +67,7 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
         [connection invalidate];
         return NO;
     }
-    connection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)];
+    connection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorProviderV1)];
     connection.exportedObject = self;
     NSString *key = [NSString stringWithFormat:@"%p", connection];
     __weak typeof(self) weakSelf = self;
@@ -87,7 +86,7 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
                                   reply:(void (^)(BOOL, NSString *, NSUInteger, uint64_t, NSArray<NSString *> *, NSString *))reply {
     NSString *owner = [self currentConnectionKey];
     if (!owner.length || !guestBundleID.length || guestBundleID.length > 256) {
-        reply(NO, nil, ZNProviderProtocolVersion, 0, nil, @"Invalid Library broker or guest identity.");
+        reply(NO, nil, ZNDonorProviderProtocolVersion, 0, nil, @"Invalid Library broker or guest identity.");
         return;
     }
     if (protocolVersion != ZNProviderProtocolVersion) {
