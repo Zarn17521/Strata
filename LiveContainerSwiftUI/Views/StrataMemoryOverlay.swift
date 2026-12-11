@@ -79,7 +79,8 @@ struct StrataMemoryOverlayView: View {
 
     @AppStorage("StrataMemoryOverlayOffsetX", store: LCUtils.appGroupUserDefault) private var offsetX = 12.0
     @AppStorage("StrataMemoryOverlayOffsetY", store: LCUtils.appGroupUserDefault) private var offsetY = 54.0
-    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var donorLimitMiB = 768
+    @AppStorage("ZN_RAM_DONOR_AUTO", store: LCUtils.appGroupUserDefault) private var donorAuto = true
+    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var donorLimitMiB = 2048
     @State private var dragOrigin = CGPoint.zero
     @State private var displayOffset = CGPoint(x: 12, y: 54)
     @State private var isDragging = false
@@ -88,7 +89,7 @@ struct StrataMemoryOverlayView: View {
         GeometryReader { geometry in
             VStack(alignment: .leading, spacing: 4) {
                 metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
-                metric("Donor Limit", "\(min(donorLimitMiB, max(128, Int(ProcessInfo.processInfo.physicalMemory / 6 / 1_048_576)))) MiB")
+                metric(donorAuto ? "Donor Auto" : "Donor Limit", "\(effectiveDonorLimitMiB) MiB")
                 metric("Available", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
@@ -143,6 +144,15 @@ struct StrataMemoryOverlayView: View {
     }
     private var availableBytes: UInt64 {
         primarySample?.available ?? samples.map { $0.available }.max() ?? 0
+    }
+    private var effectiveDonorLimitMiB: Int {
+        let deviceCeiling = Int(ProcessInfo.processInfo.physicalMemory / 6 / 1_048_576)
+        let configured = min(donorLimitMiB, max(0, deviceCeiling))
+        guard donorAuto else { return configured }
+        let reserve: UInt64 = 768 * 1_048_576
+        guard availableBytes > reserve else { return 0 }
+        let liveBudget = Int((availableBytes - reserve) / 2 / 1_048_576)
+        return min(configured, liveBudget)
     }
     private var mainPeak: UInt64? {
         guard let sample = primarySample else { return nil }
