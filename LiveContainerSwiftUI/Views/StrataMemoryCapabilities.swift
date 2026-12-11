@@ -182,23 +182,6 @@ struct StrataMemorySettings: View {
                 Text("The 16/32/64 MiB shared-memory stages verify file-backed cross-process access and lifecycle. Sparse virtual mapping probes are not physical RAM allocation tests.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            Section("ZN Universal RAM Donor Settings") {
-                HStack {
-                    Label("Host mapping ceiling", systemImage: "gauge")
-                    Spacer()
-                    Text("768 MiB").foregroundStyle(.secondary).monospacedDigit()
-                }
-                HStack {
-                    Label("First Guest heap test", systemImage: "testtube.2")
-                    Spacer()
-                    Text("16 MiB").foregroundStyle(.secondary).monospacedDigit()
-                }
-                Label("Per-game opt-in", systemImage: "checkmark.shield")
-                Text("Enable or disable Donor separately in each game's App Settings. The preference is stored by Guest bundle ID and survives relaunches.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                Text("The current BOTW report has no mapped region or attached Guest heap backing. Do not treat memory footprint growth or sparse virtual mappings as Donor allocation.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
             Section("ZN RAM Donor Runtime") {
                 Button {
                     guard let group = LCSharedUtils.appGroupID(),
