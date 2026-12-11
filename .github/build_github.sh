@@ -87,8 +87,48 @@ widget_bundle_id="${widget_host_id}.LiveWidget"
 /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable LiveWidgetExtension" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/Info.plist"
 mv "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/AltWidgetExtension" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/LiveWidgetExtension"
 
-# Existing Xcode-signed LiveProcess.appex is untouched. Re-sign the changed
-# SideStore framework and widget, then seal the Host app last.
+# Normalize every embedded app extension against the exact archived host
+# identity. The archive may contain multiple extensions (LiveProcess,
+# LaunchAppExtension, ShareExtension, and SideStore's LiveWidget); a single
+# hard-coded widget fix is not sufficient for the installed Team-ID suffix.
+host_bundle_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PACKAGE_APP/Info.plist")
+extension_audit="$RUNNER_TEMP/zn-extension-bundle-id-audit.txt"
+: > "$extension_audit"
+for extension_path in "$PACKAGE_APP"/PlugIns/*.appex; do
+  [[ -d "$extension_path" ]] || continue
+  extension_name=$(basename "$extension_path" .appex)
+  extension_info="$extension_path/Info.plist"
+  current_extension_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$extension_info")
+  if [[ "$current_extension_id" == "$host_bundle_id".* ]]; then
+    expected_extension_id="$current_extension_id"
+  else
+    case "$current_extension_id" in
+      com.kdt.livecontainer.*)
+        extension_suffix="${current_extension_id#com.kdt.livecontainer}"
+        expected_extension_id="${host_bundle_id}${extension_suffix}"
+        ;;
+      *)
+        echo "Cannot safely derive extension bundle ID for $extension_name: $current_extension_id" >&2
+        exit 1
+        ;;
+    esac
+    # Save each Xcode extension's original entitlements before changing its
+    # Info.plist, then re-sign it so the modified bundle remains internally valid.
+    extension_entitlements="$RUNNER_TEMP/zn-${extension_name}-entitlements.plist"
+    codesign -d --entitlements :- "$extension_path" > "$extension_entitlements" 2>/dev/null
+    plutil -lint "$extension_entitlements"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $expected_extension_id" "$extension_info"
+    codesign --force --sign - --entitlements "$extension_entitlements" "$extension_path"
+  fi
+  printf '%s -> %s\n' "$extension_name" "$expected_extension_id" | tee -a "$extension_audit"
+  if [[ "$expected_extension_id" != "$host_bundle_id".* ]]; then
+    echo "Extension bundle ID prefix mismatch: $extension_name ($expected_extension_id)" >&2
+    exit 1
+  fi
+done
+cat "$extension_audit"
+
+# Re-sign the SideStore framework and widget, then seal the Host app last.
 codesign --force --sign - "$PACKAGE_APP/Frameworks/SideStoreApp.framework"
 codesign --force --sign - --entitlements "$WIDGET_ENTITLEMENTS" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex"
 codesign --force --sign - --entitlements "$HOST_ENTITLEMENTS" "$PACKAGE_APP"
