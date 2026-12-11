@@ -54,6 +54,7 @@ static NSTimeInterval znDonorRendezvousDeadline = 0;
         BOOL challengeMatches = endpoint && protocolVersion == 1 &&
             [sessionID isEqualToString:znDonorRendezvousSessionID] &&
             [nonce isEqualToString:znDonorRendezvousNonce] &&
+            znDonorProviderEndpoint == nil &&
             NSDate.date.timeIntervalSince1970 <= znDonorRendezvousDeadline &&
             peerMatches;
         if (challengeMatches) {
