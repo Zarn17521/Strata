@@ -325,8 +325,13 @@ void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
     [znProviderListener resume];
 
     znProviderRendezvousConnection = [[NSXPCConnection alloc] initWithListenerEndpoint:rendezvousEndpoint];
-    znProviderRendezvousConnection.remoteObjectInterface =
+    NSXPCInterface *rendezvousInterface =
         [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorProviderRendezvous)];
+    [rendezvousInterface setClasses:[NSSet setWithObject:NSXPCListenerEndpoint.class]
+                         forSelector:@selector(registerProviderEndpoint:protocolVersion:sessionID:nonce:reply:)
+                       argumentIndex:0
+                             ofReply:NO];
+    znProviderRendezvousConnection.remoteObjectInterface = rendezvousInterface;
     [znProviderRendezvousConnection resume];
     int32_t libraryPID = znProviderRendezvousConnection.processIdentifier;
     znProviderService.expectedClientPID = libraryPID;
