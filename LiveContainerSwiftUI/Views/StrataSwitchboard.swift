@@ -98,6 +98,9 @@ struct StrataSwitchboard: View {
     }
     private func addGame() {
         guard canAddGame, !busy else { return }
+        let defaults = LCUtils.appGroupUserDefault
+        defaults.set(category, forKey: "StrataPendingInstallCategory")
+        defaults.set(apps.map(liveBoardAppKey), forKey: "StrataPendingInstallBaseline")
         controller.stop()
         openManagement()
     }
@@ -455,6 +458,17 @@ struct StrataSwitchboard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("switchboard.gameTile." + key)
+        .onDrag { NSItemProvider(object: key as NSString) }
+        .onDrop(of: ["public.text"], isTargeted: nil) { providers in
+            guard let provider = providers.first else { return false }
+            _ = provider.loadObject(ofClass: NSString.self) { object, _ in
+                guard let source = object as? String else { return }
+                DispatchQueue.main.async {
+                    StrataLauncherOrder.place(source, relativeTo: key, after: false, all: apps)
+                }
+            }
+            return true
+        }
 
     }
 
