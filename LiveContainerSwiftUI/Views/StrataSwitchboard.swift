@@ -218,9 +218,11 @@ struct StrataSwitchboard: View {
                     .padding(.vertical, 14)
 
                     if controller.connected {
-                        HStack(spacing: 18) {
-                            Text("\\(controller.detailsLabel)  Options")
-                            Text("\\(controller.confirmLabel)  Open")
+                        HStack(spacing: 14) {
+                            Text("\(controller.confirmLabel)  Play")
+                            Text("\(controller.backLabel)  Back")
+                            Text("\(controller.detailsLabel)  Option")
+                            Text("\(controller.favoriteLabel)  Favorite")
                         }
                         .font(.caption)
                         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -926,7 +928,9 @@ struct StrataSwitchboard: View {
             case .confirm:
                 if selectedKey == addGameKey { addGame() }
                 else if let app = selected { activate(app) }
-            case .details: audio.play(.confirm); if let app = selected { controller.stop(); manage(app) }
+            case .details:
+                audio.play(.confirm)
+                if let app = selected { appOptionsApp = LiveBoardAppearanceSelection(app: app) }
             case .previousSection: changeCategory(-1)
             case .nextSection: changeCategory(1)
             case .back: audio.play(.back); openInterface()
