@@ -47,7 +47,6 @@ struct LiveBoardControllerMappingSettings: View {
     @State private var controllerFocusActive = false
     private let buttons = ["A", "B", "X", "Y", "L", "R", "Menu"]
     private var knownProfiles: [String] { ["Default"] + LiveBoardControllerMapping.profiles().keys.filter { $0 != "Default" }.sorted() }
-    private let focusCount = 13
 
     var body: some View {
         Form {
@@ -99,8 +98,12 @@ struct LiveBoardControllerMappingSettings: View {
         .onChange(of: profile) { _ in revision += 1 }
         .onReceive(NotificationCenter.default.publisher(for: .strataControllerMoveFocus)) { notification in
             guard controllerFocusActive, let direction = notification.object as? String else { return }
-            if direction == "up" { controllerFocusIndex = max(0, controllerFocusIndex - 1) }
-            if direction == "down" { controllerFocusIndex = min(focusCount - 1, controllerFocusIndex + 1) }
+            if direction == "up" {
+                controllerFocusIndex = controllerFocusIndex == 5 ? 3 : max(0, controllerFocusIndex - 1)
+            }
+            if direction == "down" {
+                controllerFocusIndex = controllerFocusIndex == 3 ? 5 : min(12, controllerFocusIndex + 1)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .strataControllerActivateFocus)) { _ in
             controllerFocusActive = true
