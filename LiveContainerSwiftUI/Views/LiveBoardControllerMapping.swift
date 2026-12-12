@@ -43,8 +43,12 @@ struct LiveBoardControllerMappingSettings: View {
     @AppStorage("ZNBetaControllerPlayStationLabels", store: LCUtils.appGroupUserDefault) private var playStationLabels = false
     @State private var profile = "Default"
     @State private var revision = 0
+    @State private var controllerFocusIndex = 0
+    @State private var controllerFocusActive = false
     private let buttons = ["A", "B", "X", "Y", "L", "R", "Menu"]
     private var knownProfiles: [String] { ["Default"] + LiveBoardControllerMapping.profiles().keys.filter { $0 != "Default" }.sorted() }
+    private let focusCount = 13
+
     var body: some View {
         Form {
             Section {
@@ -53,8 +57,11 @@ struct LiveBoardControllerMappingSettings: View {
                     Text("△ □ ○ ×").tag(true)
                 }
                 .pickerStyle(.segmented)
+                .listRowBackground(focusBackground(0))
                 Toggle("Swap A / B", isOn: $swapAB)
+                    .listRowBackground(focusBackground(1))
                 Toggle("Swap X / Y", isOn: $swapXY)
+                    .listRowBackground(focusBackground(2))
             } header: {
                 Text("Default button mapping")
             } footer: {
@@ -62,16 +69,19 @@ struct LiveBoardControllerMappingSettings: View {
             }
             Section("Controller profile") {
                 Picker("Profile", selection: $profile) { ForEach(knownProfiles, id: \.self) { Text($0).tag($0) } }
+                    .listRowBackground(focusBackground(3))
                 TextField("Controller vendor name", text: Binding(get: { profile == "Default" ? "" : profile }, set: { profile = $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Default" : String($0.prefix(64)) }))
                     .textInputAutocapitalization(.words)
+                    .listRowBackground(focusBackground(4))
                 Text("A controller uses the profile matching its GameController vendor name. Create a separate name for each model; use Default as the fallback.").font(.footnote).foregroundStyle(.secondary)
             }
             Section {
-                ForEach(buttons, id: \.self) { button in
+                ForEach(Array(buttons.enumerated()), id: \.element) { index, button in
                     Picker(buttonTitle(button), selection: actionBinding(button)) {
                         Text(defaultTitle(button)).tag("")
                         ForEach(LiveBoardControllerMapping.actions, id: \.self) { Text(LiveBoardControllerMapping.title($0)).tag($0) }
                     }
+                    .listRowBackground(focusBackground(5 + index))
                 }
             } header: {
                 Text("Library buttons")
@@ -81,12 +91,56 @@ struct LiveBoardControllerMappingSettings: View {
             Section {
                 Button("Restore this profile") { LiveBoardControllerMapping.remove(profile); revision += 1 }
                     .disabled(LiveBoardControllerMapping.profiles()[profile] == nil)
+                    .listRowBackground(focusBackground(12))
             }
         }
         .navigationTitle("Controller Mapping")
         .onChange(of: profile) { _ in revision += 1 }
-        .id(revision)
+        .onReceive(NotificationCenter.default.publisher(for: .strataControllerMoveFocus)) { notification in
+            guard controllerFocusActive, let direction = notification.object as? String else { return }
+            if direction == "up" { controllerFocusIndex = max(0, controllerFocusIndex - 1) }
+            if direction == "down" { controllerFocusIndex = min(focusCount - 1, controllerFocusIndex + 1) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .strataControllerActivateFocus)) { _ in
+            controllerFocusActive = true
+            activateFocusedControl()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .strataControllerDeactivateFocus)) { _ in
+            controllerFocusActive = false
+        }
     }
+
+    private func focusBackground(_ index: Int) -> Color {
+        controllerFocusActive && controllerFocusIndex == index ? Color.accentColor.opacity(0.20) : Color.clear
+    }
+
+    private func activateFocusedControl() {
+        switch controllerFocusIndex {
+        case 0: playStationLabels.toggle()
+        case 1: swapAB.toggle()
+        case 2: swapXY.toggle()
+        case 3:
+            let profiles = knownProfiles
+            if !profiles.isEmpty {
+                let current = profiles.firstIndex(of: profile) ?? 0
+                profile = profiles[(current + 1) % profiles.count]
+            }
+        case 5...11:
+            let button = buttons[controllerFocusIndex - 5]
+            let actions = [""] + LiveBoardControllerMapping.actions
+            let current = actionBinding(button).wrappedValue
+            let index = actions.firstIndex(of: current) ?? 0
+            actionBinding(button).wrappedValue = actions[(index + 1) % actions.count]
+        case 12:
+            if LiveBoardControllerMapping.profiles()[profile] != nil {
+                LiveBoardControllerMapping.remove(profile)
+                revision += 1
+            }
+        default:
+            break // Text entry remains available through the on-screen keyboard.
+        }
+    }
+
     private func buttonTitle(_ button: String) -> String {
         guard playStationLabels else { return button }
         switch button {
