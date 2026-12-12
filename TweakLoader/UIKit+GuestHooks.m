@@ -85,6 +85,7 @@ static NSString *ZNGuestMB(uint64_t bytes) {
 
 static NSString *ZNGuestDonorStatusText(void) {
     NSString *groupPath = [NSUserDefaults lcAppGroupPath];
+    if (!groupPath.length) return @"Status unavailable";
     NSString *statusPath = [groupPath stringByAppendingPathComponent:@"Library/StrataDiagnostics/donor-runtime-status.json"];
     NSDictionary *report = [NSDictionary dictionaryWithContentsOfFile:statusPath];
     if (!report) {
