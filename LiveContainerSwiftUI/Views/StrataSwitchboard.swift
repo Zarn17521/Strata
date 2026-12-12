@@ -45,6 +45,7 @@ struct StrataSwitchboard: View {
     @State private var appSettingsApp: LiveBoardAppearanceSelection?
     @Environment(\.scenePhase) private var phase
     @State private var batteryLevel = UIDevice.current.batteryLevel
+    @State private var batteryState = UIDevice.current.batteryState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var libraries: [String: LiveBoardModeLibrary] { LiveBoardLibraryCache.decode(savedLibrary) }
     @AppStorage(LiveBoardSharedCategories.enabledKey, store: LCUtils.appGroupUserDefault) private var universalCategories = true
@@ -468,7 +469,7 @@ struct StrataSwitchboard: View {
                     .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(foreground.opacity(0.16), lineWidth: 1))
             }
             .buttonStyle(.plain)
-            Text("Add Game")
+            Text("Add")
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(foreground)
                 .lineLimit(1)
@@ -583,9 +584,6 @@ struct StrataSwitchboard: View {
                     app: app, visible: filtered, all: apps,
                     categories: library.categories, current: library.assignments[key]
                 ) { value in update { $0.assignments[key] = value } }
-                Button("Hide", systemImage: "eye.slash") {
-                    perform { update { _ = $0.hidden.insert(key) } }
-                }
     }
 
     private var statusBar: some View {
@@ -608,15 +606,43 @@ struct StrataSwitchboard: View {
                 }
                 Image(systemName: "cellularbars").font(.system(size: 13, weight: .medium)).accessibilityLabel("Cellular signal")
                 Image(systemName: "wifi").font(.system(size: 14, weight: .medium)).accessibilityLabel("Wi-Fi")
-                Image(systemName: batterySymbol).font(.system(size: 16, weight: .medium)).accessibilityLabel("Battery").accessibilityIdentifier("switchboard.status.battery")
+                Image(systemName: controller.connected ? "gamecontroller.fill" : "gamecontroller")
+                    .font(.system(size: 15, weight: .medium))
+                    .overlay(alignment: .topTrailing) {
+                        if !controller.connected {
+                            Image(systemName: "xmark").font(.system(size: 8, weight: .black)).offset(x: 3, y: -3)
+                        }
+                    }
+                    .accessibilityLabel(controller.connected ? "Controller connected" : "Controller disconnected")
+                    .accessibilityIdentifier("switchboard.status.controller")
+                Image(systemName: batterySymbol).font(.system(size: 16, weight: .medium)).accessibilityLabel("Battery")
+                if batteryLevel >= 0 {
+                    Text("\(Int((batteryLevel * 100).rounded()))%")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .accessibilityIdentifier("switchboard.status.batteryPercent")
+                }
+                if batteryState == .charging || batteryState == .full {
+                    Image(systemName: "bolt.fill").font(.system(size: 10, weight: .bold))
+                        .accessibilityLabel(batteryState == .full ? "Battery full" : "Charging")
+                }
             }
             .foregroundStyle(foreground.opacity(0.88))
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(buttonSurface.opacity(0.75), in: Capsule())
             .accessibilityElement(children: .contain).accessibilityIdentifier("switchboard.status")
         }
-        .onAppear { UIDevice.current.isBatteryMonitoringEnabled = true; batteryLevel = UIDevice.current.batteryLevel }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in batteryLevel = UIDevice.current.batteryLevel }
+        .onAppear {
+            UIDevice.current.isBatteryMonitoringEnabled = true
+            batteryLevel = UIDevice.current.batteryLevel
+            batteryState = UIDevice.current.batteryState
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in
+            batteryLevel = UIDevice.current.batteryLevel
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in
+            batteryState = UIDevice.current.batteryState
+        }
     }
     private var batterySymbol: String {
         guard batteryLevel >= 0 else { return "battery.100" }
@@ -709,7 +735,7 @@ struct StrataSwitchboard: View {
     private var categoryStrip: some View {
         // The library is intentionally split into Games and Apps; there is no All view.
         HStack(spacing: 18) {
-            ForEach(["Game", "App"], id: \.self) { value in
+            ForEach(library.categories, id: \.self) { value in
                 Button(value) {
                     category = value
                     reconcileSelection(filtered.map(liveBoardAppKey))
