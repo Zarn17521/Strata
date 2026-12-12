@@ -387,9 +387,23 @@ struct LiveBoardCategorySettings: View {
             }
         }
         .navigationTitle("Categories")
+        .onAppear { assignDefaultsIfNeeded() }
         .alert("Category", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("OK") { errorMessage = nil }
         } message: { Text(errorMessage ?? "") }
+    }
+
+    private func assignDefaultsIfNeeded() {
+        var state = library
+        var changed = false
+        for app in apps {
+            let key = liveBoardAppKey(app)
+            if state.assignments[key] == nil {
+                state.assignments[key] = defaultCategory(for: app)
+                changed = true
+            }
+        }
+        if changed { store(state) }
     }
 
     private func defaultCategory(for app: LCAppModel) -> String {
