@@ -23,7 +23,7 @@ struct StrataSwitchboard: View {
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
     @State private var selectedKey = ""
     @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
-    @State private var category: String? = "Game"
+    @State private var category = "Game"
     @State private var editingLibrary = false
     @State private var newCategory = ""
     @State private var visible = false
@@ -77,7 +77,7 @@ struct StrataSwitchboard: View {
     private var filtered: [LCAppModel] {
         let state = library
         let ordered = StrataLauncherOrder.apply(apps, order: launcherOrder)
-        return ordered.filter { !state.hidden.contains(liveBoardAppKey($0)) && (category == nil || state.assignments[liveBoardAppKey($0)] == category) }
+        return ordered.filter { !state.hidden.contains(liveBoardAppKey($0)) && state.assignments[liveBoardAppKey($0)] == category }
     }
     private var selected: LCAppModel? {
         if selectedKey == addGameKey { return nil }
