@@ -673,50 +673,50 @@ struct StrataSwitchboard: View {
     }
 
     @ViewBuilder private func appOptionsSheet(_ selection: LiveBoardAppearanceSelection) -> some View {
-        let content = NavigationView {
-            ZStack {
-                background.ignoresSafeArea()
-                Form {
-                    Section {
-                        HStack(spacing: 14) {
-                            LiveBoardIconImage(app: selection.app, dark: darkMode)
-                                .frame(width: 58, height: 58)
-                                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(customization.name(selection.app))
-                                    .font(.title3.weight(.bold))
-                                Text("GAME & APP CONTROLS")
-                                    .font(.caption2.weight(.semibold))
-                                    .tracking(1.1)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.vertical, 8)
-                        .listRowBackground(buttonSurface.opacity(0.55))
-                    }
+        let panel = VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                LiveBoardIconImage(app: selection.app, dark: darkMode)
+                    .frame(width: 48, height: 48)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(customization.name(selection.app))
+                        .font(.headline.weight(.bold))
+                        .lineLimit(1)
+                    Text("GAME & APP CONTROLS")
+                        .font(.caption2.weight(.bold))
+                        .tracking(1.0)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Button("Done") { closeAppOptions() }
+                    .font(.subheadline.weight(.bold))
+            }
+            Divider().overlay(foreground.opacity(0.12))
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 10) {
                     appOptions(selection.app, perform: { action in
                         closeAppOptions(then: action)
                     })
                 }
-                .background(background)
-                .tint(darkMode ? .white : .black)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .navigationTitle("App Controls")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { closeAppOptions() }
-                }
-            }
-        }.navigationViewStyle(.stack)
-            .preferredColorScheme(darkMode ? .dark : .light)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(background.ignoresSafeArea())
+        .preferredColorScheme(darkMode ? .dark : .light)
+
         if #available(iOS 16.4, *) {
-            content.presentationDetents([.height(340)]).presentationDragIndicator(.visible).presentationCornerRadius(24).liveBoardGlass(radius: 24)
+            panel.presentationDetents([.height(300)])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(22)
+                .liveBoardGlass(radius: 22)
         } else if #available(iOS 16.0, *) {
-            content.presentationDetents([.medium, .large]).presentationDragIndicator(.visible).liveBoardGlass(radius: 24)
+            panel.presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+                .liveBoardGlass(radius: 22)
         } else {
-            content.liveBoardGlass(radius: 24)
+            panel.liveBoardGlass(radius: 22)
         }
     }
 
