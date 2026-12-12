@@ -135,9 +135,10 @@ jobs:
           hooks = Path("TweakLoader/UIKit+GuestHooks.m").read_text()
           assert "StrataMemoryOverlay.shared.apply()" not in launcher
           assert "StrataMemoryOverlay.shared.apply()" not in settings
-          assert "ZNGuestHUDStart()" not in hooks
-          assert "ZN HUD" not in settings and "ZN HUD" not in home
-          print("PASS: ZN HUD and floating memory overlay remain detached from the launcher and guest runtime.")
+          assert "if (ZNGuestHUDEnabled()) ZNGuestHUDStart();" in hooks
+          assert 'Entry(id: "znhud", title: "ZN HUD"' in settings
+          assert "Donor Status = %@" in hooks and "Available RAM = 4 GB /" not in hooks
+          print("PASS: opt-in guest HUD reports live FPS, RAM headroom and Donor status; host overlay remains detached.")
           assert "prepare_zn_icon.py" not in Path(".github/build_github.sh").read_text()
           assert "ZNInstallStandaloneHUD" not in guest
           assert "ZNCompactPerformanceHUD.h" not in guest
