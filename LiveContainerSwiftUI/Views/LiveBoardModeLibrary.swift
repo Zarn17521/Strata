@@ -334,7 +334,7 @@ struct LiveBoardCategorySettings: View {
                     let key = liveBoardAppKey(app)
                     HStack(spacing: 10) {
                         Text(LiveBoardAppCustomization.shared.name(app))
-                            .fontWeight(.semibold)
+                            .font(.system(size: 15, weight: .semibold))
                             .lineLimit(1)
                         Spacer(minLength: 8)
                         Picker("Category", selection: Binding(
