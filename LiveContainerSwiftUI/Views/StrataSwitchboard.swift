@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import Darwin
+import UniformTypeIdentifiers
 
 struct StrataSwitchboard: View {
     let apps: [LCAppModel]
@@ -459,11 +460,11 @@ struct StrataSwitchboard: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("switchboard.gameTile." + key)
         .onDrag { NSItemProvider(object: key as NSString) }
-        .onDrop(of: ["public.text"], isTargeted: nil) { providers in
+        .onDrop(of: [UTType.text], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: NSString.self) { object, _ in
                 guard let source = object as? String else { return }
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     StrataLauncherOrder.place(source, relativeTo: key, after: false, all: apps)
                 }
             }
