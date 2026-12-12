@@ -13,7 +13,18 @@ struct LiveBoardModeLibrary: Codable, Equatable {
         categories.append(name); return true
     }
     mutating func removeCategory(_ name: String) {
-        categories.removeAll { $0 == name }; assignments = assignments.filter { $0.value != name }
+        guard name != "Game", name != "App" else { return }
+        categories.removeAll { $0 == name }
+        assignments = assignments.filter { $0.value != name }
+    }
+    mutating func renameCategory(_ oldName: String, to value: String) -> Bool {
+        let name = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard oldName != "Game", oldName != "App", !name.isEmpty, name.count <= 30,
+              !categories.contains(where: { $0 != oldName && $0.caseInsensitiveCompare(name) == .orderedSame }) else { return false }
+        guard categories.contains(oldName) else { return false }
+        categories[categories.firstIndex(of: oldName)!] = name
+        for key in assignments.keys where assignments[key] == oldName { assignments[key] = name }
+        return true
     }
 }
 
@@ -105,13 +116,24 @@ struct LiveBoardModeLibrary: Codable, Equatable {
     }
     private static func normalized(_ source: LiveBoardModeLibrary) -> LiveBoardModeLibrary {
         var result = source
-        result.categories = ["Game", "App"]
+        var categories = ["Game", "App"]
+        for name in source.categories {
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, trimmed.count <= 30,
+                  !categories.contains(where: { $0.caseInsensitiveCompare(trimmed) == .orderedSame }) else { continue }
+            categories.append(trimmed)
+        }
+        result.categories = categories
         var assignments: [String: String] = [:]
         for (key, value) in source.assignments {
-            switch value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            switch trimmed.lowercased() {
             case "game", "games", "port", "ports": assignments[key] = "Game"
             case "app", "apps", "tool", "tools": assignments[key] = "App"
-            default: break
+            default:
+                if let category = categories.first(where: { $0.caseInsensitiveCompare(trimmed) == .orderedSame }) {
+                    assignments[key] = category
+                }
             }
         }
         result.assignments = assignments
