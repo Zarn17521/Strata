@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import Darwin
 import UniformTypeIdentifiers
+import Network
 
 struct StrataSwitchboard: View {
     let apps: [LCAppModel]
@@ -18,6 +19,7 @@ struct StrataSwitchboard: View {
     var launchInGameModeWithJIT: ((LCAppModel) -> Void)? = nil
     var launchWithMetalHUD: ((LCAppModel) -> Void)? = nil
     @StateObject private var controller = LiveBoardControllerInput()
+    @StateObject private var networkStatus = LiveBoardNetworkStatus()
     @StateObject private var artwork = LiveBoardArtworkStore()
     @ObservedObject private var customization = LiveBoardAppCustomization.shared
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
@@ -234,6 +236,19 @@ struct StrataSwitchboard: View {
     var body: some View {
         GeometryReader { geo in
             switchboardMainView(geo)
+                .overlay {
+                    if let selection = appOptionsApp {
+                        ZStack {
+                            Color.black.opacity(0.38).ignoresSafeArea().contentShape(Rectangle())
+                                .onTapGesture { closeAppOptions() }
+                            appOptionsSheet(selection)
+                                .frame(width: min(geo.size.width - 40, 430),
+                                       height: min(geo.size.height - 56, 430))
+                                .transition(.scale(scale: 0.96).combined(with: .opacity))
+                        }
+                        .zIndex(50)
+                    }
+                }
         }
         // Keep the same SwiftUI hierarchy while the window rotates.
         // Recreating the root here tears down the old orientation observer,
@@ -365,9 +380,6 @@ struct StrataSwitchboard: View {
         // Present App Options from the stable root host, not from an individual
         // game tile. Landscape's horizontal shelf can recycle/re-layout tiles
         // while the Option button is presenting the sheet.
-        .sheet(item: $appOptionsApp, onDismiss: bind) { selection in
-            appOptionsSheet(selection)
-        }
         .alert("Artwork", isPresented: Binding(get: { artworkError != nil }, set: { if !$0 { artworkError = nil } })) { Button("OK") { artworkError = nil } } message: { Text(artworkError ?? "") }
         .onChange(of: canAddGame) { _ in reconcileSelection(filtered.map(liveBoardAppKey)) }
         .sheet(isPresented: $editingLibrary, onDismiss: bind) {
