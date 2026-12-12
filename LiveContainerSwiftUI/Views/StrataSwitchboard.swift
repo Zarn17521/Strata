@@ -670,7 +670,7 @@ struct StrataSwitchboard: View {
             .preferredColorScheme(darkMode ? .dark : .light)
             .fontWeight(.bold)
         if #available(iOS 16.4, *) {
-            content.presentationDetents([.height(340), .large]).presentationDragIndicator(.visible).presentationCornerRadius(24).liveBoardGlass(radius: 24)
+            content.presentationDetents([.height(340)]).presentationDragIndicator(.visible).presentationCornerRadius(24).liveBoardGlass(radius: 24)
         } else if #available(iOS 16.0, *) {
             content.presentationDetents([.medium, .large]).presentationDragIndicator(.visible).liveBoardGlass(radius: 24)
         } else {
