@@ -23,7 +23,8 @@ struct LiveBoardModeLibrary: Codable, Equatable {
               !categories.contains(where: { $0 != oldName && $0.caseInsensitiveCompare(name) == .orderedSame }) else { return false }
         guard categories.contains(oldName) else { return false }
         categories[categories.firstIndex(of: oldName)!] = name
-        for key in assignments.keys where assignments[key] == oldName { assignments[key] = name }
+        let assignedKeys = assignments.compactMap { $0.value == oldName ? $0.key : nil }
+        for key in assignedKeys { assignments[key] = name }
         return true
     }
 }
@@ -348,9 +349,9 @@ struct LiveBoardCategorySettings: View {
                 TextField("Category name", text: $newCategory)
                     .textInputAutocapitalization(.words)
                 Button("Add Category", systemImage: "plus") {
-                    let value = newCategory
-                    update { _ = $0.addCategory(value) }
-                    if library.categories.contains(where: { $0.caseInsensitiveCompare(value.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame }) {
+                    var state = library
+                    if state.addCategory(newCategory) {
+                        store(state)
                         newCategory = ""
                     } else {
                         errorMessage = "Category name is empty, too long, or already exists."
