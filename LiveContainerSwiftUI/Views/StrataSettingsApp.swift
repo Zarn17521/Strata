@@ -81,9 +81,11 @@ struct StrataSettingsApp: View {
     private var matches: [Entry] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return entries }
-        // Keep these destinations implemented, but temporarily omit them from the Settings index.
-        let hiddenRows: Set<String> = ["recentgames", "sources", "tweaks", "identity"]
-        return entries.filter { !hiddenRows.contains($0.id) && ($0.title.localizedCaseInsensitiveContains(text) || $0.keywords.localizedCaseInsensitiveContains(text) || $0.section.localizedCaseInsensitiveContains(text)) }
+        return entries.filter {
+            $0.title.localizedCaseInsensitiveContains(text)
+                || $0.keywords.localizedCaseInsensitiveContains(text)
+                || $0.section.localizedCaseInsensitiveContains(text)
+        }
     }
 
     @State private var selectedID: String? = "jit"
@@ -153,27 +155,48 @@ struct StrataSettingsApp: View {
     }
 
     private var detailPane: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                if let entry = entries.first(where: { $0.id == selectedID }) {
-                    Image(systemName: entry.symbol).foregroundStyle(entry.tint)
-                    Text(entry.title).font(.title2.weight(.bold))
-                } else { Text("Settings").font(.title2.weight(.bold)) }
-                Spacer()
-            }.padding(.horizontal, 22).padding(.vertical, 18)
-            Divider()
-            Group {
-                if let selectedID, entries.contains(where: { $0.id == selectedID }) {
+        Group {
+            if let selectedID,
+               ["storage", "runtime", "framegen"].contains(selectedID),
+               entries.contains(where: { $0.id == selectedID }) {
+                // These screens contain nested NavigationLinks (storage details,
+                // runtime guests/diagnostics/files, and per-app frame-gen settings).
+                // Give them their own stack while keeping the Settings sidebar intact.
+                NavigationView {
                     destination(selectedID).id(selectedID)
-                } else {
-                    VStack(spacing: 12) {
-                        StrataSettingsIcon.image.resizable().frame(width: 68, height: 68)
-                        Text("Choose a setting").font(.title3.weight(.semibold))
-                        Text("Select a category from the left sidebar.").foregroundStyle(.secondary)
-                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
-        }.background(Color(UIColor.secondarySystemGroupedBackground))
+                .navigationViewStyle(StackNavigationViewStyle())
+            } else {
+                VStack(spacing: 0) {
+                    HStack(spacing: 10) {
+                        if let entry = entries.first(where: { $0.id == selectedID }) {
+                            Image(systemName: entry.symbol).foregroundStyle(entry.tint)
+                            Text(entry.title).font(.title2.weight(.bold))
+                        } else {
+                            Text("Settings").font(.title2.weight(.bold))
+                        }
+                        Spacer()
+                    }
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 18)
+                    Divider()
+                    Group {
+                        if let selectedID, entries.contains(where: { $0.id == selectedID }) {
+                            destination(selectedID).id(selectedID)
+                        } else {
+                            VStack(spacing: 12) {
+                                StrataSettingsIcon.image.resizable().frame(width: 68, height: 68)
+                                Text("Choose a setting").font(.title3.weight(.semibold))
+                                Text("Select a category from the left sidebar.").foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .background(Color(UIColor.secondarySystemGroupedBackground))
+            }
+        }
     }
 
     private var languageDetail: some View {
