@@ -12,11 +12,12 @@
 
 static const uint64_t ZNProviderMiB = 1024ull * 1024ull;
 static const uint64_t ZNProviderSystemReserve = 768ull * ZNProviderMiB;
+static const NSInteger ZNProviderMaximumCapacityMiB = 768;
 
 static uint64_t ZNProviderConfiguredCapacity(NSUserDefaults *shared) {
     NSInteger configured = [shared integerForKey:@"ZN_RAM_DONOR_MAX_MIB"];
-    if (configured <= 0) configured = 2048;
-    configured = MAX(128, MIN(configured, 2048));
+    if (configured <= 0) configured = ZNProviderMaximumCapacityMiB;
+    configured = MAX(128, MIN(configured, ZNProviderMaximumCapacityMiB));
     uint64_t physicalCeiling = (NSProcessInfo.processInfo.physicalMemory / 6ull / ZNProviderMiB) * ZNProviderMiB;
     return MIN((uint64_t)configured * ZNProviderMiB, physicalCeiling);
 }
