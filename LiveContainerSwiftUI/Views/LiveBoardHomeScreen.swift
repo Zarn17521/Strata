@@ -430,16 +430,6 @@ struct LiveBoardHomeScreen: View {
                 }
             }
         }
-        .onDrag { NSItemProvider(object: key as NSString) }
-        .onDrop(of: [UTType.text], isTargeted: nil) { providers in
-            guard appMap[key] != nil else { return false }
-            return acceptDrop(providers) { source in
-                guard source != key, appMap[source] != nil else { return }
-                if let folder = openFolder { layout.put(source, in: folder) }
-                else if let id = layout.merge(source, onto: key) { editing = true; showHomeFolder(id) }
-                reconcile()
-            }
-        }
         .accessibilityIdentifier("home.icon.\(key)")
     }
 
