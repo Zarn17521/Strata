@@ -14,7 +14,7 @@ final class LiveBoardControllerInput: ObservableObject {
     @Published private(set) var confirmLabel = "A"
     @Published private(set) var backLabel = "B"
     @Published private(set) var detailsLabel = "X"
-    @Published private(set) var favoriteLabel = "Y"
+    @Published private(set) var nextSectionLabel = "Y"
     var onCommand: ((Command) -> Void)?
 
     // Visual feedback states for custom skin overlay
@@ -105,7 +105,7 @@ final class LiveBoardControllerInput: ObservableObject {
         confirmLabel = playStation ? "×" : "A"
         backLabel = playStation ? "○" : "B"
         detailsLabel = playStation ? "□" : "X"
-        favoriteLabel = playStation ? "△" : "Y"
+        nextSectionLabel = playStation ? "△" : "Y"
     }
     private func detach(_ controller: GCController) {
         guard let profile = controller.extendedGamepad else { return }
