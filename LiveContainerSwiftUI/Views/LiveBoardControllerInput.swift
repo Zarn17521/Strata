@@ -39,6 +39,7 @@ final class LiveBoardControllerInput: ObservableObject {
     private var profileNames: [ObjectIdentifier: String] = [:]
     private var repeatTask: Task<Void, Never>?
     private var heldDirection: Command?
+    private var pressedButtons: Set<String> = []
 
     func start() {
         guard !active else {
@@ -48,6 +49,9 @@ final class LiveBoardControllerInput: ObservableObject {
         active = true
         let center = NotificationCenter.default
         observers = [
+            center.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor [weak self] in self?.refreshButtonLabels() }
+            },
             center.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] notification in
                 guard let controller = notification.object as? GCController else { return }
                 Task { @MainActor [weak self] in self?.attach(controller) }
@@ -66,6 +70,7 @@ final class LiveBoardControllerInput: ObservableObject {
         guard active else { return }
         active = false
         repeatTask?.cancel(); repeatTask = nil; heldDirection = nil
+        pressedButtons.removeAll()
         for (profile, previous) in profiles where Self.owners.object(forKey: profile) === self {
             profile.valueChangedHandler = previous
             Self.owners.removeObject(forKey: profile)
@@ -113,6 +118,7 @@ final class LiveBoardControllerInput: ObservableObject {
         }
         profileNames.removeValue(forKey: ObjectIdentifier(profile))
         repeatTask?.cancel(); heldDirection = nil
+        pressedButtons.removeAll()
         connected = !profiles.isEmpty
     }
     private func handle(_ profile: GCExtendedGamepad, element: GCControllerElement) {
@@ -140,13 +146,29 @@ final class LiveBoardControllerInput: ObservableObject {
         if element === profile.dpad || element === profile.leftThumbstick {
             let pad = element === profile.dpad ? profile.dpad : profile.leftThumbstick
             updateDirection(x: pad.xAxis.value, y: pad.yAxis.value)
-        } else if element === profile.buttonA, profile.buttonA.isPressed { dispatch(button: "A", fallback: .confirm, profile: profile) }
-        else if element === profile.buttonB, profile.buttonB.isPressed { dispatch(button: "B", fallback: .back, profile: profile) }
-        else if element === profile.buttonX, profile.buttonX.isPressed { dispatch(button: "X", fallback: .details, profile: profile) }
-        else if element === profile.buttonY, profile.buttonY.isPressed { dispatch(button: "Y", fallback: .favorite, profile: profile) }
-        else if element === profile.leftShoulder, profile.leftShoulder.isPressed { onCommand?(.previousSection) }
-        else if element === profile.rightShoulder, profile.rightShoulder.isPressed { onCommand?(.nextSection) }
-        else if element === profile.buttonMenu, profile.buttonMenu.isPressed { onCommand?(.details) }
+        } else if element === profile.buttonA {
+            dispatchEdge(button: "A", pressed: profile.buttonA.isPressed, fallback: .confirm, profile: profile)
+        } else if element === profile.buttonB {
+            dispatchEdge(button: "B", pressed: profile.buttonB.isPressed, fallback: .back, profile: profile)
+        } else if element === profile.buttonX {
+            dispatchEdge(button: "X", pressed: profile.buttonX.isPressed, fallback: .details, profile: profile)
+        } else if element === profile.buttonY {
+            dispatchEdge(button: "Y", pressed: profile.buttonY.isPressed, fallback: .favorite, profile: profile)
+        } else if element === profile.leftShoulder {
+            dispatchEdge(button: "L", pressed: profile.leftShoulder.isPressed, fallback: .previousSection, profile: profile)
+        } else if element === profile.rightShoulder {
+            dispatchEdge(button: "R", pressed: profile.rightShoulder.isPressed, fallback: .nextSection, profile: profile)
+        } else if element === profile.buttonMenu {
+            dispatchEdge(button: "Menu", pressed: profile.buttonMenu.isPressed, fallback: .details, profile: profile)
+        }
+    }
+    private func dispatchEdge(button: String, pressed: Bool, fallback: Command, profile: GCExtendedGamepad) {
+        if pressed {
+            guard pressedButtons.insert(button).inserted else { return }
+            dispatch(button: button, fallback: fallback, profile: profile)
+        } else {
+            pressedButtons.remove(button)
+        }
     }
     private func dispatch(button: String, fallback: Command, profile: GCExtendedGamepad) {
         let profileName = profileNames[ObjectIdentifier(profile)] ?? "Default"
