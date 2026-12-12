@@ -620,14 +620,16 @@ struct StrataSwitchboard: View {
                 }
                 Image(systemName: "cellularbars").font(.system(size: 13, weight: .medium)).accessibilityLabel("Cellular signal")
                 Image(systemName: "wifi").font(.system(size: 14, weight: .medium)).accessibilityLabel("Wi-Fi")
-                Image(systemName: controller.connected ? "gamecontroller.fill" : "gamecontroller")
+                Image(systemName: "bluetooth")
                     .font(.system(size: 15, weight: .medium))
                     .overlay(alignment: .topTrailing) {
                         if !controller.connected {
                             Image(systemName: "xmark").font(.system(size: 8, weight: .black)).offset(x: 3, y: -3)
+                        } else {
+                            Image(systemName: "gamecontroller.fill").font(.system(size: 7, weight: .bold)).offset(x: 4, y: 4)
                         }
                     }
-                    .accessibilityLabel(controller.connected ? "Controller connected" : "Controller disconnected")
+                    .accessibilityLabel(controller.connected ? "Bluetooth controller connected" : "Bluetooth controller disconnected")
                     .accessibilityIdentifier("switchboard.status.controller")
                 Image(systemName: batterySymbol).font(.system(size: 16, weight: .medium)).accessibilityLabel("Battery")
                 if batteryLevel >= 0 {
