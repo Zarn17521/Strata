@@ -4,13 +4,13 @@ import GameController
 /// Launcher-only mappings. Guest apps keep their native GameController input unchanged.
 enum LiveBoardControllerMapping {
     static let storageKey = "LiveBoardControllerProfiles"
-    static let actions = ["confirm", "back", "details", "favorite", "previousSection", "nextSection"]
+    static let actions = ["confirm", "back", "details", "previousSection", "nextSection"]
     static func title(_ action: String) -> String {
         switch action {
         case "confirm": return "Confirm"
         case "back": return "Back"
         case "details": return "Options"
-        case "favorite": return "Favorite"
+        case "favorite": return "Next category"
         case "previousSection": return "Previous category"
         default: return "Next category"
         }
@@ -104,7 +104,7 @@ struct LiveBoardControllerMappingSettings: View {
         case "A": return swapAB ? "Back (A/B swap)" : "Confirm (A/B swap)"
         case "B": return swapAB ? "Confirm (A/B swap)" : "Back (A/B swap)"
         case "X": return swapXY ? "Favorite (X/Y swap)" : "Options (X/Y swap)"
-        case "Y": return swapXY ? "Options (X/Y swap)" : "Favorite (X/Y swap)"
+        case "Y": return swapXY ? "Options (X/Y swap)" : "Next category (X/Y swap)"
         case "L": return "Previous category"
         case "R": return "Next category"
         default: return "Options"
