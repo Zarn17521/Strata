@@ -90,6 +90,7 @@ struct StrataSettingsApp: View {
     }
 
     @State private var selectedID: String? = "jit"
+    @State private var controllerFocus = "sidebar"
 
     var body: some View {
         GeometryReader { geometry in
@@ -97,6 +98,7 @@ struct StrataSettingsApp: View {
                 sidebar.frame(width: geometry.size.width * 0.5)
                 Rectangle().fill(Color.primary.opacity(0.22)).frame(width: 1).padding(.vertical, 18).accessibilityHidden(true)
                 detailPane.frame(width: max(0, geometry.size.width * 0.5 - 1)).frame(maxHeight: .infinity)
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(controllerFocus == "detail" ? Color.accentColor.opacity(0.9) : Color.clear, lineWidth: 2).padding(3).allowsHitTesting(false))
             }
             .background(Color(UIColor.systemGroupedBackground))
         }
@@ -235,12 +237,25 @@ struct StrataSettingsApp: View {
             let ids = entries.map { $0.id }
             let index = ids.firstIndex(of: selectedID ?? "") ?? 0
             switch command {
-            case .up, .left:
-                selectedID = ids[max(0, index - 1)]
-            case .down, .right:
-                selectedID = ids[min(ids.count - 1, index + 1)]
+            case .up:
+                if controllerFocus == "sidebar" {
+                    selectedID = ids[max(0, index - 1)]
+                } else {
+                    NotificationCenter.default.post(name: .strataControllerMoveFocus, object: "up")
+                }
+            case .down:
+                if controllerFocus == "sidebar" {
+                    selectedID = ids[min(ids.count - 1, index + 1)]
+                } else {
+                    NotificationCenter.default.post(name: .strataControllerMoveFocus, object: "down")
+                }
+            case .left:
+                controllerFocus = "sidebar"
+            case .right, .confirm:
+                controllerFocus = "detail"
+                NotificationCenter.default.post(name: .strataControllerActivateFocus, object: selectedID)
             case .back:
-                close()
+                if controllerFocus == "detail" { controllerFocus = "sidebar" } else { close() }
             default:
                 break
             }
