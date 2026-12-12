@@ -420,14 +420,21 @@ struct StrataSwitchboard: View {
             .tabViewStyle(.page(indexDisplayMode: .never))
             .accessibilityIdentifier("switchboard.portraitPages")
         } else {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .center, spacing: 22) {
-                    ForEach(items, id: \.self) { app in appTile(app, iconSide: iconSide) }
-                    if canAddGame { addGameTile(iconSide: iconSide) }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .center, spacing: 22) {
+                        ForEach(items, id: \.self) { app in appTile(app, iconSide: iconSide).id(liveBoardAppKey(app)) }
+                        if canAddGame { addGameTile(iconSide: iconSide).id(addGameKey) }
+                    }
+                    .padding(.horizontal, max(18, (width - iconSide) / 2))
+                    .frame(minHeight: max(190, iconSide + 54))
+                    .animation(.spring(response: 0.38, dampingFraction: 0.78), value: launcherOrder)
                 }
-                .padding(.horizontal, max(18, (width - iconSide) / 2))
-                .frame(minHeight: max(190, iconSide + 54))
-                .animation(.spring(response: 0.38, dampingFraction: 0.78), value: launcherOrder)
+                .onAppear { if !selectedKey.isEmpty { proxy.scrollTo(selectedKey, anchor: .center) } }
+                .onChange(of: selectedKey) { key in
+                    guard !key.isEmpty else { return }
+                    withAnimation(.easeInOut(duration: 0.22)) { proxy.scrollTo(key, anchor: .center) }
+                }
             }
             .accessibilityIdentifier("switchboard.gameShelf")
         }
@@ -471,18 +478,6 @@ struct StrataSwitchboard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("switchboard.gameTile." + key)
-        .onDrag { NSItemProvider(object: key as NSString) }
-        .onDrop(of: [UTType.text], isTargeted: nil) { providers in
-            guard let provider = providers.first else { return false }
-            _ = provider.loadObject(ofClass: NSString.self) { object, _ in
-                guard let source = object as? String else { return }
-                Task { @MainActor in
-                    StrataLauncherOrder.place(source, relativeTo: key, after: false, all: apps)
-                }
-            }
-            return true
-        }
-
     }
 
     private func addGameTile(iconSide: CGFloat) -> some View {
@@ -607,10 +602,6 @@ struct StrataSwitchboard: View {
                 Button("Search cover on SteamGridDB", systemImage: "sparkles") {
                     perform { onlineArtwork = StrataArtworkOnlineRequest(key: key, title: customization.name(app), kind: .cover, mode: "switchboard"); controller.stop() }
                 }
-                StrataArrangeMenus(
-                    app: app, visible: filtered, all: apps,
-                    categories: library.categories, current: library.assignments[key]
-                ) { value in update { $0.assignments[key] = value } }
     }
 
     private var statusBar: some View {
@@ -625,26 +616,34 @@ struct StrataSwitchboard: View {
                 .accessibilityIdentifier("switchboard.libraryWordmark")
             Spacer(minLength: 12)
             HStack(spacing: 9) {
-                TimelineView(.periodic(from: .now, by: 30)) { context in
+                TimelineView(.periodic(from: .now, by: 1)) { context in
                     Text(context.date.formatted(date: .omitted, time: .shortened))
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .accessibilityIdentifier("switchboard.status.time")
                 }
-                Image(systemName: "cellularbars").font(.system(size: 13, weight: .medium)).accessibilityLabel("Cellular signal")
-                Image(systemName: "wifi").font(.system(size: 14, weight: .medium)).accessibilityLabel("Wi-Fi")
-                Image(systemName: "bluetooth")
-                    .font(.system(size: 15, weight: .medium))
+                if networkStatus.cellularAvailable {
+                    Image(systemName: "cellularbars").font(.system(size: 13, weight: .medium)).accessibilityLabel("Cellular data available")
+                }
+                Image(systemName: networkStatus.wifiAvailable ? "wifi" : "wifi.slash")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(networkStatus.wifiAvailable ? foreground.opacity(0.88) : foreground.opacity(0.38))
+                    .accessibilityLabel(networkStatus.wifiAvailable ? "Wi-Fi connected" : "Wi-Fi not connected")
+                Image(systemName: controller.connected ? "gamecontroller.fill" : "bluetooth")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(controller.connected ? Color.green : foreground.opacity(0.88))
                     .overlay(alignment: .topTrailing) {
                         if !controller.connected {
                             Image(systemName: "xmark").font(.system(size: 8, weight: .black)).offset(x: 3, y: -3)
-                        } else {
-                            Image(systemName: "gamecontroller.fill").font(.system(size: 7, weight: .bold)).offset(x: 4, y: 4)
                         }
                     }
                     .accessibilityLabel(controller.connected ? "Bluetooth controller connected" : "Bluetooth controller disconnected")
                     .accessibilityIdentifier("switchboard.status.controller")
-                Image(systemName: batterySymbol).font(.system(size: 16, weight: .medium)).accessibilityLabel("Battery").accessibilityIdentifier("switchboard.status.battery")
+                Image(systemName: batterySymbol)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(controller.connected ? Color.green : foreground.opacity(0.88))
+                    .accessibilityLabel("Battery")
+                    .accessibilityIdentifier("switchboard.status.battery")
                 if batteryLevel >= 0 {
                     Text("\(Int((batteryLevel * 100).rounded()))%")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
