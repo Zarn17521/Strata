@@ -132,9 +132,9 @@ final class LiveBoardControllerInput: ObservableObject {
         else if element === profile.buttonB, profile.buttonB.isPressed { dispatch(button: "B", fallback: .back, profile: profile) }
         else if element === profile.buttonX, profile.buttonX.isPressed { dispatch(button: "X", fallback: .details, profile: profile) }
         else if element === profile.buttonY, profile.buttonY.isPressed { dispatch(button: "Y", fallback: .favorite, profile: profile) }
-        else if element === profile.leftShoulder, profile.leftShoulder.isPressed { dispatch(fallback: .previousSection) }
-        else if element === profile.rightShoulder, profile.rightShoulder.isPressed { dispatch(fallback: .nextSection) }
-        else if element === profile.buttonMenu, profile.buttonMenu.isPressed { dispatch(fallback: .details) }
+        else if element === profile.leftShoulder, profile.leftShoulder.isPressed { onCommand?(.previousSection) }
+        else if element === profile.rightShoulder, profile.rightShoulder.isPressed { onCommand?(.nextSection) }
+        else if element === profile.buttonMenu, profile.buttonMenu.isPressed { onCommand?(.details) }
     }
     private func dispatch(button: String, fallback: Command, profile: GCExtendedGamepad) {
         let profileName = profileNames[ObjectIdentifier(profile)] ?? "Default"
