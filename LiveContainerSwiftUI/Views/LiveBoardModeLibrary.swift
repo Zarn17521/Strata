@@ -181,7 +181,6 @@ struct StrataArrangeMenus: View {
     let assign: (String?) -> Void
     var body: some View {
         Menu {
-            Button { assign(nil) } label: { if current == nil { Label("All", systemImage: "checkmark") } else { Text("All") } }
             ForEach(["Game", "App"], id: \.self) { value in
                 Button { assign(value) } label: { if current == value { Label(value, systemImage: "checkmark") } else { Text(value) } }
             }

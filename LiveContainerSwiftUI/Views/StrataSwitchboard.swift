@@ -367,7 +367,6 @@ struct StrataSwitchboard: View {
             NavigationView {
                 Form {
                     Section("Categories") {
-                        Text("All")
                         Text("Game")
                         Text("App")
                     }
