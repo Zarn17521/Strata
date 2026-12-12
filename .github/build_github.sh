@@ -1,5 +1,6 @@
 #!/bin/bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'rc=$?; echo "::error::IPA packaging failed at line ${LINENO}: ${BASH_COMMAND} (exit ${rc})" >&2; exit "${rc}"' ERR
 
 ARCHIVE_APP="$archive_path.xcarchive/Products/Applications/LiveContainer.app"
 PACKAGE_APP="Payload/LiveContainer.app"
@@ -24,22 +25,51 @@ ditto "$ARCHIVE_APP" "$PACKAGE_APP"
 METALFG_DEB="$GITHUB_WORKSPACE/Vendor/MetalFG/Binary/com.dnullptr.metalfg_3.0.0_iphoneos-arm64.deb"
 METALFG_WORK="$RUNNER_TEMP/metalfg-3.0.0"
 METALFG_DIR="$PACKAGE_APP/Frameworks/MetalFG-3.0.0"
-test -s "$METALFG_DEB" || { echo "::error::MetalFG 3.0.0 package is missing"; exit 1; }
+test -s "$METALFG_DEB" || { echo "::error::MetalFG 3.0.0 package is missing: $METALFG_DEB"; exit 1; }
 command -v xz >/dev/null 2>&1 || brew install xz
 mkdir -p "$METALFG_WORK/deb" "$METALFG_WORK/root" "$METALFG_DIR"
 (
   cd "$METALFG_WORK/deb"
+  echo "Inspecting MetalFG Debian archive: $METALFG_DEB"
+  ar -t "$METALFG_DEB" | tee "$METALFG_WORK/ar-members.txt"
   ar -x "$METALFG_DEB"
-  test "$(cat debian-binary)" = "2.0"
-  xz --format=lzma -dc data.tar.lzma | tar -xf - -C "$METALFG_WORK/root"
+  test "$(tr -d '\\r\\n' < debian-binary)" = "2.0" || {
+    echo "::error::Unsupported MetalFG Debian package format"
+    exit 1
+  }
+  data_member=$(awk '/^data\\.tar\\./ { print; exit }' "$METALFG_WORK/ar-members.txt")
+  test -n "$data_member" || {
+    echo "::error::MetalFG Debian archive has no data.tar.* member"
+    exit 1
+  }
+  echo "Extracting MetalFG payload member: $data_member"
+  case "$data_member" in
+    *.lzma|*.xz) xz -dc "$data_member" | tar -xf - -C "$METALFG_WORK/root" ;;
+    *.gz) gzip -dc "$data_member" | tar -xf - -C "$METALFG_WORK/root" ;;
+    *.bz2) bzip2 -dc "$data_member" | tar -xf - -C "$METALFG_WORK/root" ;;
+    *.zst) zstd -dc "$data_member" | tar -xf - -C "$METALFG_WORK/root" ;;
+    *.tar) tar -xf "$data_member" -C "$METALFG_WORK/root" ;;
+    *)
+      echo "::error::Unsupported MetalFG data archive compression: $data_member"
+      exit 1
+      ;;
+  esac
 )
-METALFG_PAYLOAD="$METALFG_WORK/root/var/jb"
-METALFG_DYLIB="$METALFG_PAYLOAD/Library/MobileSubstrate/DynamicLibraries/MetalFG.dylib"
-METALFG_PLIST="$METALFG_PAYLOAD/Library/MobileSubstrate/DynamicLibraries/MetalFG.plist"
-METALLIB_SOURCE="$METALFG_WORK/root/var/jb/var/jb/Library/Application Support/MetalFG/default.metallib"
-test -s "$METALFG_DYLIB"
-test -s "$METALFG_PLIST"
-test -s "$METALLIB_SOURCE"
+# Package revisions may place the jailbreak-root prefix at different depths.
+# Resolve payload files by their unique names instead of assuming one layout.
+METALFG_DYLIB=$(find "$METALFG_WORK/root" -type f -name MetalFG.dylib -print -quit)
+METALFG_PLIST=$(find "$METALFG_WORK/root" -type f -name MetalFG.plist -print -quit)
+METALLIB_SOURCE=$(find "$METALFG_WORK/root" -type f -name default.metallib -print -quit)
+for required_file in "$METALFG_DYLIB" "$METALFG_PLIST" "$METALLIB_SOURCE"; do
+  if [[ -z "$required_file" || ! -s "$required_file" ]]; then
+    echo "::error::Required MetalFG payload file was not found or is empty: $required_file"
+    echo "Extracted MetalFG files:"
+    find "$METALFG_WORK/root" -type f -maxdepth 8 -print | head -n 200
+    exit 1
+  fi
+done
+echo "Resolved MetalFG payload:"
+printf '  dylib: %s\\n  plist: %s\\n  metallib: %s\\n' "$METALFG_DYLIB" "$METALFG_PLIST" "$METALLIB_SOURCE"
 cp "$METALFG_DYLIB" "$METALFG_DIR/MetalFG.dylib"
 cp "$METALFG_PLIST" "$METALFG_DIR/MetalFG.plist"
 cp "$METALLIB_SOURCE" "$METALFG_DIR/default.metallib"
