@@ -714,21 +714,10 @@ struct StrataSwitchboard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(background.ignoresSafeArea())
+        .background(background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(foreground.opacity(0.14), lineWidth: 1))
+        .shadow(color: .black.opacity(0.30), radius: 28, y: 12)
         .preferredColorScheme(darkMode ? .dark : .light)
-
-        if #available(iOS 16.4, *) {
-            panel.presentationDetents([.height(300)])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(22)
-                .liveBoardGlass(radius: 22)
-        } else if #available(iOS 16.0, *) {
-            panel.presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
-                .liveBoardGlass(radius: 22)
-        } else {
-            panel.liveBoardGlass(radius: 22)
-        }
     }
 
     private func closeAppOptions(then action: (() -> Void)? = nil) {
@@ -1116,3 +1105,24 @@ private struct ZNLinkCap: Shape {
 }
 
 
+
+
+/// Live network path indicators for the Switchboard status row.
+final class LiveBoardNetworkStatus: ObservableObject {
+    @Published private(set) var wifiAvailable = false
+    @Published private(set) var cellularAvailable = false
+    private let monitor = NWPathMonitor()
+    private let queue = DispatchQueue(label: "com.strata.switchboard.network-status")
+    init() {
+        monitor.pathUpdateHandler = { [weak self] path in
+            let wifi = path.status == .satisfied && path.usesInterfaceType(.wifi)
+            let cellular = path.status == .satisfied && path.usesInterfaceType(.cellular)
+            DispatchQueue.main.async {
+                self?.wifiAvailable = wifi
+                self?.cellularAvailable = cellular
+            }
+        }
+        monitor.start(queue: queue)
+    }
+    deinit { monitor.cancel() }
+}
