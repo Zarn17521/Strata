@@ -103,7 +103,7 @@ struct LiveBoardControllerMappingSettings: View {
         switch button {
         case "A": return swapAB ? "Back (A/B swap)" : "Confirm (A/B swap)"
         case "B": return swapAB ? "Confirm (A/B swap)" : "Back (A/B swap)"
-        case "X": return swapXY ? "Favorite (X/Y swap)" : "Options (X/Y swap)"
+        case "X": return swapXY ? "Next category (X/Y swap)" : "Options (X/Y swap)"
         case "Y": return swapXY ? "Options (X/Y swap)" : "Next category (X/Y swap)"
         case "L": return "Previous category"
         case "R": return "Next category"
