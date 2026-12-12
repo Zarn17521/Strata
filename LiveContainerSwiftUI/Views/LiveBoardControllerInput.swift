@@ -67,6 +67,7 @@ final class LiveBoardControllerInput: ObservableObject {
             Self.owners.removeObject(forKey: profile)
         }
         profiles.removeAll()
+        profileNames.removeAll()
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers.removeAll(); connected = false
     }
