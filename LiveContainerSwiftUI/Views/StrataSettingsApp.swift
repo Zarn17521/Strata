@@ -23,6 +23,7 @@ struct StrataSettingsApp: View {
     let close: () -> Void
     var initialDestination: String? = nil
     @EnvironmentObject private var sharedModel: SharedModel
+    @StateObject private var settingsController = LiveBoardControllerInput()
     @State private var query = ""
     @State private var errorInfo: String?
     @AppStorage("LiveBoardConsoleSounds", store: LCUtils.appGroupUserDefault) private var sounds = true
@@ -99,7 +100,11 @@ struct StrataSettingsApp: View {
             }
             .background(Color(UIColor.systemGroupedBackground))
         }
-        .onAppear { if let initialDestination, entries.contains(where: { $0.id == initialDestination }) { selectedID = initialDestination } }
+        .onAppear {
+            if let initialDestination, entries.contains(where: { $0.id == initialDestination }) { selectedID = initialDestination }
+            bindSettingsController()
+        }
+        .onDisappear { settingsController.stop() }
         .environment(\.locale, Locale(identifier: strataLanguage))
         .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
     }
@@ -222,6 +227,25 @@ struct StrataSettingsApp: View {
 
     @ViewBuilder private func destination(_ id: String) -> some View {
         if let entry = entries.first(where: { $0.id == id }) { entry.destination() }
+    }
+
+    /// D-pad navigation moves through Settings sidebar entries while this sheet is active.
+    private func bindSettingsController() {
+        settingsController.onCommand = { command in
+            let ids = entries.map { $0.id }
+            let index = ids.firstIndex(of: selectedID ?? "") ?? 0
+            switch command {
+            case .up, .left:
+                selectedID = ids[max(0, index - 1)]
+            case .down, .right:
+                selectedID = ids[min(ids.count - 1, index + 1)]
+            case .back:
+                close()
+            default:
+                break
+            }
+        }
+        settingsController.start()
     }
 
     private func openManagement() {
