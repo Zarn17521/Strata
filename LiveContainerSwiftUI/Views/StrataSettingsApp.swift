@@ -95,7 +95,6 @@ struct StrataSettingsApp: View {
                 detailPane.frame(width: max(0, geometry.size.width * 0.5 - 1)).frame(maxHeight: .infinity)
             }
             .background(Color(UIColor.systemGroupedBackground))
-            .fontWeight(.bold)
         }
         .onAppear { if let initialDestination, entries.contains(where: { $0.id == initialDestination }) { selectedID = initialDestination } }
         .environment(\.locale, Locale(identifier: strataLanguage))
