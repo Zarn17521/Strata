@@ -64,7 +64,7 @@ for required_file in "$METALFG_DYLIB" "$METALFG_PLIST" "$METALLIB_SOURCE"; do
   if [[ -z "$required_file" || ! -s "$required_file" ]]; then
     echo "::error::Required MetalFG payload file was not found or is empty: $required_file"
     echo "Extracted MetalFG files:"
-    find "$METALFG_WORK/root" -type f -maxdepth 8 -print | head -n 200
+    find "$METALFG_WORK/root" -type f -print | head -n 200
     exit 1
   fi
 done
