@@ -92,7 +92,7 @@ struct StrataSettingsApp: View {
             HStack(spacing: 0) {
                 sidebar.frame(width: geometry.size.width * 0.5)
                 Rectangle().fill(Color.primary.opacity(0.22)).frame(width: 1).padding(.vertical, 18).accessibilityHidden(true)
-                detailPane.frame(width: max(0, geometry.size.width * 0.5 - 1), maxHeight: .infinity)
+                detailPane.frame(width: max(0, geometry.size.width * 0.5 - 1)).frame(maxHeight: .infinity)
             }
             .background(Color(UIColor.systemGroupedBackground))
             .fontWeight(.bold)
