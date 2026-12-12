@@ -344,14 +344,19 @@ static void installPresentHooks(Class cls) {
 }
 
 extern "C" __attribute__((visibility("default"))) void StrataFrameGenStart(NSDictionary *config, NSString *directory) {
-    // Force native-only mode for this test branch. Keep presentation hooks solely
-    // to measure real native FPS; no optical-flow warper or generated frame runs.
-    (void)config;
+    // Honor the per-guest mode supplied by the NxNative bridge. Unknown or
+    // missing modes remain native-only; unsupported surfaces always fall back.
     if (engine) return;
-    NSDictionary *nativeOnly = @{@"mode": @"off", @"sourceFPS": @"0", @"adaptive": @"1"};
+    NSDictionary *requested = [config isKindOfClass:NSDictionary.class] ? config : @{};
+    NSString *mode = [requested[@"mode"] isKindOfClass:NSString.class] ? requested[@"mode"] : @"off";
+    NSSet *supportedModes = [NSSet setWithArray:@[@"off", @"2x", @"benchmark"]];
+    NSMutableDictionary *effectiveConfig = [requested mutableCopy];
+    if (![supportedModes containsObject:mode]) effectiveConfig[@"mode"] = @"off";
+    if (!effectiveConfig[@"sourceFPS"]) effectiveConfig[@"sourceFPS"] = @"0";
+    if (!effectiveConfig[@"adaptive"]) effectiveConfig[@"adaptive"] = @"1";
     hookLock = [NSLock new]; presentIMPs = [NSMutableDictionary new];
     [[NSFileManager defaultManager] createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:nil];
-    engine = [[StrataFGEngine alloc] initWithConfig:nativeOnly report:[NSURL fileURLWithPath:[directory stringByAppendingPathComponent:@"latest.json"]]];
+    engine = [[StrataFGEngine alloc] initWithConfig:effectiveConfig report:[NSURL fileURLWithPath:[directory stringByAppendingPathComponent:@"latest.json"]]];
     Method next = class_getInstanceMethod(CAMetalLayer.class, @selector(nextDrawable));
     if (!next) return;
     originalNext = method_getImplementation(next);
