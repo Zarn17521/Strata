@@ -306,6 +306,7 @@ extension View {
 /// Category editor surfaced in the main Settings page. Game and App remain
 /// protected defaults; custom category renames preserve every app assignment.
 struct LiveBoardCategorySettings: View {
+    let apps: [LCAppModel]
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
     @State private var newCategory = ""
     @State private var renameValues: [String: String] = [:]
@@ -324,6 +325,31 @@ struct LiveBoardCategorySettings: View {
                 Text("Built-in categories")
             } footer: {
                 Text("Game and App are permanent categories. New installations are assigned to the category selected on the Home Screen.")
+            }
+            Section("Assign Installed Apps") {
+                if apps.isEmpty {
+                    Text("No installed apps found.").foregroundStyle(.secondary)
+                }
+                ForEach(apps, id: \.self) { app in
+                    let key = liveBoardAppKey(app)
+                    HStack(spacing: 10) {
+                        Text(LiveBoardAppCustomization.shared.name(app))
+                            .fontWeight(.semibold)
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        Picker("Category", selection: Binding(
+                            get: { library.assignments[key] ?? defaultCategory(for: app) },
+                            set: { value in update { $0.assignments[key] = value } }
+                        )) {
+                            ForEach(library.categories, id: \.self) { name in
+                                Text(name).tag(name)
+                            }
+                        }
+                        .labelsHidden()
+                        .accessibilityLabel("Category for \(LiveBoardAppCustomization.shared.name(app))")
+                        .accessibilityIdentifier("category.assignment.\(key)")
+                    }
+                }
             }
             Section("Custom Categories") {
                 if customCategories.isEmpty {
@@ -364,6 +390,10 @@ struct LiveBoardCategorySettings: View {
         .alert("Category", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("OK") { errorMessage = nil }
         } message: { Text(errorMessage ?? "") }
+    }
+
+    private func defaultCategory(for app: LCAppModel) -> String {
+        (app.appInfo is StrataPhoneAppInfo || app.appInfo is BuiltInSideStoreAppInfo) ? "App" : "Game"
     }
 
     private func rename(_ oldName: String) {
