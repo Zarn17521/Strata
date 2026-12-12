@@ -726,6 +726,35 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
             }
             else NSLog(@"[Strata] Frame generation unavailable: %s", dlerror());
         }
+
+        // Optional, per-guest load of the original upstream MetalFG 3.0.0 tweak.
+        // This is deliberately separate from StrataFrameGen and never loaded into SideStore.
+        NSString *metalFG3JSON = [lcSharedDefaults stringForKey:@"MetalFG3Apps"];
+        NSDictionary *metalFG3Apps = metalFG3JSON ? [NSJSONSerialization JSONObjectWithData:[metalFG3JSON dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil] : nil;
+        if ([metalFG3Apps isKindOfClass:NSDictionary.class] && [metalFG3Apps[hudKey] boolValue]) {
+            NSString *frameworksPath = [lcMainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks"];
+            NSString *substratePath = [frameworksPath stringByAppendingPathComponent:@"CydiaSubstrate.framework/CydiaSubstrate"];
+            if (![fm fileExistsAtPath:substratePath]) {
+                frameworksPath = [[lcMainBundle.bundlePath stringByAppendingPathComponent:@"../../Frameworks"] stringByStandardizingPath];
+                substratePath = [frameworksPath stringByAppendingPathComponent:@"CydiaSubstrate.framework/CydiaSubstrate"];
+            }
+            NSString *metalFGPath = [frameworksPath stringByAppendingPathComponent:@"MetalFG-3.0.0/MetalFG.dylib"];
+            if (![fm fileExistsAtPath:metalFGPath]) {
+                NSLog(@"[Strata] MetalFG 3.0.0 payload is missing from the app bundle.");
+            } else {
+                void *substrateHandle = dlopen(substratePath.UTF8String, RTLD_NOW | RTLD_GLOBAL);
+                if (!substrateHandle) {
+                    NSLog(@"[Strata] MetalFG 3.0.0: CydiaSubstrate load failed: %s", dlerror());
+                } else {
+                    void *metalFGHandle = dlopen(metalFGPath.UTF8String, RTLD_NOW | RTLD_GLOBAL);
+                    if (metalFGHandle) {
+                        NSLog(@"[Strata] Loaded upstream MetalFG 3.0.0 for guest %@", hudKey);
+                    } else {
+                        NSLog(@"[Strata] MetalFG 3.0.0 load failed: %s", dlerror());
+                    }
+                }
+            }
+        }
     }
 
     // Attempt to load the bundle. 32-bit bundle will always fail because of 32-bit main executable, so ignore it

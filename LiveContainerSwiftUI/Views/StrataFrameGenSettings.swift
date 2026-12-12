@@ -49,9 +49,32 @@ private struct StrataFrameGenAppOptions: View {
     @AppStorage("StrataFrameGenApps", store: LCUtils.appGroupUserDefault) private var saved = "{}"
     private var all: [String: [String: String]] { (try? JSONDecoder().decode([String: [String: String]].self, from: Data(saved.utf8))) ?? [:] }
     private var key: String { liveBoardAppKey(app) }
+    @AppStorage("MetalFG3Apps", store: LCUtils.appGroupUserDefault) private var metalFG3Saved = "{}"
+    private var metalFG3All: [String: Bool] {
+        (try? JSONDecoder().decode([String: Bool].self, from: Data(metalFG3Saved.utf8))) ?? [:]
+    }
+    private var metalFG3Binding: Binding<Bool> {
+        Binding(
+            get: { metalFG3All[key] ?? false },
+            set: { enabled in
+                var config = metalFG3All
+                config[key] = enabled
+                if let data = try? JSONEncoder().encode(config),
+                   let string = String(data: data, encoding: .utf8) {
+                    metalFG3Saved = string
+                }
+            }
+        )
+    }
     var body: some View {
+        Section("Upstream MetalFG 3.0.0") {
+            Toggle("Load MetalFG 3.0.0 in this game", isOn: metalFG3Binding)
+            Text("Loads the original MetalFG 3.0.0 tweak into this guest through the bundled CydiaSubstrate framework. Experimental: restart the guest after changing this setting. Disable it if the guest becomes unstable.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
         Section("Frame generation") {
-            Text("Frame Generation is disabled in this test build. Games use native rendering only.")
+            Text("Built-in Strata Frame Generation remains disabled in this test build. The upstream MetalFG 3.0.0 toggle above is independent.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
