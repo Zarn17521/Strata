@@ -74,7 +74,28 @@ private struct StrataFrameGenAppOptions: View {
                 .foregroundStyle(.secondary)
         }
         Section("Frame generation") {
-            Text("Frame Generation is disabled in this test build. Games use native rendering only.")
+            Picker("Mode", selection: Binding(
+                get: { all[key]?["mode"] ?? "off" },
+                set: { set("mode", $0) }
+            )) {
+                Text("Off").tag("off")
+                Text("2× Display").tag("2x")
+                Text("2× Benchmark").tag("benchmark")
+            }
+            Toggle("Adaptive RAM / thermal fallback", isOn: Binding(
+                get: { all[key]?["adaptive"] != "0" },
+                set: { set("adaptive", $0 ? "1" : "0") }
+            ))
+            Picker("Source FPS hint", selection: Binding(
+                get: { all[key]?["sourceFPS"] ?? "0" },
+                set: { set("sourceFPS", $0) }
+            )) {
+                Text("Auto").tag("0")
+                Text("30 FPS").tag("30")
+                Text("60 FPS").tag("60")
+                Text("120 FPS").tag("120")
+            }
+            Text("Requires a compatible NxNative Metal bridge and supported drawable surface. RAM / thermal protection and unsupported paths keep native rendering. Benchmark counts offscreen GPU work; it is not displayed FPS.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
