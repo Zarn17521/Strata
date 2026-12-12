@@ -627,10 +627,14 @@ struct StrataSwitchboard: View {
                 if networkStatus.cellularAvailable {
                     Image(systemName: "cellularbars").font(.system(size: 13, weight: .medium)).accessibilityLabel("Cellular data available")
                 }
-                Image(systemName: networkStatus.wifiAvailable ? "wifi" : "wifi.slash")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(networkStatus.wifiAvailable ? foreground.opacity(0.88) : foreground.opacity(0.38))
-                    .accessibilityLabel(networkStatus.wifiAvailable ? "Wi-Fi connected" : "Wi-Fi not connected")
+                if networkStatus.wifiAvailable {
+                    Image(systemName: "wifi").font(.system(size: 14, weight: .medium))
+                        .accessibilityLabel("Wi-Fi connected")
+                } else {
+                    Image(systemName: "wifi.slash").font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(foreground.opacity(0.38))
+                        .accessibilityLabel("Wi-Fi not connected")
+                }
                 Image(systemName: controller.connected ? "gamecontroller.fill" : "bluetooth")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(controller.connected ? Color.green : foreground.opacity(0.88))
