@@ -222,7 +222,7 @@ struct StrataSwitchboard: View {
                             Text("\(controller.confirmLabel)  Play")
                             Text("\(controller.backLabel)  Back")
                             Text("\(controller.detailsLabel)  Option")
-                            Text("\(controller.favoriteLabel)  Favorite")
+                            Text("\(controller.favoriteLabel)  Next category")
                         }
                         .font(.caption)
                         .frame(maxWidth: .infinity, alignment: .trailing)
