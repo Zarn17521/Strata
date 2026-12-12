@@ -129,7 +129,7 @@ struct StrataSettingsApp: View {
                             }
                         }
                     }
-                    if matches.isEmpty { Text("No settings match “\\(query)”.").font(.subheadline).foregroundStyle(.secondary).padding(12) }
+                    if matches.isEmpty { Text("No settings match “\(query)”.").font(.subheadline).foregroundStyle(.secondary).padding(12) }
                 }.padding(.horizontal, 10).padding(.vertical, 6)
             }
         }.padding(.vertical, 16).background(Color(UIColor.systemGroupedBackground))
