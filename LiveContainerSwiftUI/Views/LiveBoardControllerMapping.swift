@@ -105,6 +105,9 @@ struct LiveBoardControllerMappingSettings: View {
                 controllerFocusIndex = controllerFocusIndex == 3 ? 5 : min(12, controllerFocusIndex + 1)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .strataControllerEnterFocus)) { _ in
+            controllerFocusActive = true
+        }
         .onReceive(NotificationCenter.default.publisher(for: .strataControllerActivateFocus)) { _ in
             controllerFocusActive = true
             activateFocusedControl()
