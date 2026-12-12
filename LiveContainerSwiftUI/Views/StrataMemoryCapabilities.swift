@@ -127,7 +127,7 @@ struct StrataMemorySettings: View {
     @AppStorage("StrataAnisetteServer", store: LCUtils.appGroupUserDefault) private var server = ""
     @AppStorage("StrataMemoryOverlay", store: LCUtils.appGroupUserDefault) private var memoryOverlayEnabled = false
     @AppStorage("ZN_RAM_DONOR_AUTO", store: LCUtils.appGroupUserDefault) private var ramDonorAuto = true
-    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var ramDonorLimitMiB = 2048
+    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var ramDonorLimitMiB = 768
     private var deviceDonorCeilingMiB: Int { Int(ProcessInfo.processInfo.physicalMemory / 6 / 1_048_576) }
     private var systemAvailableMiB: UInt64 {
         (snapshot["availableMB"] as? NSNumber)?.uint64Value ?? 0
@@ -160,9 +160,9 @@ struct StrataMemorySettings: View {
             }
             Section("ZN RAM Donor Runtime") {
                 Toggle("Auto Adjust Donor Capacity", isOn: $ramDonorAuto)
-                Stepper(value: $ramDonorLimitMiB, in: 128...2048, step: 64) {
+                Stepper(value: $ramDonorLimitMiB, in: 128...768, step: 64) {
                     HStack {
-                        Label("Maximum Auto Ceiling", systemImage: "memorychip")
+                        Label("Maximum Auto Ceiling (768 MiB)", systemImage: "memorychip")
                         Spacer()
                         Text("\(ramDonorLimitMiB) MiB").monospacedDigit().foregroundStyle(.secondary)
                     }
