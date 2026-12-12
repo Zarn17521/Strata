@@ -90,6 +90,8 @@ struct LiveBoardHomeScreen: View {
     @State private var newFolderApp: String?
     @State private var folderName = ""
     @State private var wallpaperError: String?
+    @StateObject private var homeController = LiveBoardControllerInput()
+    @State private var controllerFocusSlot = 0
 
     private var appKeys: [String] { apps.map(liveBoardAppKey) }
     @State private var appMap: [String: LCAppModel] = [:]
@@ -192,6 +194,11 @@ struct LiveBoardHomeScreen: View {
             }
         }
         .onChange(of: scenePhase) { phase in if phase == .active { wallpapers.reload() } }
+        .onReceive(NotificationCenter.default.publisher(for: LiveBoardControllerInput.pauseNotification)) { _ in homeController.stop() }
+        .onReceive(NotificationCenter.default.publisher(for: LiveBoardControllerInput.resumeNotification)) { _ in bindHomeController() }
+        .onAppear { bindHomeController() }
+        .onDisappear { homeController.stop() }
+        .onChange(of: gameSettingsPresented) { presented in if presented { homeController.stop() } else { bindHomeController() } }
         .background(LiveBoardOrientationLock(mask: homeOrientation == "portrait" ? .portrait : .landscape))
                 .onChange(of: categories) { _ in LiveBoardSharedCategories.importFromHome() }
         .onChange(of: homeCategories) { _ in LiveBoardSharedCategories.importFromHome() }
@@ -311,6 +318,71 @@ struct LiveBoardHomeScreen: View {
         } message: { Text(wallpaperError ?? "") }
     }
 
+    private var controllerPageIndex: Int { min(max(0, page - 1), max(0, layout.pages.count - 1)) }
+    private var controllerFocusedKey: String? {
+        guard layout.pages.indices.contains(controllerPageIndex) else { return nil }
+        return layout.occupyingKey(page: controllerPageIndex, slot: controllerFocusSlot)
+    }
+    private var controllerPageItems: [(slot: Int, key: String)] {
+        guard layout.pages.indices.contains(controllerPageIndex) else { return [] }
+        return layout.pages[controllerPageIndex].enumerated().compactMap { slot, key in
+            guard let key else { return nil }
+            return (slot: slot, key: key)
+        }
+    }
+    private func bindHomeController() {
+        guard scenePhase == .active else { return }
+        homeController.onCommand = { command in handleHomeController(command) }
+        homeController.start()
+        if controllerFocusedKey == nil, let first = controllerPageItems.first { controllerFocusSlot = first.slot }
+    }
+    private func handleHomeController(_ command: LiveBoardControllerInput.Command) {
+        if openFolder != nil {
+            if command == .back { closeHomeFolder() }
+            return
+        }
+        guard !editing, !searching, expandedCategory == nil else { return }
+        let items = controllerPageItems
+        guard !items.isEmpty else { return }
+        if !items.contains(where: { $0.slot == controllerFocusSlot }) { controllerFocusSlot = items[0].slot }
+        let current = items.firstIndex(where: { $0.slot == controllerFocusSlot }) ?? 0
+        switch command {
+        case .left, .right:
+            let next = command == .right ? min(items.count - 1, current + 1) : max(0, current - 1)
+            controllerFocusSlot = items[next].slot
+        case .up, .down:
+            let targetRow = controllerFocusSlot / 4 + (command == .down ? 1 : -1)
+            let column = controllerFocusSlot % 4
+            let candidates = items.filter { $0.slot / 4 == targetRow }
+            if let next = candidates.min(by: { abs($0.slot % 4 - column) < abs($1.slot % 4 - column) }) {
+                controllerFocusSlot = next.slot
+            }
+        case .previousSection:
+            page = max(1, page - 1)
+            controllerFocusSlot = 0
+        case .nextSection:
+            page = min(layout.pages.count, page + 1)
+            controllerFocusSlot = 0
+        case .confirm:
+            guard let key = controllerFocusedKey else { return }
+            if let folder = layout.folders.first(where: { $0.id == key }) { showHomeFolder(folder.id) }
+            else if let app = appMap[key] { launch(app) }
+            else if let widget = layout.widgets.first(where: { $0.id == key }) { configuringWidget = widget }
+        case .details:
+            guard let key = controllerFocusedKey, let app = appMap[key] else { return }
+            gameSettingsApp = app
+            gameSettingsPresented = true
+        case .back:
+            break
+        case .favorite:
+            if let key = controllerFocusedKey {
+                var values = favoriteKeys
+                if values.contains(key) { values.removeAll { $0 == key } } else { values.append(key) }
+                if let data = try? JSONEncoder().encode(values), let string = String(data: data, encoding: .utf8) { favorites = string }
+            }
+        }
+    }
+
     private var background: some View { wallpaperSurface(animate: true) }
     private func wallpaperSurface(animate: Bool) -> some View {
         GeometryReader { geometry in
@@ -428,6 +500,14 @@ struct LiveBoardHomeScreen: View {
                         }.offset(x: -7, y: -7).accessibilityLabel("Remove \(title(key)) from Home Screen")
                     }
                 }
+            }
+        }
+        .overlay {
+            if controllerFocusedKey == key {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .stroke(Color.green, lineWidth: 3)
+                    .padding(-4)
+                    .allowsHitTesting(false)
             }
         }
         .accessibilityIdentifier("home.icon.\(key)")
