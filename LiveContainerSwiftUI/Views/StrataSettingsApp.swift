@@ -19,6 +19,8 @@ extension Notification.Name {
     static let strataControllerMoveFocus = Notification.Name("StrataControllerMoveFocus")
     /// D-pad confirm requests to activate the focused Settings detail pane.
     static let strataControllerActivateFocus = Notification.Name("StrataControllerActivateFocus")
+    /// Settings leaves the detail pane and returns controller focus to the sidebar.
+    static let strataControllerDeactivateFocus = Notification.Name("StrataControllerDeactivateFocus")
 }
 
 /// One place for Strata settings: search and grouped sections that open
@@ -255,11 +257,15 @@ struct StrataSettingsApp: View {
                 }
             case .left:
                 controllerFocus = "sidebar"
+                NotificationCenter.default.post(name: .strataControllerDeactivateFocus, object: nil)
             case .right, .confirm:
                 controllerFocus = "detail"
                 NotificationCenter.default.post(name: .strataControllerActivateFocus, object: selectedID)
             case .back:
-                if controllerFocus == "detail" { controllerFocus = "sidebar" } else { close() }
+                if controllerFocus == "detail" {
+                    controllerFocus = "sidebar"
+                    NotificationCenter.default.post(name: .strataControllerDeactivateFocus, object: nil)
+                } else { close() }
             default:
                 break
             }
