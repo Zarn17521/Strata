@@ -23,11 +23,7 @@ struct StrataSwitchboard: View {
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
     @State private var selectedKey = ""
     @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
-    @AppStorage("StrataSwitchboardGameRotation", store: LCUtils.appGroupUserDefault) private var gameRotationEnabled = false
-    @AppStorage("ZNHomeOrientation", store: LCUtils.appGroupUserDefault) private var homeOrientation = "landscape"
-    @AppStorage("StrataGameRotationPerApp", store: LCUtils.appGroupUserDefault) private var gameRotationPerApp = "{}"
-    @AppStorage("ZNUniversalGameRotation", store: LCUtils.appGroupUserDefault) private var universalGameRotation = "auto"
-    @State private var category: String?
+    @State private var category: String? = "Game"
     @State private var editingLibrary = false
     @State private var newCategory = ""
     @State private var visible = false
@@ -109,8 +105,8 @@ struct StrataSwitchboard: View {
     }
     private func switchboardMainView(_ geo: GeometryProxy) -> AnyView {
             // Nintendo Switch-style horizontal game shelf. Swipe to navigate games.
-            let portrait = homeOrientation == "portrait"
-            let margin = portrait ? CGFloat(14) : CGFloat(16)
+            let portrait = false
+            let margin = CGFloat(16)
             let tile = max(72, min(geo.size.height * 0.46, geo.size.width - margin * 2 - 10))
             let items = filtered
         return AnyView(
@@ -130,43 +126,87 @@ struct StrataSwitchboard: View {
                             .padding(.horizontal, margin)
                     }
                     Spacer(minLength: 4)
-                    HStack(spacing: 12) {
-                        Button {
-                            guard let app = selected, !busy else { return }
-                            playHaptic(.light)
-                            controller.stop()
-                            appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                        } label: {
-                            Text("Option")
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                                .foregroundStyle(foreground)
-                                .frame(minWidth: 84, minHeight: 54)
-                                .padding(.horizontal, 10)
-                                .background(buttonSurface, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(selected == nil || busy)
-                        .accessibilityLabel("Option")
-                        .accessibilityHint("Open launch and app controls for the selected app")
-                        .accessibilityIdentifier("switchboard.options")
+                    HStack(alignment: .center, spacing: 12) {
+                        HStack(spacing: 16) {
+                            Button { openInformation(.about) } label: {
+                                Image(systemName: "person.crop.circle")
+                                    .font(.system(size: 23, weight: .semibold))
+                                    .foregroundStyle(foreground)
+                                    .frame(width: 42, height: 48)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(busy)
+                            .accessibilityLabel("About Me")
+                            .accessibilityIdentifier("switchboard.open.aboutMe")
 
-                        Button {
-                            guard let app = selected else { return }
-                            playHaptic(.medium)
-                            activate(app)
-                        } label: {
-                            Label("Play", systemImage: "play.fill")
-                                .font(.system(size: 18, weight: .bold, design: .rounded))
-                                .foregroundStyle(background)
-                                .frame(width: 184, height: 54)
-                                .background(foreground, in: Capsule())
-                                .liveBoardGlass(radius: 27)
+                            Button { darkMode.toggle() } label: {
+                                Image(systemName: darkMode ? "moon.fill" : "sun.max.fill")
+                                    .font(.system(size: 22, weight: .semibold))
+                                    .foregroundStyle(foreground)
+                                    .frame(width: 42, height: 48)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(darkMode ? "Switch to Light Mode" : "Switch to Dark Mode")
+                            .accessibilityIdentifier("switchboard.toggle.darkMode")
+
+                            Button {
+                                controller.stop()
+                                NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
+                            } label: {
+                                Image(systemName: "gearshape")
+                                    .font(.system(size: 23, weight: .semibold))
+                                    .foregroundStyle(foreground)
+                                    .frame(width: 42, height: 48)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Settings")
+                            .accessibilityIdentifier("switchboard.open.settings")
                         }
-                        .buttonStyle(.plain)
-                        .disabled(selected == nil || busy)
-                        .accessibilityIdentifier("switchboard.play")
+
+                        Spacer(minLength: 8)
+
+                        HStack(spacing: 12) {
+                            Button {
+                                guard let app = selected, !busy else { return }
+                                playHaptic(.light)
+                                controller.stop()
+                                appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                            } label: {
+                                Text("Option")
+                                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(foreground)
+                                    .frame(minWidth: 84, minHeight: 54)
+                                    .padding(.horizontal, 10)
+                                    .background(buttonSurface, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(selected == nil || busy)
+                            .accessibilityLabel("Option")
+                            .accessibilityHint("Open launch and app controls for the selected app")
+                            .accessibilityIdentifier("switchboard.options")
+
+                            Button {
+                                guard let app = selected else { return }
+                                playHaptic(.medium)
+                                activate(app)
+                            } label: {
+                                Label("Play", systemImage: "play.fill")
+                                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                                    .foregroundStyle(background)
+                                    .frame(width: 164, height: 54)
+                                    .background(foreground, in: Capsule())
+                                    .liveBoardGlass(radius: 27)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(selected == nil || busy)
+                            .accessibilityIdentifier("switchboard.play")
+                        }
                     }
-                    .frame(maxWidth: .infinity, alignment: .center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, margin)
                     .padding(.vertical, 14)
 
                     if controller.connected {
@@ -198,7 +238,7 @@ struct StrataSwitchboard: View {
         // The Switchboard owns the Home Screen orientation. This lock affects
         // only the launcher; it is released when a guest app takes over.
         .background(
-            LiveBoardOrientationLock(mask: homeOrientation == "portrait" ? .portrait : .landscape, active: orientationActive)
+            LiveBoardOrientationLock(mask: .landscape, active: orientationActive)
         )
         .onChange(of: selectedKey) { _ in
             if sounds && phase == .active && visible && !busy { audio.play() }
@@ -502,28 +542,6 @@ struct StrataSwitchboard: View {
 
     @ViewBuilder private func appOptions(_ app: LCAppModel, perform: @escaping (@escaping () -> Void) -> Void) -> some View {
         let key = liveBoardAppKey(app)
-                Section("Universal Game Rotation") {
-                    Picker("All Apps", selection: $universalGameRotation) {
-                        Text("Auto").tag("auto")
-                        Text("Portrait").tag("portrait")
-                        Text("Landscape").tag("landscape")
-                    }
-                    .pickerStyle(.segmented)
-                    Text("Applies to every app launched from Zn’s Library unless that app has its own rotation override.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Section("This App") {
-                    Picker("Game Rotation", selection: Binding(
-                        get: { appRotationOverride(for: app) ?? "auto" },
-                        set: { setRotationMode($0, for: app) }
-                    )) {
-                        Text("Use Universal").tag("auto")
-                        Text("Portrait").tag("portrait")
-                        Text("Landscape").tag("landscape")
-                    }
-                    .pickerStyle(.segmented)
-                }
                 Button("App Settings", systemImage: "gearshape") {
                     perform { controller.stop(); appSettingsApp = LiveBoardAppearanceSelection(app: app) }
                 }
@@ -570,80 +588,16 @@ struct StrataSwitchboard: View {
     }
 
     private var statusBar: some View {
-        HStack(spacing: 4) {
-            // Match the monochrome app branding; the launcher wordmark
-            // scales within its own space, leaving all three shortcuts tappable.
-            HStack(spacing: 7) { Text("Zn’s Library") }
+        HStack {
+            Text("Zn’s Library")
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
                 .foregroundStyle(foreground)
                 .frame(height: 44, alignment: .leading)
-                .layoutPriority(1)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("switchboard.libraryWordmark")
             Spacer(minLength: 0)
-            // Header shortcuts: Settings, appearance, then About Me.
-            Button {
-                controller.stop()
-                NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 27, weight: .semibold))
-                    .symbolRenderingMode(.monochrome)
-                    .foregroundStyle(foreground)
-                    .frame(width: 40, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Open ZN Settings")
-            .accessibilityIdentifier("switchboard.open.settings")
-            Button {
-                darkMode.toggle()
-            } label: {
-                Image(systemName: darkMode ? "moon.fill" : "sun.max.fill")
-                    .font(.system(size: 25, weight: .semibold))
-                    .symbolRenderingMode(.monochrome)
-                    .foregroundStyle(foreground)
-                    .frame(width: 40, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(darkMode ? "Switch to Light Mode" : "Switch to Dark Mode")
-            .accessibilityIdentifier("switchboard.toggle.darkMode")
-            Button {
-                openInformation(.about)
-            } label: {
-                Image(systemName: "person.crop.circle")
-                    .font(.system(size: 25, weight: .semibold))
-                    .symbolRenderingMode(.monochrome)
-                    .foregroundStyle(foreground)
-                    .frame(width: 40, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(busy)
-            .accessibilityLabel("About Me")
-            .accessibilityIdentifier("switchboard.open.aboutMe")
-            Button {
-                playHaptic(.light)
-                homeOrientation = homeOrientation == "landscape" ? "portrait" : "landscape"
-            } label: {
-                Image(systemName: "iphone")
-                    .font(.system(size: 25, weight: .semibold))
-                    .symbolRenderingMode(.monochrome)
-                    .foregroundStyle(foreground)
-                    .rotationEffect(.degrees(homeOrientation == "portrait" ? 0 : 90))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-                    .animation(.easeInOut(duration: 0.22), value: homeOrientation)
-            }
-            .buttonStyle(.plain)
-            .disabled(busy)
-            .accessibilityLabel(homeOrientation == "portrait" ? "Switch Home Screen to Landscape" : "Switch Home Screen to Portrait")
-            .accessibilityValue(homeOrientation.capitalized)
-            .accessibilityHint("The phone icon shows the current Home Screen orientation. Tap to switch layouts.")
-            .accessibilityIdentifier("switchboard.toggle.homeRotation")
         }
     }
     @ViewBuilder private func appOptionsSheet(_ selection: LiveBoardAppearanceSelection) -> some View {
@@ -719,17 +673,18 @@ struct StrataSwitchboard: View {
     }
 
     private var categoryStrip: some View {
-        // Categories retain their own row; AMOLED controls live in the header.
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 18) {
-                Button("All") { category = nil }.opacity(category == nil ? 1 : 0.55)
-                ForEach(["Game", "App"], id: \.self) { value in
-                    Button(value) { category = value }.opacity(category == value ? 1 : 0.55)
+        // The library is intentionally split into Games and Apps; there is no All view.
+        HStack(spacing: 18) {
+            ForEach(["Game", "App"], id: \.self) { value in
+                Button(value) {
+                    category = value
+                    reconcileSelection(filtered.map(liveBoardAppKey))
                 }
+                .opacity(category == value ? 1 : 0.55)
             }
-            .font(.subheadline.weight(.semibold))
-            .buttonStyle(.plain)
         }
+        .font(.subheadline.weight(.semibold))
+        .buttonStyle(.plain)
     }
     private func toggleBuiltInJIT() {
         guard let app = selected else { openJITSettings(); return }
@@ -742,26 +697,6 @@ struct StrataSwitchboard: View {
         // LCAppModel is not observed directly by the switchboard; explicitly
         // invalidate the dock so its active state updates immediately.
         dockRefreshToken &+= 1
-    }
-    private func appRotationOverride(for app: LCAppModel) -> String? {
-        let settings = (try? JSONDecoder().decode([String: String].self, from: Data(gameRotationPerApp.utf8))) ?? [:]
-        guard let savedMode = settings[liveBoardAppKey(app)], savedMode != "auto" else { return nil }
-        return savedMode
-    }
-    private func rotationMode(for app: LCAppModel) -> String {
-        appRotationOverride(for: app) ?? universalGameRotation
-    }
-    private func setRotationMode(_ mode: String, for app: LCAppModel) {
-        var settings = (try? JSONDecoder().decode([String: String].self, from: Data(gameRotationPerApp.utf8))) ?? [:]
-        let key = liveBoardAppKey(app)
-        if mode == "auto" {
-            settings.removeValue(forKey: key) // Auto inherits Universal Game Rotation.
-        } else {
-            settings[key] = mode
-        }
-        if let data = try? JSONEncoder().encode(settings), let value = String(data: data, encoding: .utf8) {
-            gameRotationPerApp = value
-        }
     }
     private func toggleRAMDonor() {
         guard let app = selected else { return }
@@ -853,13 +788,11 @@ struct StrataSwitchboard: View {
 
     private func prepareForLaunch(_ app: LCAppModel, using action: @escaping (LCAppModel) -> Void) {
         guard !busy, visible, phase == .active else { return }
-        // Per-game orientation is saved by bundle/app key and applied to every
-        // guest launched through LiveContainer. Auto releases the forced mask.
-        let rotation = rotationMode(for: app)
-        LiveBoardOrientation.setGuestOrientation(mode: rotation, window: nil)
+        // The launcher has no per-game or universal rotation controls.
+        // Release the host's forced landscape mask so each guest follows its own policy.
+        LiveBoardOrientation.setGuestOrientation(mode: "auto", window: nil)
         if app.bundleIdentifier.localizedCaseInsensitiveContains("nxnative") {
-            if rotation == "auto" { unsetenv("DM_ROTATION") }
-            else { setenv("DM_ROTATION", rotation, 1) }
+            unsetenv("DM_ROTATION")
         }
         busy = true
         controller.stop()

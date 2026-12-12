@@ -278,6 +278,10 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("StrataLaunchFromControls"))) { _ in consumeControlsLaunch() }
             .onReceive(NotificationCenter.default.publisher(for: .strataOpenAppManagement)) { _ in manageLibrary = true }
+            .onChange(of: manageLibrary) { isManaging in
+                // Manage Apps is the only portrait screen; returning restores the landscape launcher.
+                LiveBoardOrientation.apply(isManaging ? .portrait : .landscape, window: nil)
+            }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 StrataControlsLibrary.publish(launcherApps); consumeControlsLaunch()
             }
