@@ -6,7 +6,7 @@
 //
 
 DEVELOPMENT_TEAM[config=Debug] = AAAAA11111
-DEVELOPMENT_TEAM[config=Release] = AAAAA11111
+DEVELOPMENT_TEAM[config=Release] = 8U62H4VW84
 
 DEVELOPMENT_TEAM_SUFFIX[config=Debug] = .$(DEVELOPMENT_TEAM)
 // SideStore's installed LiveContainer identity uses the Team-ID suffix in
