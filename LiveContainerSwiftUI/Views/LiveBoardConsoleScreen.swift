@@ -487,10 +487,16 @@ struct LiveBoardConsoleScreen: View {
             Text(bigPicture ? "STRATA / BIG PICTURE" : "STRATA / CINEMATIC")
                 .font(.system(size: 9, weight: .semibold)).tracking(1.5).foregroundStyle(.white.opacity(0.4))
             Spacer(minLength: 0)
+            Image(systemName: "battery.100percent")
+                .foregroundStyle(.green)
+                .accessibilityLabel("Controller battery indicator")
+            Image(systemName: "gamecontroller.fill")
+                .foregroundStyle(.green)
+                .accessibilityLabel(controller.connected ? "Controller connected" : "Controller not connected")
             if controller.connected {
                 Label("Launch", systemImage: controller.confirmSymbol)
                 Label("Options", systemImage: controller.detailsSymbol)
-            } else { Image(systemName: "gamecontroller").foregroundStyle(.white.opacity(0.4)).accessibilityLabel("Connect a controller to navigate") }
+            }
         }.font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
     }
     private func detailsOverlay(_ app: LCAppModel, height: CGFloat) -> some View {
@@ -607,7 +613,7 @@ struct LiveBoardConsoleScreen: View {
                 case 0: favoritesOnly = false
                 case 1: favoritesOnly = true
                 case 2: controller.stop(); openManagement()
-                default: controller.stop(); NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
+                default: break // Controller navigation is limited to the launcher Home Screen.
                 }
             } else if navigation.focus == .details { showDetails() }
             else if let app = selected { activate(app) }

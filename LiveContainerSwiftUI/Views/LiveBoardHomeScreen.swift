@@ -436,11 +436,9 @@ struct LiveBoardHomeScreen: View {
     @ViewBuilder private func appMenu(_ key: String, app: LCAppModel) -> some View {
         Button("Launch", systemImage: "play.fill") { launch(app) }.disabled(app.isAppRunning || app.isSigningInProgress)
         if !(app.appInfo is StrataPhoneAppInfo) {
-        Menu("Launch options", systemImage: "play.circle") {
         if let launchInGameMode { Button("Request Game Mode", systemImage: "gamecontroller.fill") { launchInGameMode(app) }.disabled(app.appInfo is BuiltInSideStoreAppInfo || app.appInfo is StrataPhoneAppInfo) }
         if let launchMultitask { Button("Multitask", systemImage: "rectangle.on.rectangle") { launchMultitask(app) }.disabled(app.appInfo is BuiltInSideStoreAppInfo || app.appInfo is StrataPhoneAppInfo) }
         if let launchWithJIT { Button("Launch with JIT", systemImage: "bolt.fill") { launchWithJIT(app) }.disabled(app.appInfo is BuiltInSideStoreAppInfo || app.appInfo is StrataPhoneAppInfo) }
-        }
         }
         Button("Edit Home Screen", systemImage: "square.grid.3x3") { editing = true }
         Menu("Customize", systemImage: "paintbrush") {

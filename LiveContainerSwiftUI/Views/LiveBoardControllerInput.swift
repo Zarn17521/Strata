@@ -233,7 +233,7 @@ struct LiveBoardConsoleNavigation: Equatable {
             else if focus == .details { focus = .launch }
             else if focus == .rail { selectedIndex = max(0, selectedIndex - 1) }
         case .right:
-            if focus == .header { headerIndex = min(3, headerIndex + 1) }
+            if focus == .header { headerIndex = min(2, headerIndex + 1) }
             else if focus == .launch { focus = .details }
             else if focus == .rail { selectedIndex = min(max(0, count - 1), selectedIndex + 1) }
         case .up: focus = focus == .rail ? .header : .rail
