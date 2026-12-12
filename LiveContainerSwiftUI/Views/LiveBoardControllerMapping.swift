@@ -76,7 +76,8 @@ struct LiveBoardControllerMappingSettings: View {
                 Text("A controller uses the profile matching its GameController vendor name. Create a separate name for each model; use Default as the fallback.").font(.footnote).foregroundStyle(.secondary)
             }
             Section {
-                ForEach(Array(buttons.enumerated()), id: \.element) { index, button in
+                ForEach(buttons.indices, id: \.self) { index in
+                    let button = buttons[index]
                     Picker(buttonTitle(button), selection: actionBinding(button)) {
                         Text(defaultTitle(button)).tag("")
                         ForEach(LiveBoardControllerMapping.actions, id: \.self) { Text(LiveBoardControllerMapping.title($0)).tag($0) }
