@@ -157,7 +157,7 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
         CGFloat x = [defaults objectForKey:@"ZNHUDOffsetX"] ? [defaults doubleForKey:@"ZNHUDOffsetX"] : 12;
         CGFloat y = [defaults objectForKey:@"ZNHUDOffsetY"] ? [defaults doubleForKey:@"ZNHUDOffsetY"] : 54;
         label = [[UILabel alloc] initWithFrame:CGRectMake(x, y, 238, 72)];
-        label.numberOfLines = 2;
+        label.numberOfLines = 4;
         label.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightSemibold];
         label.textColor = UIColor.whiteColor;
         label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.58];
