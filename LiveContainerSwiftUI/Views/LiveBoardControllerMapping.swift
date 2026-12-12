@@ -40,6 +40,7 @@ enum LiveBoardControllerMapping {
 struct LiveBoardControllerMappingSettings: View {
     @AppStorage("ZNBetaSwapAB", store: LCUtils.appGroupUserDefault) private var swapAB = false
     @AppStorage("ZNBetaSwapXY", store: LCUtils.appGroupUserDefault) private var swapXY = false
+    @AppStorage("ZNBetaControllerPlayStationLabels", store: LCUtils.appGroupUserDefault) private var playStationLabels = false
     @State private var profile = "Default"
     @State private var revision = 0
     private let buttons = ["A", "B", "X", "Y", "L", "R", "Menu"]
@@ -47,6 +48,11 @@ struct LiveBoardControllerMappingSettings: View {
     var body: some View {
         Form {
             Section {
+                Picker("Button layout", selection: $playStationLabels) {
+                    Text("ABXY").tag(false)
+                    Text("△ □ ○ ×").tag(true)
+                }
+                .pickerStyle(.segmented)
                 Toggle("Swap A / B", isOn: $swapAB)
                 Toggle("Swap X / Y", isOn: $swapXY)
             } header: {
@@ -62,7 +68,7 @@ struct LiveBoardControllerMappingSettings: View {
             }
             Section {
                 ForEach(buttons, id: \.self) { button in
-                    Picker(button, selection: actionBinding(button)) {
+                    Picker(buttonTitle(button), selection: actionBinding(button)) {
                         Text(defaultTitle(button)).tag("")
                         ForEach(LiveBoardControllerMapping.actions, id: \.self) { Text(LiveBoardControllerMapping.title($0)).tag($0) }
                     }
@@ -80,6 +86,16 @@ struct LiveBoardControllerMappingSettings: View {
         .navigationTitle("Controller Mapping")
         .onChange(of: profile) { _ in revision += 1 }
         .id(revision)
+    }
+    private func buttonTitle(_ button: String) -> String {
+        guard playStationLabels else { return button }
+        switch button {
+        case "A": return "× (A)"
+        case "B": return "○ (B)"
+        case "X": return "□ (X)"
+        case "Y": return "△ (Y)"
+        default: return button
+        }
     }
     private func defaultTitle(_ button: String) -> String {
         let swapAB = LCUtils.appGroupUserDefault.bool(forKey: "ZNBetaSwapAB")
