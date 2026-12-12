@@ -860,9 +860,10 @@ struct StrataSwitchboard: View {
     private func changeCategory(_ delta: Int) {
         let categories = library.visibleCategories(apps)
         let count = categories.count + 1
-        let current = category.flatMap { categories.firstIndex(of: $0).map { $0 + 1 } } ?? 0
-        let index = (current + delta + count) % count
-        category = index > 0 ? categories[index - 1] : nil
+        guard !categories.isEmpty else { return }
+        let current = categories.firstIndex(of: category) ?? 0
+        let index = (current + delta + categories.count) % categories.count
+        category = categories[index]
     }
     private func openInformation(_ page: ZNLibraryInformationPage) {
         guard !busy else { return }
