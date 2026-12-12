@@ -20,6 +20,38 @@ plutil -lint "$HELPER_ENTITLEMENTS"
 mkdir -p Payload
 ditto "$ARCHIVE_APP" "$PACKAGE_APP"
 
+# Extract the exact upstream MetalFG 3.0.0 package and stage it as an opt-in guest tweak.
+METALFG_DEB="$GITHUB_WORKSPACE/Vendor/MetalFG/Binary/com.dnullptr.metalfg_3.0.0_iphoneos-arm64.deb"
+METALFG_WORK="$RUNNER_TEMP/metalfg-3.0.0"
+METALFG_DIR="$PACKAGE_APP/Frameworks/MetalFG-3.0.0"
+test -s "$METALFG_DEB" || { echo "::error::MetalFG 3.0.0 package is missing"; exit 1; }
+command -v xz >/dev/null 2>&1 || brew install xz
+mkdir -p "$METALFG_WORK/deb" "$METALFG_WORK/root" "$METALFG_DIR"
+(
+  cd "$METALFG_WORK/deb"
+  ar -x "$METALFG_DEB"
+  test "$(cat debian-binary)" = "2.0"
+  xz --format=lzma -dc data.tar.lzma | tar -xf - -C "$METALFG_WORK/root"
+)
+METALFG_PAYLOAD="$METALFG_WORK/root/var/jb"
+METALFG_DYLIB="$METALFG_PAYLOAD/Library/MobileSubstrate/DynamicLibraries/MetalFG.dylib"
+METALFG_PLIST="$METALFG_PAYLOAD/Library/MobileSubstrate/DynamicLibraries/MetalFG.plist"
+METALLIB_SOURCE="$METALFG_WORK/root/var/jb/var/jb/Library/Application Support/MetalFG/default.metallib"
+test -s "$METALFG_DYLIB"
+test -s "$METALFG_PLIST"
+test -s "$METALLIB_SOURCE"
+cp "$METALFG_DYLIB" "$METALFG_DIR/MetalFG.dylib"
+cp "$METALFG_PLIST" "$METALFG_DIR/MetalFG.plist"
+cp "$METALLIB_SOURCE" "$METALFG_DIR/default.metallib"
+mkdir -p "$METALFG_DIR/.jbroot/Library/Application Support/MetalFG" "$METALFG_DIR/.jbroot/Library/Frameworks" "$METALFG_DIR/.jbroot/usr/lib"
+cp "$METALLIB_SOURCE" "$METALFG_DIR/.jbroot/Library/Application Support/MetalFG/default.metallib"
+ditto "$PACKAGE_APP/Frameworks/CydiaSubstrate.framework" "$METALFG_DIR/.jbroot/Library/Frameworks/CydiaSubstrate.framework"
+lipo -verify_arch arm64 "$METALFG_DIR/MetalFG.dylib"
+codesign --force --sign - "$METALFG_DIR/.jbroot/Library/Frameworks/CydiaSubstrate.framework"
+codesign --force --sign - "$METALFG_DIR/MetalFG.dylib"
+codesign --verify --strict "$METALFG_DIR/MetalFG.dylib"
+echo "MetalFG 3.0.0 staged for per-guest opt-in."
+
 # Protect the existing ZN's Library installation identity. The Release
 # xcconfig intentionally includes the Team-ID suffix exactly once.
 expected_host_bundle_id="com.kdt.livecontainer.8U62H4VW84"
