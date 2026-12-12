@@ -219,8 +219,8 @@ struct StrataSwitchboard: View {
 
                     if controller.connected {
                         HStack(spacing: 18) {
-                            Label("Options", systemImage: controller.detailsSymbol)
-                            Label("Open", systemImage: controller.confirmSymbol)
+                            Text("\\(controller.detailsLabel)  Options")
+                            Text("\\(controller.confirmLabel)  Open")
                         }
                         .font(.caption)
                         .frame(maxWidth: .infinity, alignment: .trailing)
