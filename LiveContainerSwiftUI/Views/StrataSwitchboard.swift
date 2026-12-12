@@ -517,11 +517,11 @@ struct StrataSwitchboard: View {
                 }
                 .frame(width: tile, height: tile)
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .padding(5)
                 .overlay(
-                    RoundedRectangle(cornerRadius: radius + 5, style: .continuous)
-                        .strokeBorder(foreground, lineWidth: isSelected ? 3 : 0)
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .strokeBorder(isSelected ? Color.blue : .clear, lineWidth: isSelected ? 2 : 0)
                 )
+                .padding(5)
                 .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
                 .scaleEffect(isSelected ? 1.0 : 0.93)
                 .opacity(isSelected ? 1.0 : 0.80)
