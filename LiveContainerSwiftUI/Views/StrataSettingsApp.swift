@@ -284,42 +284,6 @@ final class StrataSettingsAppInfo: StrataPhoneAppInfo {
 }
 
  
-// Guest settings for the physical controller feedback engine.
-struct ZNRealControllerSettings: View {
-    @AppStorage("ZNRealAnimate", store: LCUtils.appGroupUserDefault) private var animate = true
-    @AppStorage("ZNRealHaptic", store: LCUtils.appGroupUserDefault) private var haptic = false
-    @AppStorage("ZNRealSound", store: LCUtils.appGroupUserDefault) private var sound = false
-    @AppStorage("ZNRealReleaseSound", store: LCUtils.appGroupUserDefault) private var releaseSound = false
-    @AppStorage("ZNRealAutoHide", store: LCUtils.appGroupUserDefault) private var autoHide = true
-    @AppStorage("ZNRealIntensity", store: LCUtils.appGroupUserDefault) private var intensity = 0.65
-    @AppStorage("ZNRealVolume", store: LCUtils.appGroupUserDefault) private var volume = 0.25
-    var body: some View {
-        Form {
-            Section {
-                Toggle("Button Animation", isOn: $animate)
-                Toggle("Haptic Feedback", isOn: $haptic)
-                HStack { Text("Haptic Intensity"); Spacer(); Text("\(Int(intensity * 100))%").monospacedDigit() }
-                Slider(value: $intensity, in: 0...1).disabled(!haptic)
-            } header: { Text("Touch feedback") } footer: {
-                Text("Controls optional touch-button animation and haptic response in compatible NxNative runtimes. Native input is sent first. Turn off the game's own haptics if you notice duplicate feedback.")
-            }
-            Section {
-                Toggle("Mechanical Sound", isOn: $sound)
-                Toggle("Release click", isOn: $releaseSound).disabled(!sound)
-                HStack { Text("Sound Volume"); Spacer(); Text("\(Int(volume * 100))%").monospacedDigit() }
-                Slider(value: $volume, in: 0...1).disabled(!sound)
-            } header: { Text("Sound") } footer: {
-                Text("Original short synthesized clicks; the game audio session is not explicitly reconfigured.")
-            }
-            Section {
-                Toggle("Bluetooth Auto-Hide", isOn: $autoHide)
-            } header: { Text("Physical controller") } footer: {
-                Text("When a supported physical gamepad connects, the compatible runtime can hide its touch controls while preserving physical controller input. Touch controls return after the last controller disconnects. Relaunch NxNative to apply changed settings.")
-            }
-        }.navigationTitle("ZN Real Controller Engine")
-    }
-}
-
 // ZN Game Optimization — host-only policy and allowlisted cache maintenance.
 // No guest renderer, game files, saves, JIT or shader cache mutation.
 @MainActor enum ZNGameOptimization {
