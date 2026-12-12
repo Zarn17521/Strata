@@ -32,6 +32,7 @@ final class LiveBoardControllerInput: ObservableObject {
     private var active = false
     private var observers: [NSObjectProtocol] = []
     private var profiles: [(GCExtendedGamepad, GCExtendedGamepadValueChangedHandler?)] = []
+    private var profileNames: [ObjectIdentifier: String] = [:]
     private var repeatTask: Task<Void, Never>?
     private var heldDirection: Command?
 
@@ -80,6 +81,7 @@ final class LiveBoardControllerInput: ObservableObject {
         }
         Self.owners.setObject(self, forKey: profile)
         profiles.append((profile, profile.valueChangedHandler))
+        profileNames[ObjectIdentifier(profile)] = LiveBoardControllerMapping.profileName(for: controller)
         profile.valueChangedHandler = { [weak self] gamepad, element in
             Task { @MainActor [weak self] in self?.handle(gamepad, element: element) }
         }
@@ -96,6 +98,7 @@ final class LiveBoardControllerInput: ObservableObject {
                 Self.owners.removeObject(forKey: profile)
             }
         }
+        profileNames.removeValue(forKey: ObjectIdentifier(profile))
         repeatTask?.cancel(); heldDirection = nil
         connected = !profiles.isEmpty
     }
@@ -124,17 +127,44 @@ final class LiveBoardControllerInput: ObservableObject {
         if element === profile.dpad || element === profile.leftThumbstick {
             let pad = element === profile.dpad ? profile.dpad : profile.leftThumbstick
             updateDirection(x: pad.xAxis.value, y: pad.yAxis.value)
-        } else if element === profile.buttonA, profile.buttonA.isPressed { dispatch(fallback: .confirm) }
-        else if element === profile.buttonB, profile.buttonB.isPressed { dispatch(fallback: .back) }
-        else if element === profile.buttonX, profile.buttonX.isPressed { dispatch(fallback: .details) }
-        else if element === profile.buttonY, profile.buttonY.isPressed { dispatch(fallback: .favorite) }
+        } else if element === profile.buttonA, profile.buttonA.isPressed { dispatch(button: "A", fallback: .confirm, profile: profile) }
+        else if element === profile.buttonB, profile.buttonB.isPressed { dispatch(button: "B", fallback: .back, profile: profile) }
+        else if element === profile.buttonX, profile.buttonX.isPressed { dispatch(button: "X", fallback: .details, profile: profile) }
+        else if element === profile.buttonY, profile.buttonY.isPressed { dispatch(button: "Y", fallback: .favorite, profile: profile) }
         else if element === profile.leftShoulder, profile.leftShoulder.isPressed { dispatch(fallback: .previousSection) }
         else if element === profile.rightShoulder, profile.rightShoulder.isPressed { dispatch(fallback: .nextSection) }
         else if element === profile.buttonMenu, profile.buttonMenu.isPressed { dispatch(fallback: .details) }
     }
-    private func dispatch(fallback: Command) {
-        // Auto mapping: keep the standard library navigation controls.
-        onCommand?(fallback)
+    private func dispatch(button: String, fallback: Command, profile: GCExtendedGamepad) {
+        let profileName = profileNames[ObjectIdentifier(profile)] ?? "Default"
+        if let action = LiveBoardControllerMapping.command(button, profile: profileName),
+           let mapped = command(for: action) {
+            onCommand?(mapped)
+            return
+        }
+        let defaults = LCUtils.appGroupUserDefault
+        let swapAB = defaults.bool(forKey: "ZNBetaSwapAB")
+        let swapXY = defaults.bool(forKey: "ZNBetaSwapXY")
+        let mapped: Command
+        switch button {
+        case "A": mapped = swapAB ? .back : .confirm
+        case "B": mapped = swapAB ? .confirm : .back
+        case "X": mapped = swapXY ? .favorite : .details
+        case "Y": mapped = swapXY ? .details : .favorite
+        default: mapped = fallback
+        }
+        onCommand?(mapped)
+    }
+    private func command(for action: String) -> Command? {
+        switch action {
+        case "confirm": return .confirm
+        case "back": return .back
+        case "details": return .details
+        case "favorite": return .favorite
+        case "previousSection": return .previousSection
+        case "nextSection": return .nextSection
+        default: return nil
+        }
     }
     private func updateDirection(x: Float, y: Float) {
         let direction: Command?
