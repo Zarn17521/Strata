@@ -153,7 +153,7 @@ final class LiveBoardControllerInput: ObservableObject {
         } else if element === profile.buttonX {
             dispatchEdge(button: "X", pressed: profile.buttonX.isPressed, fallback: .details, profile: profile)
         } else if element === profile.buttonY {
-            dispatchEdge(button: "Y", pressed: profile.buttonY.isPressed, fallback: .favorite, profile: profile)
+            dispatchEdge(button: "Y", pressed: profile.buttonY.isPressed, fallback: .nextSection, profile: profile)
         } else if element === profile.leftShoulder {
             dispatchEdge(button: "L", pressed: profile.leftShoulder.isPressed, fallback: .previousSection, profile: profile)
         } else if element === profile.rightShoulder {
@@ -184,8 +184,8 @@ final class LiveBoardControllerInput: ObservableObject {
         switch button {
         case "A": mapped = swapAB ? .back : .confirm
         case "B": mapped = swapAB ? .confirm : .back
-        case "X": mapped = swapXY ? .favorite : .details
-        case "Y": mapped = swapXY ? .details : .favorite
+        case "X": mapped = swapXY ? .nextSection : .details
+        case "Y": mapped = swapXY ? .details : .nextSection
         default: mapped = fallback
         }
         onCommand?(mapped)
@@ -195,7 +195,7 @@ final class LiveBoardControllerInput: ObservableObject {
         case "confirm": return .confirm
         case "back": return .back
         case "details": return .details
-        case "favorite": return .favorite
+        case "favorite": return .nextSection // Backward compatibility for previously saved profiles.
         case "previousSection": return .previousSection
         case "nextSection": return .nextSection
         default: return nil
