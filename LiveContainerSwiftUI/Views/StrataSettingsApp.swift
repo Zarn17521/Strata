@@ -90,11 +90,12 @@ struct StrataSettingsApp: View {
     var body: some View {
         GeometryReader { geometry in
             HStack(spacing: 0) {
-                sidebar.frame(width: min(max(geometry.size.width * 0.31, 220), 310))
-                Rectangle().fill(Color.primary.opacity(0.14)).frame(width: 1).padding(.vertical, 18).accessibilityHidden(true)
-                detailPane.frame(maxWidth: .infinity, maxHeight: .infinity)
+                sidebar.frame(width: geometry.size.width * 0.5)
+                Rectangle().fill(Color.primary.opacity(0.22)).frame(width: 1).padding(.vertical, 18).accessibilityHidden(true)
+                detailPane.frame(width: max(0, geometry.size.width * 0.5 - 1), maxHeight: .infinity)
             }
             .background(Color(UIColor.systemGroupedBackground))
+            .fontWeight(.bold)
         }
         .onAppear { if let initialDestination, entries.contains(where: { $0.id == initialDestination }) { selectedID = initialDestination } }
         .environment(\.locale, Locale(identifier: strataLanguage))
@@ -142,7 +143,7 @@ struct StrataSettingsApp: View {
         return Button { selectedID = entry.id } label: {
             HStack(spacing: 11) {
                 Image(systemName: entry.symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(entry.tint).frame(width: 24)
-                Text(entry.title).font(.system(size: 14, weight: selected ? .semibold : .regular)).foregroundStyle(.primary)
+                Text(entry.title).font(.system(size: 14, weight: .bold)).foregroundStyle(.primary)
                 Spacer(minLength: 0)
                 if selected { Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.secondary) }
             }
