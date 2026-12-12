@@ -99,6 +99,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     @ObservedObject private var phoneApps = StrataPhoneApps.shared
 
     @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
+    @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLiveBoardLibraries = "{}"
     var launcherApps: [LCAppModel] {
         // Settings now lives behind the launcher gear shortcut and in the
         // Strata Settings page, not as a selectable App List / game tile.
@@ -111,6 +112,25 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         launcherApps.filter { searchContext.debouncedQuery.isEmpty ||
             $0.displayName.localizedCaseInsensitiveContains(searchContext.debouncedQuery) ||
             $0.bundleIdentifier.localizedCaseInsensitiveContains(searchContext.debouncedQuery) }
+    }
+
+    @MainActor private func assignNewAppsToPendingCategory() {
+        let defaults = LCUtils.appGroupUserDefault
+        guard let requestedCategory = defaults.string(forKey: "StrataPendingInstallCategory"),
+              !requestedCategory.isEmpty else { return }
+        let baseline = Set(defaults.stringArray(forKey: "StrataPendingInstallBaseline") ?? [])
+        let newlyInstalled = launcherApps.filter { !baseline.contains(liveBoardAppKey($0)) }
+        guard !newlyInstalled.isEmpty else { return }
+        var all = LiveBoardLibraryCache.decode(savedLiveBoardLibraries)
+        var state = LiveBoardSharedCategories.library(all, mode: "switchboard")
+        let target = state.categories.contains(requestedCategory) ? requestedCategory : "App"
+        for app in newlyInstalled { state.assignments[liveBoardAppKey(app)] = target }
+        LiveBoardSharedCategories.store(state, mode: "switchboard", into: &all)
+        if let data = try? JSONEncoder().encode(all), let text = String(data: data, encoding: .utf8) {
+            savedLiveBoardLibraries = text
+        }
+        defaults.removeObject(forKey: "StrataPendingInstallCategory")
+        defaults.removeObject(forKey: "StrataPendingInstallBaseline")
     }
 
     func manageLauncherApp(_ app: LCAppModel) {
@@ -270,6 +290,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             .coordinateSpace(name: "scroll")
             .onAppear {
                 StrataControlsLibrary.publish(launcherApps)
+                assignNewAppsToPendingCategory()
                 consumeControlsLaunch(); consumeResumeLaunch()
                 if !didAppear {
                     onAppear()
@@ -285,7 +306,11 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 StrataControlsLibrary.publish(launcherApps); consumeControlsLaunch()
             }
-            .onChange(of: launcherApps.map(liveBoardAppKey)) { _ in StrataControlsLibrary.publish(launcherApps); consumeControlsLaunch(); consumeResumeLaunch() }
+            .onChange(of: launcherApps.map(liveBoardAppKey)) { _ in
+                StrataControlsLibrary.publish(launcherApps)
+                assignNewAppsToPendingCategory()
+                consumeControlsLaunch(); consumeResumeLaunch()
+            }
             .navigationTitle("LiveBoard")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
