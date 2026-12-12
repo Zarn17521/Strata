@@ -46,6 +46,8 @@ struct StrataSettingsApp: View {
 
     private var entries: [Entry] {
         [
+            Entry(id: "language", title: "Language", symbol: "globe", tint: .blue, section: "General", keywords: "language english burmese မြန်မာ") { AnyView(languageDetail) },
+            Entry(id: "multitasking", title: "Multitasking", symbol: "rectangle.stack.fill", tint: .indigo, section: "General", keywords: "multitasking keep running seamless switching resume close") { AnyView(multitaskingDetail) },
             Entry(id: "jit", title: "JIT", symbol: "bolt.fill", tint: .yellow, section: "Performance", keywords: "jit enabler stikjit debugger script universal localdevvpn pairing") { AnyView(LiveBoardJITSetup()) },
             Entry(id: "memory", title: "Memory & Signing", symbol: "memorychip", tint: .green, section: "Performance", keywords: "ram memory limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
             Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
@@ -83,118 +85,126 @@ struct StrataSettingsApp: View {
         return entries.filter { !hiddenRows.contains($0.id) && ($0.title.localizedCaseInsensitiveContains(text) || $0.keywords.localizedCaseInsensitiveContains(text) || $0.section.localizedCaseInsensitiveContains(text)) }
     }
 
-    @State private var path: [String] = []
+    @State private var selectedID: String? = "jit"
 
     var body: some View {
-        if #available(iOS 16.0, *) {
-            NavigationStack(path: $path) {
-                content.navigationDestination(for: String.self) { id in destination(id) }
+        GeometryReader { geometry in
+            HStack(spacing: 0) {
+                sidebar.frame(width: min(max(geometry.size.width * 0.31, 220), 310))
+                Rectangle().fill(Color.primary.opacity(0.14)).frame(width: 1).padding(.vertical, 18).accessibilityHidden(true)
+                detailPane.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .onAppear {
-                if let initialDestination, path.isEmpty { path = [initialDestination] }
-            }
-            .environment(\.locale, Locale(identifier: strataLanguage))
-        } else {
-            NavigationView { content }
-                .navigationViewStyle(.stack)
-                .environment(\.locale, Locale(identifier: strataLanguage))
+            .background(Color(UIColor.systemGroupedBackground))
         }
+        .onAppear { if let initialDestination, entries.contains(where: { $0.id == initialDestination }) { selectedID = initialDestination } }
+        .environment(\.locale, Locale(identifier: strataLanguage))
+        .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
     }
 
-    private var content: some View {
-        List {
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                StrataSettingsIcon.image.resizable().frame(width: 42, height: 42).clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Settings").font(.title3.weight(.bold))
+                    Text("ZN’s Library · " + StrataVersion.display).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Button { close() } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).frame(width: 32, height: 32) }
+                    .buttonStyle(.bordered).accessibilityLabel("Done").accessibilityIdentifier("settings.done")
+            }.padding(.horizontal, 16)
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Search settings", text: $query).autocapitalization(.none).disableAutocorrection(true).submitLabel(.search).accessibilityIdentifier("settings.search")
+            }
+            .padding(10).background(Color(UIColor.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, 14)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(sectionNames, id: \.self) { section in
+                        let rows = matches.filter { $0.section == section }
+                        if !rows.isEmpty {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(section.uppercased()).font(.caption2.weight(.bold)).tracking(0.9).foregroundStyle(.secondary).padding(.horizontal, 12)
+                                ForEach(rows) { entry in sidebarRow(entry) }
+                            }
+                        }
+                    }
+                    if matches.isEmpty { Text("No settings match “\\(query)”.").font(.subheadline).foregroundStyle(.secondary).padding(12) }
+                }.padding(.horizontal, 10).padding(.vertical, 6)
+            }
+        }.padding(.vertical, 16).background(Color(UIColor.systemGroupedBackground))
+    }
+
+    private var sectionNames: [String] { ["General", "Interface", "Apps", "Performance", "System", "About"] }
+
+    private func sidebarRow(_ entry: Entry) -> some View {
+        let selected = selectedID == entry.id
+        return Button { selectedID = entry.id } label: {
+            HStack(spacing: 11) {
+                Image(systemName: entry.symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(entry.tint).frame(width: 24)
+                Text(entry.title).font(.system(size: 14, weight: selected ? .semibold : .regular)).foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                if selected { Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.secondary) }
+            }
+            .padding(.horizontal, 11).padding(.vertical, 10)
+            .background(selected ? Color.accentColor.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("settings.row." + entry.id)
+    }
+
+    private var detailPane: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                if let entry = entries.first(where: { $0.id == selectedID }) {
+                    Image(systemName: entry.symbol).foregroundStyle(entry.tint)
+                    Text(entry.title).font(.title2.weight(.bold))
+                } else { Text("Settings").font(.title2.weight(.bold)) }
+                Spacer()
+            }.padding(.horizontal, 22).padding(.vertical, 18)
+            Divider()
+            Group {
+                if let selectedID, entries.contains(where: { $0.id == selectedID }) {
+                    destination(selectedID).id(selectedID)
+                } else {
+                    VStack(spacing: 12) {
+                        StrataSettingsIcon.image.resizable().frame(width: 68, height: 68)
+                        Text("Choose a setting").font(.title3.weight(.semibold))
+                        Text("Select a category from the left sidebar.").foregroundStyle(.secondary)
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }.background(Color(UIColor.secondarySystemGroupedBackground))
+    }
+
+    private var languageDetail: some View {
+        Form {
             Section("Language") {
                 Picker("Language", selection: $strataLanguage) {
                     Text("English").tag("en")
                     Text("မြန်မာ").tag("my")
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("settings.language")
-            }
-            Section {
-                HStack(spacing: 14) {
-                    StrataSettingsIcon.image.resizable().frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("ZN").font(.title2.weight(.semibold))
-                        Text(StrataVersion.display + (StrataVersion.channel.map { " · " + $0 } ?? "")).font(.subheadline).foregroundStyle(.secondary)
-                            .accessibilityIdentifier("settings.version")
-                    }
-                }.padding(.vertical, 4)
-                HStack { Image(systemName: "magnifyingglass").foregroundStyle(.secondary); TextField("Search settings", text: $query).autocapitalization(.none).disableAutocorrection(true).submitLabel(.search).accessibilityIdentifier("settings.search") }
-            }
-            if query.isEmpty { mainSections } else {
-                Section("Results") {
-                    ForEach(matches) { entry in link(entry.id) }
-                    if matches.isEmpty { Text("No settings match “\(query)”.").foregroundStyle(.secondary) }
-                }
+                }.pickerStyle(.segmented).accessibilityIdentifier("settings.language")
             }
         }
-        .navigationTitle("Settings")
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { close() }.accessibilityIdentifier("settings.done") } }
-        .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
     }
 
-    @ViewBuilder private var mainSections: some View {
-        Section {
-            link("sounds")
-            link("steamgriddb")
-        } header: {
-            Text("Interface")
-        }
-        Section("Apps") {
-            link("extensions")
-        }
-        Section {
-            Toggle(isOn: $keepGuestAlive) { row("Keep running app alive", symbol: "moon.zzz.fill", tint: .teal) }
-            Toggle(isOn: $seamlessSwitching) { row("Seamless app switching", symbol: "rectangle.stack.fill", tint: .indigo) }
-            Toggle(isOn: $resumeAfterSystemClose) { row("Reopen app after iOS closes it", symbol: "arrow.uturn.backward.circle.fill", tint: .green) }
-        } header: { Text("Multitasking") }
-        Section {
-            link("jit"); link("memory")
-            link("gameoptimization"); link("storage")
-        } header: { Text("Performance") }
-        Section("System") { link("runtime"); link("refresh"); link("framegen"); link("advanced") }
-        Section("About") {
-            link("about")
-            valueRow("Version", StrataVersion.full)
-            valueRow("Runtime", "LiveContainer nightly 9d6ea09")
+    private var multitaskingDetail: some View {
+        Form {
+            Section("Multitasking") {
+                Toggle(isOn: $keepGuestAlive) { row("Keep running app alive", symbol: "moon.zzz.fill", tint: .teal) }
+                Toggle(isOn: $seamlessSwitching) { row("Seamless app switching", symbol: "rectangle.stack.fill", tint: .indigo) }
+                Toggle(isOn: $resumeAfterSystemClose) { row("Reopen app after iOS closes it", symbol: "arrow.uturn.backward.circle.fill", tint: .green) }
+            }
         }
     }
 
     @ViewBuilder private func destination(_ id: String) -> some View {
-        if let entry = entries.first(where: { $0.id == id }) { entry.destination().navigationTitle(Text(LocalizedStringKey(entry.title))) }
+        if let entry = entries.first(where: { $0.id == id }) { entry.destination() }
     }
-    private func open(_ id: String) { path.append(id) }
 
     private func openManagement() {
         close()
         NotificationCenter.default.post(name: .strataOpenAppManagement, object: nil)
     }
-    @ViewBuilder private func link(_ id: String) -> some View {
-        if let entry = entries.first(where: { $0.id == id }) {
-            if #available(iOS 16.0, *) {
-                actionRow(entry.title, symbol: entry.symbol, tint: entry.tint, id: "settings.row." + id, chevron: true) { open(id) }
-            } else {
-                NavigationLink { entry.destination().navigationTitle(Text(LocalizedStringKey(entry.title))) } label: { row(entry.title, symbol: entry.symbol, tint: entry.tint) }
-                    .accessibilityIdentifier("settings.row." + id)
-            }
-        }
-    }
-    /// A full-width row that looks like a settings cell (no blue link text).
-    private func actionRow(_ title: String, symbol: String, tint: Color, id: String, chevron: Bool = true, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                row(title, symbol: symbol, tint: tint)
-                Spacer(minLength: 8)
-                if chevron { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
-            }.contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
-    }
-    private func valueRow(_ title: String, _ value: String) -> some View {
-        HStack { Text(title); Spacer(minLength: 12); Text(value).foregroundStyle(.secondary).multilineTextAlignment(.trailing) }
-    }
+
     private func row(_ title: String, symbol: String, tint: Color) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)

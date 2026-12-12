@@ -29,10 +29,12 @@ struct LiveBoardRootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .strataOpenSettings)) { _ in
             presentSettings(destination: nil)
         }
-        .fullScreenCover(isPresented: $settingsPresented, onDismiss: { NotificationCenter.default.post(name: LiveBoardControllerInput.resumeNotification, object: nil) }) {
+        .sheet(isPresented: $settingsPresented, onDismiss: { NotificationCenter.default.post(name: LiveBoardControllerInput.resumeNotification, object: nil) }) {
             StrataSettingsApp(close: { settingsPresented = false },
                               initialDestination: settingsInitialDestination)
                 .environmentObject(sharedModel)
+                .statusBarHidden(false)
+                .ifAvailableSettingsPresentation()
         }
         .onChange(of: sharedModel.selectedTab) { tab in
             if tab != .apps { NotificationCenter.default.post(name: LiveBoardControllerInput.pauseNotification, object: nil) }
@@ -48,5 +50,15 @@ struct LiveBoardRootView: View {
         settingsInitialDestination = destination
         NotificationCenter.default.post(name: LiveBoardControllerInput.pauseNotification, object: nil)
         settingsPresented = true
+    }
+}
+
+private extension View {
+    @ViewBuilder func ifAvailableSettingsPresentation() -> some View {
+        if #available(iOS 16.4, *) {
+            self.presentationDetents([.large]).presentationDragIndicator(.visible).presentationCornerRadius(22)
+        } else if #available(iOS 16.0, *) {
+            self.presentationDetents([.large]).presentationDragIndicator(.visible)
+        } else { self }
     }
 }

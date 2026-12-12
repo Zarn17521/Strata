@@ -44,6 +44,7 @@ struct StrataSwitchboard: View {
     @State private var appOptionsApp: LiveBoardAppearanceSelection?
     @State private var appSettingsApp: LiveBoardAppearanceSelection?
     @Environment(\.scenePhase) private var phase
+    @State private var batteryLevel = UIDevice.current.batteryLevel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var libraries: [String: LiveBoardModeLibrary] { LiveBoardLibraryCache.decode(savedLibrary) }
     @AppStorage(LiveBoardSharedCategories.enabledKey, store: LCUtils.appGroupUserDefault) private var universalCategories = true
@@ -235,6 +236,7 @@ struct StrataSwitchboard: View {
         .foregroundStyle(foreground)
         .environment(\.locale, Locale(identifier: strataLanguage))
         .preferredColorScheme(darkMode ? .dark : .light)
+        .statusBarHidden(false)
         // The Switchboard owns the Home Screen orientation. This lock affects
         // only the launcher; it is released when a guest app takes over.
         .background(
@@ -587,7 +589,7 @@ struct StrataSwitchboard: View {
     }
 
     private var statusBar: some View {
-        HStack {
+        HStack(alignment: .center, spacing: 16) {
             Text("Zn’s Library")
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .lineLimit(1)
@@ -596,9 +598,37 @@ struct StrataSwitchboard: View {
                 .frame(height: 44, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("switchboard.libraryWordmark")
-            Spacer(minLength: 0)
+            Spacer(minLength: 12)
+            HStack(spacing: 9) {
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    Text(context.date.formatted(date: .omitted, time: .shortened))
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .accessibilityIdentifier("switchboard.status.time")
+                }
+                Image(systemName: "cellularbars").font(.system(size: 13, weight: .medium)).accessibilityLabel("Cellular signal")
+                Image(systemName: "wifi").font(.system(size: 14, weight: .medium)).accessibilityLabel("Wi-Fi")
+                Image(systemName: batterySymbol).font(.system(size: 16, weight: .medium)).accessibilityLabel("Battery").accessibilityIdentifier("switchboard.status.battery")
+            }
+            .foregroundStyle(foreground.opacity(0.88))
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(buttonSurface.opacity(0.75), in: Capsule())
+            .accessibilityElement(children: .contain).accessibilityIdentifier("switchboard.status")
+        }
+        .onAppear { UIDevice.current.isBatteryMonitoringEnabled = true; batteryLevel = UIDevice.current.batteryLevel }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in batteryLevel = UIDevice.current.batteryLevel }
+    }
+    private var batterySymbol: String {
+        guard batteryLevel >= 0 else { return "battery.100" }
+        switch batteryLevel {
+        case ..<0.10: return "battery.0"
+        case ..<0.25: return "battery.25"
+        case ..<0.50: return "battery.50"
+        case ..<0.75: return "battery.75"
+        default: return "battery.100"
         }
     }
+
     @ViewBuilder private func appOptionsSheet(_ selection: LiveBoardAppearanceSelection) -> some View {
         let content = NavigationView {
             ZStack {
@@ -638,8 +668,13 @@ struct StrataSwitchboard: View {
             }
         }.navigationViewStyle(.stack)
             .preferredColorScheme(darkMode ? .dark : .light)
-        content
-            .liveBoardGlass(radius: 26)
+        if #available(iOS 16.4, *) {
+            content.presentationDetents([.height(380)]).presentationDragIndicator(.visible).presentationCornerRadius(24).liveBoardGlass(radius: 24)
+        } else if #available(iOS 16.0, *) {
+            content.presentationDetents([.medium]).presentationDragIndicator(.visible).liveBoardGlass(radius: 24)
+        } else {
+            content.liveBoardGlass(radius: 24)
+        }
     }
 
     private func closeAppOptions(then action: (() -> Void)? = nil) {
