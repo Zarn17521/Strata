@@ -12,7 +12,9 @@ final class LiveBoardControllerInput: ObservableObject {
     @Published private(set) var confirmSymbol = "a.circle"
     @Published private(set) var detailsSymbol = "x.circle"
     @Published private(set) var confirmLabel = "A"
+    @Published private(set) var backLabel = "B"
     @Published private(set) var detailsLabel = "X"
+    @Published private(set) var favoriteLabel = "Y"
     var onCommand: ((Command) -> Void)?
 
     // Visual feedback states for custom skin overlay
@@ -96,7 +98,9 @@ final class LiveBoardControllerInput: ObservableObject {
     private func refreshButtonLabels() {
         let playStation = LCUtils.appGroupUserDefault.bool(forKey: "ZNBetaControllerPlayStationLabels")
         confirmLabel = playStation ? "×" : "A"
+        backLabel = playStation ? "○" : "B"
         detailsLabel = playStation ? "□" : "X"
+        favoriteLabel = playStation ? "△" : "Y"
     }
     private func detach(_ controller: GCController) {
         guard let profile = controller.extendedGamepad else { return }
