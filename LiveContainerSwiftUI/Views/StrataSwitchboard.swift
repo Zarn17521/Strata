@@ -632,7 +632,7 @@ struct StrataSwitchboard: View {
                     }
                     .accessibilityLabel(controller.connected ? "Bluetooth controller connected" : "Bluetooth controller disconnected")
                     .accessibilityIdentifier("switchboard.status.controller")
-                Image(systemName: batterySymbol).font(.system(size: 16, weight: .medium)).accessibilityLabel("Battery")
+                Image(systemName: batterySymbol).font(.system(size: 16, weight: .medium)).accessibilityLabel("Battery").accessibilityIdentifier("switchboard.status.battery")
                 if batteryLevel >= 0 {
                     Text("\(Int((batteryLevel * 100).rounded()))%")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
