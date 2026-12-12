@@ -300,3 +300,93 @@ extension View {
                 UIColor(hue: hue, saturation: min(1, s + 0.1), brightness: 0.12, alpha: 1)]
     }
 }
+
+
+/// Category editor surfaced in the main Settings page. Game and App remain
+/// protected defaults; custom category renames preserve every app assignment.
+struct LiveBoardCategorySettings: View {
+    @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
+    @State private var newCategory = ""
+    @State private var renameValues: [String: String] = [:]
+    @State private var errorMessage: String?
+
+    private var libraries: [String: LiveBoardModeLibrary] { LiveBoardLibraryCache.decode(savedLibrary) }
+    private var library: LiveBoardModeLibrary { LiveBoardSharedCategories.library(libraries, mode: "switchboard") }
+    private var customCategories: [String] { library.categories.filter { $0 != "Game" && $0 != "App" } }
+
+    var body: some View {
+        Form {
+            Section {
+                Label("Games", systemImage: "gamecontroller.fill")
+                Label("Apps", systemImage: "square.grid.2x2")
+            } header: {
+                Text("Built-in categories")
+            } footer: {
+                Text("Game and App are permanent categories. New installations are assigned to the category selected on the Home Screen.")
+            }
+            Section("Custom Categories") {
+                if customCategories.isEmpty {
+                    Text("No custom categories yet.").foregroundStyle(.secondary)
+                }
+                ForEach(customCategories, id: \.self) { name in
+                    HStack(spacing: 8) {
+                        TextField(name, text: Binding(
+                            get: { renameValues[name] ?? name },
+                            set: { renameValues[name] = $0 }
+                        ))
+                        .textInputAutocapitalization(.words)
+                        Button("Save") { rename(name) }
+                            .disabled((renameValues[name] ?? name).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (renameValues[name] ?? name) == name)
+                        Button(role: .destructive) { update { $0.removeCategory(name) }; renameValues.removeValue(forKey: name) } label: {
+                            Image(systemName: "trash")
+                        }
+                        .accessibilityLabel("Delete \(name)")
+                    }
+                }
+            }
+            Section("Add Category") {
+                TextField("Category name", text: $newCategory)
+                    .textInputAutocapitalization(.words)
+                Button("Add Category", systemImage: "plus") {
+                    let value = newCategory
+                    update { _ = $0.addCategory(value) }
+                    if library.categories.contains(where: { $0.caseInsensitiveCompare(value.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame }) {
+                        newCategory = ""
+                    } else {
+                        errorMessage = "Category name is empty, too long, or already exists."
+                    }
+                }
+                .disabled(newCategory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .navigationTitle("Categories")
+        .alert("Category", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("OK") { errorMessage = nil }
+        } message: { Text(errorMessage ?? "") }
+    }
+
+    private func rename(_ oldName: String) {
+        let value = renameValues[oldName] ?? oldName
+        var state = library
+        guard state.renameCategory(oldName, to: value) else {
+            errorMessage = "That category name is unavailable."
+            return
+        }
+        store(state)
+        renameValues.removeValue(forKey: oldName)
+    }
+
+    private func update(_ change: (inout LiveBoardModeLibrary) -> Void) {
+        var state = library
+        change(&state)
+        store(state)
+    }
+
+    private func store(_ state: LiveBoardModeLibrary) {
+        var all = libraries
+        LiveBoardSharedCategories.store(state, mode: "switchboard", into: &all)
+        if let data = try? JSONEncoder().encode(all), let text = String(data: data, encoding: .utf8) {
+            savedLibrary = text
+        }
+    }
+}
