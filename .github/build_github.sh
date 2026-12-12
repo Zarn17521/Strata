@@ -33,11 +33,11 @@ mkdir -p "$METALFG_WORK/deb" "$METALFG_WORK/root" "$METALFG_DIR"
   echo "Inspecting MetalFG Debian archive: $METALFG_DEB"
   ar -t "$METALFG_DEB" | tee "$METALFG_WORK/ar-members.txt"
   ar -x "$METALFG_DEB"
-  test "$(tr -d '\\r\\n' < debian-binary)" = "2.0" || {
+  test "$(tr -d '\r\n' < debian-binary)" = "2.0" || {
     echo "::error::Unsupported MetalFG Debian package format"
     exit 1
   }
-  data_member=$(awk '/^data\\.tar\\./ { print; exit }' "$METALFG_WORK/ar-members.txt")
+  data_member=$(awk '/^data\.tar\./ { print; exit }' "$METALFG_WORK/ar-members.txt")
   test -n "$data_member" || {
     echo "::error::MetalFG Debian archive has no data.tar.* member"
     exit 1
@@ -69,7 +69,7 @@ for required_file in "$METALFG_DYLIB" "$METALFG_PLIST" "$METALLIB_SOURCE"; do
   fi
 done
 echo "Resolved MetalFG payload:"
-printf '  dylib: %s\\n  plist: %s\\n  metallib: %s\\n' "$METALFG_DYLIB" "$METALFG_PLIST" "$METALLIB_SOURCE"
+printf '  dylib: %s\n  plist: %s\n  metallib: %s\n' "$METALFG_DYLIB" "$METALFG_PLIST" "$METALLIB_SOURCE"
 cp "$METALFG_DYLIB" "$METALFG_DIR/MetalFG.dylib"
 cp "$METALFG_PLIST" "$METALFG_DIR/MetalFG.plist"
 cp "$METALLIB_SOURCE" "$METALFG_DIR/default.metallib"
