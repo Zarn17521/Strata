@@ -307,6 +307,33 @@ static NSXPCListener *znProviderListener = nil;
 static ZNDonorProviderService *znProviderService = nil;
 static NSXPCConnection *znProviderRendezvousConnection = nil;
 
+static void ZNWriteDonorProviderDiagnostic(NSString *status, NSString *message,
+                                           NSString *sessionID, int32_t libraryPID) {
+    NSString *groupID = [LCSharedUtils appGroupID];
+    NSURL *root = groupID.length ? [NSFileManager.defaultManager
+        containerURLForSecurityApplicationGroupIdentifier:groupID] : nil;
+    if (!root) return;
+    NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics"
+                                             isDirectory:YES];
+    [NSFileManager.defaultManager createDirectoryAtURL:directory
+                           withIntermediateDirectories:YES attributes:nil error:nil];
+    NSMutableDictionary *report = [@{
+        @"schemaVersion": @1,
+        @"testName": @"ZN RAM Donor SideStore Provider",
+        @"timestamp": @(NSDate.date.timeIntervalSince1970),
+        @"pid": @(getpid()),
+        @"status": status ?: @"UNKNOWN",
+        @"libraryPID": @(libraryPID),
+        @"providerListenerReady": @(znProviderListener.endpoint != nil),
+        @"sessionIDPresent": @(sessionID.length > 0)
+    } mutableCopy];
+    if (message.length) report[@"message"] = message;
+    NSData *data = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];
+    if (data) [data writeToURL:[directory URLByAppendingPathComponent:@"donor-provider-status.json"]
+                       options:NSDataWritingAtomic error:nil];
+    NSLog(@"[ZN Donor Provider] %@", report);
+}
+
 void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
     if (![appInfo[@"selected"] isEqualToString:@"builtinSideStore"] ||
         ![appInfo[@"znDonorProviderEnabled"] boolValue]) return;
@@ -316,7 +343,7 @@ void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
     NSString *nonce = appInfo[@"znDonorProviderNonce"];
     NSString *groupID = [LCSharedUtils appGroupID];
     if (!rendezvousEndpoint || !sessionID.length || !nonce.length || !groupID.length) {
-        NSLog(@"[ZN Donor Provider] Missing rendezvous bootstrap data.");
+        ZNWriteDonorProviderDiagnostic(@"BOOTSTRAP_MISSING", @"Rendezvous endpoint, session ID, nonce, or App Group is missing.", sessionID, 0);
         return;
     }
 
@@ -336,10 +363,13 @@ void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
     [znProviderRendezvousConnection resume];
     int32_t libraryPID = znProviderRendezvousConnection.processIdentifier;
     znProviderService.expectedClientPID = libraryPID;
+    ZNWriteDonorProviderDiagnostic(@"RENDEZVOUS_CONNECTING", nil, sessionID, libraryPID);
 
     id<ZNDonorProviderRendezvous> rendezvous =
         [znProviderRendezvousConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
-            NSLog(@"[ZN Donor Provider] Rendezvous connection failed: %@", error);
+            ZNWriteDonorProviderDiagnostic(@"RENDEZVOUS_XPC_ERROR",
+                                           error.localizedDescription ?: @"Rendezvous XPC connection failed.",
+                                           sessionID, libraryPID);
         }];
     [rendezvous registerProviderEndpoint:znProviderListener.endpoint
                          protocolVersion:ZNDonorProviderProtocolVersion
@@ -347,12 +377,14 @@ void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
                                    nonce:nonce
                                    reply:^(BOOL accepted, NSString *errorMessage) {
         if (!accepted) {
-            NSLog(@"[ZN Donor Provider] Registration rejected: %@", errorMessage);
+            ZNWriteDonorProviderDiagnostic(@"RENDEZVOUS_REJECTED",
+                                           errorMessage ?: @"Library rejected Provider registration.",
+                                           sessionID, libraryPID);
             [znProviderListener invalidate];
             znProviderListener = nil;
             znProviderService = nil;
         } else {
-            NSLog(@"[ZN Donor Provider] Registered with Library host PID %d.", libraryPID);
+            ZNWriteDonorProviderDiagnostic(@"REGISTERED_WITH_LIBRARY", nil, sessionID, libraryPID);
         }
         [znProviderRendezvousConnection invalidate];
         znProviderRendezvousConnection = nil;
