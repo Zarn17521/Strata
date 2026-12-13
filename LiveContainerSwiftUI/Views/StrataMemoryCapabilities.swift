@@ -4,6 +4,7 @@ import StosSign_API
 import StosSign_Auth
 import StosSign_Common
 import StosSign_Anisette
+import SideStoreSupport
 
 /// Own credentials entered by the user remain in memory for this sheet's session only.
 @MainActor final class StrataMemoryCapabilities: ObservableObject {
