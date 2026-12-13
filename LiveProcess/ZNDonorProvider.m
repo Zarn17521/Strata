@@ -384,7 +384,7 @@ void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
         [znProviderRendezvousConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
             ZNWriteDonorProviderDiagnostic(@"RENDEZVOUS_XPC_ERROR",
                                            error.localizedDescription ?: @"Rendezvous XPC connection failed.",
-                                           sessionID, libraryPID);
+                                           sessionID, 0);
         }];
     [rendezvous registerProviderEndpoint:znProviderListener.endpoint
                          protocolVersion:ZNDonorProviderProtocolVersion
