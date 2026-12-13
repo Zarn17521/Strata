@@ -376,6 +376,17 @@ void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
     znProviderRendezvousConnection.remoteObjectInterface = rendezvousInterface;
     [znProviderRendezvousConnection resume];
     int32_t libraryPID = znProviderRendezvousConnection.processIdentifier;
+    if (libraryPID <= 0) {
+        ZNWriteDonorProviderDiagnostic(@"RENDEZVOUS_PID_UNAVAILABLE",
+                                       @"The Library peer PID was unavailable after the rendezvous connection resumed.",
+                                       sessionID, libraryPID);
+        [znProviderRendezvousConnection invalidate];
+        [znProviderListener invalidate];
+        znProviderRendezvousConnection = nil;
+        znProviderListener = nil;
+        znProviderService = nil;
+        return;
+    }
     znProviderService.expectedClientPID = libraryPID;
     ZNWriteDonorProviderDiagnostic(@"RENDEZVOUS_CONNECTING", nil, sessionID, libraryPID);
 
