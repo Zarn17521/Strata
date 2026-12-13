@@ -378,20 +378,7 @@ void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
                              ofReply:NO];
     znProviderRendezvousConnection.remoteObjectInterface = rendezvousInterface;
     [znProviderRendezvousConnection resume];
-    int32_t libraryPID = znProviderRendezvousConnection.processIdentifier;
-    if (libraryPID <= 0) {
-        ZNWriteDonorProviderDiagnostic(@"RENDEZVOUS_PID_UNAVAILABLE",
-                                       @"The Library peer PID was unavailable after the rendezvous connection resumed.",
-                                       sessionID, libraryPID);
-        [znProviderRendezvousConnection invalidate];
-        [znProviderListener invalidate];
-        znProviderRendezvousConnection = nil;
-        znProviderListener = nil;
-        znProviderService = nil;
-        return;
-    }
-    znProviderService.expectedClientPID = libraryPID;
-    ZNWriteDonorProviderDiagnostic(@"RENDEZVOUS_CONNECTING", nil, sessionID, libraryPID);
+    ZNWriteDonorProviderDiagnostic(@"RENDEZVOUS_CONNECTING", nil, sessionID, 0);
 
     id<ZNDonorProviderRendezvous> rendezvous =
         [znProviderRendezvousConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
@@ -403,15 +390,19 @@ void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
                          protocolVersion:ZNDonorProviderProtocolVersion
                                sessionID:sessionID
                                    nonce:nonce
-                                   reply:^(BOOL accepted, NSString *errorMessage) {
-        if (!accepted) {
+                                   reply:^(BOOL accepted, NSString *errorMessage, int32_t libraryPID) {
+        if (!accepted || libraryPID <= 0) {
             ZNWriteDonorProviderDiagnostic(@"RENDEZVOUS_REJECTED",
-                                           errorMessage ?: @"Library rejected Provider registration.",
+                                           errorMessage ?: @"Library rejected Provider registration or returned an invalid host PID.",
                                            sessionID, libraryPID);
             [znProviderListener invalidate];
             znProviderListener = nil;
             znProviderService = nil;
         } else {
+            // The Library returns its PID over the authenticated, nonce-validated
+            // rendezvous connection. Avoid reading processIdentifier before the
+            // outgoing XPC connection is ready.
+            znProviderService.expectedClientPID = libraryPID;
             ZNWriteDonorProviderDiagnostic(@"REGISTERED_WITH_LIBRARY", nil, sessionID, libraryPID);
         }
         [znProviderRendezvousConnection invalidate];
