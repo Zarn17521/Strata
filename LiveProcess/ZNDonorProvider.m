@@ -335,8 +335,13 @@ static void ZNWriteDonorProviderDiagnostic(NSString *status, NSString *message,
 }
 
 void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
-    if (![appInfo[@"selected"] isEqualToString:@"builtinSideStore"] ||
-        ![appInfo[@"znDonorProviderEnabled"] boolValue]) return;
+    if (![appInfo[@"selected"] isEqualToString:@"builtinSideStore"]) return;
+    if (![appInfo[@"znDonorProviderEnabled"] boolValue]) {
+        ZNWriteDonorProviderDiagnostic(@"PROVIDER_DISABLED",
+                                       @"Built-in SideStore launch did not opt in to the RAM Donor Provider.",
+                                       nil, 0);
+        return;
+    }
 
     NSXPCListenerEndpoint *rendezvousEndpoint = appInfo[@"znDonorRendezvousEndpoint"];
     NSString *sessionID = appInfo[@"znDonorProviderSessionID"];
@@ -351,6 +356,15 @@ void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
     znProviderListener = [NSXPCListener anonymousListener];
     znProviderListener.delegate = znProviderService;
     [znProviderListener resume];
+    if (!znProviderListener.endpoint) {
+        ZNWriteDonorProviderDiagnostic(@"PROVIDER_LISTENER_FAILED",
+                                       @"SideStore could not publish its anonymous Provider endpoint.",
+                                       sessionID, 0);
+        [znProviderListener invalidate];
+        znProviderListener = nil;
+        znProviderService = nil;
+        return;
+    }
 
     znProviderRendezvousConnection = [[NSXPCConnection alloc] initWithListenerEndpoint:rendezvousEndpoint];
     NSXPCInterface *rendezvousInterface =
