@@ -89,9 +89,6 @@ struct LCSettingsView: View {
                     StrataCreditsButton(location: "settings.about")
                     NavigationLink { ZNWhatsNewView() } label: { Label("What’s New", systemImage: "sparkles") }
                     NavigationLink("iPhone Apps") { StrataPhoneAppsView() }
-                    if #available(iOS 16.0, *) {
-                    NavigationLink("LocalSigner · Signing Identity") { StrataIdentitySettings() }
-                    }
                 }
                 if sharedModel.multiLCStatus != 2 {
                     Section{
