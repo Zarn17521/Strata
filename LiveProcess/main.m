@@ -48,6 +48,38 @@ static NSDictionary *retrievedAppInfo;
 }
 @end
 
+// Separate lifecycle telemetry makes it possible to distinguish a missing
+// guest bootstrap from an upstream SideStore Provider registration failure.
+static void ZNWriteDonorBootstrapDiagnostic(NSString *status, NSDictionary *info,
+                                             BOOL bootstrapReady) {
+    NSString *groupID = [LCSharedUtils appGroupID];
+    NSURL *root = groupID.length ? [NSFileManager.defaultManager
+        containerURLForSecurityApplicationGroupIdentifier:groupID] : nil;
+    if (!root) return;
+    NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics"
+                                             isDirectory:YES];
+    [NSFileManager.defaultManager createDirectoryAtURL:directory
+                           withIntermediateDirectories:YES attributes:nil error:nil];
+    NSDictionary *report = @{
+        @"schemaVersion": @1,
+        @"testName": @"ZN RAM Donor Guest Bootstrap",
+        @"timestamp": @(NSDate.date.timeIntervalSince1970),
+        @"pid": @(getpid()),
+        @"status": status ?: @"UNKNOWN",
+        @"bootstrapReady": @(bootstrapReady),
+        @"appInfoPresent": @(info != nil),
+        @"donorEnabled": @([info[@"znRAMDonorEnabled"] boolValue]),
+        @"testArmed": @([info[@"znRAMDonorTest"] boolValue]),
+        @"endpointPresent": @([info[@"znRAMDonorEndpoint"] isKindOfClass:NSXPCListenerEndpoint.class]),
+        @"groupPresent": @([info[@"strataDiagnosticsGroup"] length] > 0),
+        @"guestBundleID": [info[@"selected"] isKindOfClass:NSString.class] ? info[@"selected"] : @""
+    };
+    NSData *data = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];
+    if (data) [data writeToURL:[directory URLByAppendingPathComponent:@"donor-bootstrap-status.json"]
+                       options:NSDataWritingAtomic error:nil];
+    NSLog(@"[ZN Donor Bootstrap] %@", report);
+}
+
 // A process-local handoff for the embedded game host. The guest executable is
 // loaded by LiveProcess in this process; it can ask this class for the endpoint
 // instead of guessing an App Group path or relying on an environment variable.
@@ -61,24 +93,36 @@ static BOOL gZNDonorDiagnosticsCompleted;
 }
 + (NSDictionary *)copyBootstrap {
     NSDictionary *info = LiveProcessHandler.retrievedAppInfo;
+    if (!info) {
+        ZNWriteDonorBootstrapDiagnostic(@"NO_APP_INFO", nil, NO);
+        return nil;
+    }
     BOOL testArmed = [info[@"znRAMDonorTest"] boolValue];
     BOOL donorEnabled = [info[@"znRAMDonorEnabled"] boolValue];
     @synchronized (self) {
-        if (!donorEnabled && (!testArmed || !gZNDonorDiagnosticsCompleted)) return nil;
+        if (!donorEnabled && (!testArmed || !gZNDonorDiagnosticsCompleted)) {
+            ZNWriteDonorBootstrapDiagnostic(@"DONOR_NOT_ENABLED_OR_TEST_NOT_READY", info, NO);
+            return nil;
+        }
     }
     NSXPCListenerEndpoint *endpoint = info[@"znRAMDonorEndpoint"];
     NSString *group = info[@"strataDiagnosticsGroup"];
     NSString *guest = info[@"selected"];
     if ((!testArmed && !donorEnabled) ||
         ![endpoint isKindOfClass:NSXPCListenerEndpoint.class] ||
-        !group.length || !guest.length) return nil;
+        !group.length || !guest.length) {
+        ZNWriteDonorBootstrapDiagnostic(@"BOOTSTRAP_INCOMPLETE", info, NO);
+        return nil;
+    }
     // LiveProcess is the guest-extension process that hosts NxNative. Pass the
     // execution mode explicitly so NxNative telemetry never reports an
     // unknown transport for a successfully bootstrapped guest.
-    return @{@"endpoint":endpoint, @"group":group, @"guest":guest,
+    NSDictionary *bootstrap = @{@"endpoint":endpoint, @"group":group, @"guest":guest,
              @"test":@(testArmed), @"enabled":@(donorEnabled),
              @"guestExtension":@YES, @"executionMode":@"guestExtension",
              @"protocolVersion":@1};
+    ZNWriteDonorBootstrapDiagnostic(@"BOOTSTRAP_READY", info, YES);
+    return bootstrap;
 }
 @end
 
