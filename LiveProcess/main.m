@@ -9,6 +9,7 @@
 #import "StrataJITGuestGate.h"
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../LiveContainer/StrataRuntimePath.h"
+#import "../SideStoreSupport/XPCServer.h"
 #import <UIKit/UIKit.h>
 #import <mach/mach.h>
 #import <mach-o/dyld.h>
@@ -284,7 +285,6 @@ int LiveProcessMain(int argc, char *argv[]) {
             return 1;
         }
     }
-    StrataStartGuestMemoryDiagnostics(appInfo[@"strataDiagnosticsGroup"], appInfo[@"selected"], appInfo[@"strataHostPID"]);
     return LiveContainerMain(argc, argv);
 }
 
