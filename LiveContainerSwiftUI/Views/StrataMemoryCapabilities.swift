@@ -126,7 +126,6 @@ import StosSign_Anisette
 struct StrataMemorySettings: View {
     @StateObject private var capability = StrataMemoryCapabilities()
     @AppStorage("StrataAnisetteServer", store: LCUtils.appGroupUserDefault) private var server = ""
-    @AppStorage("StrataMemoryOverlay", store: LCUtils.appGroupUserDefault) private var memoryOverlayEnabled = false
     @State private var snapshot: [String: Any] = [:]
     private var signingTeam: String { snapshot["teamID"] as? String ?? "" }
     private var hostIdentity: String {
@@ -137,13 +136,6 @@ struct StrataMemorySettings: View {
     }
     var body: some View {
         Form {
-            Section("Floating Memory Overlay") {
-                Toggle(isOn: $memoryOverlayEnabled) {
-                    Label("Floating Memory Overlay", systemImage: "memorychip")
-                }
-                Text("Show a movable HUD over the Home Screen and running games. Metrics appear only when runtime telemetry is available.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
             Section("Installed memory permissions") {
                 Label(snapshot["hostMemory"] as? Bool == true ? "ZN: extra memory allowed" : "ZN: standard memory permission", systemImage: "memorychip")
                 Label(snapshot["guestMemory"] as? Bool == true ? "Guest process: extra memory requested in signature" : "Guest process: standard memory signature", systemImage: "app.connected.to.app.below.fill")
@@ -223,9 +215,9 @@ struct StrataMemorySettings: View {
         .navigationTitle("Memory").navigationBarTitleDisplayMode(.inline)
         .onAppear {
             snapshot = LCUtils.strataMemoryStatus() as? [String: Any] ?? [:]
+            LCUtils.appGroupUserDefault.set(false, forKey: "StrataMemoryOverlay")
             StrataMemoryOverlay.shared.apply()
         }
-        .onChange(of: memoryOverlayEnabled) { _ in StrataMemoryOverlay.shared.apply() }
         .onDisappear { capability.signOut() }
         .alert("Apple verification code", isPresented: $capability.needsCode) {
             TextField("6-digit code", text: $capability.code).keyboardType(.numberPad)
