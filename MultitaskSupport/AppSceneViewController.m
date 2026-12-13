@@ -318,7 +318,14 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         NSDictionary *record = nil;
         @synchronized (self) { record = self.providerRegions[regionID]; }
         if (accepted) {
-            BOOL heapBacking = [record[@"purpose"] isEqualToString:@"nxnative-guest-heap-backing-768mb"];
+            // NxNative currently requests a 512 MiB heap window; later adapters may
+            // negotiate a different whole-MiB size. Match the declared purpose to
+            // the acknowledged mapping size instead of hard-coding 768 MiB.
+            BOOL heapBacking = guestMappedBytes > 0 &&
+                guestMappedBytes % ZNDonorMiB == 0 &&
+                [record[@"purpose"] isEqualToString:
+                    [NSString stringWithFormat:@"nxnative-guest-heap-backing-%llumb",
+                                               guestMappedBytes / ZNDonorMiB]];
             ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID,
                                       heapBacking ? @"GUEST_HEAP_BACKING_MAPPED" : @"GUEST_REGION_MAPPED",
                                       YES, YES, YES, guestMappedBytes, nil);
