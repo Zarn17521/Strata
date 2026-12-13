@@ -184,6 +184,41 @@ struct StrataMemorySettings: View {
                 Text("Show a movable HUD over the Home Screen and running games. Metrics appear only when runtime telemetry is available.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
+            Section("SideStore Donor Provider") {
+                Label("Built-in SideStore · Donor Provider", systemImage: "externaldrive.connected.to.line.below")
+                    .font(.headline)
+                Text("Provider UI lives here in ZN’s Library. The Provider service runs inside the built-in SideStore LiveProcess; it is not a separate SideStore Settings screen.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if #available(iOS 17.0, *) {
+                    Button {
+                        Task {
+                            ramDonorStatus = "Starting the built-in SideStore session…"
+                            do {
+                                _ = try await RefreshAllAppsIntent().perform()
+                                snapshot = LCUtils.strataMemoryStatus() as? [String: Any] ?? [:]
+                                _ = runDonorDiagnostics(deep: false)
+                                ramDonorStatus = "Built-in SideStore refresh session finished. Check the Provider status below; this does not by itself prove registration."
+                            } catch {
+                                ramDonorStatus = "SideStore session failed: " + error.localizedDescription
+                            }
+                        }
+                    } label: {
+                        Label("Start Provider via SideStore Refresh", systemImage: "play.circle.fill")
+                    }
+                    Text("This starts the existing Refresh All Apps flow, which launches the built-in SideStore LiveProcess and passes the Donor Provider rendezvous data. It may refresh app signing periods as part of that flow.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Text("Starting the built-in Provider from this screen requires iOS 17 or later.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Button {
+                    _ = runDonorDiagnostics(deep: false)
+                } label: {
+                    Label("Refresh Provider Status", systemImage: "arrow.clockwise")
+                }
+                Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                Text(donorDiagnosticSummary).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+            }
             Section("ZN RAM Donor Runtime") {
                 Toggle("Auto Adjust Donor Capacity", isOn: $ramDonorAuto)
                 Stepper(value: $ramDonorLimitMiB, in: 128...768, step: 64) {
