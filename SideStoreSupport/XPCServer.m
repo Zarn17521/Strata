@@ -5,6 +5,7 @@
 
 #import <Foundation/Foundation.h>
 #import "XPCServer.h"
+#include <unistd.h>
 
 @interface ServerDelegate : NSObject <NSXPCListenerDelegate>
 @property NSObject<RefreshServer>* reporter;
@@ -49,7 +50,7 @@ static NSTimeInterval znDonorRendezvousDeadline = 0;
                  protocolVersion:(NSUInteger)protocolVersion
                        sessionID:(NSString *)sessionID
                            nonce:(NSString *)nonce
-                           reply:(void (^)(BOOL, NSString *))reply {
+                           reply:(void (^)(BOOL, NSString *, int32_t))reply {
     BOOL accepted = NO;
     NSString *errorMessage = nil;
     @synchronized ([ZNDonorRendezvousServer class]) {
