@@ -238,19 +238,18 @@ struct StrataSwitchboard: View {
     var body: some View {
         GeometryReader { geo in
             switchboardMainView(geo)
-                .overlay {
-                    if let selection = appOptionsApp {
-                        ZStack {
-                            Color.black.opacity(0.38).ignoresSafeArea().contentShape(Rectangle())
-                                .onTapGesture { closeAppOptions() }
-                            appOptionsSheet(selection)
-                                .frame(width: min(geo.size.width - 40, 430),
-                                       height: min(geo.size.height - 56, 430))
-                                .transition(.scale(scale: 0.96).combined(with: .opacity))
-                        }
-                        .zIndex(50)
-                    }
-                }
+        }
+        // Present Options from the stable root host using SwiftUI's sheet
+        // presenter. The previous GeometryReader overlay could be lost when
+        // the Switchboard rebuilt/re-laid out after selection or controller stop.
+        .sheet(item: $appOptionsApp, onDismiss: bind) { selection in
+            if #available(iOS 16.0, *) {
+                appOptionsSheet(selection)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            } else {
+                appOptionsSheet(selection)
+            }
         }
         // Keep the same SwiftUI hierarchy while the window rotates.
         // Recreating the root here tears down the old orientation observer,
