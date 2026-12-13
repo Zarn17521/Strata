@@ -7,6 +7,7 @@
 
 #import <dlfcn.h>
 #import "StrataJITGuestGate.h"
+#import "StrataGuestMemory.h"
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../LiveContainer/StrataRuntimePath.h"
 #import "../SideStoreSupport/XPCServer.h"
