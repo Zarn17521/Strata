@@ -323,9 +323,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
             // the acknowledged mapping size instead of hard-coding 768 MiB.
             BOOL heapBacking = guestMappedBytes > 0 &&
                 guestMappedBytes % ZNDonorMiB == 0 &&
-                [record[@"purpose"] isEqualToString:
-                    [NSString stringWithFormat:@"nxnative-guest-heap-backing-%llumb",
-                                               guestMappedBytes / ZNDonorMiB]];
+                guestMappedBytes == [record[@"size"] unsignedLongLongValue] &&
+                [record[@"purpose"] isEqualToString:@"nxnative-guest-heap-backing-auto"];
             ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID,
                                       heapBacking ? @"GUEST_HEAP_BACKING_MAPPED" : @"GUEST_REGION_MAPPED",
                                       YES, YES, YES, guestMappedBytes, nil);
