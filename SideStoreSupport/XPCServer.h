@@ -4,6 +4,7 @@
 //
 
 #import <Foundation/Foundation.h>
+#include <stdint.h>
 #import <UserNotifications/UserNotifications.h>
 
 __attribute__((swift_attr("@Sendable")))
