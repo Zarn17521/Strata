@@ -142,7 +142,7 @@ struct LiveBoardConsoleScreen: View {
                                 guard movingLaunchButton else { return }
                                 if dragOrigin == nil { dragOrigin = CGPoint(x: consoleLayout.launchX, y: consoleLayout.launchY) }
                                 if let origin = dragOrigin { updateConsoleLayout { $0.launchX = origin.x + value.translation.width / travelX; $0.launchY = origin.y + value.translation.height / travelY } }
-                            }.onEnded { _ in if movingLaunchButton { dragOrigin = nil } }, including: movingLaunchButton ? .all : .none)
+                            }.onEnded { _ in if movingLaunchButton { dragOrigin = nil } }, including: movingLaunchButton ? .all : .subviews)
                         .position(x: width / 2 + travelX * consoleLayout.launchX, y: height / 2 + travelY * consoleLayout.launchY)
                         .allowsHitTesting(!details)
                     if movingLaunchButton {
@@ -446,10 +446,20 @@ struct LiveBoardConsoleScreen: View {
                     .overlay(Capsule().stroke(navigation.focus == .launch ? .white : .clear, lineWidth: 2))
                     .disabled(launching || app.isAppRunning || app.isSigningInProgress)
                     .accessibilityIdentifier("console.launch")
-                    Button { showDetails() } label: { Image(systemName: "ellipsis").font(.system(size: 22, weight: .semibold)).frame(width: 46, height: 46) }
-                        .liveBoardGlass(radius: 23)
-                        .overlay(Circle().stroke(navigation.focus == .details ? .white : .clear, lineWidth: 2))
-                        .accessibilityLabel("App options").accessibilityIdentifier("console.options")
+                    Button(action: showDetails) {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 22, weight: .semibold))
+                            .frame(width: 56, height: 56)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .background(.ultraThinMaterial, in: Circle())
+                    .overlay(Circle().stroke(navigation.focus == .details ? .white : .clear, lineWidth: 2))
+                    .frame(width: 56, height: 56)
+                    .contentShape(Rectangle())
+                    .zIndex(3)
+                    .accessibilityLabel("App options")
+                    .accessibilityIdentifier("console.options")
                 }.buttonStyle(.plain).padding(.top, 2)
     }
     private var consoleLayoutSettings: some View {

@@ -313,6 +313,9 @@ static void ZNWriteDonorProviderDiagnostic(NSString *status, NSString *message,
     NSURL *root = groupID.length ? [NSFileManager.defaultManager
         containerURLForSecurityApplicationGroupIdentifier:groupID] : nil;
     if (!root) return;
+    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:groupID];
+    id diagnosticsEnabled = [shared objectForKey:@"ZN_RAM_DONOR_DIAGNOSTICS_ENABLED"];
+    if (diagnosticsEnabled && ![diagnosticsEnabled boolValue]) return;
     NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics"
                                              isDirectory:YES];
     [NSFileManager.defaultManager createDirectoryAtURL:directory

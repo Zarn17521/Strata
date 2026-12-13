@@ -142,6 +142,16 @@ struct StrataMemorySettings: View {
     }
     @State private var snapshot: [String: Any] = [:]
     @State private var ramDonorStatus = "Not checked."
+    @AppStorage("ZN_RAM_DONOR_DIAGNOSTICS_ENABLED", store: LCUtils.appGroupUserDefault) private var donorDiagnosticsEnabled = true
+    @AppStorage("ZN_RAM_DONOR_LIVE_MONITOR_ENABLED", store: LCUtils.appGroupUserDefault) private var donorLiveMonitor = false
+    @AppStorage("ZN_RAM_DONOR_DIAGNOSTIC_HISTORY", store: LCUtils.appGroupUserDefault) private var donorHistoryJSON = "[]"
+    @State private var donorDiagnosticReportText = ""
+    @State private var donorDiagnosticSummary = "No diagnostic run yet."
+    @State private var donorDiagnosticExportURL: URL?
+    private var donorHistory: [[String: String]] {
+        guard let data = donorHistoryJSON.data(using: .utf8) else { return [] }
+        return (try? JSONDecoder().decode([[String: String]].self, from: data)) ?? []
+    }
     private var signingTeam: String { snapshot["teamID"] as? String ?? "" }
     private var hostIdentity: String {
         StrataMemoryRequestPolicy.bundleIdentity(signedID: snapshot["hostSignedID"] as? String ?? "", team: signingTeam, fallback: Bundle.main.bundleIdentifier ?? "")
@@ -202,6 +212,78 @@ struct StrataMemorySettings: View {
                 }
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
                 Text("The configured value is a mapped-region ceiling, not extra physical RAM. The Auto ceiling is shared by all games and adapts to each supported device and its live memory headroom. Mapping does not prove physical pages were touched or that guest allocations use this region; GPU and alias mappings remain separate.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Section("RAM Donor Deep Search Report") {
+                Toggle("Enable RAM Donor Diagnostics", isOn: $donorDiagnosticsEnabled)
+                Text("When disabled, SideStore Provider stops writing new diagnostic snapshots. Existing reports are retained for manual review.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Toggle("Live Monitor · 5-second polling", isOn: $donorLiveMonitor)
+                    .disabled(!donorDiagnosticsEnabled)
+                Text("Live Monitor periodically reads the diagnostic files written by the Provider and Guest processes. It is file polling, not a streaming telemetry connection.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button { _ = runDonorDiagnostics(deep: false) } label: {
+                    Label("Quick Check", systemImage: "checkmark.circle")
+                }
+                Button { _ = runDonorDiagnostics(deep: true) } label: {
+                    Label("Deep Diagnostic / Search Report", systemImage: "waveform.path.ecg")
+                }
+                Text(donorDiagnosticSummary).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                if !donorDiagnosticReportText.isEmpty {
+                    DisclosureGroup("Full report preview") {
+                        ScrollView {
+                            Text(donorDiagnosticReportText)
+                                .font(.system(.caption2, design: .monospaced))
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }.frame(maxHeight: 220)
+                    }
+                    Button {
+                        UIPasteboard.general.string = donorDiagnosticReportText
+                        donorDiagnosticSummary = "Full RAM Donor report copied."
+                    } label: {
+                        Label("Copy Full Report", systemImage: "doc.on.doc")
+                    }
+                }
+                Button {
+                    guard let json = runDonorDiagnostics(deep: true),
+                          let data = json.data(using: .utf8) else { return }
+                    let name = "ZN-RAM-Donor-Deep-Report-\(Int(Date().timeIntervalSince1970)).json"
+                    guard let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
+                        donorDiagnosticSummary = "Report export path is unavailable."
+                        return
+                    }
+                    let url = directory.appendingPathComponent(name)
+                    do {
+                        try data.write(to: url, options: .atomic)
+                        donorDiagnosticExportURL = url
+                        donorDiagnosticSummary = "Full report saved: \(name)"
+                    } catch {
+                        donorDiagnosticSummary = "Report export failed: \(error.localizedDescription)"
+                    }
+                } label: {
+                    Label("Export Full Report JSON", systemImage: "square.and.arrow.up")
+                }
+                if let donorDiagnosticExportURL {
+                    ShareLink(item: donorDiagnosticExportURL) {
+                        Label("Share / Save Exported Report", systemImage: "square.and.arrow.up.on.square")
+                    }
+                }
+                DisclosureGroup("Diagnostic History (\(donorHistory.count))") {
+                    if donorHistory.isEmpty {
+                        Text("No history captured yet.").font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(Array(donorHistory.prefix(10).enumerated()), id: \.offset) { entry in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(entry.element["timestamp"] ?? "Timestamp unavailable")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Text(entry.element["summary"] ?? "Summary unavailable")
+                                    .font(.footnote).textSelection(.enabled)
+                            }
+                        }
+                    }
+                }
+                Text("Unavailable fields remain marked as unavailable. Deep Diagnostic scans diagnostic JSON, log and text files when present. RAM Donor provides mapped backing, not additional physical RAM.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Installed memory permissions") {
@@ -287,10 +369,151 @@ struct StrataMemorySettings: View {
         }
         .onChange(of: memoryOverlayEnabled) { _ in StrataMemoryOverlay.shared.apply() }
         .onDisappear { capability.signOut() }
+        .task(id: donorDiagnosticsEnabled && donorLiveMonitor) {
+            guard donorDiagnosticsEnabled && donorLiveMonitor else { return }
+            while !Task.isCancelled {
+                _ = runDonorDiagnostics(deep: false)
+                do { try await Task.sleep(nanoseconds: 5_000_000_000) } catch { break }
+            }
+        }
         .alert("Apple verification code", isPresented: $capability.needsCode) {
             TextField("6-digit code", text: $capability.code).keyboardType(.numberPad)
             Button("Continue") { capability.submitCode() }
             Button("Cancel", role: .cancel) { capability.cancel() }
         } message: { Text("Enter the verification code Apple sent to your trusted device.") }
+    }
+
+    private func runDonorDiagnostics(deep: Bool) -> String? {
+        let fileManager = FileManager.default
+        let expectedFiles = ["donor-provider-status.json", "donor-bootstrap-status.json",
+                             "donor-runtime-status.json", "ram-donor-test.json"]
+        var collected: [String: Any] = [:]
+        var fileStates: [String: String] = [:]
+        var missing = expectedFiles
+        guard let groupID = LCSharedUtils.appGroupID(),
+              let root = fileManager.containerURL(forSecurityApplicationGroupIdentifier: groupID) else {
+            return finalizeDonorReport(deep: deep, files: collected,
+                                       fileStates: ["appGroup": "unavailable"],
+                                       missing: expectedFiles, rootAvailable: false)
+        }
+        let directory = root.appendingPathComponent("Library/StrataDiagnostics", isDirectory: true)
+        func readDiagnosticFile(_ url: URL, key: String) {
+            let values = try? url.resourceValues(forKeys: [.fileSizeKey])
+            if let size = values?.fileSize, size > 512 * 1024 {
+                fileStates[key] = "skipped: larger than 512 KiB"
+                return
+            }
+            guard let data = try? Data(contentsOf: url) else {
+                fileStates[key] = "unavailable"
+                return
+            }
+            if let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) {
+                collected[key] = object
+                fileStates[key] = "available"
+            } else if let text = String(data: data, encoding: .utf8) {
+                collected[key] = ["rawText": text]
+                fileStates[key] = "available as text"
+            } else {
+                fileStates[key] = "unreadable"
+            }
+            missing.removeAll { $0 == key }
+        }
+        for name in expectedFiles {
+            let url = directory.appendingPathComponent(name)
+            if fileManager.fileExists(atPath: url.path) { readDiagnosticFile(url, key: name) }
+            else { fileStates[name] = "unavailable" }
+        }
+        if deep,
+           let enumerator = fileManager.enumerator(at: directory,
+                                                   includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey],
+                                                   options: [.skipsHiddenFiles]) {
+            var scanned = 0
+            for case let url as URL in enumerator {
+                guard scanned < 80 else { break }
+                guard ["json", "log", "txt"].contains(url.pathExtension.lowercased()) else { continue }
+                let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+                guard values?.isRegularFile == true else { continue }
+                let relative = String(url.path.dropFirst(directory.path.count + 1))
+                readDiagnosticFile(url, key: relative)
+                scanned += 1
+            }
+            fileStates["deepScan"] = "scanned \(scanned) JSON/log/text files (maximum 80)"
+        } else if deep {
+            fileStates["deepScan"] = "diagnostics directory unavailable"
+        }
+        return finalizeDonorReport(deep: deep, files: collected, fileStates: fileStates,
+                                   missing: missing, rootAvailable: true)
+    }
+
+    private func finalizeDonorReport(deep: Bool, files: [String: Any],
+                                     fileStates: [String: String], missing: [String],
+                                     rootAvailable: Bool) -> String? {
+        let memory = LCUtils.strataMemoryStatus() as? [String: Any] ?? [:]
+        let provider = files["donor-provider-status.json"] as? [String: Any] ?? [:]
+        let runtime = files["donor-runtime-status.json"] as? [String: Any] ?? [:]
+        let now = Date()
+        let providerStatus = provider["status"] as? String ?? "Unavailable"
+        let runtimeStatus = runtime["status"] as? String ?? "Unavailable"
+        let providerPayload: Any = provider.isEmpty ? NSNull() : provider
+        let runtimePayload: Any = runtime.isEmpty ? NSNull() : runtime
+        let bootstrapPayload: Any
+        if let explicitBootstrap = files["donor-bootstrap-status.json"] {
+            bootstrapPayload = explicitBootstrap
+        } else if !provider.isEmpty {
+            bootstrapPayload = [
+                "source": "donor-provider-status.json",
+                "stage": provider["status"] ?? NSNull(),
+                "message": provider["message"] ?? NSNull(),
+                "providerPID": provider["pid"] ?? NSNull(),
+                "libraryPID": provider["libraryPID"] ?? NSNull(),
+                "providerListenerReady": provider["providerListenerReady"] ?? NSNull(),
+                "sessionIDPresent": provider["sessionIDPresent"] ?? NSNull()
+            ]
+        } else {
+            bootstrapPayload = NSNull()
+        }
+        let testPayload: Any = files["ram-donor-test.json"] ?? NSNull()
+        let report: [String: Any] = [
+            "schemaVersion": 1,
+            "reportType": deep ? "ZN RAM Donor Deep Search Report" : "ZN RAM Donor Quick Check",
+            "generatedAt": ISO8601DateFormatter().string(from: now),
+            "device": ["model": UIDevice.current.model,
+                       "systemVersion": UIDevice.current.systemVersion,
+                       "physicalMemoryBytes": ProcessInfo.processInfo.physicalMemory],
+            "appGroupAvailable": rootAvailable,
+            "providerStatus": providerPayload,
+            "bootstrapStatus": bootstrapPayload,
+            "guestRuntimeStatus": runtimePayload,
+            "donorTestReport": testPayload,
+            "hostMemorySnapshot": [
+                "availableMB": memory["availableMB"] ?? NSNull(),
+                "hostMemoryEntitlement": memory["hostMemory"] ?? NSNull(),
+                "guestMemoryEntitlement": memory["guestMemory"] ?? NSNull(),
+                "hostDebugMemoryEntitlement": memory["hostDebugMemory"] ?? NSNull(),
+                "guestDebugMemoryEntitlement": memory["guestDebugMemory"] ?? NSNull(),
+                "guestSample": memory["guestSample"] ?? NSNull()
+            ],
+            "fileStates": fileStates,
+            "missingExpectedFiles": missing,
+            "diagnosticFiles": files,
+            "history": donorHistory
+        ]
+        guard JSONSerialization.isValidJSONObject(report),
+              let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]),
+              let json = String(data: data, encoding: .utf8) else {
+            donorDiagnosticSummary = "Could not encode the diagnostic report."
+            return nil
+        }
+        let summary = "Provider: \(providerStatus) · Guest runtime: \(runtimeStatus) · Expected files unavailable: \(missing.count) · Mode: \(deep ? "Deep scan" : "Quick check")"
+        donorDiagnosticReportText = json
+        donorDiagnosticSummary = summary
+        var history = donorHistory
+        history.insert(["timestamp": ISO8601DateFormatter().string(from: now), "summary": summary], at: 0)
+        if history.count > 20 { history = Array(history.prefix(20)) }
+        if let historyData = try? JSONEncoder().encode(history),
+           let historyText = String(data: historyData, encoding: .utf8) {
+            donorHistoryJSON = historyText
+        }
+        return json
     }
 }

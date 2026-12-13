@@ -82,8 +82,8 @@ private struct StrataFrameGenAppOptions: View {
                 Text("2× Display").tag("2x")
                 Text("2× Benchmark").tag("benchmark")
             }
-            Toggle("Adaptive RAM / thermal fallback", isOn: Binding(
-                get: { all[key]?["adaptive"] != "0" },
+            Toggle("Adaptive RAM / thermal fallback (optional)", isOn: Binding(
+                get: { all[key]?["adaptive"] == "1" },
                 set: { set("adaptive", $0 ? "1" : "0") }
             ))
             Picker("Source FPS hint", selection: Binding(
@@ -95,7 +95,7 @@ private struct StrataFrameGenAppOptions: View {
                 Text("60 FPS").tag("60")
                 Text("120 FPS").tag("120")
             }
-            Text("Requires a compatible NxNative Metal bridge and supported drawable surface. RAM / thermal protection and unsupported paths keep native rendering. Benchmark counts offscreen GPU work; it is not displayed FPS.")
+            Text("Requires a compatible NxNative Metal bridge and supported drawable surface. Soft adaptive RAM / thermal fallback is OFF by default; critical iOS memory and thermal protection always remain active. Unsupported paths keep native rendering. Benchmark counts offscreen GPU work; it is not displayed FPS.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

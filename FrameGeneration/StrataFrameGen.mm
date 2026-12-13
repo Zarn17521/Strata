@@ -353,7 +353,7 @@ extern "C" __attribute__((visibility("default"))) void StrataFrameGenStart(NSDic
     NSMutableDictionary *effectiveConfig = [requested mutableCopy];
     if (![supportedModes containsObject:mode]) effectiveConfig[@"mode"] = @"off";
     if (!effectiveConfig[@"sourceFPS"]) effectiveConfig[@"sourceFPS"] = @"0";
-    if (!effectiveConfig[@"adaptive"]) effectiveConfig[@"adaptive"] = @"1";
+    if (!effectiveConfig[@"adaptive"]) effectiveConfig[@"adaptive"] = @"0";
     hookLock = [NSLock new]; presentIMPs = [NSMutableDictionary new];
     [[NSFileManager defaultManager] createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:nil];
     engine = [[StrataFGEngine alloc] initWithConfig:effectiveConfig report:[NSURL fileURLWithPath:[directory stringByAppendingPathComponent:@"latest.json"]]];
