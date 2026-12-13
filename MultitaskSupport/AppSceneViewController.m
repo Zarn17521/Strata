@@ -725,13 +725,13 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     if ([_bundleId isEqualToString:@"builtinSideStore"]) {
         NSString *providerSessionID = [NSUUID UUID].UUIDString;
         NSString *providerNonce = [NSUUID UUID].UUIDString;
-        self.znDonorRendezvousListener =
+        NSXPCListener *providerRendezvousListener =
             ZNStartDonorRendezvousListener(providerSessionID, providerNonce);
         userInfo[@"znDonorProviderEnabled"] = @YES;
         userInfo[@"znDonorProviderSessionID"] = providerSessionID;
         userInfo[@"znDonorProviderNonce"] = providerNonce;
-        if (self.znDonorRendezvousListener.endpoint) {
-            userInfo[@"znDonorRendezvousEndpoint"] = self.znDonorRendezvousListener.endpoint;
+        if (providerRendezvousListener.endpoint) {
+            userInfo[@"znDonorRendezvousEndpoint"] = providerRendezvousListener.endpoint;
         }
     }
 
@@ -1059,13 +1059,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     [self.znRAMDonorHost cleanupAllSharedStages];
     [self.znRAMDonorListener invalidate];
     self.znRAMDonorListener = nil;
-    // Only the built-in SideStore scene owns the upstream Provider rendezvous.
-    // Ending a game scene must not tear down the Provider used by other guests.
-    if ([self.bundleId isEqualToString:@"builtinSideStore"]) {
-        [self.znDonorRendezvousListener invalidate];
-        self.znDonorRendezvousListener = nil;
-        ZNClearDonorProviderEndpoint();
-    }
+    // The rendezvous listener is process-owned in XPCServer.m, not scene-owned.
+    // Keep it alive if SideStore is backgrounded while a guest scene is running.
     self.znRAMDonorHost = nil;
     dispatch_async(dispatch_get_main_queue(), ^{
         if(self.sceneID) {
