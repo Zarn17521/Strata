@@ -54,8 +54,9 @@ static NSTimeInterval znDonorRendezvousDeadline = 0;
     NSString *errorMessage = nil;
     @synchronized ([ZNDonorRendezvousServer class]) {
         NSXPCConnection *connection = [NSXPCConnection currentConnection];
-        BOOL peerMatches = znDonorRendezvousExpectedPID <= 0 ||
-                           connection.processIdentifier == znDonorRendezvousExpectedPID;
+        BOOL peerMatches = connection && connection.processIdentifier > 0 &&
+            (znDonorRendezvousExpectedPID <= 0 ||
+             connection.processIdentifier == znDonorRendezvousExpectedPID);
         BOOL challengeMatches = endpoint && protocolVersion == 1 &&
             [sessionID isEqualToString:znDonorRendezvousSessionID] &&
             [nonce isEqualToString:znDonorRendezvousNonce] &&
@@ -64,6 +65,9 @@ static NSTimeInterval znDonorRendezvousDeadline = 0;
             peerMatches;
         if (challengeMatches) {
             znDonorProviderEndpoint = endpoint;
+            // Pin subsequent registrations to the SideStore LiveProcess that
+            // proved possession of this one-shot session nonce.
+            znDonorRendezvousExpectedPID = (int32_t)connection.processIdentifier;
             accepted = YES;
         } else {
             errorMessage = @"Donor rendezvous rejected: invalid endpoint, peer, version, nonce, session, or expired challenge.";
