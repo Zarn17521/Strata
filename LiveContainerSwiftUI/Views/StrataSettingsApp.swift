@@ -15,6 +15,11 @@ extension Notification.Name {
     static let strataOpenSettings = Notification.Name("StrataOpenSettings")
     /// Settings posts this to show the app-management list.
     static let strataOpenAppManagement = Notification.Name("StrataOpenAppManagement")
+    /// Retained for the standalone controller-mapping view; Settings does not bind controller input.
+    static let strataControllerMoveFocus = Notification.Name("StrataControllerMoveFocus")
+    static let strataControllerEnterFocus = Notification.Name("StrataControllerEnterFocus")
+    static let strataControllerActivateFocus = Notification.Name("StrataControllerActivateFocus")
+    static let strataControllerDeactivateFocus = Notification.Name("StrataControllerDeactivateFocus")
 }
 
 /// One place for Strata settings: search and grouped sections that open
