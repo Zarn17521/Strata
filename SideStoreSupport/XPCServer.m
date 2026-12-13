@@ -73,7 +73,9 @@ static NSTimeInterval znDonorRendezvousDeadline = 0;
             errorMessage = @"Donor rendezvous rejected: invalid endpoint, peer, version, nonce, session, or expired challenge.";
         }
     }
-    reply(accepted, errorMessage);
+    // Return the Library host PID only after the rendezvous listener has
+    // authenticated and accepted the SideStore LiveProcess peer.
+    reply(accepted, errorMessage, accepted ? (int32_t)getpid() : 0);
 }
 @end
 
