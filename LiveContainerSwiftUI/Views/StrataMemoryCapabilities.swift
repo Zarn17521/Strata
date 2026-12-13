@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import StosSign_API
 import StosSign_Auth
 import StosSign_Common
@@ -148,6 +149,21 @@ struct StrataMemorySettings: View {
     @State private var donorDiagnosticReportText = ""
     @State private var donorDiagnosticSummary = "No diagnostic run yet."
     @State private var donorDiagnosticExportURL: URL?
+    private func presentDonorReportShareSheet() {
+        guard let url = donorDiagnosticExportURL else { return }
+        let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let windows = scenes.flatMap { $0.windows }
+        let keyWindow = windows.first { $0.isKeyWindow }
+        if let popover = activity.popoverPresentationController {
+            popover.sourceView = keyWindow
+            popover.sourceRect = CGRect(x: 0, y: 0, width: 1, height: 1)
+        }
+        var presenter = keyWindow?.rootViewController
+        while let presented = presenter?.presentedViewController { presenter = presented }
+        presenter?.present(activity, animated: true)
+    }
+
     private var donorHistory: [[String: String]] {
         guard let data = donorHistoryJSON.data(using: .utf8) else { return [] }
         return (try? JSONDecoder().decode([[String: String]].self, from: data)) ?? []
@@ -265,7 +281,9 @@ struct StrataMemorySettings: View {
                     Label("Export Full Report JSON", systemImage: "square.and.arrow.up")
                 }
                 if let donorDiagnosticExportURL {
-                    ShareLink(item: donorDiagnosticExportURL) {
+                    Button {
+                        presentDonorReportShareSheet()
+                    } label: {
                         Label("Share / Save Exported Report", systemImage: "square.and.arrow.up.on.square")
                     }
                 }
