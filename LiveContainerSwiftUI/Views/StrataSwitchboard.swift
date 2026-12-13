@@ -178,25 +178,6 @@ struct StrataSwitchboard: View {
 
                         HStack(spacing: 12) {
                             Button {
-                                guard let app = selected, !busy else { return }
-                                playHaptic(.light)
-                                controller.stop()
-                                appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                            } label: {
-                                Text("Option")
-                                    .font(.system(size: 15, weight: .semibold, design: .rounded))
-                                    .foregroundStyle(foreground)
-                                    .frame(minWidth: 84, minHeight: 54)
-                                    .padding(.horizontal, 10)
-                                    .background(buttonSurface, in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(selected == nil || busy)
-                            .accessibilityLabel("Option")
-                            .accessibilityHint("Open launch and app controls for the selected app")
-                            .accessibilityIdentifier("switchboard.options")
-
-                            Button {
                                 guard let app = selected else { return }
                                 playHaptic(.medium)
                                 activate(app)
@@ -441,6 +422,13 @@ struct StrataSwitchboard: View {
         }
     }
 
+    private func openAppOptions(_ app: LCAppModel) {
+        guard !busy else { return }
+        playHaptic(.light)
+        controller.stop()
+        appOptionsApp = LiveBoardAppearanceSelection(app: app)
+    }
+
     @ViewBuilder private func appTile(_ app: LCAppModel, iconSide: CGFloat) -> some View {
         let key = liveBoardAppKey(app)
         let isSelected = selectedKey == key
@@ -468,8 +456,13 @@ struct StrataSwitchboard: View {
                 }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(customization.name(app))
-                .accessibilityHint("Tap to select. Use the Options shortcut to open this app's settings.")
+                .accessibilityHint("Tap to select. Long-press to open app controls.")
                 .accessibilityAction { selectedKey = key }
+                .onLongPressGesture(minimumDuration: 0.55) {
+                    guard !busy else { return }
+                    selectedKey = key
+                    openAppOptions(app)
+                }
             Text(customization.name(app))
                 .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                 .foregroundStyle(foreground)
@@ -543,8 +536,13 @@ struct StrataSwitchboard: View {
                 playHaptic(.light)
                 selectedKey = key
             }
-            .accessibilityHint("Tap to select this app. Use the Options shortcut to open its settings.")
-            
+            .accessibilityHint("Tap to select this app. Long-press to open app controls.")
+            .onLongPressGesture(minimumDuration: 0.55) {
+                guard !busy else { return }
+                selectedKey = key
+                openAppOptions(app)
+            }
+
             // Compact v0.1.1-style page HUD below the selected app artwork.
             let pageIndex = (filtered.firstIndex(where: { liveBoardAppKey($0) == key }) ?? 0) + 1
             let pageTotal = max(1, filtered.count + (canAddGame ? 1 : 0))
@@ -634,19 +632,14 @@ struct StrataSwitchboard: View {
                         .foregroundStyle(foreground.opacity(0.38))
                         .accessibilityLabel("Wi-Fi not connected")
                 }
-                Image(systemName: controller.connected ? "gamecontroller.fill" : "bluetooth")
+                Image(systemName: "gamecontroller.fill")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(controller.connected ? Color.green : foreground.opacity(0.88))
-                    .overlay(alignment: .topTrailing) {
-                        if !controller.connected {
-                            Image(systemName: "xmark").font(.system(size: 8, weight: .black)).offset(x: 3, y: -3)
-                        }
-                    }
+                    .foregroundStyle(controller.connected ? Color.green : foreground.opacity(0.42))
                     .accessibilityLabel(controller.connected ? "Bluetooth controller connected" : "Bluetooth controller disconnected")
                     .accessibilityIdentifier("switchboard.status.controller")
                 Image(systemName: batterySymbol)
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(controller.connected ? Color.green : foreground.opacity(0.88))
+                    .foregroundStyle(Color.green)
                     .accessibilityLabel("Battery")
                     .accessibilityIdentifier("switchboard.status.battery")
                 if batteryLevel >= 0 {
