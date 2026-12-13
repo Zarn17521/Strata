@@ -63,7 +63,10 @@ struct LiveBoardJITSetup: View {
                     }
                 }
                 if provider != JITEnablerType.BuiltIn.rawValue && !session.message.isEmpty { Section { Text(session.message) } }
-                Section { NavigationLink("JIT-less setup and diagnostics") { LCJITLessDiagnoseView() } }
+                Section("SideStore Certificate") {
+                    LCJITSideStoreCertificateActions()
+                }
+                                Section { NavigationLink("JIT-less setup and diagnostics") { LCJITLessDiagnoseView() } }
             }.navigationTitle("JIT setup")
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
@@ -77,4 +80,119 @@ struct LiveBoardJITSetup: View {
         }.navigationViewStyle(.stack)
     }
     private func perform(_ operation: String) { session.start(operation) }
+}
+
+
+/// SideStore certificate import/refresh is kept beside JIT-less diagnostics so
+/// users can complete the signing setup from the JIT workflow.
+private struct LCJITSideStoreCertificateActions: View {
+    @State private var certificateDataFound = LCUtils.certificateData() != nil
+    @State private var importing = false
+    @State private var errorMessage: String?
+    @State private var showBuiltinConfirmation = false
+    private let store = LCUtils.store()
+
+    private var storeName: String { store == .AltStore ? "AltStore" : "SideStore" }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button(certificateDataFound
+                   ? "Refresh Certificate from SideStore"
+                   : "Import Certificate from SideStore") {
+                if UserDefaults.sideStoreExist() {
+                    showBuiltinConfirmation = true
+                } else {
+                    openStoreImport()
+                }
+            }
+            if certificateDataFound {
+                Text("A signing certificate is already stored. Refreshing replaces it with the current certificate from SideStore.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else {
+                Text("Import the signing certificate and password from SideStore before running JIT-less diagnostics.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .confirmationDialog("Import certificate from built-in SideStore?", isPresented: $showBuiltinConfirmation, titleVisibility: .visible) {
+            Button("Import Certificate") { importBuiltinCertificate() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("ZN will read the signing certificate and password from SideStore's shared keychain.")
+        }
+        .alert("Certificate Import", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("OK", role: .cancel) { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "")
+        }
+        .onOpenURL(perform: handleCertificateCallback)
+    }
+
+    private func openStoreImport() {
+        let scheme = store == .AltStore ? "altstore-classic" : "sidestore"
+        guard let url = URL(string: "\(scheme)://certificate?callback_template=livecontainer%3A%2F%2Fcertificate%3Fcert%3D%24%28BASE64_CERT%29%26password%3D%24%28PASSWORD%29") else {
+            errorMessage = "Could not create the certificate import link."
+            return
+        }
+        UIApplication.shared.open(url) { opened in
+            if !opened { errorMessage = "Could not open \(storeName). Make sure SideStore is installed." }
+        }
+    }
+
+    private func importBuiltinCertificate() {
+        let base: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.kdt.livecontainer",
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecAttrSynchronizable as String: kSecAttrSynchronizableAny
+        ]
+        var certificateQuery = base
+        certificateQuery[kSecAttrAccount as String] = "signingCertificate"
+        var certificateItem: CFTypeRef?
+        let certificateStatus = SecItemCopyMatching(certificateQuery as CFDictionary, &certificateItem)
+        guard certificateStatus == errSecSuccess, let certificate = certificateItem as? Data else {
+            errorMessage = certificateStatus == errSecItemNotFound
+                ? "SideStore signing certificate was not found in the shared keychain."
+                : "Could not read the SideStore certificate (Keychain error \(certificateStatus))."
+            return
+        }
+
+        var passwordQuery = base
+        passwordQuery[kSecAttrAccount as String] = "signingCertificatePassword"
+        var passwordItem: CFTypeRef?
+        let passwordStatus = SecItemCopyMatching(passwordQuery as CFDictionary, &passwordItem)
+        guard passwordStatus == errSecSuccess,
+              let passwordData = passwordItem as? Data,
+              let password = String(data: passwordData, encoding: .utf8) else {
+            errorMessage = "Could not read the SideStore signing-certificate password (Keychain error \(passwordStatus))."
+            return
+        }
+        saveCertificate(certificate, password: password)
+    }
+
+    private func handleCertificateCallback(_ url: URL) {
+        guard url.host == "certificate",
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
+        let values = components.queryItems?.reduce(into: [String: String]()) { result, item in
+            result[item.name.lowercased()] = item.value
+        } ?? [:]
+        guard let encoded = values["cert"],
+              let password = values["password"],
+              let data = Data(base64Encoded: encoded) else { return }
+        saveCertificate(data, password: password)
+    }
+
+    private func saveCertificate(_ data: Data, password: String) {
+        do {
+            try LCSharedUtils.strataStoreSigningIdentity(data, password: password)
+            for defaults in [LCUtils.appGroupUserDefault, UserDefaults.standard] {
+                defaults.removeObject(forKey: "LCCertificateData")
+                defaults.removeObject(forKey: "LCCertificatePassword")
+            }
+            LCUtils.appGroupUserDefault.set(Date(), forKey: "LCCertificateUpdateDate")
+            certificateDataFound = true
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
 }
