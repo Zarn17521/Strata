@@ -24,6 +24,8 @@ API_AVAILABLE(ios(16.0))
 API_AVAILABLE(ios(16.0))
 @interface AppSceneViewController : UIViewController<_UISceneSettingsDiffAction>
 @property(nonatomic) NSString* bundleId;
+// Retain the one-shot SideStore Provider rendezvous listener for this scene.
+@property(nonatomic, strong) NSXPCListener *znDonorRendezvousListener;
 @property(nonatomic) NSString* dataUUID;
 @property(nonatomic) int pid;
 @property(nonatomic) id<AppSceneViewControllerDelegate> delegate;
