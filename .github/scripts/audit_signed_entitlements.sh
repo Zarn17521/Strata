@@ -1,9 +1,10 @@
 #!/bin/bash
 set -uo pipefail
 
-ARCHIVE_APP="${1:?Usage: audit_signed_entitlements.sh <archive.app> <main.ipa> <sidestore.ipa>}"
+ARCHIVE_APP="${1:?Usage: audit_signed_entitlements.sh <archive.app> <main.ipa> <altstore.ipa> <sidestore.ipa>}"
 MAIN_IPA="${2:?Missing main IPA}"
-SIDESTORE_IPA="${3:?Missing SideStore IPA}"
+ALTSTORE_IPA="${3:?Missing AltStore IPA}"
+SIDESTORE_IPA="${4:?Missing SideStore IPA}"
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 REPORT="${GITHUB_WORKSPACE:-$ROOT_DIR}/zn-signed-entitlements-audit.txt"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/zn-entitlements.XXXXXX")"
@@ -11,6 +12,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 [[ -d "$ARCHIVE_APP" ]] || { echo "::error::Archive app not found: $ARCHIVE_APP"; exit 2; }
 [[ -f "$MAIN_IPA" ]] || { echo "::error::Main IPA not found: $MAIN_IPA"; exit 2; }
+[[ -f "$ALTSTORE_IPA" ]] || { echo "::error::AltStore IPA not found: $ALTSTORE_IPA"; exit 2; }
 [[ -f "$SIDESTORE_IPA" ]] || { echo "::error::SideStore IPA not found: $SIDESTORE_IPA"; exit 2; }
 
 mkdir -p "$(dirname "$REPORT")"
@@ -121,6 +123,57 @@ PY
   fi
 }
 
+
+audit_altstore_package() {
+  local app="$1"
+  local host_signed="$WORK/altstore-host-signed-entitlements.plist"
+  local helper_signed="$WORK/altstore-liveprocess-signed-entitlements.plist"
+
+  log ""
+  log "ALTSTORE PACKAGE-SPECIFIC CHECKS:"
+  [[ -d "$app" ]] || { log "FAIL: AltStore app bundle missing"; exit 1; }
+  [[ ! -e "$app/Frameworks/SideStoreSupport.framework" ]] || {
+    log "FAIL: SideStoreSupport.framework unexpectedly embedded in AltStore IPA"
+    exit 1
+  }
+  [[ ! -e "$app/Frameworks/SideStoreApp.framework" ]] || {
+    log "FAIL: SideStoreApp.framework unexpectedly embedded in AltStore IPA"
+    exit 1
+  }
+  codesign -d --entitlements :- "$app" >"$host_signed" 2>/dev/null || {
+    log "FAIL: AltStore host signed entitlements cannot be extracted"
+    exit 1
+  }
+  codesign -d --entitlements :- "$app/PlugIns/LiveProcess.appex" >"$helper_signed" 2>/dev/null || {
+    log "FAIL: AltStore LiveProcess signed entitlements cannot be extracted"
+    exit 1
+  }
+  python3 - "$app/Info.plist" "$host_signed" "$helper_signed" <<'PY' 2>&1 | tee -a "$REPORT"
+import plistlib, sys
+def load(path):
+    with open(path, "rb") as f:
+        return plistlib.load(f)
+info, host, helper = map(load, sys.argv[1:])
+expected_bundle = "com.kdt.livecontainer.8U62H4VW84"
+if info.get("CFBundleIdentifier") != expected_bundle:
+    raise SystemExit("FAIL: AltStore host Bundle ID changed: " + repr(info.get("CFBundleIdentifier")))
+key = "com.apple.security.application-groups"
+host_groups = host.get(key, [])
+helper_groups = helper.get(key, [])
+prefix = "group.com.rileytestut.AltStore."
+alt_groups = [g for g in host_groups if isinstance(g, str) and g.startswith(prefix)]
+if len(alt_groups) != 1:
+    raise SystemExit("FAIL: expected exactly one signed AltStore App Group; got " + repr(alt_groups))
+if host_groups != helper_groups:
+    raise SystemExit("FAIL: host and LiveProcess signed App Groups differ")
+if alt_groups[0] not in helper_groups:
+    raise SystemExit("FAIL: LiveProcess is missing the signed AltStore App Group")
+print("PASS: AltStore App Group is signed into Host and LiveProcess: " + alt_groups[0])
+print("PASS: Host Bundle ID preserved: " + expected_bundle)
+print("PASS: SideStore-specific frameworks are absent from the AltStore package")
+PY
+}
+
 audit_app() {
   local label="$1" app="$2"
   inspect_bundle "$label / Main App" "$app" "$ROOT_DIR/entitlements.xml"
@@ -133,7 +186,7 @@ audit_app() {
   log "Runner: ${RUNNER_OS:-unknown}"
   log "This report distinguishes source requests, code-signature entitlements and embedded profiles."
   audit_app "Xcode archive" "$ARCHIVE_APP"
-  for ipa in "$MAIN_IPA" "$SIDESTORE_IPA"; do
+  for ipa in "$MAIN_IPA" "$ALTSTORE_IPA" "$SIDESTORE_IPA"; do
     if [[ ! -f "$ipa" ]]; then log "PACKAGED IPA: NOT FOUND — $ipa"; continue; fi
     label="$(basename "$ipa" .ipa)"
     dest="$WORK/$label"
@@ -142,6 +195,9 @@ audit_app() {
     log "EXTRACTING PACKAGED IPA: $ipa"
     if unzip -q "$ipa" -d "$dest"; then
       audit_app "Packaged IPA: $label" "$dest/Payload/LiveContainer.app"
+      if [[ "$ipa" == "$ALTSTORE_IPA" ]]; then
+        audit_altstore_package "$dest/Payload/LiveContainer.app"
+      fi
     else
       log "IPA EXTRACTION: FAIL — $ipa"
     fi
@@ -151,11 +207,11 @@ audit_app() {
   log "- Source plist values are requests, not proof of signed capability."
   log "- codesign output records entitlements embedded in each inspected bundle signature."
   log "- Embedded profile status is reported independently for host and extension."
-  log "- An absent profile in an ad-hoc/SideStore-targeted artifact does not prove the final SideStore-installed signature state."
+  log "- An absent profile in an ad-hoc AltStore/SideStore artifact does not prove the final installed signing state."
   log "- Runtime memory behavior and entitlement authorization are separate checks."
   log "- In-process Guest code executes inside the Host process; process-level entitlements are the Host executable signature entitlements."
   log "- The Guest source app executable is not embedded in this Host IPA, so its independent code signature is not audited by this artifact."
-  log "- An absent embedded.mobileprovision means profile authorization cannot be established from this IPA; the final SideStore-installed signing state must be audited separately."
+  log "- An absent embedded.mobileprovision means profile authorization cannot be established from this IPA; the final AltStore- or SideStore-installed signing state must be audited separately."
 }
 
 log ""
