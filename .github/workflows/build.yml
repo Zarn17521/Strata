@@ -213,6 +213,7 @@ jobs:
           bash .github/scripts/audit_signed_entitlements.sh \
             "$archive_path.xcarchive/Products/Applications/LiveContainer.app" \
             "$scheme.ipa" \
+            "$scheme+AltStore.ipa" \
             "$scheme+SideStore.ipa"
           test -s "$GITHUB_WORKSPACE/zn-signed-entitlements-audit.txt"
 
@@ -231,6 +232,12 @@ jobs:
           name: ZN-Library-v1.0.0-Beta.ipa
           path: ${{ env.scheme }}.ipa
       
+      - name: Upload LiveContainer+AltStore
+        uses: actions/upload-artifact@v7
+        with:
+          name: ZN-Library-v1.0.0-Beta+AltStore.ipa
+          path: ${{ env.scheme }}+AltStore.ipa
+
       - name: Upload LiveContainer+SideStore
         uses: actions/upload-artifact@v7
         with:
