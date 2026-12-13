@@ -318,9 +318,10 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         NSDictionary *record = nil;
         @synchronized (self) { record = self.providerRegions[regionID]; }
         if (accepted) {
-            // NxNative currently requests a 512 MiB heap window; later adapters may
-            // negotiate a different whole-MiB size. Match the declared purpose to
-            // the acknowledged mapping size instead of hard-coding 768 MiB.
+            // NxNative requests its current Auto capacity on the first guest
+            // SetHeapSize. The Provider may return less if pressure changes between
+            // session open and region allocation; verify the acknowledged size
+            // against the actual region record rather than a fixed 512/768 MiB value.
             BOOL heapBacking = guestMappedBytes > 0 &&
                 guestMappedBytes % ZNDonorMiB == 0 &&
                 guestMappedBytes == [record[@"size"] unsignedLongLongValue] &&
