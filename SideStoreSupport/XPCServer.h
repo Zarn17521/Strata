@@ -27,7 +27,7 @@ __attribute__((swift_attr("@Sendable")))
                  protocolVersion:(NSUInteger)protocolVersion
                        sessionID:(NSString *)sessionID
                            nonce:(NSString *)nonce
-                           reply:(void (^)(BOOL accepted, NSString * _Nullable errorMessage))reply;
+                           reply:(void (^)(BOOL accepted, NSString * _Nullable errorMessage, int32_t libraryPID))reply;
 @end
 
 @interface LiveProcessSideStoreHandler : NSObject
