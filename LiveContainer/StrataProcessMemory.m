@@ -131,7 +131,7 @@ void StrataStartProcessMemoryDiagnostics(NSString *group, NSString *guestName, N
     dispatch_resume(timer);
 }
 
-// Live memory overlay: every Strata process (Strata, apps in their own process, helper/donor processes)
+// Live memory overlay: every Strata process (Strata, apps in their own process, helper processes)
 // writes its footprint and limit once a second while the overlay is enabled.
 void StrataStartMemoryOverlaySampler(NSString *group, NSString *role, NSString *name) {
     static dispatch_source_t timer;

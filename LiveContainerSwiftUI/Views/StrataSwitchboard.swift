@@ -65,14 +65,6 @@ struct StrataSwitchboard: View {
         let settings = (try? JSONDecoder().decode([String: [String: String]].self, from: Data(frameGenSettings.utf8))) ?? [:]
         return settings[liveBoardAppKey(app)]?["mode"].map { $0 != "off" } ?? false
     }
-    private var ramDonorEnabled: Bool {
-        guard let app = selected else { return false }
-        // Match LCAppSettingsView's per-guest App Group preference. Read the
-        // persisted dictionary directly so the ON state survives guest exits.
-        let settings = LCUtils.appGroupUserDefault.dictionary(forKey: "ZN_RAM_DONOR_APPS") as? [String: Bool] ?? [:]
-        let guestBundleID = app.appInfo.bundleIdentifier() ?? app.bundleIdentifier
-        return settings[guestBundleID] ?? false
-    }
     private var foreground: Color { darkMode ? .white : .black }
     private var background: Color { darkMode ? .black : .white }
     private var buttonSurface: Color { darkMode ? Color(white: 0.13) : Color(white: 0.92) }
@@ -771,16 +763,6 @@ struct StrataSwitchboard: View {
         }
         // LCAppModel is not observed directly by the switchboard; explicitly
         // invalidate the dock so its active state updates immediately.
-        dockRefreshToken &+= 1
-    }
-    private func toggleRAMDonor() {
-        guard let app = selected else { return }
-        // Keep the dock toggle in sync with LCAppSettingsView's per-guest
-        // App Group preference. Use the guest bundle ID, not the container ID.
-        let guestBundleID = app.appInfo.bundleIdentifier() ?? app.bundleIdentifier
-        var preferences = LCUtils.appGroupUserDefault.dictionary(forKey: "ZN_RAM_DONOR_APPS") as? [String: Bool] ?? [:]
-        preferences[guestBundleID] = !(preferences[guestBundleID] ?? false)
-        LCUtils.appGroupUserDefault.set(preferences, forKey: "ZN_RAM_DONOR_APPS")
         dockRefreshToken &+= 1
     }
     private func toggleFrameGeneration() {

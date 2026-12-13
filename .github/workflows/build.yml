@@ -14,6 +14,7 @@ on:
       - 'v0.1.2(final)'
       - codex/zn-home-portrait-v011-fix
       - codex/sidestore-donor-provider-v1
+      - zn-library-v1
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,7 +23,7 @@ concurrency:
 jobs:
   build:
     name: Build using xcodebuild command
-    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-signed-entitlement-audit' || github.ref == 'refs/heads/codex/ram-donor-xpc-alloc-test' || github.ref == 'refs/heads/codex/shared-memory-rw-proof' || github.ref == 'refs/heads/codex/ram-donor-shared-memory-ui' || github.ref == 'refs/heads/codex/zn-donor-adapter-no-launcher-v1' || github.ref == 'refs/heads/codex/zn-full-switch-ui-donor-merge' || github.ref == 'refs/heads/v0.1.2(final)' || github.ref == 'refs/heads/codex/zn-home-portrait-v011-fix' || github.ref == 'refs/heads/codex/sidestore-donor-provider-v1' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-signed-entitlement-audit' || github.ref == 'refs/heads/codex/ram-donor-xpc-alloc-test' || github.ref == 'refs/heads/codex/shared-memory-rw-proof' || github.ref == 'refs/heads/codex/ram-donor-shared-memory-ui' || github.ref == 'refs/heads/codex/zn-donor-adapter-no-launcher-v1' || github.ref == 'refs/heads/codex/zn-full-switch-ui-donor-merge' || github.ref == 'refs/heads/v0.1.2(final)' || github.ref == 'refs/heads/codex/zn-home-portrait-v011-fix' || github.ref == 'refs/heads/codex/sidestore-donor-provider-v1' || github.ref == 'refs/heads/zn-library-v1' || github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     env:
       scheme: LiveContainer
@@ -137,8 +138,8 @@ jobs:
           assert "StrataMemoryOverlay.shared.apply()" not in settings
           assert "if (ZNGuestHUDEnabled()) ZNGuestHUDStart();" in hooks
           assert 'Entry(id: "znhud", title: "ZN HUD"' in settings
-          assert "Donor Status = %@" in hooks and "Available RAM = 4 GB /" not in hooks
-          print("PASS: opt-in guest HUD reports live FPS, RAM headroom and Donor status; host overlay remains detached.")
+          assert "Donor Status = %@" not in hooks and "ZNGuestDonorStatusText" not in hooks and "Available RAM = " in hooks
+          print("PASS: guest HUD reports live FPS and available RAM; host overlay remains detached.")
           assert "prepare_zn_icon.py" not in Path(".github/build_github.sh").read_text()
           assert "ZNInstallStandaloneHUD" not in guest
           assert "ZNCompactPerformanceHUD.h" not in guest
@@ -150,13 +151,6 @@ jobs:
               assert entry["localizations"]["my"]["stringUnit"]["value"]
           print("PASS: memory timer, disabled controller skins, plist metadata and Burmese native UI strings; retired HUD label assertions are intentionally omitted.")
           PY
-
-      - name: Verify RAM Donor runtime harness source
-        if: startsWith(github.ref, 'refs/heads/codex/ram-donor-xpc-alloc-test') || startsWith(github.ref, 'refs/heads/codex/shared-memory-rw-proof') || startsWith(github.ref, 'refs/heads/codex/ram-donor-shared-memory-ui') || github.ref == 'refs/heads/v0.1.2(final)' || github.ref == 'refs/heads/codex/sidestore-donor-provider-v1'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 .github/scripts/verify_ram_donor_harness.py
 
       - name: Archive
         env:

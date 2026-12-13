@@ -31,7 +31,6 @@ struct StrataSettingsApp: View {
     let close: () -> Void
     var initialDestination: String? = nil
     @EnvironmentObject private var sharedModel: SharedModel
-    @StateObject private var settingsController = LiveBoardControllerInput()
     @State private var query = ""
     @State private var errorInfo: String?
     @AppStorage("LiveBoardConsoleSounds", store: LCUtils.appGroupUserDefault) private var sounds = true
@@ -59,14 +58,12 @@ struct StrataSettingsApp: View {
             Entry(id: "multitasking", title: "Multitasking", symbol: "rectangle.stack.fill", tint: .indigo, section: "General", keywords: "multitasking keep running seamless switching resume close") { AnyView(multitaskingDetail) },
             Entry(id: "jit", title: "JIT", symbol: "bolt.fill", tint: .yellow, section: "Performance", keywords: "jit enabler stikjit debugger script universal localdevvpn pairing") { AnyView(LiveBoardJITSetup()) },
             Entry(id: "memory", title: "Memory & Signing", symbol: "memorychip", tint: .green, section: "Performance", keywords: "ram memory limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
-            Entry(id: "ramdonor", title: "RAM Donor & Diagnostics", symbol: "waveform.path.ecg", tint: .teal, section: "Performance", keywords: "ram donor sidestore provider bootstrap guest adapter mapping deep diagnostic report json history") { AnyView(StrataMemorySettings()) },
             Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
             Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "System", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
             Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Performance", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
             Entry(id: "sounds", title: "Navigation Sounds", symbol: "speaker.wave.2.fill", tint: .pink, section: "Interface", keywords: "classic soft arcade selection confirm back preview sound effects") { AnyView(StrataNavigationSoundSettings()) },
             Entry(id: "categories", title: "Category Settings", symbol: "square.grid.2x2.fill", tint: .orange, section: "Interface", keywords: "custom category game app rename edit install assign") { AnyView(LiveBoardCategorySettings(apps: allApps)) },
-            Entry(id: "controller", title: "Bluetooth Controller Setting", symbol: "gamecontroller.fill", tint: .blue, section: "Interface", keywords: "controller bluetooth gamepad ABXY triangle square circle mapping") { AnyView(LiveBoardControllerMappingSettings()) },
-            Entry(id: "znhud", title: "ZN HUD", symbol: "rectangle.dashed", tint: .green, section: "Interface", keywords: "floating guest game FPS RAM donor status draggable overlay") { AnyView(StrataHUDSettingsView()) },
+            Entry(id: "znhud", title: "ZN HUD", symbol: "rectangle.dashed", tint: .green, section: "Interface", keywords: "floating guest game FPS draggable overlay") { AnyView(StrataHUDSettingsView()) },
             Entry(id: "steamgriddb", title: "SteamGridDB", symbol: "square.stack.3d.up", tint: .indigo, section: "Interface", keywords: "artwork covers backgrounds api key automatic search steam grid") { AnyView(StrataSteamGridDBKeySettings()) },
 
             Entry(id: "extensions", title: "App Extensions", symbol: "puzzlepiece.extension", tint: .teal, section: "Apps", keywords: "extensions share widgets plugins helper") { AnyView(StrataExtensionsView(apps: sharedModel.apps)) },
@@ -99,7 +96,6 @@ struct StrataSettingsApp: View {
     }
 
     @State private var selectedID: String? = "jit"
-    @State private var controllerFocus = "sidebar"
 
     var body: some View {
         GeometryReader { geometry in
@@ -107,15 +103,12 @@ struct StrataSettingsApp: View {
                 sidebar.frame(width: geometry.size.width * 0.5)
                 Rectangle().fill(Color.primary.opacity(0.22)).frame(width: 1).padding(.vertical, 18).accessibilityHidden(true)
                 detailPane.frame(width: max(0, geometry.size.width * 0.5 - 1)).frame(maxHeight: .infinity)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(controllerFocus == "detail" ? Color.accentColor.opacity(0.9) : Color.clear, lineWidth: 2).padding(3).allowsHitTesting(false))
             }
             .background(Color(UIColor.systemGroupedBackground))
         }
         .onAppear {
             if let initialDestination, entries.contains(where: { $0.id == initialDestination }) { selectedID = initialDestination }
-            bindSettingsController()
         }
-        .onDisappear { settingsController.stop() }
         .environment(\.locale, Locale(identifier: strataLanguage))
         .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
     }
@@ -238,51 +231,6 @@ struct StrataSettingsApp: View {
 
     @ViewBuilder private func destination(_ id: String) -> some View {
         if let entry = entries.first(where: { $0.id == id }) { entry.destination() }
-    }
-
-    /// D-pad navigation moves through Settings sidebar entries while this sheet is active.
-    private func bindSettingsController() {
-        settingsController.onCommand = { command in
-            let ids = entries.map { $0.id }
-            let index = ids.firstIndex(of: selectedID ?? "") ?? 0
-            switch command {
-            case .up:
-                if controllerFocus == "sidebar" {
-                    selectedID = ids[max(0, index - 1)]
-                } else {
-                    NotificationCenter.default.post(name: .strataControllerMoveFocus, object: "up")
-                }
-            case .down:
-                if controllerFocus == "sidebar" {
-                    selectedID = ids[min(ids.count - 1, index + 1)]
-                } else {
-                    NotificationCenter.default.post(name: .strataControllerMoveFocus, object: "down")
-                }
-            case .left:
-                controllerFocus = "sidebar"
-                NotificationCenter.default.post(name: .strataControllerDeactivateFocus, object: nil)
-            case .right:
-                if controllerFocus == "sidebar" {
-                    controllerFocus = "detail"
-                    NotificationCenter.default.post(name: .strataControllerEnterFocus, object: selectedID)
-                }
-            case .confirm:
-                if controllerFocus == "sidebar" {
-                    controllerFocus = "detail"
-                    NotificationCenter.default.post(name: .strataControllerEnterFocus, object: selectedID)
-                } else {
-                    NotificationCenter.default.post(name: .strataControllerActivateFocus, object: selectedID)
-                }
-            case .back:
-                if controllerFocus == "detail" {
-                    controllerFocus = "sidebar"
-                    NotificationCenter.default.post(name: .strataControllerDeactivateFocus, object: nil)
-                } else { close() }
-            default:
-                break
-            }
-        }
-        settingsController.start()
     }
 
     private func openManagement() {

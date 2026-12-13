@@ -87,7 +87,6 @@ class RefreshHandler: NSObject, RefreshServer {
     private var launchID: UUID?
     private var connected: NSXPCConnection?
     private var hasFinishedLaunching = false
-    private var donorRendezvousListener: NSXPCListener?
     
     static var shared = RefreshHandler()
     
@@ -120,27 +119,11 @@ class RefreshHandler: NSObject, RefreshServer {
 
             // start LiveProcess
             let extensionItem = NSExtensionItem()
-            let donorSessionID = UUID().uuidString.lowercased()
-            let donorNonce = UUID().uuidString.lowercased()
-            if let donorListener = ZNStartDonorRendezvousListener(donorSessionID, donorNonce) {
-                donorRendezvousListener = donorListener
-                extensionItem.userInfo = [
-                    "selected": "builtinSideStore",
-                    "bookmarks": [bookmarkData],
-                    "endpoint": listener.endpoint,
-                    "znDonorProviderEnabled": true,
-                    "znDonorRendezvousEndpoint": donorListener.endpoint,
-                    "znDonorProviderSessionID": donorSessionID,
-                    "znDonorProviderNonce": donorNonce
-                ]
-            } else {
-                // Refresh remains functional if Donor rendezvous cannot start.
-                extensionItem.userInfo = [
-                    "selected": "builtinSideStore",
-                    "bookmarks": [bookmarkData],
-                    "endpoint": listener.endpoint
-                ]
-            }
+            extensionItem.userInfo = [
+                "selected": "builtinSideStore",
+                "bookmarks": [bookmarkData],
+                "endpoint": listener.endpoint
+            ]
 
             guard let liveProcessURL = UserDefaults.lcMainBundle().builtInPlugInsURL?.appendingPathComponent("LiveProcess.appex"),
                   let liveProcessBundle = Bundle(url: liveProcessURL)
@@ -169,7 +152,6 @@ class RefreshHandler: NSObject, RefreshServer {
                     self.c = nil; self.launchContinuation = nil; self.sideStorePid = 0
                     self.launchID = nil; self.hasFinishedLaunching = false
                     self.connected?.invalidate(); self.connected = nil; self.client = nil
-                    ZNClearDonorProviderEndpoint(); self.donorRendezvousListener = nil
                     let error = NSError(domain: "SideStore", code: 1, userInfo: [NSLocalizedDescriptionKey: "Built-in SideStore quit unexpectedly"])
                     running?.resume(throwing: error)
                     launching?.resume(throwing: error)
@@ -179,7 +161,6 @@ class RefreshHandler: NSObject, RefreshServer {
             let uuid = await ext.beginRequest(withInputItems: [extensionItem])
             if Task.isCancelled { ext._kill(9); throw CancellationError() }
             sideStorePid = ext.pid(forRequestIdentifier: uuid)
-            ZNSetDonorRendezvousExpectedPID(sideStorePid)
             
             try Task.checkCancellation()
             try await withUnsafeThrowingContinuation { c in
@@ -213,7 +194,6 @@ class RefreshHandler: NSObject, RefreshServer {
         launch?.resume(throwing: CancellationError())
         running?.resume(throwing: CancellationError())
         ext?._kill(9)
-        ZNClearDonorProviderEndpoint(); donorRendezvousListener = nil
         ext = nil; sideStorePid = 0; client = nil
     }
 

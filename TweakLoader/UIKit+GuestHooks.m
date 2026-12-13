@@ -83,31 +83,6 @@ static NSString *ZNGuestMB(uint64_t bytes) {
 }
 @end
 
-static NSString *ZNGuestDonorStatusText(void) {
-    NSString *groupPath = [NSUserDefaults lcAppGroupPath];
-    if (!groupPath.length) return @"Status unavailable";
-    NSString *statusPath = [groupPath stringByAppendingPathComponent:@"Library/StrataDiagnostics/donor-runtime-status.json"];
-    NSDictionary *report = [NSDictionary dictionaryWithContentsOfFile:statusPath];
-    if (!report) {
-        NSData *data = [NSData dataWithContentsOfFile:statusPath];
-        if (data) report = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-    }
-    if (![report isKindOfClass:NSDictionary.class]) return @"Not connected";
-    NSString *status = [report[@"status"] isKindOfClass:NSString.class] ? report[@"status"] : @"UNKNOWN";
-    BOOL heapMapped = [report[@"guestHeapBackingAttached"] boolValue];
-    BOOL regionMapped = [report[@"regionMapped"] boolValue];
-    BOOL connected = [report[@"guestSessionEstablished"] boolValue];
-    uint64_t mapped = [report[@"mappedBytes"] unsignedLongLongValue];
-    if (heapMapped) return [NSString stringWithFormat:@"Heap mapped · %llu MB", (unsigned long long)(mapped / (1024ull * 1024ull))];
-    if (regionMapped) return @"Region mapped";
-    if (connected) return @"Connected · no region";
-    if ([status isEqualToString:@"DISABLED"]) return @"Off";
-    if ([status isEqualToString:@"PROVIDER_UNAVAILABLE"]) return @"SideStore unavailable";
-    if ([status isEqualToString:@"HOST_LISTENER_READY"]) return @"Waiting for guest";
-    if ([status isEqualToString:@"PROVIDER_DISCONNECTED"] || [status isEqualToString:@"GUEST_DISCONNECTED_CLEANED_UP"]) return @"Disconnected";
-    return @"Not connected";
-}
-
 static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     if (!window || !label) return;
     if (!ZNGuestHUDEnabled()) { label.hidden = YES; return; }
@@ -123,14 +98,9 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     }
     size_t availableBytes = os_proc_available_memory();
     NSString *fpsText = fps >= 0.5 ? [NSString stringWithFormat:@"≈%.0f", fps] : @"—";
-    NSInteger configuredLimit = [NSUserDefaults.lcSharedDefaults integerForKey:@"ZN_RAM_DONOR_MAX_MIB"];
-    if (configuredLimit <= 0) configuredLimit = 768;
-    NSInteger physicalLimit = (NSInteger)(NSProcessInfo.processInfo.physicalMemory / 6ull / (1024ull * 1024ull));
-    NSInteger ramLimit = MAX(0, MIN(768, MIN(configuredLimit, physicalLimit)));
-    label.text = [NSString stringWithFormat:@"  FPS = %@\n  RAM Limit = %ld MB\n  Available RAM = %@\n  Donor Status = %@",
-                  fpsText, (long)ramLimit, ZNGuestMB(availableBytes), ZNGuestDonorStatusText()];
+    label.text = [NSString stringWithFormat:@"  FPS = %@\n  Available RAM = %@", fpsText, ZNGuestMB(availableBytes)];
     CGRect frame = label.frame;
-    frame.size = CGSizeMake(238, 72);
+    frame.size = CGSizeMake(238, 44);
     frame.origin.x = MIN(MAX(0, frame.origin.x), MAX(0, window.bounds.size.width - frame.size.width));
     frame.origin.y = MIN(MAX(0, frame.origin.y), MAX(0, window.bounds.size.height - frame.size.height));
     label.frame = frame;
@@ -158,7 +128,7 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
         CGFloat x = [defaults objectForKey:@"ZNHUDOffsetX"] ? [defaults doubleForKey:@"ZNHUDOffsetX"] : 12;
         CGFloat y = [defaults objectForKey:@"ZNHUDOffsetY"] ? [defaults doubleForKey:@"ZNHUDOffsetY"] : 54;
         label = [[UILabel alloc] initWithFrame:CGRectMake(x, y, 238, 72)];
-        label.numberOfLines = 4;
+        label.numberOfLines = 2;
         label.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightSemibold];
         label.textColor = UIColor.whiteColor;
         label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.58];

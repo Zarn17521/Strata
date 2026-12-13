@@ -45,23 +45,6 @@ struct LCAppSettingsView: View {
         self._model = ObservedObject(wrappedValue: model)
     }
 
-    // Store the opt-in by the guest bundle identifier. A global switch would
-    // accidentally expose the Donor endpoint to every imported app.
-    private var znRAMDonorEnabledBinding: Binding<Bool> {
-        let guestBundleID = appInfo.bundleIdentifier() ?? model.bundleIdentifier
-        return Binding(
-            get: {
-                let preferences = LCUtils.appGroupUserDefault.dictionary(forKey: "ZN_RAM_DONOR_APPS") as? [String: Bool] ?? [:]
-                return preferences[guestBundleID] ?? false
-            },
-            set: { enabled in
-                var preferences = LCUtils.appGroupUserDefault.dictionary(forKey: "ZN_RAM_DONOR_APPS") as? [String: Bool] ?? [:]
-                preferences[guestBundleID] = enabled
-                LCUtils.appGroupUserDefault.set(preferences, forKey: "ZN_RAM_DONOR_APPS")
-            }
-        )
-    }
-
     var body: some View {
         Form {
             Section {
@@ -170,30 +153,6 @@ struct LCAppSettingsView: View {
                     .foregroundStyle(.secondary)
             } header: {
                 Text("Runtime & Compatibility")
-            }
-
-            Section {
-                Toggle(isOn: znRAMDonorEnabledBinding) {
-                    Label("Enable ZN Universal RAM Donor", systemImage: "memorychip")
-                }
-                HStack {
-                    Label("Host mapping ceiling", systemImage: "gauge")
-                    Spacer()
-                    Text("768 MiB").foregroundStyle(.secondary).monospacedDigit()
-                }
-                HStack {
-                    Label("Guest integration test target", systemImage: "testtube.2")
-                    Spacer()
-                    Text("16 MiB").foregroundStyle(.secondary).monospacedDigit()
-                }
-                Label("Guest heap integration", systemImage: "info.circle")
-                    .foregroundStyle(.secondary)
-                Text("The shared-memory bridge and lifecycle tests pass, but BOTW/NxNative guest-heap backing and real donor-backed allocations are not yet verified.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            } header: {
-                Text("ZN Universal RAM Donor")
-            } footer: {
-                Text("This opt-in is saved per guest and persists between launches. Regions are recreated for each game session. 768 MiB is a Host mapping ceiling, not extra physical iPhone RAM or a guarantee that the Guest can allocate that amount. Normal allocator fallback remains enabled until a compatible runtime adapter proves ownership, allocation, and release.")
             }
 
             Section {

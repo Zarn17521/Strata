@@ -7,10 +7,6 @@
 
 #import <dlfcn.h>
 #import "StrataJITGuestGate.h"
-#import "StrataGuestMemory.h"
-#import "StrataRAMDonorTest.h"
-#import "ZNDonorBootstrap.h"
-#import "ZNDonorProvider.h"
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../LiveContainer/StrataRuntimePath.h"
 #import <UIKit/UIKit.h>
@@ -18,7 +14,6 @@
 #import <mach-o/dyld.h>
 #import "../LiveContainer/utils.h"
 #import "../LiveContainer/Tweaks/Tweaks.h"
-#import "../SideStoreSupport/XPCServer.h"
 
 // SecTask is documented by Apple, but its standalone header is not present in
 // every iOS SDK. Resolve the Security.framework entry points at runtime so the
@@ -47,95 +42,6 @@ static NSDictionary *retrievedAppInfo;
     CFRunLoopStop(CFRunLoopGetMain());
 }
 @end
-
-// Separate lifecycle telemetry makes it possible to distinguish a missing
-// guest bootstrap from an upstream SideStore Provider registration failure.
-static void ZNWriteDonorBootstrapDiagnostic(NSString *status, NSDictionary *info,
-                                             BOOL bootstrapReady) {
-    NSString *groupID = [LCSharedUtils appGroupID];
-    NSURL *root = groupID.length ? [NSFileManager.defaultManager
-        containerURLForSecurityApplicationGroupIdentifier:groupID] : nil;
-    if (!root) return;
-    NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics"
-                                             isDirectory:YES];
-    [NSFileManager.defaultManager createDirectoryAtURL:directory
-                           withIntermediateDirectories:YES attributes:nil error:nil];
-    NSDictionary *report = @{
-        @"schemaVersion": @1,
-        @"testName": @"ZN RAM Donor Guest Bootstrap",
-        @"timestamp": @(NSDate.date.timeIntervalSince1970),
-        @"pid": @(getpid()),
-        @"status": status ?: @"UNKNOWN",
-        @"bootstrapReady": @(bootstrapReady),
-        @"appInfoPresent": @(info != nil),
-        @"donorEnabled": @([info[@"znRAMDonorEnabled"] boolValue]),
-        @"testArmed": @([info[@"znRAMDonorTest"] boolValue]),
-        @"endpointPresent": @([info[@"znRAMDonorEndpoint"] isKindOfClass:NSXPCListenerEndpoint.class]),
-        @"groupPresent": @([info[@"strataDiagnosticsGroup"] length] > 0),
-        @"guestBundleID": [info[@"selected"] isKindOfClass:NSString.class] ? info[@"selected"] : @""
-    };
-    NSData *data = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];
-    if (data) [data writeToURL:[directory URLByAppendingPathComponent:@"donor-bootstrap-status.json"]
-                       options:NSDataWritingAtomic error:nil];
-    NSLog(@"[ZN Donor Bootstrap] %@", report);
-}
-
-// A process-local handoff for the embedded game host. The guest executable is
-// loaded by LiveProcess in this process; it can ask this class for the endpoint
-// instead of guessing an App Group path or relying on an environment variable.
-static BOOL gZNDonorDiagnosticsCompleted;
-
-@interface ZNLiveProcessDonorBootstrap : NSObject
-@end
-@implementation ZNLiveProcessDonorBootstrap
-+ (void)markDiagnosticsCompleted {
-    @synchronized (self) { gZNDonorDiagnosticsCompleted = YES; }
-}
-+ (NSDictionary *)copyBootstrap {
-    NSDictionary *info = LiveProcessHandler.retrievedAppInfo;
-    if (!info) {
-        ZNWriteDonorBootstrapDiagnostic(@"NO_APP_INFO", nil, NO);
-        return nil;
-    }
-    BOOL testArmed = [info[@"znRAMDonorTest"] boolValue];
-    BOOL donorEnabled = [info[@"znRAMDonorEnabled"] boolValue];
-    @synchronized (self) {
-        if (!donorEnabled && (!testArmed || !gZNDonorDiagnosticsCompleted)) {
-            ZNWriteDonorBootstrapDiagnostic(@"DONOR_NOT_ENABLED_OR_TEST_NOT_READY", info, NO);
-            return nil;
-        }
-    }
-    NSXPCListenerEndpoint *endpoint = info[@"znRAMDonorEndpoint"];
-    NSString *group = info[@"strataDiagnosticsGroup"];
-    NSString *guest = info[@"selected"];
-    if ((!testArmed && !donorEnabled) ||
-        ![endpoint isKindOfClass:NSXPCListenerEndpoint.class] ||
-        !group.length || !guest.length) {
-        ZNWriteDonorBootstrapDiagnostic(@"BOOTSTRAP_INCOMPLETE", info, NO);
-        return nil;
-    }
-    // LiveProcess is the guest-extension process that hosts NxNative. Pass the
-    // execution mode explicitly so NxNative telemetry never reports an
-    // unknown transport for a successfully bootstrapped guest.
-    NSDictionary *bootstrap = @{@"endpoint":endpoint, @"group":group, @"guest":guest,
-             @"test":@(testArmed), @"enabled":@(donorEnabled),
-             @"guestExtension":@YES, @"executionMode":@"guestExtension",
-             @"protocolVersion":@1};
-    ZNWriteDonorBootstrapDiagnostic(@"BOOTSTRAP_READY", info, YES);
-    return bootstrap;
-}
-@end
-
-// Stable C entry point for NxNative and other code loaded in this process.
-// Keep the NSXPC endpoint opaque at the ABI boundary; the caller receives the
-// retained Foundation dictionary and may bridge its endpoint value in ObjC++.
-CFDictionaryRef ZNLiveProcessCopyDonorBootstrap(void) {
-    @autoreleasepool {
-        NSDictionary *bootstrap = [ZNLiveProcessDonorBootstrap copyBootstrap];
-        return bootstrap ? (CFDictionaryRef)CFBridgingRetain(bootstrap) : NULL;
-    }
-}
-
 
 // Publish a short-lived heartbeat into the same App Group suite used by the host.
 // Keep this Objective-C so LiveProcess does not need a second Swift runtime/target setup.
@@ -285,37 +191,11 @@ int LiveProcessMain(int argc, char *argv[]) {
     // Ensure app info is delivered
     NSDictionary *appInfo = LiveProcessHandler.retrievedAppInfo;
     NSCAssert(appInfo, @"Failed to retrieve app info");
-    // SideStore owns the upstream Provider endpoint; the Library host receives
-    // it over the separate nonce-validated rendezvous channel.
-    ZNStartDonorProviderFromAppInfo(appInfo);
     ZNStartLiveProcessMemoryHeartbeat();
     ZNWriteAppGroupEntitlementDiagnostic();
     NSDictionary *guestExtension = appInfo[@"LCGuestExtension"];
     if (guestExtension) {
         return LCRunGuestExtension(guestExtension, LiveProcessHandler.extensionContext);
-    }
-
-    // The opt-in test is armed from ZN Memory settings and only runs when the host
-    // passes its one-shot anonymous XPC endpoint with this LiveProcess request.
-    if ([appInfo[@"znRAMDonorTest"] boolValue]) {
-        NSXPCListenerEndpoint *endpoint = appInfo[@"znRAMDonorEndpoint"];
-        NSString *group = appInfo[@"strataDiagnosticsGroup"];
-        if (endpoint && group.length) {
-            dispatch_semaphore_t diagnosticsDone = dispatch_semaphore_create(0);
-            dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-                ZNRunRAMDonorRuntimeTest(endpoint, group, appInfo[@"selected"]);
-                dispatch_semaphore_signal(diagnosticsDone);
-            });
-            // Run the existing 16/32/64 MiB lifecycle suite and sparse 512 MiB
-            // capacity check before NxNative attaches its 512 MiB guest-heap window.
-            // The diagnostic region is fully released before the game requests its own.
-            if (dispatch_semaphore_wait(diagnosticsDone,
-                    dispatch_time(DISPATCH_TIME_NOW, 180 * NSEC_PER_SEC)) == 0) {
-                [ZNLiveProcessDonorBootstrap markDiagnosticsCompleted];
-            } else {
-                NSLog(@"[ZN Donor] diagnostics timed out; skipping the NxNative pool smoke test.");
-            }
-        }
     }
 
     // Check if we received a request to execute a custom payload
