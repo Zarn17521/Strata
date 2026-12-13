@@ -108,17 +108,6 @@ struct LCSettingsView: View {
                                 Text("lc.settings.removeCertificate".loc)
                             }
                         }
-                        if store == .AltStore || store == .SideStore {
-                            Button {
-                                Task{ await importCertificateFromSideStore() }
-                            } label: {
-                                if certificateDataFound {
-                                    Text("lc.settings.refreshCertificateFromStore %@".localizeWithFormat(storeName))
-                                } else {
-                                    Text("lc.settings.importCertificateFromStore %@".localizeWithFormat(storeName))
-                                }
-                            }
-                        }
                         
                         NavigationLink {
                             LCJITLessDiagnoseView()
