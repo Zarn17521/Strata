@@ -106,6 +106,8 @@ mv "$PACKAGE_APP/Frameworks/SideStoreSupport.framework" ./tmp/
 codesign --force --sign - --entitlements "$HOST_ENTITLEMENTS" "$PACKAGE_APP"
 codesign --verify --deep --strict "$PACKAGE_APP"
 zip -r "$scheme.ipa" "Payload" -x "._*" -x ".DS_Store" -x "__MACOSX"
+# Explicit AltStore artifact; identical to the standalone IPA before SideStore-only packaging.
+cp "$scheme.ipa" "$scheme+AltStore.ipa"
 
 # Restore SideStore support and perform all SideStore-specific edits first.
 mv ./tmp/SideStoreSupport.framework "$PACKAGE_APP/Frameworks/"
