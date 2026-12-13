@@ -719,6 +719,22 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     } else {
         ZNWriteDonorRuntimeStatus(bundleId, @"DISABLED", NO, NO, NO, 0, nil);
     }
+    // SideStore is the sole RAM Donor Provider. Create a one-shot rendezvous
+    // endpoint in the Library process and pass its endpoint + challenge to the
+    // built-in SideStore LiveProcess. The endpoint is never persisted to disk.
+    if ([_bundleId isEqualToString:@"builtinSideStore"]) {
+        NSString *providerSessionID = [NSUUID UUID].UUIDString;
+        NSString *providerNonce = [NSUUID UUID].UUIDString;
+        self.znDonorRendezvousListener =
+            ZNStartDonorRendezvousListener(providerSessionID, providerNonce);
+        userInfo[@"znDonorProviderEnabled"] = @YES;
+        userInfo[@"znDonorProviderSessionID"] = providerSessionID;
+        userInfo[@"znDonorProviderNonce"] = providerNonce;
+        if (self.znDonorRendezvousListener.endpoint) {
+            userInfo[@"znDonorRendezvousEndpoint"] = self.znDonorRendezvousListener.endpoint;
+        }
+    }
+
     item.userInfo = userInfo;
     
     __weak typeof(self) weakSelf = self;
@@ -1043,6 +1059,9 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     [self.znRAMDonorHost cleanupAllSharedStages];
     [self.znRAMDonorListener invalidate];
     self.znRAMDonorListener = nil;
+    [self.znDonorRendezvousListener invalidate];
+    self.znDonorRendezvousListener = nil;
+    ZNClearDonorProviderEndpoint();
     self.znRAMDonorHost = nil;
     dispatch_async(dispatch_get_main_queue(), ^{
         if(self.sceneID) {
