@@ -216,7 +216,6 @@ struct StrataMemorySettings: View {
         .onAppear {
             snapshot = LCUtils.strataMemoryStatus() as? [String: Any] ?? [:]
             LCUtils.appGroupUserDefault.set(false, forKey: "StrataMemoryOverlay")
-            StrataMemoryOverlay.shared.apply()
         }
         .onDisappear { capability.signOut() }
         .alert("Apple verification code", isPresented: $capability.needsCode) {
