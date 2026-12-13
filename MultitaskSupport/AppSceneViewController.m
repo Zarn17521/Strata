@@ -234,11 +234,14 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
             didReply = YES;
         }
         if (!accepted || !token.length) {
+            NSString *failure = errorMessage ?: @"SideStore Provider rejected the session.";
+            ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"PROVIDER_SESSION_FAILED",
+                                      YES, NO, NO, 0, failure);
             @synchronized (self) {
                 if (self.providerConnections[owner] == providerConnection) [self.providerConnections removeObjectForKey:owner];
             }
             [providerConnection invalidate];
-            reply(NO, nil, version, 0, nil, errorMessage ?: @"SideStore Provider rejected the session.");
+            reply(NO, nil, version, 0, nil, failure);
             return;
         }
         ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_SESSION_ESTABLISHED", YES, YES, NO, 0, nil);
