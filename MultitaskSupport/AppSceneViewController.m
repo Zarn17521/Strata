@@ -1059,9 +1059,13 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     [self.znRAMDonorHost cleanupAllSharedStages];
     [self.znRAMDonorListener invalidate];
     self.znRAMDonorListener = nil;
-    [self.znDonorRendezvousListener invalidate];
-    self.znDonorRendezvousListener = nil;
-    ZNClearDonorProviderEndpoint();
+    // Only the built-in SideStore scene owns the upstream Provider rendezvous.
+    // Ending a game scene must not tear down the Provider used by other guests.
+    if ([self.bundleId isEqualToString:@"builtinSideStore"]) {
+        [self.znDonorRendezvousListener invalidate];
+        self.znDonorRendezvousListener = nil;
+        ZNClearDonorProviderEndpoint();
+    }
     self.znRAMDonorHost = nil;
     dispatch_async(dispatch_get_main_queue(), ^{
         if(self.sceneID) {
