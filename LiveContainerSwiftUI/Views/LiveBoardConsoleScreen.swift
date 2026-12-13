@@ -137,18 +137,19 @@ struct LiveBoardConsoleScreen: View {
                         .scaleEffect(scale)
                         .frame(width: width, height: height)
                         .contentShape(Rectangle())
-                        .highPriorityGesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("console.canvas"))
+                        .simultaneousGesture(DragGesture(minimumDistance: 12, coordinateSpace: .named("console.canvas"))
                             .onChanged { value in
+                                guard movingLaunchButton else { return }
                                 if dragOrigin == nil { dragOrigin = CGPoint(x: consoleLayout.launchX, y: consoleLayout.launchY) }
                                 if let origin = dragOrigin { updateConsoleLayout { $0.launchX = origin.x + value.translation.width / travelX; $0.launchY = origin.y + value.translation.height / travelY } }
-                            }.onEnded { _ in dragOrigin = nil }, including: movingLaunchButton ? .all : .none)
+                            }.onEnded { _ in if movingLaunchButton { dragOrigin = nil } }, including: movingLaunchButton ? .all : .none)
                         .position(x: width / 2 + travelX * consoleLayout.launchX, y: height / 2 + travelY * consoleLayout.launchY)
                         .allowsHitTesting(!details)
                     if movingLaunchButton {
                         VStack { HStack { Spacer(); Button { movingLaunchButton = false; bindController() } label: { Image(systemName: "checkmark").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44) }.buttonStyle(.plain).liveBoardGlass(radius: 22).accessibilityLabel("Done moving").accessibilityIdentifier("console.layout.done").padding(8) }; Spacer() }
                     }
                 }
-                if details, let app = selected { detailsOverlay(app, height: geometry.size.height) }
+                if details, let app = selected { detailsOverlay(app, height: geometry.size.height).zIndex(30) }
             }
             .coordinateSpace(name: "console.canvas")
             .foregroundColor(.white)
