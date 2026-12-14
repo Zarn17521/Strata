@@ -50,9 +50,7 @@ workflows:
           rm -rf "$PACKAGE_DIR"
           mkdir -p "$PACKAGE_DIR/Payload"
           ditto "$APP_PATH" "$PACKAGE_DIR/Payload/LiveContainer.app"
-          /usr/bin/zip -qry "$CM_BUILD_DIR/build/LiveContainer-unsigned.ipa" -j "$PACKAGE_DIR/Payload/LiveContainer.app"
-          # Recreate a standards-compliant IPA with the Payload directory at archive root.
-          rm -f "$CM_BUILD_DIR/build/LiveContainer-unsigned.ipa"
+          # Create a standards-compliant IPA with Payload at the archive root.
           (cd "$PACKAGE_DIR" && /usr/bin/zip -qry "$CM_BUILD_DIR/build/LiveContainer-unsigned.ipa" Payload)
           unzip -l "$CM_BUILD_DIR/build/LiveContainer-unsigned.ipa" | head -n 30
     artifacts:
