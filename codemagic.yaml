@@ -1,0 +1,61 @@
+workflows:
+  strata-ios-free:
+    name: Strata iOS (Free macOS M2)
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Show build environment
+        script: |
+          set -euo pipefail
+          echo "Xcode:"
+          xcodebuild -version
+          echo "Developer directory:"
+          xcode-select -p
+          echo "Machine:"
+          uname -a
+      - name: Initialize submodules and restore pinned dependencies
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          git submodule update --init --recursive
+          python3 Scripts/fetch-bundled-dependencies.py
+      - name: Build unsigned iOS app
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          mkdir -p build
+          set -o pipefail
+          xcodebuild \
+            -project LiveContainer.xcodeproj \
+            -scheme LiveContainer \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$CM_BUILD_DIR/build/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee "$CM_BUILD_DIR/build/xcodebuild.log"
+      - name: Package unsigned IPA
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          APP_PATH="$CM_BUILD_DIR/build/DerivedData/Build/Products/Release-iphoneos/LiveContainer.app"
+          test -d "$APP_PATH" || {
+            echo "Build product not found: $APP_PATH"
+            find "$CM_BUILD_DIR/build/DerivedData/Build/Products" -maxdepth 4 -print || true
+            exit 1
+          }
+          PACKAGE_DIR="$CM_BUILD_DIR/build/package"
+          rm -rf "$PACKAGE_DIR"
+          mkdir -p "$PACKAGE_DIR/Payload"
+          ditto "$APP_PATH" "$PACKAGE_DIR/Payload/LiveContainer.app"
+          /usr/bin/zip -qry "$CM_BUILD_DIR/build/LiveContainer-unsigned.ipa" -j "$PACKAGE_DIR/Payload/LiveContainer.app"
+          # Recreate a standards-compliant IPA with the Payload directory at archive root.
+          rm -f "$CM_BUILD_DIR/build/LiveContainer-unsigned.ipa"
+          (cd "$PACKAGE_DIR" && /usr/bin/zip -qry "$CM_BUILD_DIR/build/LiveContainer-unsigned.ipa" Payload)
+          unzip -l "$CM_BUILD_DIR/build/LiveContainer-unsigned.ipa" | head -n 30
+    artifacts:
+      - build/LiveContainer-unsigned.ipa
+      - build/xcodebuild.log
+      - build/DerivedData/Logs/Build/*.xcactivitylog
