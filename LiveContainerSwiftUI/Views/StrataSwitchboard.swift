@@ -458,10 +458,16 @@ struct StrataSwitchboard: View {
                 .accessibilityLabel(customization.name(app))
                 .accessibilityHint("Tap to select. Long-press to open app controls.")
                 .accessibilityAction { selectedKey = key }
-                .onLongPressGesture(minimumDuration: 0.55) {
-                    guard !busy else { return }
-                    selectedKey = key
-                    openAppOptions(app)
+                .contextMenu {
+                    Button("Launch", systemImage: "play.fill") { activate(app) }
+                    appOptions(app, perform: { action in action() })
+                    StrataArrangeMenus(
+                        app: app, visible: filtered, all: apps,
+                        categories: library.categories, current: library.assignments[key]
+                    ) { value in update { $0.assignments[key] = value } }
+                    Button("Hide", systemImage: "eye.slash") {
+                        update { _ = $0.hidden.insert(key) }
+                    }
                 }
             Text(customization.name(app))
                 .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
@@ -537,10 +543,16 @@ struct StrataSwitchboard: View {
                 selectedKey = key
             }
             .accessibilityHint("Tap to select this app. Long-press to open app controls.")
-            .onLongPressGesture(minimumDuration: 0.55) {
-                guard !busy else { return }
-                selectedKey = key
-                openAppOptions(app)
+            .contextMenu {
+                Button("Launch", systemImage: "play.fill") { activate(app) }
+                appOptions(app, perform: { action in action() })
+                StrataArrangeMenus(
+                    app: app, visible: filtered, all: apps,
+                    categories: library.categories, current: library.assignments[key]
+                ) { value in update { $0.assignments[key] = value } }
+                Button("Hide", systemImage: "eye.slash") {
+                    update { _ = $0.hidden.insert(key) }
+                }
             }
 
             // Compact v0.1.1-style page HUD below the selected app artwork.
