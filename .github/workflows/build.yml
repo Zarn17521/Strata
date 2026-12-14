@@ -16,8 +16,9 @@ on:
       - codex/sidestore-donor-provider-v1
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Give every workflow run its own group so a newer push/dispatch cannot cancel it.
+  group: ${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   build:
