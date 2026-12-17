@@ -54,7 +54,7 @@ private final class StrataMemoryOverlayWindow: UIWindow {
         let y = defaults.object(forKey: "StrataMemoryOverlayOffsetY") == nil ? 54.0 : defaults.double(forKey: "StrataMemoryOverlayOffsetY")
         // Only the HUD rectangle captures touches. Everything outside it remains
         // transparent to the game, while touches on the HUD reach SwiftUI's drag gesture.
-        guard CGRect(x: x, y: y, width: 174, height: 86).contains(point) else { return nil }
+        guard CGRect(x: x, y: y, width: 190, height: 120).contains(point) else { return nil }
         return super.hitTest(point, with: event) ?? rootViewController?.view
     }
 }
@@ -74,7 +74,6 @@ struct StrataMemoryOverlayView: View {
     @State private var peaks: [Int: UInt64] = [:]
     @State private var peakTotal: UInt64 = 0
     @State private var bridgeSnapshot: ZNMemorySnapshot?
-    @State private var presentedFPS: Double?
     private let timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
 
     @AppStorage("StrataMemoryOverlayOffsetX", store: LCUtils.appGroupUserDefault) private var offsetX = 12.0
@@ -87,16 +86,19 @@ struct StrataMemoryOverlayView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            VStack(alignment: .leading, spacing: 4) {
-                metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
-                metric(donorAuto ? "Donor Auto" : "Donor Limit", "\(effectiveDonorLimitMiB) MiB")
-                metric("Available", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
+            VStack(alignment: .leading, spacing: 3) {
+                metric("Donor Mode", donorAuto ? "AUTO" : "MANUAL")
+                metric("Donor Limit", "\(effectiveDonorLimitMiB) MiB")
+                metric("Available RAM", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
+                metric("RAM Used", bridgeSnapshot.map { mb($0.residentBytes) } ?? "—")
+                metric("Donor Used", "Not reported")
+                metric("Memory Pressure", pressureLabel(availableBytes))
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
             .monospacedDigit()
             .padding(.horizontal, 7).padding(.vertical, 6)
-            .frame(width: 174, height: 70, alignment: .leading)
+            .frame(width: 190, height: 104, alignment: .leading)
             .background(Color.black.opacity(0.90), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -109,8 +111,8 @@ struct StrataMemoryOverlayView: View {
                     // Keep drag updates in view state; writing AppStorage on every
                     // touch event causes synchronous disk work and visible stutter.
                     displayOffset = CGPoint(
-                        x: min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 174)),
-                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 86))
+                        x: min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 190)),
+                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 120))
                     )
                 }
                 .onEnded { _ in
@@ -175,20 +177,6 @@ struct StrataMemoryOverlayView: View {
 
         guard let group = LCSharedUtils.appGroupID(), let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
         let now = Date().timeIntervalSince1970
-
-        // Frame Generation writes measured presentation telemetry to this App Group
-        // report. presentedFPS counts actual presented drawables, not a target/cap.
-        let frameReport = root.appendingPathComponent("Library/StrataFrameGen/latest.json")
-        if let data = try? Data(contentsOf: frameReport),
-           let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let sampledAt = (report["sampledAt"] as? NSNumber)?.doubleValue,
-           now - sampledAt >= 0, now - sampledAt <= 3.5,
-           let value = (report["presentedFPS"] as? NSNumber)?.doubleValue,
-           value.isFinite, value >= 0 {
-            presentedFPS = value
-        } else {
-            presentedFPS = nil
-        }
 
         let directory = root.appendingPathComponent("Library/StrataDiagnostics/Live", isDirectory: true)
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
@@ -272,6 +260,12 @@ struct StrataMemoryOverlayView: View {
     }
     private func mb(_ bytes: UInt64) -> String { bytes >= 1 << 30 ? String(format: "%.2f GB", Double(bytes) / 1_073_741_824) : "\(bytes >> 20) MB" }
     private func gb(_ bytes: UInt64) -> String { String(format: "%.1f GB", Double(bytes) / 1_073_741_824) }
+    private func pressureLabel(_ available: UInt64) -> String {
+        guard available > 0 else { return "UNKNOWN" }
+        if available < 256 * 1024 * 1024 { return "CRITICAL" }
+        if available < 768 * 1024 * 1024 { return "WARNING" }
+        return "NORMAL"
+    }
 }
 
 
@@ -298,9 +292,12 @@ struct StrataHUDSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             Section("Measurements") {
-                hudMeasurement("FPS", "— until live game telemetry is available")
-                hudMeasurement("RAM Used", "Memory used by the selected game process")
-                hudMeasurement("iOS Available", "iOS estimated memory headroom; not guaranteed free RAM")
+                hudMeasurement("Donor Mode", "AUTO or MANUAL")
+                hudMeasurement("Donor Limit", "Effective region quota; capped by device and available memory")
+                hudMeasurement("Available RAM", "iOS estimated memory headroom; not guaranteed free RAM")
+                hudMeasurement("RAM Used", "Resident memory of the process hosting this HUD")
+                hudMeasurement("Donor Used", "Not reported until allocator-level telemetry is connected")
+                hudMeasurement("Memory Pressure", "Estimated from available RAM thresholds")
             }
         }
     }
