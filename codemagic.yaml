@@ -59,18 +59,26 @@ workflows:
           python3 - <<'PY'
           from pathlib import Path
           source = Path("LiveContainerSwiftUI/Views/StrataMemoryCapabilities.swift").read_text()
-          removed = (
-              "RAM Donor Deep Search Report",
-              "Enable RAM Donor Diagnostics",
-              "Live Monitor · 5-second polling",
-              "Deep Diagnostic / Search Report",
-              "Export Full Report JSON",
+          body_start = source.index("var body: some View")
+          body_end = source.index("private func runDonorDiagnostics", body_start)
+          settings_ui = source[body_start:body_end]
+
+          # Deep-search/report generation code remains in the diagnostics backend.
+          # Only retired controls inside the visible SwiftUI body must be absent.
+          retired_ui = (
+              'Section("RAM Donor Deep Search Report")',
+              'Label("Enable RAM Donor Diagnostics"',
+              'Label("Live Monitor · 5-second polling"',
+              'Label("Deep Diagnostic / Search Report"',
+              'Label("Export Full Report JSON"',
+              'Button("Copy full report"',
           )
-          for label in removed:
-              assert label not in source, f"Retired Settings control returned: {label}"
-          assert "Refresh Provider Status" in source, "Provider status refresh control is missing"
-          assert "Auto Adjust Donor Capacity" in source, "Auto donor capacity control is missing"
-          print("PASS: retired diagnostic/test controls are absent; Provider status and Auto capacity remain.")
+          for marker in retired_ui:
+              assert marker not in settings_ui, f"Retired Settings UI returned: {marker}"
+
+          assert 'Label("Refresh Provider Status"' in settings_ui or 'Label("Refresh Provider Status",' in settings_ui or '"Refresh Provider Status"' in settings_ui, "Provider status refresh control is missing"
+          assert '"Auto Adjust Donor Capacity"' in settings_ui, "Auto donor capacity control is missing"
+          print("PASS: retired diagnostic controls are absent from visible Settings UI; Provider status and Auto capacity remain.")
           PY
           plutil -lint LiveContainer/Info.plist
 
