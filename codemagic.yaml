@@ -1,0 +1,95 @@
+workflows:
+  zn-library-donor-settings-check:
+    name: ZN's Library - RAM Donor Settings Build
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      xcode: 27.2
+      vars:
+        XCODE_PROJECT: LiveContainer.xcodeproj
+        XCODE_SCHEME: LiveContainer
+        DERIVED_DATA: $CM_BUILD_DIR/build/DerivedData
+
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: codex/sidestore-donor-provider-v1
+          include: true
+          source: true
+
+    scripts:
+      - name: Initialize recursive submodules
+        script: |
+          set -euo pipefail
+          git submodule update --init --recursive
+
+      - name: Restore pinned StikJIT idevice FFI archive
+        script: |
+          set -euo pipefail
+          archive="Vendor/StikJIT/idevice/libidevice_ffi.a"
+          mkdir -p "$(dirname "$archive")"
+          curl --fail --location --retry 5 --retry-delay 3 --show-error --silent \
+            "https://raw.githubusercontent.com/StikDebug/StikJIT/32287268fa5824f9edce4cb359f5833ce0cf7b00/idevice/libidevice_ffi.a" \
+            --output "$archive"
+          expected="3fb7e2dbfdb9db3d47bd6364a435bbc10d5581f9"
+          actual="$(git hash-object "$archive")"
+          test "$actual" = "$expected" || {
+            echo "ERROR: pinned idevice FFI archive checksum mismatch"
+            exit 1
+          }
+          test "$(stat -f %z "$archive")" -gt 50000000
+          xcrun lipo -verify_arch arm64 "$archive"
+
+      - name: Prepare ZN boot intro build resources
+        script: |
+          set -euo pipefail
+          python3 -m venv "$CM_BUILD_DIR/.codemagic-venv"
+          "$CM_BUILD_DIR/.codemagic-venv/bin/python" -m pip install --disable-pip-version-check "opencv-python-headless==4.13.0.92"
+          command -v ffmpeg >/dev/null || brew install ffmpeg
+          "$CM_BUILD_DIR/.codemagic-venv/bin/python" .github/scripts/prepare_zn_boot_intro.py
+          test -s Resources/ZN_Library_Boot_Intro_Elegant.mp4
+          test -s Resources/ZN_Boot_Intro_Elegant_Preview.png
+
+      - name: Verify RAM Donor test UI remains removed
+        script: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("LiveContainerSwiftUI/Views/StrataMemoryCapabilities.swift").read_text()
+          removed = (
+              "RAM Donor Deep Search Report",
+              "Enable RAM Donor Diagnostics",
+              "Live Monitor · 5-second polling",
+              "Deep Diagnostic / Search Report",
+              "Export Full Report JSON",
+          )
+          for label in removed:
+              assert label not in source, f"Retired Settings control returned: {label}"
+          assert "Refresh Provider Status" in source, "Provider status refresh control is missing"
+          assert "Auto Adjust Donor Capacity" in source, "Auto donor capacity control is missing"
+          print("PASS: retired diagnostic/test controls are absent; Provider status and Auto capacity remain.")
+          PY
+          plutil -lint LiveContainer/Info.plist
+
+      - name: Build iOS app (unsigned compile validation)
+        script: |
+          set -euo pipefail
+          mkdir -p "$CM_BUILD_DIR/build"
+          set -o pipefail
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee "$CM_BUILD_DIR/build/codemagic-xcodebuild.log"
+
+    artifacts:
+      - build/DerivedData/Build/Products/Release-iphoneos/*.app
+      - build/DerivedData/Build/Products/Release-iphoneos/*.appex
+      - build/codemagic-xcodebuild.log
