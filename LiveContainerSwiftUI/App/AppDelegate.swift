@@ -16,6 +16,7 @@ import Intents
         StrataAutoRefresh.shared.register()
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in
+                StrataAutoRefresh.shared.autoConnectDonorProviderIfNeeded()
                 StrataAutoRefresh.shared.checkDue()
                 StrataMemoryOverlay.shared.apply()
             }
