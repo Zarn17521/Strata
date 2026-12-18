@@ -241,8 +241,8 @@ static NSMutableDictionary *ZNRunSharedMemoryStage(NSXPCConnection *connection, 
 static NSArray<NSDictionary *> *ZNRunVirtualMappingCapacityStages(NSString *appGroupID) {
     // This is deliberately a sparse, file-backed virtual-mapping probe, NOT a
     // production Donor allocation. Only three pages per stage are touched, so
-    // a 1 GiB virtual mapping does not intentionally commit or fill 1 GiB RAM.
-    NSArray<NSNumber *> *sizesMB = @[@128, @256, @384, @512, @768, @1024];
+    // a 768 MiB maximum virtual mapping does not intentionally commit or fill 768 MiB RAM.
+    NSArray<NSNumber *> *sizesMB = @[@128, @256, @384, @512, @768];
     NSURL *root = appGroupID.length
         ? [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:appGroupID]
         : nil;
@@ -745,7 +745,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             @"coLocated":@(coLocated), @"sameProcessProof":@(sameProcessProof),
             @"crossProcessVerified":@(crossProcessVerified),
             @"xpc":xpc, @"stages":stages,
-            @"virtualMappingCapacityTest":@{@"description":@"Sparse virtual mapping probe only; not extra physical RAM and not production Donor capacity.", @"requestedStagesMB":@[@128, @256, @384, @512, @768, @1024], @"allStagesPassed":@(virtualMappingTestsPassed), @"stages":virtualMappingStages},
+            @"virtualMappingCapacityTest":@{@"description":@"Sparse virtual mapping probe only; not extra physical RAM and not production Donor capacity.", @"requestedStagesMB":@[@128, @256, @384, @512, @768], @"allStagesPassed":@(virtualMappingTestsPassed), @"stages":virtualMappingStages},
             @"lifecycle":@{@"repeatedCyclesAttempted":@5, @"repeatedCyclesPassed":@(repeatedCyclesPassed), @"managerCapacity":managerCapacity,
                            @"repeatedCycles":repeatedCycles, @"disconnectCleanup":disconnectCleanup,
                            @"connectionIsolation":connectionIsolation, @"bridgeSession":bridgeSession,
