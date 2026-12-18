@@ -23,6 +23,7 @@ import Network
     var nextDue: Date { StrataRefreshPolicy.due(lastSuccess: lastSuccess, days: days) }
     private var lastAttempt: Date? { defaults.object(forKey: "StrataRefreshLastAttempt") as? Date }
     private var lastDonorProviderAutoStartAttempt: Date?
+    private var donorProviderAutoConnectInProgress = false
     /// Starts the built-in SideStore Provider only when its authenticated endpoint
     /// is absent. The refresh path launches SideStore's LiveProcess, which performs
     /// the nonce-validated Provider rendezvous with this Library process.
@@ -37,6 +38,7 @@ import Network
               defaults.double(forKey: "StrataShortcutRefreshRunningUntil") < now.timeIntervalSince1970,
               defaults.double(forKey: "StrataNativeRefreshRunningUntil") < now.timeIntervalSince1970 else { return }
         lastDonorProviderAutoStartAttempt = now
+        donorProviderAutoConnectInProgress = true
         // Reuse the existing guarded SideStore Refresh All path. This is once per
         // missing-provider window, not once per activation callback.
         run(manual: true)
@@ -136,13 +138,24 @@ import Network
         token = nil; watchdog?.cancel(); watchdog = nil; busy = false
         defaults.removeObject(forKey: "StrataNativeRefreshRunningUntil")
         if let error { setStatus(error) }
-        else { defaults.set(Date(), forKey: "StrataRefreshLastSuccess"); setStatus("SideStore reported that all apps refreshed successfully.") }
+        else {
+            defaults.set(Date(), forKey: "StrataRefreshLastSuccess")
+            if donorProviderAutoConnectInProgress {
+                setStatus(ZNGetDonorProviderEndpoint() != nil
+                    ? "SideStore refreshed; RAM Donor Provider is connected."
+                    : "SideStore refreshed, but RAM Donor Provider did not register. Check Donor diagnostics.")
+            } else {
+                setStatus("SideStore reported that all apps refreshed successfully.")
+            }
+        }
+        donorProviderAutoConnectInProgress = false
         let task = backgroundTask; backgroundTask = nil
         task?.expirationHandler = nil
         task?.setTaskCompleted(success: error == nil)
         schedule()
     }
     private func finishWithoutStarting(_ message: String) {
+        donorProviderAutoConnectInProgress = false
         setStatus(message)
         let task = backgroundTask; backgroundTask = nil
         task?.expirationHandler = nil
