@@ -101,7 +101,7 @@ struct StrataMemoryOverlayView: View {
                 metric("Provider Limit", providerLimitBytes.map { mb($0) } ?? "Not reported")
                 metric("Game Mapped", guestMappedBytes.map { mb($0) } ?? "Not mapped")
                 metric("Game RAM Used", primarySample?.footprint.map { mb($0) } ?? "Not reported")
-                metric("Donor Used", donorUsedBytes.map { mb($0) } ?? "Not reported")
+                metric("Donor Dirty", donorUsedBytes.map { mb($0) } ?? "Not reported")
                 metric("Available RAM", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
                 metric("Memory Pressure", pressureLabel(availableBytes))
             }
@@ -353,7 +353,7 @@ struct StrataHUDSettingsView: View {
                 hudMeasurement("Donor Limit", "Effective region quota; capped by device and available memory")
                 hudMeasurement("Available RAM", "iOS estimated memory headroom; not guaranteed free RAM")
                 hudMeasurement("RAM Used", "Resident memory of the process hosting this HUD")
-                hudMeasurement("Donor Used", "Not reported until allocator-level telemetry is connected")
+                hudMeasurement("Donor Dirty Pages", "mincore modified-page estimate in the Donor window; not allocator live-bytes")
                 hudMeasurement("Memory Pressure", "Estimated from available RAM thresholds")
             }
         }
