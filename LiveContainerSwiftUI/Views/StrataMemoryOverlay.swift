@@ -54,7 +54,7 @@ private final class StrataMemoryOverlayWindow: UIWindow {
         let y = defaults.object(forKey: "StrataMemoryOverlayOffsetY") == nil ? 54.0 : defaults.double(forKey: "StrataMemoryOverlayOffsetY")
         // Only the HUD rectangle captures touches. Everything outside it remains
         // transparent to the game, while touches on the HUD reach SwiftUI's drag gesture.
-        guard CGRect(x: x, y: y, width: 190, height: 120).contains(point) else { return nil }
+        guard CGRect(x: x, y: y, width: 210, height: 150).contains(point) else { return nil }
         return super.hitTest(point, with: event) ?? rootViewController?.view
     }
 }
@@ -74,6 +74,10 @@ struct StrataMemoryOverlayView: View {
     @State private var peaks: [Int: UInt64] = [:]
     @State private var peakTotal: UInt64 = 0
     @State private var bridgeSnapshot: ZNMemorySnapshot?
+    @State private var donorConnected = false
+    @State private var providerLimitBytes: UInt64?
+    @State private var guestMappedBytes: UInt64?
+    @State private var donorUsedBytes: UInt64?
     private let timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
 
     @AppStorage("StrataMemoryOverlayOffsetX", store: LCUtils.appGroupUserDefault) private var offsetX = 12.0
@@ -87,18 +91,25 @@ struct StrataMemoryOverlayView: View {
     var body: some View {
         GeometryReader { geometry in
             VStack(alignment: .leading, spacing: 3) {
-                metric("Donor Mode", donorAuto ? "AUTO" : "MANUAL")
-                metric("Donor Limit", "\(effectiveDonorLimitMiB) MiB")
+                HStack(spacing: 6) {
+                    Circle().fill(donorConnected ? Color.green : Color.red).frame(width: 7, height: 7)
+                    Text("Donor Status")
+                    Spacer(minLength: 4)
+                    Text(donorConnected ? "CONNECTED" : "DISCONNECTED")
+                        .foregroundStyle(donorConnected ? Color.green : Color.red)
+                }
+                metric("Provider Limit", providerLimitBytes.map { mb($0) } ?? "Not reported")
+                metric("Game Mapped", guestMappedBytes.map { mb($0) } ?? "Not mapped")
+                metric("Game RAM Used", primarySample?.footprint.map { mb($0) } ?? "Not reported")
+                metric("Donor Used", donorUsedBytes.map { mb($0) } ?? "Not reported")
                 metric("Available RAM", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
-                metric("RAM Used", bridgeSnapshot.map { mb($0.residentBytes) } ?? "—")
-                metric("Donor Used", "Not reported")
                 metric("Memory Pressure", pressureLabel(availableBytes))
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
             .monospacedDigit()
             .padding(.horizontal, 7).padding(.vertical, 6)
-            .frame(width: 190, height: 104, alignment: .leading)
+            .frame(width: 210, height: 136, alignment: .leading)
             .background(Color.black.opacity(0.90), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -111,8 +122,8 @@ struct StrataMemoryOverlayView: View {
                     // Keep drag updates in view state; writing AppStorage on every
                     // touch event causes synchronous disk work and visible stutter.
                     displayOffset = CGPoint(
-                        x: min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 190)),
-                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 120))
+                        x: min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 210)),
+                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 150))
                     )
                 }
                 .onEnded { _ in
@@ -175,8 +186,54 @@ struct StrataMemoryOverlayView: View {
         // shared with Settings through the App Group container.
         bridgeSnapshot = captured
 
-        guard let group = LCSharedUtils.appGroupID(), let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
+        guard let group = LCSharedUtils.appGroupID(), let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+            donorConnected = false
+            providerLimitBytes = nil
+            guestMappedBytes = nil
+            donorUsedBytes = nil
+            return
+        }
         let now = Date().timeIntervalSince1970
+
+        // Provider heartbeat is refreshed every five seconds by SideStore. A stale
+        // registration must never remain green after SideStore exits or disconnects.
+        let providerFile = root.appendingPathComponent("Library/StrataDiagnostics/donor-provider-status.json")
+        if let data = try? Data(contentsOf: providerFile),
+           let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let timestamp = (value["timestamp"] as? NSNumber)?.doubleValue {
+            let fresh = now >= timestamp && now - timestamp <= 15
+            let registered = (value["status"] as? String) == "REGISTERED_WITH_LIBRARY"
+            donorConnected = fresh && registered && ((value["providerListenerReady"] as? Bool) == true)
+            providerLimitBytes = fresh ? (value["providerLimitBytes"] as? NSNumber)?.uint64Value : nil
+        } else {
+            donorConnected = false
+            providerLimitBytes = nil
+        }
+
+        // The guest report distinguishes a real heap mapping from a requested quota.
+        let guestFile = root.appendingPathComponent("Library/StrataDiagnostics/guest-memory.json")
+        if let data = try? Data(contentsOf: guestFile),
+           let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let sampledAt = (value["sampledAt"] as? NSNumber)?.doubleValue,
+           now >= sampledAt && now - sampledAt <= 35,
+           (value["regionMapped"] as? Bool) == true {
+            guestMappedBytes = (value["guestHeapBackingBytes"] as? NSNumber)?.uint64Value
+                ?? (value["mappedBytes"] as? NSNumber)?.uint64Value
+        } else {
+            guestMappedBytes = nil
+        }
+
+        // This field is populated only by verified Guest-side dirty-page telemetry.
+        let usageFile = root.appendingPathComponent("Library/StrataDiagnostics/donor-guest-memory.json")
+        if let data = try? Data(contentsOf: usageFile),
+           let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let sampledAt = (value["sampledAt"] as? NSNumber)?.doubleValue,
+           now >= sampledAt && now - sampledAt <= 35,
+           (value["telemetryValid"] as? Bool) == true {
+            donorUsedBytes = (value["dirtyBytes"] as? NSNumber)?.uint64Value
+        } else {
+            donorUsedBytes = nil
+        }
 
         let directory = root.appendingPathComponent("Library/StrataDiagnostics/Live", isDirectory: true)
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
