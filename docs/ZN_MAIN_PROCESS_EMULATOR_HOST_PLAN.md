@@ -91,3 +91,45 @@ There must be no LiveProcess guest-extension hop for a runtime explicitly select
 ## Current conclusion
 
 The requested architecture is a substantial runtime refactor, not a launch-setting change. The first code milestone is to split NxNative's standalone iOS app lifecycle from its emulator runtime and embed that runtime as a controller/library in ZN's SwiftUI Main App. Donor allocator integration follows only after Main-App PID and provider mapping are proven.
+
+
+## Consolidation audit update — 2026-12-19
+
+This section records a source-level audit of the older implementation branches. It is deliberately not an implementation-complete claim.
+
+### Reuse decisions
+
+- `codex/zn-ram-donor-hyperprocess-integration` is the direct parent of this plan branch: this branch is one commit ahead of it. Keep this plan branch as the integration base.
+- `codex/sidestore-donor-provider-v1` is not safe to merge wholesale. Compared with this branch it is diverged (639 commits ahead / 62 behind, common ancestor `5cb5268f21aad0b6014e4e9113fdc8032febaa38`) and changes many UI, project, workflow, entitlement, and resource files. Select individual provider/protocol files only after reviewing their call sites.
+- `codex/zn-donor-adapter-no-launcher-v1` is also diverged (297 ahead / 62 behind, same common ancestor). Do not merge it wholesale.
+- Prior successful CI runs on XPC allocation, shared-memory read/write, hyperprocess integration, and adapter branches are historical compile/test evidence only. They do not prove Main-App PID execution or real BOTW allocator adoption.
+
+### Important provider ownership finding
+
+The old SideStore-provider branch contains a `ZNDonorProvider` implementation file and a provider rendezvous endpoint, but its current source wiring does not yet satisfy the intended ownership topology:
+
+- `MultitaskSupport/AppSceneViewController.m` still defines and instantiates `ZNRAMDonorHost` for the selected guest. That is the guest bridge hosted by the Library's scene/host path.
+- The same file's bridge connects upstream to `ZNDonorProviderV1` using `ZNGetDonorProviderEndpoint()`.
+- `LiveProcess/main.m` imports `ZNDonorProvider.h`, but the audited file has no provider-service startup call or provider-service construction. It still exposes `ZNLiveProcessCopyDonorBootstrap` for a guest-extension runtime and labels that execution mode `guestExtension`.
+- Therefore, the branch's provider class and auto-connect code are not evidence that the Provider is actually running inside the SideStore LiveProcess. The old host bridge is still present, and the provider launch/lifecycle wiring remains an implementation gate.
+
+Do not remove the host bridge until the SideStore LiveProcess provider is actually started, authenticated rendezvous is verified, and the Main-App client path has passed an end-to-end test.
+
+### NxNative embedding status
+
+The open NxNative PR #3 branch `codex/nxnative-embeddable-runtime-v1` adds a host-facing runtime API and a compile mode that omits the standalone `UIApplicationMain` lifecycle. This is the correct first extraction direction, but it is not yet integrated into the Strata Xcode target and does not prove runtime execution inside the ZN Main App PID. Its latest test run at audit time (`50370986187`, commit `7b040f1bbeda04dc27af2116bbc23416ebbdc5bc`) was queued, not passed.
+
+### Required next implementation order
+
+1. Finish and verify the NxNative embeddable-runtime PR independently; do not copy its files into Strata until its CI result is green and its API/source list is stable.
+2. Add NxNative source files to a dedicated Strata Main-App runtime target/group, with the standalone app entry point excluded. Keep the Main App as the only UIApplication/scene/window owner.
+3. Implement and start the SideStore LiveProcess Provider service from the actual LiveProcess lifecycle. The provider must own listener, session, region files, quotas, and cleanup. Keep Refresh XPC separate.
+4. Add a Main-App-only Donor client/coordinator and bounded mapping test. Confirm the mapping test PID equals the SwiftUI Main App PID; do not route this mode through `LiveProcess` guest bootstrap.
+5. Only after the above, implement the single Main-App Donor pool API and route a specific NxNative allocation boundary through it. Keep ordinary BOTW heap allocation adoption as a separate acceptance gate until allocation/free/realloc ownership is proven.
+
+### Protected invariants
+
+- Do not modify the Donor ABI baseline `8a63e8b`, donor-abi CI baseline `5094b7f`, or Runtime Contract Mock baseline `19f097d` as part of this consolidation.
+- Do not change BOTW ROMFS/ExeFS/game data or require the user to rebuild/rebundle it.
+- Do not claim that a successful shared mapping means BOTW allocations use Donor memory.
+- Do not claim Main-App execution until the runtime's `getpid()` is verified against the SwiftUI Main App PID and no LiveProcess guest is launched for that run.
