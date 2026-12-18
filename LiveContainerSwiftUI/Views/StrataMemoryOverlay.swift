@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import UIKit
 
 /// Floating memory readout above everything (including full-screen apps). Touches pass through.
@@ -253,8 +254,8 @@ struct StrataMemoryOverlayView: View {
 
         // Guest telemetry is authoritative for Guest-only footprint. Merge by PID
         // so an in-process Guest and Host/Helper process are represented only once.
-        let guestFile = root.appendingPathComponent("Library/StrataDiagnostics/guest-memory.json")
-        if let data = try? Data(contentsOf: guestFile),
+        let guestMemoryFile = root.appendingPathComponent("Library/StrataDiagnostics/guest-memory.json")
+        if let data = try? Data(contentsOf: guestMemoryFile),
            let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let pid = (value["guestPid"] as? Int) ?? (value["pid"] as? Int),
            let sampledAt = value["sampledAt"] as? Double,
