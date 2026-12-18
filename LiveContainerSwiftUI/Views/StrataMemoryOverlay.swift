@@ -6,7 +6,7 @@ import UIKit
 /// Rows come from per-process samples written by StrataStartMemoryOverlaySampler.
 @MainActor final class StrataMemoryOverlay {
     static let shared = StrataMemoryOverlay()
-    static let key = "StrataMemoryOverlay"
+    static let key = "ZNHUDEnabled"
     private var windows: [String: UIWindow] = [:]
 
     /// Install an overlay in each active Strata scene. The library and hosted
