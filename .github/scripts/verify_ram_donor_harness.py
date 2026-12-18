@@ -73,8 +73,8 @@ checks = {
     "global Auto Donor controls and physical-RAM disclaimer": 'Section("ZN RAM Donor Runtime")' in ui and "ZN_RAM_DONOR_AUTO" in ui and "Auto Adjust Donor Capacity" in ui and "Maximum Auto Ceiling" in ui and "live iOS memory headroom" in ui and "guestHeapBackingAttached" in ui and "not extra physical RAM" in ui,
     "Donor runtime status and physical-memory disclaimer UI": 'Section("ZN RAM Donor Runtime")' in ui and "Copy Donor Runtime Status JSON" in ui and "guestHeapBackingAttached" in ui and "not extra physical RAM" in ui,
     "LiveProcess test invocation": "ZNRunRAMDonorRuntimeTest" in main,
-    "staged 128 MB to 768 MB sparse virtual mapping probes": all(token in runner for token in (
-        "ZNRunVirtualMappingCapacityStages", "@[@128, @256, @384, @512, @768]",
+    "staged 128 MB to 1024 MB sparse virtual mapping probes": all(token in runner for token in (
+        "ZNRunVirtualMappingCapacityStages", "@[@128, @256, @384, @512, @768, @1024]",
         "requestedVirtualBytes", "samplePagesTouched", "munmapPassed", "backingFileRemoved")),
     "virtual mapping test clearly does not claim physical RAM donation": "not extra physical RAM and not production Donor capacity" in runner,
     "virtual mapping stages stop after first failure": "stopAfterFailure = YES" in runner and "Skipped because the previous capacity stage failed." in runner,
