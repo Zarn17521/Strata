@@ -22,6 +22,25 @@ import Network
     var lastSuccess: Date? { defaults.object(forKey: "StrataRefreshLastSuccess") as? Date }
     var nextDue: Date { StrataRefreshPolicy.due(lastSuccess: lastSuccess, days: days) }
     private var lastAttempt: Date? { defaults.object(forKey: "StrataRefreshLastAttempt") as? Date }
+    private var lastDonorProviderAutoStartAttempt: Date?
+    /// Starts the built-in SideStore Provider only when its authenticated endpoint
+    /// is absent. The refresh path launches SideStore's LiveProcess, which performs
+    /// the nonce-validated Provider rendezvous with this Library process.
+    func autoConnectDonorProviderIfNeeded() {
+        guard #available(iOS 17.0, *),
+              !busy,
+              UserDefaults.sideStoreExist(),
+              !DataManager.shared.model.isJITModalOpen else { return }
+        guard ZNGetDonorProviderEndpoint() == nil else { return }
+        let now = Date()
+        guard now.timeIntervalSince(lastDonorProviderAutoStartAttempt ?? .distantPast) >= 300,
+              defaults.double(forKey: "StrataShortcutRefreshRunningUntil") < now.timeIntervalSince1970,
+              defaults.double(forKey: "StrataNativeRefreshRunningUntil") < now.timeIntervalSince1970 else { return }
+        lastDonorProviderAutoStartAttempt = now
+        // Reuse the existing guarded SideStore Refresh All path. This is once per
+        // missing-provider window, not once per activation callback.
+        run(manual: true)
+    }
     private init() {
         let previous = LCUtils.appGroupUserDefault.string(forKey: "StrataRefreshStatus") ?? "No refresh attempted yet."
         status = previous.hasPrefix("Refreshing through") ? "The previous refresh did not return a result. Check SideStore's expiry date or refresh again." : previous
