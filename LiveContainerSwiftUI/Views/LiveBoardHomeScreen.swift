@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
+import Combine
 
 func liveBoardAppKey(_ app: LCAppModel) -> String {
     if let shortcut = app.appInfo as? StrataPhoneAppInfo { return "phone:" + shortcut.entryID.uuidString }
@@ -92,6 +93,28 @@ struct LiveBoardHomeScreen: View {
     @State private var wallpaperError: String?
     @StateObject private var homeController = LiveBoardControllerInput()
     @State private var controllerFocusSlot = 0
+    @State private var donorProviderConnected = false
+    private let donorStatusTimer = Timer.publish(every: 5, tolerance: 1, on: .main, in: .common).autoconnect()
+
+    private func refreshDonorProviderStatus() {
+        guard let group = LCSharedUtils.appGroupID(),
+              let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+            donorProviderConnected = false
+            return
+        }
+        let file = root.appendingPathComponent("Library/StrataDiagnostics/donor-provider-status.json")
+        guard let data = try? Data(contentsOf: file),
+              let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let timestamp = (value["timestamp"] as? NSNumber)?.doubleValue else {
+            donorProviderConnected = false
+            return
+        }
+        let fresh = Date().timeIntervalSince1970 >= timestamp &&
+            Date().timeIntervalSince1970 - timestamp <= 15
+        donorProviderConnected = fresh &&
+            (value["status"] as? String) == "REGISTERED_WITH_LIBRARY" &&
+            (value["providerListenerReady"] as? Bool) == true
+    }
 
     private var appKeys: [String] { apps.map(liveBoardAppKey) }
     @State private var appMap: [String: LCAppModel] = [:]
@@ -121,6 +144,22 @@ struct LiveBoardHomeScreen: View {
                 if !searching && openFolder == nil && expandedCategory == nil {
                     VStack {
                         HStack(spacing: 10) {
+                            Button {
+                                refreshDonorProviderStatus()
+                            } label: {
+                                ZStack(alignment: .topTrailing) {
+                                    Image(systemName: "memorychip")
+                                        .font(.system(size: 17, weight: .semibold))
+                                        .frame(width: 38, height: 38)
+                                    Circle()
+                                        .fill(donorProviderConnected ? Color.green : Color.red)
+                                        .frame(width: 9, height: 9)
+                                        .overlay(Circle().stroke(Color.black.opacity(0.65), lineWidth: 1))
+                                        .offset(x: -5, y: 5)
+                                }
+                            }
+                            .accessibilityLabel(donorProviderConnected ? "Donor connected. Refresh status." : "Donor disconnected. Refresh status.")
+                            .accessibilityIdentifier("home.top.donorStatus")
                             Button {
                                 NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
                             } label: {
@@ -184,6 +223,7 @@ struct LiveBoardHomeScreen: View {
                     beginSearch()
                 }
             })
+            .onReceive(donorStatusTimer) { _ in refreshDonorProviderStatus() }
             .onChange(of: appKeys) { _ in reconcile() }
             .onChange(of: layout) { savedLayout = $0.encoded; page = min(page, layout.pages.count + 1) }
             .onAppear {
@@ -191,6 +231,7 @@ struct LiveBoardHomeScreen: View {
                 reconcile()
                 wallpaper = UIImage(contentsOfFile: wallpaperURL.path)
                 wallpapers.reload()
+                refreshDonorProviderStatus()
             }
         }
         .onChange(of: scenePhase) { phase in if phase == .active { wallpapers.reload() } }
