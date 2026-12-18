@@ -133,3 +133,10 @@ The open NxNative PR #3 branch `codex/nxnative-embeddable-runtime-v1` adds a hos
 - Do not change BOTW ROMFS/ExeFS/game data or require the user to rebuild/rebundle it.
 - Do not claim that a successful shared mapping means BOTW allocations use Donor memory.
 - Do not claim Main-App execution until the runtime's `getpid()` is verified against the SwiftUI Main App PID and no LiveProcess guest is launched for that run.
+
+
+### Follow-up source check: embedded NxNative Donor path is still guest-bridge based
+
+A source review of NxNative PR #3 found that `dm/ios/Sources/zn_donor_transport.m` still resolves `ZNLiveProcessCopyDonorBootstrap` with `dlsym(RTLD_DEFAULT, ...)`, expects the guest bootstrap dictionary (`endpoint`, `group`, `guest`), and connects to `DMZNDonorGuestBridgeV1`. Its current smoke test explicitly leaves the native allocator unchanged. Consequently, the embeddable runtime API can run the emulator code in the caller's PID, but the Donor transport code in that PR is still coupled to the old LiveProcess guest-extension bootstrap. It is not yet the required Main-App client path.
+
+Required correction before declaring Donor integration complete: introduce a distinct Main-App Donor client API that connects to the authenticated SideStore Provider rendezvous directly (or to a Main-App coordinator backed by it), with no `ZNLiveProcessCopyDonorBootstrap` dependency in Main-App mode. Keep guest-extension compatibility isolated behind a separately selected transport. Add a test asserting Main-App mode refuses the guest bootstrap path and reports the actual `getpid()`.
