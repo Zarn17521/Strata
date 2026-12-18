@@ -306,6 +306,7 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
 static NSXPCListener *znProviderListener = nil;
 static ZNDonorProviderService *znProviderService = nil;
 static NSXPCConnection *znProviderRendezvousConnection = nil;
+static dispatch_source_t znProviderHeartbeatTimer = nil;
 
 static void ZNWriteDonorProviderDiagnostic(NSString *status, NSString *message,
                                            NSString *sessionID, int32_t libraryPID) {
@@ -328,6 +329,7 @@ static void ZNWriteDonorProviderDiagnostic(NSString *status, NSString *message,
         @"status": status ?: @"UNKNOWN",
         @"libraryPID": @(libraryPID),
         @"providerListenerReady": @(znProviderListener.endpoint != nil),
+        @"providerLimitBytes": @(ZNProviderEffectiveCapacity(groupID)),
         @"sessionIDPresent": @(sessionID.length > 0)
     } mutableCopy];
     if (message.length) report[@"message"] = message;
@@ -404,6 +406,18 @@ void ZNStartDonorProviderFromAppInfo(NSDictionary *appInfo) {
             // outgoing XPC connection is ready.
             znProviderService.expectedClientPID = libraryPID;
             ZNWriteDonorProviderDiagnostic(@"REGISTERED_WITH_LIBRARY", nil, sessionID, libraryPID);
+            if (znProviderHeartbeatTimer) {
+                dispatch_source_cancel(znProviderHeartbeatTimer);
+                znProviderHeartbeatTimer = nil;
+            }
+            znProviderHeartbeatTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0,
+                                                                dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+            dispatch_source_set_timer(znProviderHeartbeatTimer, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC),
+                                      5 * NSEC_PER_SEC, NSEC_PER_SEC);
+            dispatch_source_set_event_handler(znProviderHeartbeatTimer, ^{
+                ZNWriteDonorProviderDiagnostic(@"REGISTERED_WITH_LIBRARY", nil, sessionID, libraryPID);
+            });
+            dispatch_resume(znProviderHeartbeatTimer);
         }
         [znProviderRendezvousConnection invalidate];
         znProviderRendezvousConnection = nil;
