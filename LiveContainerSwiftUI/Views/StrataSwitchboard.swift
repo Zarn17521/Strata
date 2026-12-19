@@ -100,6 +100,24 @@ struct StrataSwitchboard: View {
             selectedKey = orderedKeys.first ?? ""
         }
     }
+    /// Assign newly discovered guests once so the default Game/App tabs never hide the whole library.
+    private func ensureCategoryAssignments() {
+        var state = library
+        var changed = false
+        for app in apps {
+            let key = liveBoardAppKey(app)
+            guard state.assignments[key] == nil else { continue }
+            state.assignments[key] = (app.appInfo is StrataPhoneAppInfo || app.appInfo is BuiltInSideStoreAppInfo) ? "App" : "Game"
+            changed = true
+        }
+        guard changed else { return }
+        var all = libraries
+        LiveBoardSharedCategories.store(state, mode: "switchboard", into: &all)
+        if let data = try? JSONEncoder().encode(all), let value = String(data: data, encoding: .utf8) {
+            savedLibrary = value
+        }
+    }
+
     private func addGame() {
         guard canAddGame, !busy else { return }
         selectedKey = addGameKey
@@ -125,7 +143,7 @@ struct StrataSwitchboard: View {
                 // Pure black OLED pixels in dark mode, pure white in light mode.
                 background.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 0) {
-                    statusBar.padding(.horizontal, margin).padding(.top, 10)
+                    libraryHeader.padding(.horizontal, margin).padding(.top, 6)
                     // Optional library categories sit directly below the system header.
                     categoryStrip.padding(.horizontal, margin).padding(.top, 4)
                     Spacer(minLength: 4)
@@ -224,6 +242,7 @@ struct StrataSwitchboard: View {
             if presentation != "Switchboard" { presentation = "Switchboard" }
             visible = true
             if !busy && phase == .active { artwork.resumeDecoding() }
+            ensureCategoryAssignments()
             reconcileSelection(filtered.map(liveBoardAppKey))
             if lastSeenWhatsNew != ZNWhatsNewView.releaseID { showingWhatsNew = true } else { bind() }
         }
@@ -337,6 +356,10 @@ struct StrataSwitchboard: View {
         // game tile. Landscape's horizontal shelf can recycle/re-layout tiles
         // while the Option button is presenting the sheet.
         .alert("Artwork", isPresented: Binding(get: { artworkError != nil }, set: { if !$0 { artworkError = nil } })) { Button("OK") { artworkError = nil } } message: { Text(artworkError ?? "") }
+        .onChange(of: apps.map(liveBoardAppKey)) { _ in
+            ensureCategoryAssignments()
+            reconcileSelection(filtered.map(liveBoardAppKey))
+        }
         .onChange(of: canAddGame) { _ in reconcileSelection(filtered.map(liveBoardAppKey)) }
         .sheet(isPresented: $editingLibrary, onDismiss: bind) {
             NavigationView {
@@ -385,8 +408,9 @@ struct StrataSwitchboard: View {
                 HStack(spacing: 8) {
                     ForEach(0..<pageCount, id: \.self) { page in
                         Button { withAnimation(.easeInOut(duration: 0.18)) { gridPage = page } } label: {
-                            Circle().fill(gridPage == page ? Color.accentColor : foreground.opacity(0.28))
-                                .frame(width: 6, height: 6).padding(5)
+                            Capsule().fill(gridPage == page ? Color.accentColor : foreground.opacity(0.28))
+                                .frame(width: gridPage == page ? 22 : 6, height: 6)
+                                .padding(.horizontal, 3).padding(.vertical, 5)
                         }
                         .buttonStyle(.plain).accessibilityLabel("Page \(page + 1)")
                         .accessibilityValue(gridPage == page ? "Selected" : "")
@@ -586,8 +610,8 @@ struct StrataSwitchboard: View {
                 }
     }
 
-    private var statusBar: some View {
-        HStack(alignment: .center, spacing: 16) {
+    private var libraryHeader: some View {
+        HStack {
             Text("Zn’s Library")
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .lineLimit(1)
@@ -596,71 +620,7 @@ struct StrataSwitchboard: View {
                 .frame(height: 44, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("switchboard.libraryWordmark")
-            Spacer(minLength: 12)
-            HStack(spacing: 9) {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(context.date.formatted(date: .omitted, time: .shortened))
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .accessibilityIdentifier("switchboard.status.time")
-                }
-                if networkStatus.cellularAvailable {
-                    Image(systemName: "cellularbars").font(.system(size: 13, weight: .medium)).accessibilityLabel("Cellular data available")
-                }
-                if networkStatus.wifiAvailable {
-                    Image(systemName: "wifi").font(.system(size: 14, weight: .medium))
-                        .accessibilityLabel("Wi-Fi connected")
-                } else {
-                    Image(systemName: "wifi.slash").font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(foreground.opacity(0.38))
-                        .accessibilityLabel("Wi-Fi not connected")
-                }
-                Image(systemName: "gamecontroller.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(controller.connected ? Color.green : foreground.opacity(0.42))
-                    .accessibilityLabel(controller.connected ? "Bluetooth controller connected" : "Bluetooth controller disconnected")
-                    .accessibilityIdentifier("switchboard.status.controller")
-                Image(systemName: batterySymbol)
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(Color.green)
-                    .accessibilityLabel("Battery")
-                    .accessibilityIdentifier("switchboard.status.battery")
-                if batteryLevel >= 0 {
-                    Text("\(Int((batteryLevel * 100).rounded()))%")
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .accessibilityIdentifier("switchboard.status.batteryPercent")
-                }
-                if batteryState == .charging || batteryState == .full {
-                    Image(systemName: "bolt.fill").font(.system(size: 10, weight: .bold))
-                        .accessibilityLabel(batteryState == .full ? "Battery full" : "Charging")
-                }
-            }
-            .foregroundStyle(foreground.opacity(0.88))
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(buttonSurface.opacity(0.75), in: Capsule())
-            .accessibilityElement(children: .contain).accessibilityIdentifier("switchboard.status")
-        }
-        .onAppear {
-            UIDevice.current.isBatteryMonitoringEnabled = true
-            batteryLevel = UIDevice.current.batteryLevel
-            batteryState = UIDevice.current.batteryState
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in
-            batteryLevel = UIDevice.current.batteryLevel
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in
-            batteryState = UIDevice.current.batteryState
-        }
-    }
-    private var batterySymbol: String {
-        guard batteryLevel >= 0 else { return "battery.100" }
-        switch batteryLevel {
-        case ..<0.10: return "battery.0"
-        case ..<0.25: return "battery.25"
-        case ..<0.50: return "battery.50"
-        case ..<0.75: return "battery.75"
-        default: return "battery.100"
+            Spacer(minLength: 0)
         }
     }
 
