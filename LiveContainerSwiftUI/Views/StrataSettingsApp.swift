@@ -512,7 +512,7 @@ private struct StrataAdvancedSettingsView: View {
             Section("Compatibility") {
                 Picker("32-bit emulator", selection: $selected32BitEmulator) {
                     Text("Default").tag("")
-                    ForEach(sharedModel.arm32EmuApps, id: \\.self) { app in
+                    ForEach(sharedModel.arm32EmuApps, id: \.self) { app in
                         Text(app.appInfo.displayName()).tag(app.appInfo.relativeBundlePath ?? "")
                     }
                 }
