@@ -131,6 +131,26 @@ void StrataStartProcessMemoryDiagnostics(NSString *group, NSString *guestName, N
     dispatch_resume(timer);
 }
 
+// Process CPU sampling for the optional HUD. Statistics are read from the current
+// process only; this helper never inspects a guest PID.
+static double StrataCurrentProcessCPUPercent(void) {
+    thread_act_array_t threads = NULL;
+    mach_msg_type_number_t threadCount = 0;
+    if (task_threads(mach_task_self(), &threads, &threadCount) != KERN_SUCCESS || !threads) return -1.0;
+    double total = 0.0;
+    for (mach_msg_type_number_t i = 0; i < threadCount; i++) {
+        thread_basic_info_data_t info = {0};
+        mach_msg_type_number_t infoCount = THREAD_BASIC_INFO_COUNT;
+        if (thread_info(threads[i], THREAD_BASIC_INFO, (thread_info_t)&info, &infoCount) == KERN_SUCCESS &&
+            !(info.flags & TH_FLAGS_IDLE)) {
+            total += ((double)info.cpu_usage / (double)TH_USAGE_SCALE) * 100.0;
+        }
+        mach_port_deallocate(mach_task_self(), threads[i]);
+    }
+    vm_deallocate(mach_task_self(), (vm_address_t)threads, threadCount * sizeof(thread_t));
+    return total;
+}
+
 // Live memory overlay: every Strata process (Strata, apps in their own process, helper/donor processes)
 // writes its footprint and limit once a second while the overlay is enabled.
 void StrataStartMemoryOverlaySampler(NSString *group, NSString *role, NSString *name) {
@@ -177,8 +197,11 @@ void StrataStartMemoryOverlaySampler(NSString *group, NSString *role, NSString *
         if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&vm, &count) != KERN_SUCCESS) return;
         NSString *r, *n;
         @synchronized ([NSProcessInfo class]) { r = currentRole ?: @"process"; n = currentName ?: @""; }
+        double cpuPercent = ([r isEqualToString:@"Strata"] || [r isEqualToString:@"Strata + app"])
+            ? StrataCurrentProcessCPUPercent() : -1.0;
         NSDictionary *sample = @{@"pid": @(getpid()), @"role": r, @"name": n, @"footprint": @(vm.phys_footprint),
-                                 @"available": @(os_proc_available_memory()), @"time": @(NSDate.date.timeIntervalSince1970)};
+                                 @"available": @(os_proc_available_memory()), @"cpuPercent": cpuPercent >= 0 ? @(cpuPercent) : NSNull.null,
+                                 @"time": @(NSDate.date.timeIntervalSince1970)};
         if (!directoryReady)
             directoryReady = [NSFileManager.defaultManager createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:nil];
         if (directoryReady) {
