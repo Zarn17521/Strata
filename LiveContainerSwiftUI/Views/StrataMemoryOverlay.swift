@@ -249,9 +249,7 @@ struct StrataMemoryOverlayView: View {
                 byPID[pid] = StrataMemorySample(
                     pid: pid, role: "guest", name: guestName,
                     footprint: guestFootprint, footprintLabel: "guest used",
-                    available: available
-                    cpuPercent: hostCPU
-                    cpuPercent: hostCPU
+                    available: available,
                     cpuPercent: hostCPU
                 )
             } else if let processFootprint {
