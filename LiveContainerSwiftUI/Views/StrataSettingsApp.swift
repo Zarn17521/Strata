@@ -358,19 +358,19 @@ private struct StrataNavigationSoundSettings: View {
 
 /// Gear icon shared by the Settings header and the built-in Settings app tile.
 enum StrataSettingsIcon {
+    /// Reuse the actual installed ZN’s Library app icon instead of drawing a
+    /// separate gear tile. Resolve the primary icon name from this app bundle.
     static let uiImage: UIImage = {
-        let size = CGSize(width: 180, height: 180)
-        let format = UIGraphicsImageRendererFormat(); format.scale = 1
-        return UIGraphicsImageRenderer(size: size, format: format).image { context in
-            let colors = [UIColor(white: 0.58, alpha: 1).cgColor, UIColor(white: 0.36, alpha: 1).cgColor] as CFArray
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
-                context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
-            }
-            let config = UIImage.SymbolConfiguration(pointSize: 112, weight: .regular)
-            if let gear = UIImage(systemName: "gearshape.fill", withConfiguration: config)?.withTintColor(UIColor(white: 0.93, alpha: 1), renderingMode: .alwaysOriginal) {
-                gear.draw(in: CGRect(x: (size.width - gear.size.width) / 2, y: (size.height - gear.size.height) / 2, width: gear.size.width, height: gear.size.height))
-            }
+        let info = Bundle.main.infoDictionary ?? [:]
+        let icons = info["CFBundleIcons"] as? [String: Any]
+        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
+        let iconNames = primary?["CFBundleIconFiles"] as? [String] ?? []
+        for name in iconNames.reversed() {
+            if let image = UIImage(named: name) { return image }
         }
+        if let iconName = info["CFBundleIconName"] as? String,
+           let image = UIImage(named: iconName) { return image }
+        return UIImage(systemName: "app.fill") ?? UIImage()
     }()
     static var image: Image { Image(uiImage: uiImage) }
 }
