@@ -145,7 +145,7 @@ struct StrataMemoryOverlayView: View {
 
     // Keep the HUD's process-RAM figure tied to ZN's own process, never a separate guest/helper.
     private var hostProcessSample: StrataMemorySample? {
-        samples.first(where: { $0.role != "guest" && $0.role != "helper" })
+        samples.first(where: { $0.role == "Strata" || $0.role == "Strata + app" })
     }
     private var primarySample: StrataMemorySample? {
         samples.first(where: { $0.role == "guest" }) ?? samples.first(where: { $0.role == "helper" || $0.role == "app" }) ?? samples.first
