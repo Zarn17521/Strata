@@ -197,7 +197,8 @@ void StrataStartMemoryOverlaySampler(NSString *group, NSString *role, NSString *
         if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&vm, &count) != KERN_SUCCESS) return;
         NSString *r, *n;
         @synchronized ([NSProcessInfo class]) { r = currentRole ?: @"process"; n = currentName ?: @""; }
-        double cpuPercent = StrataCurrentProcessCPUPercent();
+        double cpuPercent = ([r isEqualToString:@"Strata"] || [r isEqualToString:@"Strata + app"])
+            ? StrataCurrentProcessCPUPercent() : -1.0;
         NSDictionary *sample = @{@"pid": @(getpid()), @"role": r, @"name": n, @"footprint": @(vm.phys_footprint),
                                  @"available": @(os_proc_available_memory()), @"cpuPercent": cpuPercent >= 0 ? @(cpuPercent) : NSNull.null,
                                  @"time": @(NSDate.date.timeIntervalSince1970)};
