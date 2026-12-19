@@ -39,7 +39,7 @@ METALFG_DYLIB="$METALFG_PAYLOAD/Library/MobileSubstrate/DynamicLibraries/MetalFG
 METALFG_PLIST="$METALFG_PAYLOAD/Library/MobileSubstrate/DynamicLibraries/MetalFG.plist"
 # MetalFG package layouts have varied; locate its compiled library inside the
 # extracted payload instead of assuming a single hard-coded directory.
-METALLIB_SOURCE="$(find "$METALFG_PAYLOAD" -type f \\( -name 'default.metallib' -o -name '*.metallib' \\) -print | head -n 1)"
+METALLIB_SOURCE="$(find "$METALFG_PAYLOAD" -type f \( -name 'default.metallib' -o -name '*.metallib' \) -print | head -n 1)"
 test -s "$METALFG_DYLIB"
 test -s "$METALFG_PLIST"
 if [ -z "$METALLIB_SOURCE" ] || [ ! -s "$METALLIB_SOURCE" ]; then
