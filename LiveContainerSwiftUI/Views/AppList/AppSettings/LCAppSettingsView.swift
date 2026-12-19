@@ -65,6 +65,18 @@ struct LCAppSettingsView: View {
     var body: some View {
         Form {
             Section {
+                HStack(spacing: 12) {
+                    Image(systemName: "app.fill")
+                        .font(.system(size: 25, weight: .medium))
+                        .foregroundStyle(.tint)
+                        .frame(width: 42, height: 42)
+                        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(appInfo.displayName()).font(.headline)
+                        Text(appInfo.relativeBundlePath).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
+                    Spacer(minLength: 0)
+                }
                 HStack {
                     Text("lc.appSettings.bundleId".loc)
                     Spacer()
@@ -122,7 +134,7 @@ struct LCAppSettingsView: View {
                     }
                 }
             } header: {
-                Text("lc.common.data".loc)
+                Text("App & Storage")
             }
             
             Section {
@@ -156,7 +168,7 @@ struct LCAppSettingsView: View {
                 }
                 
             } header: {
-                Text("lc.common.container".loc)
+                Text("Save Data Folders")
             }
             
             
@@ -259,6 +271,8 @@ struct LCAppSettingsView: View {
                         Text("lc.appSettings.selected32BitEmulator".loc)
                     }
                 }
+            } header: {
+                Text("Launch & JIT")
             } footer: {
                 if #available(iOS 26.0, *), model.uiIsJITNeeded {
                     let launchDescription = "lc.appSettings.launchWithJitDesc".loc
@@ -286,6 +300,8 @@ struct LCAppSettingsView: View {
                     })
                     .transition(.opacity.combined(with: .slide)) 
                 }
+            } header: {
+                Text("Privacy & Access")
             } footer: {
                 if model.uiIsLocked {
                     Text("lc.appSettings.hideAppDesc".loc)
