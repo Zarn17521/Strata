@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+set -x
 
 ARCHIVE_APP="$archive_path.xcarchive/Products/Applications/LiveContainer.app"
 PACKAGE_APP="Payload/LiveContainer.app"
@@ -36,10 +37,17 @@ mkdir -p "$METALFG_WORK/deb" "$METALFG_WORK/root" "$METALFG_DIR"
 METALFG_PAYLOAD="$METALFG_WORK/root/var/jb"
 METALFG_DYLIB="$METALFG_PAYLOAD/Library/MobileSubstrate/DynamicLibraries/MetalFG.dylib"
 METALFG_PLIST="$METALFG_PAYLOAD/Library/MobileSubstrate/DynamicLibraries/MetalFG.plist"
-METALLIB_SOURCE="$METALFG_WORK/root/var/jb/var/jb/Library/Application Support/MetalFG/default.metallib"
+# MetalFG package layouts have varied; locate its compiled library inside the
+# extracted payload instead of assuming a single hard-coded directory.
+METALLIB_SOURCE="$(find "$METALFG_PAYLOAD" -type f \\( -name 'default.metallib' -o -name '*.metallib' \\) -print | head -n 1)"
 test -s "$METALFG_DYLIB"
 test -s "$METALFG_PLIST"
-test -s "$METALLIB_SOURCE"
+if [ -z "$METALLIB_SOURCE" ] || [ ! -s "$METALLIB_SOURCE" ]; then
+  echo "::error::MetalFG package contains no compiled .metallib; extracted payload files:"
+  find "$METALFG_PAYLOAD" -type f -print | sort
+  exit 1
+fi
+echo "Using MetalFG shader library: $METALLIB_SOURCE"
 cp "$METALFG_DYLIB" "$METALFG_DIR/MetalFG.dylib"
 cp "$METALFG_PLIST" "$METALFG_DIR/MetalFG.plist"
 cp "$METALLIB_SOURCE" "$METALFG_DIR/default.metallib"

@@ -25,11 +25,9 @@ struct StrataSettingsApp: View {
     @EnvironmentObject private var sharedModel: SharedModel
     @State private var query = ""
     @State private var errorInfo: String?
-    @AppStorage("LiveBoardConsoleSounds", store: LCUtils.appGroupUserDefault) private var sounds = true
     @AppStorage("StrataResumeAfterSystemClose", store: LCUtils.appGroupUserDefault) private var resumeAfterSystemClose = false
     @AppStorage("StrataKeepGuestAlive", store: LCUtils.appGroupUserDefault) private var keepGuestAlive = false
     @AppStorage("StrataSeamlessSwitching", store: LCUtils.appGroupUserDefault) private var seamlessSwitching = true
-    @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
 
     private struct Entry: Identifiable {
@@ -47,7 +45,7 @@ struct StrataSettingsApp: View {
     private var entries: [Entry] {
         [
             Entry(id: "jit", title: "JIT", symbol: "bolt.fill", tint: .yellow, section: "Performance", keywords: "jit enabler stikjit debugger script universal localdevvpn pairing") { AnyView(LiveBoardJITSetup()) },
-            Entry(id: "memory", title: "Memory & Signing", symbol: "memorychip", tint: .green, section: "Performance", keywords: "ram memory limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
+            Entry(id: "memory", title: "Memory & Entitlements", symbol: "memorychip", tint: .green, section: "Performance", keywords: "ram memory limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
             Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
             Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "System", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
             Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Performance", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
@@ -62,7 +60,6 @@ struct StrataSettingsApp: View {
             Entry(id: "runtime", title: "Runtime Manager", symbol: "shippingbox.fill", tint: .brown, section: "System", keywords: "runtime guests files backups restore containers hostjit") { if #available(iOS 16.0, *) { return AnyView(runtimeCenter) } else { return AnyView(Text("Requires iOS 16 or later.")) } },
             Entry(id: "refresh", title: "Refresh", symbol: "arrow.triangle.2.circlepath", tint: .cyan, section: "System", keywords: "refresh sidestore expiry certificate vpn shortcut automation") { AnyView(StrataAutoRefreshSettings()) },
             Entry(id: "identity", title: "Signing Identity", symbol: "signature", tint: .mint, section: "System", keywords: "signing identity certificate localsigner keychain") { if #available(iOS 16.0, *) { return AnyView(StrataIdentitySettings()) } else { return AnyView(Text("Requires iOS 16 or later.")) } },
-            Entry(id: "advanced", title: "Advanced Settings", symbol: "gearshape.2", tint: .gray, section: "System", keywords: "advanced livecontainer settings multitask jit enabler data management") { AnyView(LCSettingsView()) },
             Entry(id: "about", title: "About ZN", symbol: "info.circle", tint: .blue, section: "About", keywords: "about version credits github") { AnyView(StrataAboutView()) },
         ]
     }
@@ -78,9 +75,7 @@ struct StrataSettingsApp: View {
     private var matches: [Entry] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return entries }
-        // Keep these destinations implemented, but temporarily omit them from the Settings index.
-        let hiddenRows: Set<String> = ["recentgames", "sources", "tweaks", "identity"]
-        return entries.filter { !hiddenRows.contains($0.id) && ($0.title.localizedCaseInsensitiveContains(text) || $0.keywords.localizedCaseInsensitiveContains(text) || $0.section.localizedCaseInsensitiveContains(text)) }
+        return entries.filter { $0.title.localizedCaseInsensitiveContains(text) || $0.keywords.localizedCaseInsensitiveContains(text) || $0.section.localizedCaseInsensitiveContains(text) }
     }
 
     @State private var path: [String] = []
@@ -135,29 +130,36 @@ struct StrataSettingsApp: View {
     }
 
     @ViewBuilder private var mainSections: some View {
-        Section {
+        Section("Interface") {
+            link("recentgames")
             link("sounds")
+            link("realcontroller")
             link("steamgriddb")
-        } header: {
-            Text("Interface")
         }
-        Section("Apps") {
+        Section("Apps & Extensions") {
             link("extensions")
+            link("sources")
+            link("tweaks")
         }
-        Section {
+        Section("Multitasking") {
             Toggle(isOn: $keepGuestAlive) { row("Keep running app alive", symbol: "moon.zzz.fill", tint: .teal) }
             Toggle(isOn: $seamlessSwitching) { row("Seamless app switching", symbol: "rectangle.stack.fill", tint: .indigo) }
             Toggle(isOn: $resumeAfterSystemClose) { row("Reopen app after iOS closes it", symbol: "arrow.uturn.backward.circle.fill", tint: .green) }
-        } header: { Text("Multitasking") }
-        Section {
-            link("jit"); link("memory")
-            link("gameoptimization"); link("storage")
-        } header: { Text("Performance") }
-        Section("System") { link("runtime"); link("refresh"); link("framegen"); link("advanced") }
+        }
+        Section("Performance") {
+            link("jit")
+            link("memory")
+            link("gameoptimization")
+            link("framegen")
+            link("storage")
+        }
+        Section("System") {
+            link("runtime")
+            link("refresh")
+            link("identity")
+        }
         Section("About") {
             link("about")
-            valueRow("Version", StrataVersion.full)
-            valueRow("Runtime", "LiveContainer nightly 9d6ea09")
         }
     }
 

@@ -43,7 +43,7 @@ struct StrataAboutView: View {
                 Text("Original authorship, copyright and third-party license terms remain in effect. ZN is not affiliated with or endorsed by upstream projects, Apple or Nintendo.")
             }
         }
-        .navigationTitle("About Me").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("About ZN").navigationBarTitleDisplayMode(.inline)
     }
 }
 
