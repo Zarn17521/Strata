@@ -78,14 +78,6 @@ struct LCAppSettingsView: View {
                     Spacer(minLength: 0)
                 }
                 HStack {
-                    Text("lc.appSettings.bundleId".loc)
-                    Spacer()
-                    Text(appInfo.relativeBundlePath)
-                        .foregroundColor(.gray)
-                        .multilineTextAlignment(.trailing)
-                        .textSelection(.enabled)
-                }
-                HStack {
                     Text("lc.appSettings.remark".loc)
                     Spacer()
                     TextField("lc.appSettings.remarkPlaceholder".loc, text: $model.uiRemark)
