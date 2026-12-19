@@ -54,7 +54,7 @@ private final class StrataMemoryOverlayWindow: UIWindow {
         let y = defaults.object(forKey: "StrataMemoryOverlayOffsetY") == nil ? 54.0 : defaults.double(forKey: "StrataMemoryOverlayOffsetY")
         // Only the HUD rectangle captures touches. Everything outside it remains
         // transparent to the game, while touches on the HUD reach SwiftUI's drag gesture.
-        guard CGRect(x: x, y: y, width: 174, height: 122).contains(point) else { return nil }
+        guard CGRect(x: x, y: y, width: 174, height: 140).contains(point) else { return nil }
         return super.hitTest(point, with: event) ?? rootViewController?.view
     }
 }
@@ -66,6 +66,7 @@ private struct StrataMemorySample: Identifiable, Equatable {
     let footprint: UInt64?
     let footprintLabel: String
     let available: UInt64
+    let cpuPercent: Double?
     var id: Int { pid }
 }
 
@@ -89,6 +90,7 @@ struct StrataMemoryOverlayView: View {
         GeometryReader { geometry in
             VStack(alignment: .leading, spacing: 4) {
                 metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
+                metric("CPU", cpuPercentLabel)
                 metric("Process RAM", processRAMLabel)
                 metric("Available", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
                 metric("Thermal", thermalLabel)
@@ -98,7 +100,7 @@ struct StrataMemoryOverlayView: View {
             .foregroundStyle(Color.white)
             .monospacedDigit()
             .padding(.horizontal, 7).padding(.vertical, 6)
-            .frame(width: 174, height: 106, alignment: .leading)
+            .frame(width: 174, height: 124, alignment: .leading)
             .background(Color.black.opacity(0.90), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -112,7 +114,7 @@ struct StrataMemoryOverlayView: View {
                     // touch event causes synchronous disk work and visible stutter.
                     displayOffset = CGPoint(
                         x: min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 174)),
-                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 122))
+                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 140))
                     )
                 }
                 .onEnded { _ in
@@ -149,11 +151,15 @@ struct StrataMemoryOverlayView: View {
         samples.first(where: { $0.role == "guest" }) ?? samples.first(where: { $0.role == "helper" || $0.role == "app" }) ?? samples.first
     }
     private var availableBytes: UInt64 {
-        primarySample?.available ?? samples.map { $0.available }.max() ?? 0
+        hostProcessSample?.available ?? 0
     }
     private var processRAMLabel: String {
         guard let bytes = hostProcessSample?.footprint else { return "—" }
         return mb(bytes)
+    }
+    private var cpuPercentLabel: String {
+        guard let value = hostProcessSample?.cpuPercent, value.isFinite, value >= 0 else { return "—" }
+        return String(format: "%.0f%%", value)
     }
     private var thermalLabel: String {
         switch ProcessInfo.processInfo.thermalState {
@@ -222,6 +228,7 @@ struct StrataMemoryOverlayView: View {
                 footprint: (value["footprint"] as? NSNumber)?.uint64Value,
                 footprintLabel: "process used",
                 available: (value["available"] as? NSNumber)?.uint64Value ?? 0
+                cpuPercent: (value["cpuPercent"] as? NSNumber)?.doubleValue
             )
         }
 
@@ -237,11 +244,15 @@ struct StrataMemoryOverlayView: View {
             let processFootprint = (value["processFootprintBytes"] as? NSNumber)?.uint64Value
             let available = (value["availableBytes"] as? NSNumber)?.uint64Value ?? byPID[pid]?.available ?? 0
             let guestName = value["guest"] as? String ?? "Guest"
+            let hostCPU = byPID[pid]?.cpuPercent
             if let guestFootprint {
                 byPID[pid] = StrataMemorySample(
                     pid: pid, role: "guest", name: guestName,
                     footprint: guestFootprint, footprintLabel: "guest used",
                     available: available
+                    cpuPercent: hostCPU
+                    cpuPercent: hostCPU
+                    cpuPercent: hostCPU
                 )
             } else if let processFootprint {
                 // Show process footprint without labeling it as Guest-only memory.
