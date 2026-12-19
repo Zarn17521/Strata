@@ -119,7 +119,7 @@ struct StrataLibraryRepairView: View {
                     for name in bundleNames where name.hasSuffix(".app") {
                         let appURL = bundleRoot.appendingPathComponent(name, isDirectory: true)
                         let plistURL = appURL.appendingPathComponent("Info.plist")
-                        guard let plist = NSDictionary(contentsOf: plistURL.path) as? [String: Any],
+                        guard let plist = NSDictionary(contentsOf: plistURL) as? [String: Any],
                               let bundleID = plist["CFBundleIdentifier"] as? String,
                               let executable = plist["CFBundleExecutable"] as? String,
                               !executable.isEmpty,
