@@ -54,7 +54,7 @@ private final class StrataMemoryOverlayWindow: UIWindow {
         let y = defaults.object(forKey: "StrataMemoryOverlayOffsetY") == nil ? 54.0 : defaults.double(forKey: "StrataMemoryOverlayOffsetY")
         // Only the HUD rectangle captures touches. Everything outside it remains
         // transparent to the game, while touches on the HUD reach SwiftUI's drag gesture.
-        guard CGRect(x: x, y: y, width: 174, height: 86).contains(point) else { return nil }
+        guard CGRect(x: x, y: y, width: 174, height: 122).contains(point) else { return nil }
         return super.hitTest(point, with: event) ?? rootViewController?.view
     }
 }
@@ -89,14 +89,17 @@ struct StrataMemoryOverlayView: View {
         GeometryReader { geometry in
             VStack(alignment: .leading, spacing: 4) {
                 metric("FPS", presentedFPS.map { String(format: "%.0f", $0) } ?? "—")
-                metric(donorAuto ? "Donor Auto" : "Donor Limit", "\(effectiveDonorLimitMiB) MiB")
+                metric("Process RAM", processRAMLabel)
                 metric("Available", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
+                metric("Thermal", thermalLabel)
+                metric(donorAuto ? "Donor Auto" : "Donor Limit", "\(effectiveDonorLimitMiB) MiB")
+                metric(donorAuto ? "Donor Auto" : "Donor Limit", "\(effectiveDonorLimitMiB) MiB")
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
             .monospacedDigit()
             .padding(.horizontal, 7).padding(.vertical, 6)
-            .frame(width: 174, height: 70, alignment: .leading)
+            .frame(width: 174, height: 106, alignment: .leading)
             .background(Color.black.opacity(0.90), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -110,7 +113,7 @@ struct StrataMemoryOverlayView: View {
                     // touch event causes synchronous disk work and visible stutter.
                     displayOffset = CGPoint(
                         x: min(max(0, dragOrigin.x + value.translation.width), max(0, geometry.size.width - 174)),
-                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 86))
+                        y: min(max(0, dragOrigin.y + value.translation.height), max(0, geometry.size.height - 122))
                     )
                 }
                 .onEnded { _ in
@@ -144,6 +147,19 @@ struct StrataMemoryOverlayView: View {
     }
     private var availableBytes: UInt64 {
         primarySample?.available ?? samples.map { $0.available }.max() ?? 0
+    }
+    private var processRAMLabel: String {
+        guard let bytes = primarySample?.footprint else { return "—" }
+        return mb(bytes)
+    }
+    private var thermalLabel: String {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: return "Cool"
+        case .fair: return "Warm"
+        case .serious: return "Hot"
+        case .critical: return "Critical"
+        @unknown default: return "Unknown"
+        }
     }
     private var effectiveDonorLimitMiB: Int {
         let deviceCeiling = Int(ProcessInfo.processInfo.physicalMemory / 6 / 1_048_576)
