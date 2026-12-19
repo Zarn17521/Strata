@@ -227,7 +227,7 @@ struct StrataMemoryOverlayView: View {
                 name: value["name"] as? String ?? "",
                 footprint: (value["footprint"] as? NSNumber)?.uint64Value,
                 footprintLabel: "process used",
-                available: (value["available"] as? NSNumber)?.uint64Value ?? 0
+                available: (value["available"] as? NSNumber)?.uint64Value ?? 0,
                 cpuPercent: (value["cpuPercent"] as? NSNumber)?.doubleValue
             )
         }
@@ -259,13 +259,15 @@ struct StrataMemoryOverlayView: View {
                 byPID[pid] = StrataMemorySample(
                     pid: pid, role: "guest", name: guestName,
                     footprint: processFootprint, footprintLabel: "process used",
-                    available: available
+                    available: available,
+                    cpuPercent: hostCPU
                 )
             } else if byPID[pid] == nil {
                 byPID[pid] = StrataMemorySample(
                     pid: pid, role: "guest", name: guestName,
                     footprint: nil, footprintLabel: "process used",
-                    available: available
+                    available: available,
+                    cpuPercent: hostCPU
                 )
             }
         }
