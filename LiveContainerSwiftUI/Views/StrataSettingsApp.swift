@@ -61,7 +61,7 @@ struct StrataSettingsApp: View {
             Entry(id: "memory", title: "Memory & Signing", symbol: "memorychip", tint: .green, section: "Performance", keywords: "ram memory limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
             Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
             Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "System", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
-            Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Performance", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
+            Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Library", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
             Entry(id: "sounds", title: "Navigation Sounds", symbol: "speaker.wave.2.fill", tint: .pink, section: "Interface", keywords: "classic soft arcade selection confirm back preview sound effects") { AnyView(StrataNavigationSoundSettings()) },
             Entry(id: "categories", title: "Category Settings", symbol: "square.grid.2x2.fill", tint: .orange, section: "Interface", keywords: "custom category game app rename edit install assign") { AnyView(LiveBoardCategorySettings(apps: allApps)) },
             Entry(id: "controller", title: "Bluetooth Controller Setting", symbol: "gamecontroller.fill", tint: .blue, section: "Interface", keywords: "controller bluetooth gamepad ABXY triangle square circle mapping") { AnyView(LiveBoardControllerMappingSettings()) },
@@ -71,11 +71,11 @@ struct StrataSettingsApp: View {
             Entry(id: "extensions", title: "App Extensions", symbol: "puzzlepiece.extension", tint: .teal, section: "Apps", keywords: "extensions share widgets plugins helper") { AnyView(StrataExtensionsView(apps: sharedModel.apps)) },
             Entry(id: "sources", title: "Sources", symbol: "books.vertical", tint: .orange, section: "Apps", keywords: "sources repositories install altstore") { AnyView(LCSourcesView()) },
             Entry(id: "tweaks", title: "Tweaks", symbol: "wrench.and.screwdriver", tint: .pink, section: "Apps", keywords: "tweaks dylib inject") { AnyView(LCTweaksView()) },
-            Entry(id: "libraryrepair", title: "Library Repair", symbol: "cross.case", tint: .orange, section: "System", keywords: "repair scan damaged broken apps orphan data library integrity") { AnyView(StrataLibraryRepairView()) },
+            Entry(id: "libraryrepair", title: "Library Repair", symbol: "cross.case", tint: .orange, section: "Library", keywords: "repair scan damaged broken apps orphan data library integrity") { AnyView(StrataLibraryRepairView()) },
             Entry(id: "runtime", title: "Runtime Manager", symbol: "shippingbox.fill", tint: .brown, section: "System", keywords: "runtime guests files backups restore containers hostjit") { if #available(iOS 16.0, *) { return AnyView(runtimeCenter) } else { return AnyView(Text("Requires iOS 16 or later.")) } },
             Entry(id: "refresh", title: "Refresh", symbol: "arrow.triangle.2.circlepath", tint: .cyan, section: "System", keywords: "refresh sidestore expiry certificate vpn shortcut automation") { AnyView(StrataAutoRefreshSettings()) },
             Entry(id: "identity", title: "Signing Identity", symbol: "signature", tint: .mint, section: "System", keywords: "signing identity certificate localsigner keychain") { if #available(iOS 16.0, *) { return AnyView(StrataIdentitySettings()) } else { return AnyView(Text("Requires iOS 16 or later.")) } },
-            Entry(id: "advanced", title: "Advanced Settings", symbol: "gearshape.2", tint: .gray, section: "System", keywords: "advanced livecontainer settings multitask jit enabler data management") { AnyView(LCSettingsView()) },
+            Entry(id: "advanced", title: "Advanced", symbol: "gearshape.2", tint: .gray, section: "System", keywords: "advanced appearance silent switching hidden apps signing compatibility developer options") { AnyView(StrataAdvancedSettingsView()) },
             Entry(id: "about", title: "About ZN", symbol: "info.circle", tint: .blue, section: "About", keywords: "about version credits github") { AnyView(StrataAboutView()) },
         ]
     }
@@ -154,7 +154,7 @@ struct StrataSettingsApp: View {
         }.padding(.vertical, 16).background(Color(UIColor.systemGroupedBackground))
     }
 
-    private var sectionNames: [String] { ["General", "Interface", "Apps", "Performance", "System", "About"] }
+    private var sectionNames: [String] { ["General", "Interface", "Apps", "Library", "Performance", "System", "About"] }
 
     private func sidebarRow(_ entry: Entry) -> some View {
         let selected = selectedID == entry.id
@@ -476,5 +476,56 @@ struct ZNGameOptimizationSettings: View {
                 localProfile = saved[id] ?? "inherit"
             }
         }
+    }
+}
+
+/// Advanced-only preferences. Core JIT, memory, storage, certificate and signing
+/// controls live in their dedicated Settings destinations to avoid duplicate rows.
+private struct StrataAdvancedSettingsView: View {
+    @EnvironmentObject private var sharedModel: SharedModel
+    @AppStorage("LCFrameShortcutIcons") private var frameShortIcons = false
+    @AppStorage("LCSwitchAppWithoutAsking") private var silentSwitchApp = false
+    @AppStorage("LCOpenWebPageWithoutAsking") private var silentOpenWebPage = false
+    @AppStorage("LCDontSignApp", store: LCUtils.appGroupUserDefault) private var dontSignApp = false
+    @AppStorage("LCStrictHiding", store: LCUtils.appGroupUserDefault) private var strictHiding = false
+    @AppStorage("dynamicColors", store: LCUtils.appGroupUserDefault) private var dynamicColors = true
+    @AppStorage("darkModeIcon", store: LCUtils.appGroupUserDefault) private var darkModeIcon = false
+    @AppStorage("LCSelected32BitEmulator", store: LCUtils.appGroupUserDefault) private var selected32BitEmulator = ""
+
+    var body: some View {
+        Form {
+            Section("Interface") {
+                Toggle("Dynamic app icon colors", isOn: $dynamicColors)
+                if #available(iOS 18.0, *) {
+                    Toggle("Dark mode app icon", isOn: $darkModeIcon)
+                }
+                Toggle("Frame shortcut icons", isOn: $frameShortIcons)
+            }
+            Section("App behavior") {
+                Toggle("Switch apps without asking", isOn: $silentSwitchApp)
+                Toggle("Open web pages without asking", isOn: $silentOpenWebPage)
+                Toggle("Don't sign apps", isOn: $dontSignApp)
+                if sharedModel.isHiddenAppUnlocked {
+                    Toggle("Strict app hiding", isOn: $strictHiding)
+                }
+            }
+            Section("Compatibility") {
+                Picker("32-bit emulator", selection: $selected32BitEmulator) {
+                    Text("Default").tag("")
+                    ForEach(sharedModel.arm32EmuApps, id: \\.self) { app in
+                        Text(app.appInfo.displayName()).tag(app.appInfo.relativeBundlePath ?? "")
+                    }
+                }
+            }
+            Section {
+                Text("JIT, Memory & Signing, Storage, Certificates, and App Identity are managed in their dedicated Settings pages.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Organized settings")
+            }
+        }
+        .navigationTitle("Advanced")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
