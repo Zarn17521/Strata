@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 @MainActor enum LiveBoardOrientation {
-    static var mask: UIInterfaceOrientationMask = .landscape
+    static var mask: UIInterfaceOrientationMask = .allButUpsideDown
     static var owner: UUID?
     // Global guest orientation selected in the Strata dock. Applied whenever
     // any LiveContainer app is handed the shared window, not only NxNative.
@@ -114,7 +114,7 @@ struct LiveBoardOrientationLock: UIViewRepresentable {
     var active: Bool = true
     final class WindowObserver: UIView {
         let token = UUID()
-        var requestedMask: UIInterfaceOrientationMask = .landscape
+        var requestedMask: UIInterfaceOrientationMask = .allButUpsideDown
         var enabled = false
         var applied = false
         var retired = false
