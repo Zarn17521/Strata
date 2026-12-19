@@ -1053,13 +1053,15 @@ private struct StrataBackupHistoryView: View {
         guard let container = model.uiSelectedContainer else { message = "Select a data folder first."; return }
         guard !model.isAppRunning else { message = "Close the app before creating a backup."; return }
         working = true
+        let rootURL = container.containerURL
+        let targetBundleID = bundleID
         Task {
             do {
                 try FileManager.default.createDirectory(at: backupFolder, withIntermediateDirectories: true)
                 let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
                 let destination = backupFolder.appendingPathComponent("\(stamp).znbackup")
                 try await Task.detached(priority: .userInitiated) {
-                    try StrataPortableBackup.create(root: container.containerURL, bundleID: bundleID, destination: destination)
+                    try StrataPortableBackup.create(root: rootURL, bundleID: targetBundleID, destination: destination)
                 }.value
                 await MainActor.run { working = false; reload(); message = "Backup created successfully." }
             } catch {
@@ -1072,10 +1074,12 @@ private struct StrataBackupHistoryView: View {
         guard let container = model.uiSelectedContainer else { message = "Select a data folder first."; return }
         guard !model.isAppRunning else { message = "Close the app before restoring."; return }
         working = true
+        let rootURL = container.containerURL
+        let targetBundleID = bundleID
         Task {
             do {
                 try await Task.detached(priority: .userInitiated) {
-                    try StrataPortableBackup.restore(archive: archive, root: container.containerURL, bundleID: bundleID)
+                    try StrataPortableBackup.restore(archive: archive, root: rootURL, bundleID: targetBundleID)
                 }.value
                 await MainActor.run { working = false; message = "Backup restored successfully." }
             } catch {
