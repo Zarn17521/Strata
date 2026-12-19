@@ -165,6 +165,14 @@ struct LCAppSettingsView: View {
             
             
             Section {
+                NavigationLink {
+                    StrataBackupHistoryView(model: model)
+                } label: {
+                    Label("Save History & Backups", systemImage: "clock.arrow.circlepath")
+                }
+            }
+
+            Section {
                 Toggle(isOn: $model.uiHelperProcessesSupport) {
                     Text("lc.appSettings.helperProcessesSupport".loc)
                 }
@@ -946,5 +954,143 @@ extension LCAppSettingsView : LCSelectContainerViewDelegate {
         }
         appInfo.containers = model.uiContainers;
 
+    }
+}
+
+
+/// Per-app, per-container save history built on the integrity-checked portable archive.
+/// Backups are retained locally until the user explicitly removes them.
+private struct StrataBackupHistoryView: View {
+    @ObservedObject var model: LCAppModel
+    @State private var archives: [URL] = []
+    @State private var working = false
+    @State private var message: String?
+    @State private var selectedRestore: URL?
+
+    private var bundleID: String { model.appInfo.bundleIdentifier() ?? model.bundleIdentifier }
+    private var backupFolder: URL {
+        LCPath.docPath.appendingPathComponent("Backups", isDirectory: true)
+            .appendingPathComponent(bundleID.replacingOccurrences(of: "/", with: "_"), isDirectory: true)
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Button {
+                    createBackup()
+                } label: {
+                    HStack {
+                        if working { ProgressView().padding(.trailing, 6) }
+                        Label("Create Backup Now", systemImage: "plus.circle.fill")
+                        Spacer()
+                    }
+                }
+                .disabled(working || model.isAppRunning || model.uiSelectedContainer == nil)
+                Text("Backups include this app's selected data folder. The portable archive verifies file hashes before restoring.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Section("Saved backups · \(archives.count)") {
+                if archives.isEmpty {
+                    Text("No backups saved yet.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(archives, id: \.path) { url in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(url.deletingPathExtension().lastPathComponent)
+                                    .font(.subheadline.weight(.medium))
+                                    .lineLimit(1)
+                                Spacer()
+                                Text(Self.size(url))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            HStack {
+                                Text(Self.modified(url))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Button("Restore") { selectedRestore = url }
+                                    .font(.caption.weight(.semibold))
+                                    .disabled(working || model.isAppRunning)
+                            }
+                        }
+                        .padding(.vertical, 3)
+                    }
+                }
+            }
+            Section {
+                Text("Restore replaces the selected data folder only after the archive passes its manifest and SHA-256 checks. A rollback copy is kept if replacement fails.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("Save History")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear(perform: reload)
+        .alert("Backup", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK") { message = nil }
+        } message: { Text(message ?? "") }
+        .confirmationDialog("Restore this backup?", isPresented: Binding(get: { selectedRestore != nil }, set: { if !$0 { selectedRestore = nil } }), titleVisibility: .visible) {
+            Button("Restore", role: .destructive) { if let url = selectedRestore { restore(url) }; selectedRestore = nil }
+            Button("Cancel", role: .cancel) { selectedRestore = nil }
+        } message: {
+            Text("The selected app data folder will be replaced. A safety rollback copy is retained.")
+        }
+    }
+
+    private func reload() {
+        let files = (try? FileManager.default.contentsOfDirectory(at: backupFolder, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])) ?? []
+        archives = files.filter { $0.pathExtension == "znbackup" }.sorted {
+            let a = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            let b = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return a > b
+        }
+    }
+
+    private func createBackup() {
+        guard let container = model.uiSelectedContainer else { message = "Select a data folder first."; return }
+        guard !model.isAppRunning else { message = "Close the app before creating a backup."; return }
+        working = true
+        Task {
+            do {
+                try FileManager.default.createDirectory(at: backupFolder, withIntermediateDirectories: true)
+                let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+                let destination = backupFolder.appendingPathComponent("\(stamp).znbackup")
+                try await Task.detached(priority: .userInitiated) {
+                    try StrataPortableBackup.create(root: container.containerURL, bundleID: bundleID, destination: destination)
+                }.value
+                await MainActor.run { working = false; reload(); message = "Backup created successfully." }
+            } catch {
+                await MainActor.run { working = false; message = error.localizedDescription }
+            }
+        }
+    }
+
+    private func restore(_ archive: URL) {
+        guard let container = model.uiSelectedContainer else { message = "Select a data folder first."; return }
+        guard !model.isAppRunning else { message = "Close the app before restoring."; return }
+        working = true
+        Task {
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    try StrataPortableBackup.restore(archive: archive, root: container.containerURL, bundleID: bundleID)
+                }.value
+                await MainActor.run { working = false; message = "Backup restored successfully." }
+            } catch {
+                await MainActor.run { working = false; message = error.localizedDescription }
+            }
+        }
+    }
+
+    private static func size(_ url: URL) -> String {
+        let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    }
+
+    private static func modified(_ url: URL) -> String {
+        let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+        return date.formatted(date: .abbreviated, time: .shortened)
     }
 }
