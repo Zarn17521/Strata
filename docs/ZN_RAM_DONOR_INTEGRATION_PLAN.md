@@ -256,3 +256,30 @@ Checked Apple's current Foundation documentation for the proposed endpoint hando
 This makes an endpoint in the primary `NSExtensionItem.userInfo` a plausible implementation candidate at the API type/serialization level. However, Apple's cited pages do not explicitly guarantee that an endpoint nested in `NSExtensionItem.userInfo` is transported intact by the specific LiveProcess extension-request mechanism on all supported iOS versions. The signed host-to-LiveProcess ping/pong remains mandatory; no source-level assumption should replace that test.
 
 This reference check does not change the acceptance gate and does not establish a working donor channel.
+
+
+## Main App process and primary-launch control-plane checkpoint (2026-12-19)
+
+A source re-audit of the current PR head `e28a319aa60b753aa81cb1bafcedb6aff2c195f6` found that the no-allocation Host <-> LiveProcess diagnostic ping is already implemented in source; it must not be described as an unimplemented future task:
+
+- `MultitaskSupport/AppSceneViewController.m` creates an anonymous host-side `NSXPCListener`, binds `ZNDonorControlPingV1`, generates a per-launch nonce, and places the endpoint and nonce in the primary LiveProcess request's `NSExtensionItem.userInfo`.
+- `LiveProcess/ZNDonorControlPing.h` defines the versioned diagnostic protocol.
+- `LiveProcess/main.m` reads the endpoint and nonce from the primary request, connects using `NSXPCConnection(listenerEndpoint:)`, sends the selected guest bundle ID and nonce, validates the reply, and invalidates the connection.
+- Host listener cleanup is called from `terminate` and `appTerminationCleanUp`; request-creation failure also reaches cleanup.
+- The Strata workflow run `47655827425` completed successfully, including the Xcode archive/build job. This is compile/archive evidence only. It does not prove that the signed endpoint survives the actual iOS extension-request transport or that a device handshake passed.
+
+### Strict scope of this checkpoint
+
+This diagnostic channel is **Main App host -> LiveProcess guest**, not a Main-App-process emulator runtime. It proves neither SideStore Provider ownership nor a donor allocation path. The helper client `LiveContainer/ZNMemoryDonorClient.swift` remains a Main App target source using ExtensionKit `XPCSession`; the primary LiveProcess ping is a separate NSXPC diagnostic. No adapter currently forwards the helper's shared-memory region through the primary launch channel, and no NxNative allocator is connected to it.
+
+The NxNative PR #3 currently exposes the C host API `dm_ios_runtime_set_paths`, `dm_ios_runtime_prepare`, `dm_ios_runtime_create_view_controller`, and `dm_ios_runtime_process_id` in its embedded-runtime source, and CI independently builds the `DmRuntime.framework` target. However, the smoke build uses synthetic module inputs and is a compile/link fixture, not a distributable BOTW runtime. Strata's current Xcode project does not link or embed a game-specific `DmRuntime.framework`, and no Main App scene presents its view controller.
+
+### Required next implementation gates
+
+1. Produce a real, game-matched embeddable NxNative runtime product from the already prepared game build inputs; do not substitute the synthetic CI fixture or ask the user to rebuild/rebundle ROMFS/ExeFS.
+2. Add that verified runtime product as an embedded framework in the Strata Main App target, with an explicit resource/Documents path contract and signing verification.
+3. Add a Main App launch coordinator that calls the runtime API and presents the returned controller in the Main App's own scene. This path must not create an `AppSceneViewController`, start `LiveProcess`, call `runApp`, or route the emulator into an extension.
+4. Add an allocator-facing donor API in the runtime and connect actual emulator allocations to a bounded shared pool. Merely mapping or exposing a donor region is not allocator integration.
+5. Keep the SideStore Provider/client split and all production allocation publication disabled until signed-device tests prove process identity, handshake, mapping, bidirectional verification, cleanup, and real allocator use.
+
+No runtime, project, or workflow source was changed by this checkpoint. No signed-device handshake, Main App runtime presentation, shared mapping between emulator and donor, or production allocator test has passed. The PR remains draft and must not be merged as a completed Main App-process implementation.
