@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+set -x
 
 ARCHIVE_APP="$archive_path.xcarchive/Products/Applications/LiveContainer.app"
 PACKAGE_APP="Payload/LiveContainer.app"
