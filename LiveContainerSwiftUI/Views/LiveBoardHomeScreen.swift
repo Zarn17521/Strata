@@ -43,7 +43,7 @@ struct LiveBoardHomeScreen: View {
     @State private var categoryApp: String?
 
     @AppStorage("LiveBoardHomeLayout", store: LCUtils.appGroupUserDefault) private var savedLayout = ""
-    @AppStorage("ZNHomeOrientation", store: LCUtils.appGroupUserDefault) private var homeOrientation = "landscape"
+    @AppStorage("ZNHomeOrientation", store: LCUtils.appGroupUserDefault) private var homeOrientation = "auto"
     @AppStorage("LiveBoardFavorites", store: LCUtils.appGroupUserDefault) private var favorites = "[]"
     @AppStorage("LiveBoardCategories", store: LCUtils.appGroupUserDefault) private var categories = "{}"
     @AppStorage("LiveBoardLargeIcons", store: LCUtils.appGroupUserDefault) private var largeIcons = false
@@ -232,6 +232,9 @@ struct LiveBoardHomeScreen: View {
                 wallpaper = UIImage(contentsOfFile: wallpaperURL.path)
                 wallpapers.reload()
                 refreshDonorProviderStatus()
+                // Migrate the old launcher Landscape lock to Auto. Game Rotation
+                // remains an independent per-game setting.
+                if homeOrientation != "auto" { homeOrientation = "auto" }
             }
         }
         .onChange(of: scenePhase) { phase in if phase == .active { wallpapers.reload() } }
@@ -240,7 +243,7 @@ struct LiveBoardHomeScreen: View {
         .onAppear { bindHomeController() }
         .onDisappear { homeController.stop() }
         .onChange(of: gameSettingsPresented) { presented in if presented { homeController.stop() } else { bindHomeController() } }
-        .background(LiveBoardOrientationLock(mask: homeOrientation == "portrait" ? .portrait : .landscape))
+        .background(LiveBoardOrientationLock(mask: .allButUpsideDown))
                 .onChange(of: categories) { _ in LiveBoardSharedCategories.importFromHome() }
         .onChange(of: homeCategories) { _ in LiveBoardSharedCategories.importFromHome() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
