@@ -25,6 +25,7 @@ struct StrataSwitchboard: View {
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
     @State private var selectedKey = ""
+    @State private var gridPage = 0
     @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
     @State private var category = "Game"
     @State private var editingLibrary = false
@@ -101,6 +102,8 @@ struct StrataSwitchboard: View {
     }
     private func addGame() {
         guard canAddGame, !busy else { return }
+        selectedKey = addGameKey
+        gridPage = max(0, (filtered.count - 1) / 8)
         let defaults = LCUtils.appGroupUserDefault
         defaults.set(category, forKey: "StrataPendingInstallCategory")
         defaults.set(apps.map(liveBoardAppKey), forKey: "StrataPendingInstallBaseline")
@@ -113,7 +116,7 @@ struct StrataSwitchboard: View {
     }
     private func switchboardMainView(_ geo: GeometryProxy) -> AnyView {
             // Nintendo Switch-style horizontal game shelf. Swipe to navigate games.
-            let portrait = false
+            let portrait = true
             let margin = CGFloat(16)
             let tile = max(72, min(geo.size.height * 0.46, geo.size.width - margin * 2 - 10))
             let items = filtered
@@ -134,66 +137,34 @@ struct StrataSwitchboard: View {
                             .padding(.horizontal, margin)
                     }
                     Spacer(minLength: 4)
-                    HStack(alignment: .center, spacing: 12) {
-                        HStack(spacing: 16) {
-                            Button { openInformation(.about) } label: {
-                                Image(systemName: "person.crop.circle")
-                                    .font(.system(size: 23, weight: .semibold))
-                                    .foregroundStyle(foreground)
-                                    .frame(width: 42, height: 48)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(busy)
-                            .accessibilityLabel("About Me")
-                            .accessibilityIdentifier("switchboard.open.aboutMe")
-
-                            Button { darkMode.toggle() } label: {
-                                Image(systemName: darkMode ? "moon.fill" : "sun.max.fill")
-                                    .font(.system(size: 22, weight: .semibold))
-                                    .foregroundStyle(foreground)
-                                    .frame(width: 42, height: 48)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(darkMode ? "Switch to Light Mode" : "Switch to Dark Mode")
-                            .accessibilityIdentifier("switchboard.toggle.darkMode")
-
-                            Button {
-                                controller.stop()
-                                NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
-                            } label: {
-                                Image(systemName: "gearshape")
-                                    .font(.system(size: 23, weight: .semibold))
-                                    .foregroundStyle(foreground)
-                                    .frame(width: 42, height: 48)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Settings")
-                            .accessibilityIdentifier("switchboard.open.settings")
+                    HStack(spacing: 10) {
+                        Button {
+                            guard let app = selected, !busy else { return }
+                            controller.stop()
+                            appSettingsApp = LiveBoardAppearanceSelection(app: app)
+                        } label: {
+                            Label("App Setting", systemImage: "gearshape.fill")
+                                .font(.system(size: 16, weight: .bold, design: .rounded))
+                                .foregroundStyle(foreground)
+                                .frame(maxWidth: .infinity).frame(height: 52)
+                                .background(buttonSurface, in: Capsule())
                         }
-
-                        Spacer(minLength: 8)
-
-                        HStack(spacing: 12) {
-                            Button {
-                                guard let app = selected else { return }
-                                playHaptic(.medium)
-                                activate(app)
-                            } label: {
-                                Label("Play", systemImage: "play.fill")
-                                    .font(.system(size: 18, weight: .bold, design: .rounded))
-                                    .foregroundStyle(background)
-                                    .frame(width: 164, height: 54)
-                                    .background(foreground, in: Capsule())
-                                    .liveBoardGlass(radius: 27)
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(selected == nil || busy)
-                            .accessibilityIdentifier("switchboard.play")
+                        .buttonStyle(.plain).disabled(selected == nil || busy)
+                        .accessibilityIdentifier("switchboard.appSettings")
+                        Button {
+                            guard let app = selected else { return }
+                            playHaptic(.medium); activate(app)
+                        } label: {
+                            Label("Play", systemImage: "play.fill")
+                                .font(.system(size: 18, weight: .bold, design: .rounded))
+                                .foregroundStyle(background)
+                                .frame(maxWidth: .infinity).frame(height: 52)
+                                .background(foreground, in: Capsule()).liveBoardGlass(radius: 26)
                         }
+                        .buttonStyle(.plain).disabled(selected == nil || busy)
+                        .accessibilityIdentifier("switchboard.play")
                     }
+                    .frame(maxWidth: .infinity)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, margin)
                     .padding(.vertical, 14)
@@ -242,10 +213,12 @@ struct StrataSwitchboard: View {
         // The Switchboard owns the Home Screen orientation. This lock affects
         // only the launcher; it is released when a guest app takes over.
         .background(
-            LiveBoardOrientationLock(mask: .landscape, active: orientationActive)
+            LiveBoardOrientationLock(mask: .portrait, active: orientationActive)
         )
-        .onChange(of: selectedKey) { _ in
+        .onChange(of: selectedKey) { key in
             if sounds && phase == .active && visible && !busy { audio.play() }
+            if let index = filtered.firstIndex(where: { liveBoardAppKey($0) == key }) { gridPage = index / 8 }
+            else if key == addGameKey { gridPage = max(0, (filtered.count - 1) / 8) }
         }
         .onAppear {
             if presentation != "Switchboard" { presentation = "Switchboard" }
@@ -274,6 +247,7 @@ struct StrataSwitchboard: View {
         .onChange(of: lowMemory) { _ in trimPresentationCaches(pause: busy || !visible || phase != .active) }
         .onChange(of: filtered.map(liveBoardAppKey)) { keys in
             reconcileSelection(keys)
+            gridPage = min(gridPage, max(0, (keys.count + 7) / 8 - 1))
         }
         .onReceive(Timer.publish(every: 5, tolerance: 1, on: .main, in: .common).autoconnect()) { _ in
             // Poll only while the launcher is foregrounded; guest-game RAM is not controlled here.
@@ -381,26 +355,47 @@ struct StrataSwitchboard: View {
             }
         }.onChange(of: editingLibrary) { value in if value { controller.stop() } }
     }
-    /// Landscape uses the horizontal shelf; Portrait uses one centered, swipeable game page.
+    /// Portrait launcher: eight games and one Add tile per 3×3 page.
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat, portrait: Bool) -> some View {
-        let iconSide = portrait ? min(88, max(64, (width - 42) / 3)) : min(148, max(104, width * 0.24))
+        let iconSide = portrait ? min(96, max(68, (width - 40) / 3)) : min(148, max(104, width * 0.24))
         if portrait {
-            // Match the v0.1.1 Stable portrait Home Screen: one centered app
-            // cover per page, navigated by swiping. No app artwork rotation.
-            TabView(selection: $selectedKey) {
-                ForEach(items, id: \.self) { app in
-                    gameTile(app, size: tile)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .tag(liveBoardAppKey(app))
+            let pageCount = max(1, (items.count + 7) / 8)
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+            VStack(spacing: 7) {
+                TabView(selection: $gridPage) {
+                    ForEach(0..<pageCount, id: \.self) { page in
+                        LazyVGrid(columns: columns, spacing: 16) {
+                            ForEach(Array(items.dropFirst(page * 8).prefix(8)), id: \.self) { app in
+                                appTile(app, iconSide: iconSide)
+                            }
+                            if canAddGame && page == pageCount - 1 {
+                                addGameTile(iconSide: iconSide)
+                            }
+                        }
+                        .padding(.horizontal, 4).padding(.top, 12)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .tag(page)
+                    }
                 }
-                if canAddGame {
-                    addGameTile(iconSide: min(tile, 112))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .tag(addGameKey)
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .onChange(of: gridPage) { page in
+                    if let app = items.dropFirst(page * 8).first { selectedKey = liveBoardAppKey(app) }
+                    else if canAddGame && page == pageCount - 1 { selectedKey = addGameKey }
                 }
+                HStack(spacing: 8) {
+                    ForEach(0..<pageCount, id: \.self) { page in
+                        Button { withAnimation(.easeInOut(duration: 0.18)) { gridPage = page } } label: {
+                            Circle().fill(gridPage == page ? Color.accentColor : foreground.opacity(0.28))
+                                .frame(width: 6, height: 6).padding(5)
+                        }
+                        .buttonStyle(.plain).accessibilityLabel("Page \(page + 1)")
+                        .accessibilityValue(gridPage == page ? "Selected" : "")
+                    }
+                }
+                .accessibilityIdentifier("switchboard.pageDots")
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .accessibilityIdentifier("switchboard.portraitPages")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier("switchboard.portraitGrid")
         } else {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -461,13 +456,6 @@ struct StrataSwitchboard: View {
                 .contextMenu {
                     Button("Launch", systemImage: "play.fill") { activate(app) }
                     appOptions(app, perform: { action in action() })
-                    StrataArrangeMenus(
-                        app: app, visible: filtered, all: apps,
-                        categories: library.categories, current: library.assignments[key]
-                    ) { value in update { $0.assignments[key] = value } }
-                    Button("Hide", systemImage: "eye.slash") {
-                        update { _ = $0.hidden.insert(key) }
-                    }
                 }
             Text(customization.name(app))
                 .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
@@ -546,13 +534,6 @@ struct StrataSwitchboard: View {
             .contextMenu {
                 Button("Launch", systemImage: "play.fill") { activate(app) }
                 appOptions(app, perform: { action in action() })
-                StrataArrangeMenus(
-                    app: app, visible: filtered, all: apps,
-                    categories: library.categories, current: library.assignments[key]
-                ) { value in update { $0.assignments[key] = value } }
-                Button("Hide", systemImage: "eye.slash") {
-                    update { _ = $0.hidden.insert(key) }
-                }
             }
 
             // Compact v0.1.1-style page HUD below the selected app artwork.
@@ -576,10 +557,6 @@ struct StrataSwitchboard: View {
     }
 
     @ViewBuilder private func appOptions(_ app: LCAppModel, perform: @escaping (@escaping () -> Void) -> Void) -> some View {
-        let key = liveBoardAppKey(app)
-                Button("App Settings", systemImage: "gearshape") {
-                    perform { controller.stop(); appSettingsApp = LiveBoardAppearanceSelection(app: app) }
-                }
                 if !(app.appInfo is StrataPhoneAppInfo) && !(app.appInfo is BuiltInSideStoreAppInfo) {
                     if let launchWithJIT {
                         Button("Launch with JIT", systemImage: "bolt.fill") {
@@ -606,12 +583,6 @@ struct StrataSwitchboard: View {
                             perform { prepareForLaunch(app, using: launchWithMetalHUD) }
                         }
                     }
-                }
-                Button("Choose cover artwork", systemImage: "photo") {
-                    perform { coverKey = key; choosingCover = true; controller.stop() }
-                }
-                Button("Search cover on SteamGridDB", systemImage: "sparkles") {
-                    perform { onlineArtwork = StrataArtworkOnlineRequest(key: key, title: customization.name(app), kind: .cover, mode: "switchboard"); controller.stop() }
                 }
     }
 

@@ -100,23 +100,47 @@ struct StrataSettingsApp: View {
 
     @State private var selectedID: String? = "jit"
     @State private var controllerFocus = "sidebar"
+    @State private var showingDetail = false
 
     var body: some View {
         GeometryReader { geometry in
-            HStack(spacing: 0) {
-                sidebar.frame(width: geometry.size.width * 0.5)
-                Rectangle().fill(Color.primary.opacity(0.22)).frame(width: 1).padding(.vertical, 18).accessibilityHidden(true)
-                detailPane.frame(width: max(0, geometry.size.width * 0.5 - 1)).frame(maxHeight: .infinity)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(controllerFocus == "detail" ? Color.accentColor.opacity(0.9) : Color.clear, lineWidth: 2).padding(3).allowsHitTesting(false))
+            Group {
+                if geometry.size.height >= geometry.size.width {
+                    if showingDetail {
+                        VStack(spacing: 0) {
+                            HStack {
+                                Button {
+                                    showingDetail = false
+                                    controllerFocus = "sidebar"
+                                } label: { Label("Settings", systemImage: "chevron.left") }
+                                Spacer()
+                                Button("Done", action: close)
+                            }
+                            .padding(.horizontal, 16).padding(.vertical, 10)
+                            Divider()
+                            detailPane.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    } else {
+                        sidebar.frame(width: geometry.size.width, height: geometry.size.height)
+                    }
+                } else {
+                    HStack(spacing: 0) {
+                        sidebar.frame(width: geometry.size.width * 0.5)
+                        Rectangle().fill(Color.primary.opacity(0.22)).frame(width: 1).padding(.vertical, 18).accessibilityHidden(true)
+                        detailPane.frame(width: max(0, geometry.size.width * 0.5 - 1)).frame(maxHeight: .infinity)
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(controllerFocus == "detail" ? Color.accentColor.opacity(0.9) : Color.clear, lineWidth: 2).padding(3).allowsHitTesting(false))
+                    }
+                }
             }
             .background(Color(UIColor.systemGroupedBackground))
         }
         .onAppear {
-            if let initialDestination, entries.contains(where: { $0.id == initialDestination }) { selectedID = initialDestination }
+            if let initialDestination, entries.contains(where: { $0.id == initialDestination }) { selectedID = initialDestination; showingDetail = true }
             bindSettingsController()
         }
         .onDisappear { settingsController.stop() }
         .environment(\.locale, Locale(identifier: strataLanguage))
+        .background(LiveBoardOrientationLock(mask: .portrait, active: true))
         .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
     }
 
@@ -158,7 +182,7 @@ struct StrataSettingsApp: View {
 
     private func sidebarRow(_ entry: Entry) -> some View {
         let selected = selectedID == entry.id
-        return Button { selectedID = entry.id } label: {
+        return Button { selectedID = entry.id; showingDetail = true; controllerFocus = "detail" } label: {
             HStack(spacing: 11) {
                 Image(systemName: entry.symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(entry.tint).frame(width: 24)
                 Text(entry.title).font(.system(size: 14, weight: .bold)).foregroundStyle(.primary)
@@ -260,15 +284,18 @@ struct StrataSettingsApp: View {
                 }
             case .left:
                 controllerFocus = "sidebar"
+                showingDetail = false
                 NotificationCenter.default.post(name: .strataControllerDeactivateFocus, object: nil)
             case .right:
                 if controllerFocus == "sidebar" {
                     controllerFocus = "detail"
+                    showingDetail = true
                     NotificationCenter.default.post(name: .strataControllerEnterFocus, object: selectedID)
                 }
             case .confirm:
                 if controllerFocus == "sidebar" {
                     controllerFocus = "detail"
+                    showingDetail = true
                     NotificationCenter.default.post(name: .strataControllerEnterFocus, object: selectedID)
                 } else {
                     NotificationCenter.default.post(name: .strataControllerActivateFocus, object: selectedID)
@@ -276,6 +303,7 @@ struct StrataSettingsApp: View {
             case .back:
                 if controllerFocus == "detail" {
                     controllerFocus = "sidebar"
+                    showingDetail = false
                     NotificationCenter.default.post(name: .strataControllerDeactivateFocus, object: nil)
                 } else { close() }
             default:
