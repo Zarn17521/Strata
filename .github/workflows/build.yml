@@ -114,8 +114,10 @@ jobs:
           assert "idleInterval = 5 * NSEC_PER_SEC" in memory
           assert "activeInterval = NSEC_PER_SEC" in memory
           assert "StrataCurrentProcessCPUPercent" in memory and '"cpuPercent"' in memory
+          assert 'isEqualToString:@"Strata + app"' in memory
           hud = Path("LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").read_text()
           assert 'metric("CPU", cpuPercentLabel)' in hud
+          assert ' $0.role == "Strata" || $0.role == "Strata + app" ' in hud
           assert "hostProcessSample?.available ?? 0" in hud
           assert "ProcessInfo.processInfo.thermalState" in hud
           assert "dispatch_source_set_cancel_handler(timer, ^{ diagnosticsTimer = nil; });" not in memory
