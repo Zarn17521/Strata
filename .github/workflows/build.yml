@@ -1,4 +1,5 @@
 name: ZN Beta - Build
+# Settings UI cleanup is built and packaged by this workflow.
 
 on:
   workflow_dispatch:
