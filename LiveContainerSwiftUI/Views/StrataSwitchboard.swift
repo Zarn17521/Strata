@@ -702,7 +702,7 @@ struct StrataSwitchboard: View {
         HStack(spacing: 12) {
             // Reuse the exact artwork source shown on the Home Screen tile,
             // including user-selected/custom cover changes.
-            Image("AppIcon")
+            Image("ZNLibraryLogo")
                 .resizable()
                 .scaledToFit()
                 .padding(4)
@@ -888,7 +888,7 @@ struct StrataSwitchboard: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(.white.opacity(0.14))
-                Image("AppIcon")
+                Image("ZNLibraryLogo")
                     .resizable()
                     .scaledToFit()
                     .padding(4)
