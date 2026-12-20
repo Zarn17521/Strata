@@ -325,21 +325,21 @@ struct StrataSettingsApp: View {
         if let entry = entries.first(where: { $0.id == id }) { entry.destination() }
     }
 
-    /// D-pad navigation moves through Settings sidebar entries while this sheet is active.
+    /// D-pad navigation moves through Settings dashboard entries while this sheet is active.
     private func bindSettingsController() {
         settingsController.onCommand = { command in
             let ids = entries.map { $0.id }
             let index = ids.firstIndex(of: selectedID ?? "") ?? 0
             switch command {
             case .up:
-                if controllerFocus == "sidebar" {
+                if controllerFocus == "dashboard" {
                     selectedID = ids[max(0, index - 1)]
                     selectedSection = entries[max(0, index - 1)].section
                 } else {
                     NotificationCenter.default.post(name: .strataControllerMoveFocus, object: "up")
                 }
             case .down:
-                if controllerFocus == "sidebar" {
+                if controllerFocus == "dashboard" {
                     selectedID = ids[min(ids.count - 1, index + 1)]
                     selectedSection = entries[min(ids.count - 1, index + 1)].section
                 } else {
@@ -350,13 +350,13 @@ struct StrataSettingsApp: View {
                 showingDetail = false
                 NotificationCenter.default.post(name: .strataControllerDeactivateFocus, object: nil)
             case .right:
-                if controllerFocus == "sidebar" {
+                if controllerFocus == "dashboard" {
                     controllerFocus = "detail"
                     showingDetail = true
                     NotificationCenter.default.post(name: .strataControllerEnterFocus, object: selectedID)
                 }
             case .confirm:
-                if controllerFocus == "sidebar" {
+                if controllerFocus == "dashboard" {
                     controllerFocus = "detail"
                     showingDetail = true
                     NotificationCenter.default.post(name: .strataControllerEnterFocus, object: selectedID)
@@ -365,7 +365,7 @@ struct StrataSettingsApp: View {
                 }
             case .back:
                 if controllerFocus == "detail" {
-                    controllerFocus = "sidebar"
+                    controllerFocus = "dashboard"
                     showingDetail = false
                     NotificationCenter.default.post(name: .strataControllerDeactivateFocus, object: nil)
                 } else { close() }
