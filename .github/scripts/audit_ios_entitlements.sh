@@ -35,9 +35,9 @@ with open(sys.argv[2], "rb") as f:
 key = "com.apple.security.application-groups"
 host_groups = host.get(key, [])
 helper_groups = helper.get(key, [])
-expected = ["$(APP_GROUP_SIDESTORE)", "$(APP_GROUP_ALTSTORE)"]
+expected = ["$(APP_GROUP_SIDESTORE)"]
 if host_groups != expected or helper_groups != expected:
-    raise SystemExit("FAIL: host app and LiveProcess do not request the same SideStore/AltStore App Groups")
+    raise SystemExit("FAIL: host app and LiveProcess do not request the same SideStore App Group")
 print("App Group source entitlements: PASS — host app and LiveProcess request identical dynamic group IDs")
 PY
 
@@ -69,7 +69,7 @@ helper = read(sys.argv[2])
 key = "com.apple.security.application-groups"
 host_groups = host.get(key, [])
 helper_groups = helper.get(key, [])
-expected_sidestore_group = "group.com.SideStore.SideStore.8U62H4VW84"
+expected_sidestore_group = "group.com.SideStore.SideStore.8U62H4VW84.83K37AS24C"
 if not helper_groups or not all(isinstance(g, str) and g.startswith("group.") for g in helper_groups):
     raise SystemExit("FAIL: signed LiveProcess extension has no valid group.* App Group entitlement")
 if expected_sidestore_group not in helper_groups:
