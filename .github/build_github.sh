@@ -84,14 +84,14 @@ echo "MetalFG 3.0.0 staged for per-guest opt-in."
 
 # Protect the existing ZN's Library installation identity. The Release
 # xcconfig intentionally includes the Team-ID suffix exactly once.
-expected_host_bundle_id="com.kdt.livecontainer.8U62H4VW84"
+expected_host_bundle_id="com.kdt.livecontainer.83K37AS24C"
 host_bundle_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PACKAGE_APP/Info.plist")
 if [[ "$host_bundle_id" != "$expected_host_bundle_id" ]]; then
   echo "Host Bundle ID mismatch: expected $expected_host_bundle_id, got $host_bundle_id" >&2
   exit 1
 fi
 signed_application_identifier=$(/usr/libexec/PlistBuddy -c "Print :application-identifier" "$HOST_ENTITLEMENTS")
-expected_application_identifier="8U62H4VW84.$expected_host_bundle_id"
+expected_application_identifier="83K37AS24C.$expected_host_bundle_id"
 if [[ "$signed_application_identifier" != "$expected_application_identifier" ]]; then
   echo "Host application-identifier mismatch: expected $expected_application_identifier, got $signed_application_identifier" >&2
   exit 1
