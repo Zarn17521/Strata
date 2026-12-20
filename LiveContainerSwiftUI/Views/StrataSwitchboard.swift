@@ -681,13 +681,13 @@ struct StrataSwitchboard: View {
                     guard !busy else { return }
                     playHaptic(.light)
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                        selectedKey = key
+                        selectTile(key)
                     }
                 }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(customization.name(app))
                 .accessibilityHint("Tap to select. Use Play to launch.")
-                .accessibilityAction { selectedKey = key }
+                .accessibilityAction { selectTile(key) }
                 .contextMenu {
                     appOptions(app, perform: { action in action() })
                 }
@@ -797,7 +797,7 @@ struct StrataSwitchboard: View {
             .onTapGesture {
                 guard !busy else { return }
                 playHaptic(.light)
-                selectedKey = key
+                selectTile(key)
             }
             .accessibilityHint("Tap to select this app. Use Play to launch.")
             .contextMenu {
@@ -1168,8 +1168,8 @@ struct StrataSwitchboard: View {
             let keys = orderedPageKeys(items)
             let index = keys.firstIndex(of: selectedKey) ?? 0
             switch command {
-            case .left: if index > 0 { selectedKey = keys[index - 1] }
-            case .right: if index + 1 < keys.count { selectedKey = keys[index + 1] }
+            case .left: if index > 0 { selectTile(keys[index - 1]) }
+            case .right: if index + 1 < keys.count { selectTile(keys[index + 1]) }
             case .confirm:
                 if selectedKey == addGameKey { addGame() }
                 else if let app = selected { activate(app) }
