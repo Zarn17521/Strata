@@ -1081,7 +1081,11 @@ struct LiveBoardHomeScreen: View {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 4), spacing: 18) {
                             ForEach(members, id: \.self) { app in
                                 Button {
-                                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { categoryInfoApp = app }
+                                    if categoryInfoApp == app {
+                                        launch(app)
+                                    } else {
+                                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { categoryInfoApp = app }
+                                    }
                                 } label: {
                                     LiveBoardIconImage(app: app, dark: darkIcons).frame(width: icon, height: icon)
                                         .clipShape(RoundedRectangle(cornerRadius: icon * 0.23))
