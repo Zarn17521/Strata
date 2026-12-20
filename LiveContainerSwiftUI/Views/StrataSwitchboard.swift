@@ -24,6 +24,7 @@ struct StrataSwitchboard: View {
     @StateObject private var artwork = LiveBoardArtworkStore()
     @State private var statusBatteryLevel: Float = -1
     @State private var donorProviderConnected = false
+    @State private var donorStatusExpanded = false
     private let donorStatusTimer = Timer.publish(every: 5, tolerance: 1, on: .main, in: .common).autoconnect()
     @ObservedObject private var customization = LiveBoardAppCustomization.shared
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
@@ -95,6 +96,68 @@ struct StrataSwitchboard: View {
             (value["providerListenerReady"] as? Bool) == true
     }
 
+    private func donorDiagnosticRecord(_ filename: String) -> [String: Any]? {
+        guard let group = LCSharedUtils.appGroupID(),
+              let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return nil }
+        let file = root.appendingPathComponent("Library/StrataDiagnostics").appendingPathComponent(filename)
+        guard let data = try? Data(contentsOf: file),
+              let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return value
+    }
+
+    private func donorRecordIsFresh(_ record: [String: Any]?, key: String, maxAge: TimeInterval) -> Bool {
+        guard let timestamp = (record?[key] as? NSNumber)?.doubleValue else { return false }
+        let now = Date().timeIntervalSince1970
+        return timestamp > 0 && now >= timestamp && now - timestamp <= maxAge
+    }
+
+    private func donorMetric(_ value: Any?) -> String {
+        guard let bytes = value as? NSNumber, bytes.uint64Value > 0 else { return "Not reported" }
+        return "\(bytes.uint64Value / (1024 * 1024)) MB"
+    }
+
+    private var donorDiagnosticRows: [(String, String)] {
+        let provider = donorDiagnosticRecord("donor-provider-status.json")
+        let providerFresh = donorRecordIsFresh(provider, key: "timestamp", maxAge: 15)
+        let connected = providerFresh && (provider?["status"] as? String) == "REGISTERED_WITH_LIBRARY" &&
+            (provider?["providerListenerReady"] as? Bool) == true
+        let providerLimit = connected ? donorMetric(provider?["providerLimitBytes"]) : "Not reported"
+
+        let runtime = donorDiagnosticRecord("donor-runtime-status.json")
+        let runtimeFresh = donorRecordIsFresh(runtime, key: "timestamp", maxAge: 35)
+        let heapMapped = runtimeFresh && (runtime?["guestHeapBackingAttached"] as? Bool) == true
+        let regionMapped = runtimeFresh && (runtime?["regionMapped"] as? Bool) == true
+        let mappedBytes = heapMapped ? (runtime?["guestHeapBackingBytes"] ?? runtime?["mappedBytes"]) :
+            (regionMapped ? runtime?["mappedBytes"] : nil)
+        let gameMapped = donorMetric(mappedBytes) == "Not reported" ? "Not mapped" : donorMetric(mappedBytes)
+
+        let guest = donorDiagnosticRecord("guest-memory.json")
+        let guestFresh = donorRecordIsFresh(guest, key: "sampledAt", maxAge: 35)
+        let gameUsed = guestFresh && (guest?["footprintReported"] as? Bool) == true
+            ? donorMetric(guest?["footprintBytes"]) : "Not reported"
+        let availableBytes = guestFresh && (guest?["availableReported"] as? Bool) == true
+            ? (guest?["availableBytes"] as? NSNumber)?.uint64Value ?? 0 : 0
+        let available = availableBytes > 0 ? "\(availableBytes / (1024 * 1024)) MB" : "Waiting..."
+
+        let donorUsage = donorDiagnosticRecord("donor-guest-memory.json")
+        let donorUsageFresh = donorRecordIsFresh(donorUsage, key: "sampledAt", maxAge: 35)
+        let dirty = donorUsageFresh && (donorUsage?["telemetryValid"] as? Bool) == true
+            ? donorMetric(donorUsage?["dirtyBytes"]) : "Not reported"
+        let pressure = availableBytes == 0 ? "UNKNOWN" :
+            (availableBytes < 256 * 1024 * 1024 ? "CRITICAL" :
+                (availableBytes < 768 * 1024 * 1024 ? "WARNING" : "NORMAL"))
+
+        return [
+            ("Donor Status", connected ? "CONNECTED" : "DISCONNECTED"),
+            ("Provider Limit", providerLimit),
+            ("Game Mapped", gameMapped),
+            ("Game RAM Used", gameUsed),
+            ("Donor Dirty", dirty),
+            ("Available RAM", available),
+            ("Memory Pressure", pressure)
+        ]
+    }
+
     private func refreshStatusBattery() {
         UIDevice.current.isBatteryMonitoringEnabled = true
         statusBatteryLevel = UIDevice.current.batteryLevel
@@ -135,18 +198,37 @@ struct StrataSwitchboard: View {
                 }
                 .foregroundStyle(.white)
             }
-            HStack(spacing: 5) {
-                Text("Donor Connect")
-                Text(donorProviderConnected ? "CONNECTED" : "DISCONNECTED")
-                    .fontWeight(.bold)
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) { donorStatusExpanded.toggle() }
+                refreshDonorProviderStatus()
+            } label: {
+                HStack(spacing: 6) {
+                    Text("Donor Status")
+                        .fontWeight(.semibold)
+                    Text(donorProviderConnected ? "CONNECTED" : "DISCONNECTED")
+                        .fontWeight(.bold)
+                }
+                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                .foregroundStyle(donorProviderConnected ? Color.green : Color.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .font(.system(size: 9, weight: .semibold, design: .rounded))
-            .foregroundStyle(donorProviderConnected ? Color.green : Color.red)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Color.black.opacity(0.22), in: Capsule())
-            .overlay(Capsule().strokeBorder(donorProviderConnected ? Color.green.opacity(0.8) : Color.red.opacity(0.8), lineWidth: 1))
-            .accessibilityIdentifier("switchboard.donorConnectStatus")
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("switchboard.donorStatusToggle")
+            if donorStatusExpanded {
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(Array(donorDiagnosticRows.enumerated()), id: \.offset) { _, row in
+                        HStack(spacing: 8) {
+                            Text(row.0).frame(width: 104, alignment: .leading)
+                            Text(row.1).fontWeight(.bold)
+                        }
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundStyle(row.0 == "Donor Status" ? (donorProviderConnected ? Color.green : Color.red) : Color.white)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 6)
