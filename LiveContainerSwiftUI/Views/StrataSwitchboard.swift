@@ -24,7 +24,6 @@ struct StrataSwitchboard: View {
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
     @State private var selectedKey = ""
-    @State private var lastTappedAppKey = ""
     @State private var gridPage = 0
     @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
     @State private var category = "Game"
@@ -469,22 +468,16 @@ struct StrataSwitchboard: View {
                 .onTapGesture {
                     guard !busy else { return }
                     playHaptic(.light)
-                    if lastTappedAppKey == key {
-                        lastTappedAppKey = ""
-                        activate(app)
-                    } else {
-                        lastTappedAppKey = key
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                            selectedKey = key
-                        }
+                    lastTappedAppKey = ""
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                        selectedKey = key
                     }
                 }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(customization.name(app))
-                .accessibilityHint("Tap to select. Long-press to open app controls.")
+                .accessibilityHint("Tap to select. Use Play to launch.")
                 .accessibilityAction { selectedKey = key }
                 .contextMenu {
-                    Button("Launch", systemImage: "play.fill") { activate(app) }
                     appOptions(app, perform: { action in action() })
                 }
             Text(customization.name(app))
@@ -616,7 +609,7 @@ struct StrataSwitchboard: View {
                 playHaptic(.light)
                 selectedKey = key
             }
-            .accessibilityHint("Tap to select this app. Long-press to open app controls.")
+            .accessibilityHint("Tap to select this app. Use Play to launch.")
             .contextMenu {
                 Button("Launch", systemImage: "play.fill") { activate(app) }
                 appOptions(app, perform: { action in action() })
