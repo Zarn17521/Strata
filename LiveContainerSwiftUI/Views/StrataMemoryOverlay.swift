@@ -349,7 +349,7 @@ struct StrataHUDSettingsView: View {
             Section("Floating HUD") {
                 Toggle("Show ZN's HUD", isOn: $enabled)
                     .accessibilityIdentifier("zn.hud.enabled")
-                Text("Move the HUD by dragging it anywhere on the Home screen or over a game. iOS Available is estimated memory headroom, not guaranteed free RAM.")
+                Text("The ZN guest HUD appears only inside a running game. iOS Available is estimated memory headroom, not guaranteed free RAM.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
