@@ -139,6 +139,7 @@ class AppInfoProvider {
         didSet {
             Self.immersiveOrientationActive = immersiveGuestActive
             hostingController?.view.isHidden = immersiveGuestActive || !controlsRequested
+            Task { @MainActor in StrataMemoryOverlay.shared.apply() }
         }
     }
     @Published var isVisible: Bool = false
