@@ -269,7 +269,7 @@ struct StrataSwitchboard: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .layoutPriority(2)
                             .padding(.horizontal, margin)
-                            .padding(.bottom, 10)
+                            .padding(.bottom, 26)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                     if filtered.isEmpty && !canAddGame {
@@ -575,12 +575,6 @@ struct StrataSwitchboard: View {
                 .contextMenu {
                     appOptions(app, perform: { action in action() })
                 }
-            Text(customization.name(app))
-                .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .frame(width: iconSide + 8)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("switchboard.gameTile." + key)
