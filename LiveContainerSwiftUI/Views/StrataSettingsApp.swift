@@ -110,106 +110,173 @@ struct StrataSettingsApp: View {
         }
     }
 
-    @State private var selectedID: String? = "jit"
-    @State private var controllerFocus = "sidebar"
+    @State private var selectedID: String? = "language"
+    @State private var selectedSection = "General"
+    @State private var controllerFocus = "dashboard"
     @State private var showingDetail = false
 
     var body: some View {
         GeometryReader { geometry in
             ZStack {
                 StrataSettingsBlueBackdrop()
-                Group {
-                if geometry.size.height >= geometry.size.width {
-                    if showingDetail {
-                        VStack(spacing: 0) {
-                            HStack {
-                                Button {
-                                    showingDetail = false
-                                    controllerFocus = "sidebar"
-                                } label: { Label("Settings", systemImage: "chevron.left") }
-                                Spacer()
-                                Button("Done", action: close)
+                if showingDetail, let selectedID, entries.contains(where: { $0.id == selectedID }) {
+                    VStack(spacing: 0) {
+                        HStack(spacing: 12) {
+                            Button {
+                                showingDetail = false
+                                controllerFocus = "dashboard"
+                            } label: {
+                                Label("Settings", systemImage: "chevron.left")
+                                    .font(.system(size: 15, weight: .semibold))
                             }
-                            .padding(.horizontal, 16).padding(.vertical, 10)
-                            Divider()
-                            detailPane.frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .buttonStyle(.plain)
+                            Spacer()
+                            Text(entries.first(where: { $0.id == selectedID })?.title ?? "Settings")
+                                .font(.headline)
+                                .lineLimit(1)
+                            Spacer()
+                            Button("Done", action: close)
+                                .font(.system(size: 15, weight: .semibold))
                         }
-                    } else {
-                        sidebar.frame(width: geometry.size.width, height: geometry.size.height)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 12)
+                        .background(.ultraThinMaterial.opacity(0.78))
+                        Divider()
+                        detailPane
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 } else {
-                    HStack(spacing: 0) {
-                        sidebar.frame(width: geometry.size.width * 0.5)
-                        Rectangle().fill(Color.primary.opacity(0.22)).frame(width: 1).padding(.vertical, 18).accessibilityHidden(true)
-                        detailPane.frame(width: max(0, geometry.size.width * 0.5 - 1)).frame(maxHeight: .infinity)
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(controllerFocus == "detail" ? Color.accentColor.opacity(0.9) : Color.clear, lineWidth: 2).padding(3).allowsHitTesting(false))
-                    }
+                    dashboard
                 }
-                }
-                .background(Color.clear)
             }
+            .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .onAppear {
-            if let initialDestination, entries.contains(where: { $0.id == initialDestination }) { selectedID = initialDestination; showingDetail = true }
+            if let initialDestination, let entry = entries.first(where: { $0.id == initialDestination }) {
+                selectedID = initialDestination
+                selectedSection = entry.section
+                showingDetail = true
+            }
             bindSettingsController()
         }
         .onDisappear { settingsController.stop() }
-        .environment(\.locale, Locale(identifier: strataLanguage))
-        .environment(\.colorScheme, .light)
+        .environment(\\.locale, Locale(identifier: strataLanguage))
+        .environment(\\.colorScheme, .light)
         .preferredColorScheme(.light)
         .background(LiveBoardOrientationLock(mask: .landscape, active: true))
         .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
     }
 
-    private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private var dashboard: some View {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                StrataSettingsIcon.image.resizable().frame(width: 42, height: 42).clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                StrataSettingsIcon.image.resizable()
+                    .frame(width: 42, height: 42)
+                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Settings").font(.title3.weight(.bold))
-                    Text("ZN’s Library · " + StrataVersion.display).font(.caption).foregroundStyle(.secondary)
+                    Text("Settings").font(.title2.weight(.bold))
+                    Text("ZN’s Library · " + StrataVersion.display)
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 0)
-                Button { close() } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).frame(width: 32, height: 32) }
-                    .buttonStyle(.bordered).accessibilityLabel("Done").accessibilityIdentifier("settings.done")
-            }.padding(.horizontal, 16)
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search settings", text: $query).autocapitalization(.none).disableAutocorrection(true).submitLabel(.search).accessibilityIdentifier("settings.search")
+                Spacer()
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("Search settings", text: $query)
+                        .autocapitalization(.none)
+                        .disableAutocorrection(true)
+                        .submitLabel(.search)
+                        .accessibilityIdentifier("settings.search")
+                        .frame(maxWidth: 250)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 9)
+                .background(.ultraThinMaterial.opacity(0.82), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                Button { close() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .frame(width: 34, height: 34)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Done")
+                .accessibilityIdentifier("settings.done")
             }
-            .padding(10).background(.ultraThinMaterial.opacity(0.82), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, 14)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    ForEach(sectionNames, id: \.self) { section in
-                        let rows = matches.filter { $0.section == section }
-                        if !rows.isEmpty {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(section.uppercased()).font(.caption2.weight(.bold)).tracking(0.9).foregroundStyle(.secondary).padding(.horizontal, 12)
-                                ForEach(rows) { entry in sidebarRow(entry) }
-                            }
-                        }
+            .padding(.horizontal, 22)
+            .padding(.top, 16)
+
+            HStack(spacing: 10) {
+                ForEach(sectionNames, id: \\.self) { section in
+                    let active = selectedSection == section
+                    Button {
+                        selectedSection = section
+                        query = ""
+                        controllerFocus = "dashboard"
+                    } label: {
+                        Text(section)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(active ? Color.white : Color.primary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(active ? Color(red: 0.09, green: 0.29, blue: 0.52) : Color.white.opacity(0.58), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
-                    if matches.isEmpty { Text("No settings match “\(query)”.").font(.subheadline).foregroundStyle(.secondary).padding(12) }
-                }.padding(.horizontal, 10).padding(.vertical, 6)
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("settings.category." + section.lowercased())
+                }
             }
-        }.padding(.vertical, 16)
-            .background(.ultraThinMaterial.opacity(0.82))
+            .padding(.horizontal, 22)
+
+            ScrollView {
+                LazyVStack(spacing: 8) {
+                    ForEach(matches.filter { query.isEmpty ? $0.section == selectedSection : true }) { entry in
+                        dashboardRow(entry)
+                    }
+                    if matches.filter({ query.isEmpty ? $0.section == selectedSection : true }).isEmpty {
+                        Text(query.isEmpty ? "No settings in this category." : "No settings match “\\(query)”.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity).padding(28)
+                    }
+                }
+                .padding(.horizontal, 22)
+                .padding(.top, 4)
+                .padding(.bottom, 18)
+            }
+        }
+        .padding(.bottom, 8)
     }
 
     private var sectionNames: [String] { ["General", "Gaming", "System", "About"] }
 
-    private func sidebarRow(_ entry: Entry) -> some View {
-        let selected = selectedID == entry.id
-        return Button { selectedID = entry.id; showingDetail = true; controllerFocus = "detail" } label: {
-            HStack(spacing: 11) {
-                Image(systemName: entry.symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(entry.tint).frame(width: 24)
-                Text(entry.title).font(.system(size: 14, weight: .bold)).foregroundStyle(.primary)
-                Spacer(minLength: 0)
-                if selected { Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.secondary) }
+    private func dashboardRow(_ entry: Entry) -> some View {
+        Button {
+            selectedID = entry.id
+            selectedSection = entry.section
+            showingDetail = true
+            controllerFocus = "detail"
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: entry.symbol)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(entry.tint)
+                    .frame(width: 42, height: 42)
+                    .background(entry.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(entry.title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.primary)
+                    Text(entry.section)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 11).padding(.vertical, 8)
-            .background(selected ? Color.accentColor.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityIdentifier("settings.row." + entry.id)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(.ultraThinMaterial.opacity(0.76), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings.row." + entry.id)
     }
 
     private var detailPane: some View {
@@ -217,42 +284,15 @@ struct StrataSettingsApp: View {
             if let selectedID,
                ["storage", "runtime", "framegen"].contains(selectedID),
                entries.contains(where: { $0.id == selectedID }) {
-                // These screens contain nested NavigationLinks (storage details,
-                // runtime guests/diagnostics/files, and per-app frame-gen settings).
-                // Give them their own stack while keeping the Settings sidebar intact.
+                // Preserve nested navigation for settings screens that contain NavigationLinks.
                 NavigationView {
                     destination(selectedID).id(selectedID)
                 }
                 .navigationViewStyle(StackNavigationViewStyle())
             } else {
-                VStack(spacing: 0) {
-                    HStack(spacing: 10) {
-                        if let entry = entries.first(where: { $0.id == selectedID }) {
-                            Image(systemName: entry.symbol).foregroundStyle(entry.tint)
-                            Text(entry.title).font(.title2.weight(.bold))
-                        } else {
-                            Text("Settings").font(.title2.weight(.bold))
-                        }
-                        Spacer()
-                    }
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 18)
-                    Divider()
-                    Group {
-                        if let selectedID, entries.contains(where: { $0.id == selectedID }) {
-                            destination(selectedID).id(selectedID)
-                        } else {
-                            VStack(spacing: 12) {
-                                StrataSettingsIcon.image.resizable().frame(width: 68, height: 68)
-                                Text("Choose a setting").font(.title3.weight(.semibold))
-                                Text("Select a category from the left sidebar.").foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        }
-                    }
+                destination(selectedID ?? "")
+                    .id(selectedID ?? "settings")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .background(.ultraThinMaterial.opacity(0.78))
             }
         }
         .strataTransparentScrollBackground()
