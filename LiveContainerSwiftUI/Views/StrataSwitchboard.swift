@@ -645,18 +645,9 @@ struct StrataSwitchboard: View {
         let isSelected = selected.map(liveBoardAppKey) == key
         let radius = tile * 0.035
 
-        // The title must stay outside the context-menu source view.
-        // Otherwise UIKit lifts the title together with the artwork, causing
-        // the duplicated title to overlap STRATA during a long press.
+        // App names are shown only in the Bottom App Info Panel.
+        // Keep the artwork row label-free to avoid duplicate titles beneath icons.
         return VStack(spacing: 8) {
-            Text(customization.name(app))
-                .font(.system(size: max(15, tile * 0.075), weight: .bold))
-                .foregroundStyle(foreground)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(width: tile + 10)
-                .opacity(isSelected ? 1 : 0)
-
             // Use mutually exclusive tap/hold recognition so a long press
             // opens options without also firing the launch action.
             Button {} label: {
