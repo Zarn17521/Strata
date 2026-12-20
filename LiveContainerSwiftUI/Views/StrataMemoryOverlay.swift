@@ -6,13 +6,21 @@ import UIKit
 /// Rows come from per-process samples written by StrataStartMemoryOverlaySampler.
 @MainActor final class StrataMemoryOverlay {
     static let shared = StrataMemoryOverlay()
-    static let key = "ZNHUDEnabled"
+    static let key = "StrataMemoryOverlay"
     private var windows: [String: UIWindow] = [:]
 
     /// Install an overlay in each active Strata scene. The library and hosted
     /// game can use different scenes, so selecting the first scene is unreliable.
     func apply() {
-        guard LCUtils.appGroupUserDefault.bool(forKey: Self.key) else {
+        let inGame: Bool
+        if #available(iOS 16.0, *) {
+            inGame = MultitaskDockManager.immersiveOrientationActive
+        } else {
+            inGame = false
+        }
+        // The floating memory panel belongs to the immersive guest only.
+        // Never create a host overlay over the Library, Settings, or launcher.
+        guard LCUtils.appGroupUserDefault.bool(forKey: Self.key), inGame else {
             windows.values.forEach { $0.isHidden = true }
             windows.removeAll()
             return
@@ -211,15 +219,18 @@ struct StrataMemoryOverlayView: View {
             providerLimitBytes = nil
         }
 
-        // The guest report distinguishes a real heap mapping from a requested quota.
-        let guestFile = root.appendingPathComponent("Library/StrataDiagnostics/guest-memory.json")
-        if let data = try? Data(contentsOf: guestFile),
+        // Mapping is reported by the Host runtime lifecycle record, not the
+        // Guest process heartbeat. A requested quota alone is never shown as mapped.
+        let runtimeFile = root.appendingPathComponent("Library/StrataDiagnostics/donor-runtime-status.json")
+        if let data = try? Data(contentsOf: runtimeFile),
            let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let sampledAt = (value["sampledAt"] as? NSNumber)?.doubleValue,
-           now >= sampledAt && now - sampledAt <= 35,
-           (value["regionMapped"] as? Bool) == true {
-            guestMappedBytes = (value["guestHeapBackingBytes"] as? NSNumber)?.uint64Value
-                ?? (value["mappedBytes"] as? NSNumber)?.uint64Value
+           let timestamp = (value["timestamp"] as? NSNumber)?.doubleValue,
+           now >= timestamp && now - timestamp <= 35 {
+            let heapAttached = (value["guestHeapBackingAttached"] as? Bool) == true
+            let regionAttached = (value["regionMapped"] as? Bool) == true
+            guestMappedBytes = heapAttached
+                ? ((value["guestHeapBackingBytes"] as? NSNumber)?.uint64Value ?? (value["mappedBytes"] as? NSNumber)?.uint64Value)
+                : (regionAttached ? (value["mappedBytes"] as? NSNumber)?.uint64Value : nil)
         } else {
             guestMappedBytes = nil
         }
@@ -268,13 +279,6 @@ struct StrataMemoryOverlayView: View {
                 byPID[pid] = StrataMemorySample(
                     pid: pid, role: "guest", name: guestName,
                     footprint: guestFootprint, footprintLabel: "guest used",
-                    available: available
-                )
-            } else if let processFootprint {
-                // Show process footprint without labeling it as Guest-only memory.
-                byPID[pid] = StrataMemorySample(
-                    pid: pid, role: "guest", name: guestName,
-                    footprint: processFootprint, footprintLabel: "process used",
                     available: available
                 )
             } else if byPID[pid] == nil {
