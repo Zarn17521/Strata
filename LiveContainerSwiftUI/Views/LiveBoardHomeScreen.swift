@@ -1125,7 +1125,7 @@ struct LiveBoardHomeScreen: View {
     private func categoryAppInfoPanel(_ app: LCAppModel) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                Image("AppIcon")
+                Image("ZNLibraryLogo")
                     .resizable()
                     .scaledToFit()
                     .padding(4)
