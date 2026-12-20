@@ -57,7 +57,7 @@ struct StrataSwitchboard: View {
     @AppStorage(LiveBoardSharedCategories.enabledKey, store: LCUtils.appGroupUserDefault) private var universalCategories = true
     @AppStorage("LiveBoardConsoleSounds", store: LCUtils.appGroupUserDefault) private var sounds = true
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
-    @AppStorage("StrataSwitchboardAMOLEDDark", store: LCUtils.appGroupUserDefault) private var darkMode = false
+    private let darkMode = false
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var jitProvider = JITEnablerType.BuiltIn.rawValue
     @AppStorage("StrataFrameGenApps", store: LCUtils.appGroupUserDefault) private var frameGenSettings = "{}"
@@ -323,8 +323,7 @@ struct StrataSwitchboard: View {
             else if key == addGameKey { gridPage = max(0, (filtered.count - 1) / 8) }
         }
         .onAppear {
-            // Permanently retire the legacy AMOLED dark-mode preference.
-            if darkMode { darkMode = false }
+            // The launcher now uses the permanent light appearance.
             if presentation != "Switchboard" { presentation = "Switchboard" }
             visible = true
             if !busy && phase == .active { artwork.resumeDecoding() }
