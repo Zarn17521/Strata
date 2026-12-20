@@ -57,25 +57,25 @@ struct StrataSettingsApp: View {
         [
             Entry(id: "language", title: "Language", symbol: "globe", tint: .blue, section: "General", keywords: "language english burmese မြန်မာ") { AnyView(languageDetail) },
             Entry(id: "multitasking", title: "Multitasking", symbol: "rectangle.stack.fill", tint: .indigo, section: "General", keywords: "multitasking keep running seamless switching resume close") { AnyView(multitaskingDetail) },
-            Entry(id: "jit", title: "JIT", symbol: "bolt.fill", tint: .yellow, section: "Performance", keywords: "jit enabler stikjit debugger script universal localdevvpn pairing") { AnyView(LiveBoardJITSetup()) },
-            Entry(id: "memory", title: "Memory & Signing", symbol: "memorychip", tint: .green, section: "Performance", keywords: "ram memory limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
-            Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Performance", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
-            Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "System", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
-            Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "Library", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
-            Entry(id: "sounds", title: "Navigation Sounds", symbol: "speaker.wave.2.fill", tint: .pink, section: "Interface", keywords: "classic soft arcade selection confirm back preview sound effects") { AnyView(StrataNavigationSoundSettings()) },
-            Entry(id: "categories", title: "Category Settings", symbol: "square.grid.2x2.fill", tint: .orange, section: "Interface", keywords: "custom category game app rename edit install assign") { AnyView(LiveBoardCategorySettings(apps: allApps)) },
-            Entry(id: "controller", title: "Bluetooth Controller Setting", symbol: "gamecontroller.fill", tint: .blue, section: "Interface", keywords: "controller bluetooth gamepad ABXY triangle square circle mapping") { AnyView(LiveBoardControllerMappingSettings()) },
-            Entry(id: "znhud", title: "ZN HUD", symbol: "rectangle.dashed", tint: .green, section: "Interface", keywords: "floating guest game FPS RAM donor status draggable overlay") { AnyView(StrataHUDSettingsView()) },
-            Entry(id: "steamgriddb", title: "SteamGridDB", symbol: "square.stack.3d.up", tint: .indigo, section: "Interface", keywords: "artwork covers backgrounds api key automatic search steam grid") { AnyView(StrataSteamGridDBKeySettings()) },
+            Entry(id: "jit", title: "JIT Settings", symbol: "bolt.fill", tint: .yellow, section: "System", keywords: "jit enabler stikjit debugger script universal localdevvpn pairing") { AnyView(LiveBoardJITSetup()) },
+            Entry(id: "memory", title: "Memory & Signing", symbol: "memorychip", tint: .green, section: "System", keywords: "ram memory donor provider signing limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
+            Entry(id: "gameoptimization", title: "Game Optimization", symbol: "speedometer", tint: .green, section: "Gaming", keywords: "gaming profile ram cache cleanup thermal stable") { AnyView(ZNGameOptimizationSettings()) },
+            Entry(id: "framegen", title: "Frame Generation", symbol: "square.3.layers.3d", tint: .purple, section: "Gaming", keywords: "fps frame generation metal 120hz") { AnyView(StrataFrameGenSettings(apps: sharedModel.apps)) },
+            Entry(id: "storage", title: "Storage", symbol: "internaldrive", tint: .gray, section: "System", keywords: "storage space size cache data") { AnyView(LCStorageManagementView()) },
+            Entry(id: "sounds", title: "Navigation Sounds", symbol: "speaker.wave.2.fill", tint: .pink, section: "General", keywords: "classic soft arcade selection confirm back preview sound effects") { AnyView(StrataNavigationSoundSettings()) },
+            Entry(id: "categories", title: "Category Settings", symbol: "square.grid.2x2.fill", tint: .orange, section: "Gaming", keywords: "custom category game app rename edit install assign") { AnyView(LiveBoardCategorySettings(apps: allApps)) },
+            Entry(id: "controller", title: "Controller Settings", symbol: "gamecontroller.fill", tint: .blue, section: "Gaming", keywords: "controller bluetooth gamepad ABXY triangle square circle mapping") { AnyView(LiveBoardControllerMappingSettings()) },
+            Entry(id: "znhud", title: "ZN HUD", symbol: "rectangle.dashed", tint: .green, section: "Gaming", keywords: "floating guest game FPS RAM donor status draggable overlay") { AnyView(StrataHUDSettingsView()) },
+            Entry(id: "steamgriddb", title: "SteamGridDB", symbol: "square.stack.3d.up", tint: .indigo, section: "Gaming", keywords: "artwork covers backgrounds api key automatic search steam grid") { AnyView(StrataSteamGridDBKeySettings()) },
 
-            Entry(id: "extensions", title: "App Extensions", symbol: "puzzlepiece.extension", tint: .teal, section: "Apps", keywords: "extensions share widgets plugins helper") { AnyView(StrataExtensionsView(apps: sharedModel.apps)) },
-            Entry(id: "sources", title: "Sources", symbol: "books.vertical", tint: .orange, section: "Apps", keywords: "sources repositories install altstore") { AnyView(LCSourcesView()) },
-            Entry(id: "tweaks", title: "Tweaks", symbol: "wrench.and.screwdriver", tint: .pink, section: "Apps", keywords: "tweaks dylib inject") { AnyView(LCTweaksView()) },
-            Entry(id: "libraryrepair", title: "Library Repair", symbol: "cross.case", tint: .orange, section: "Library", keywords: "repair scan damaged broken apps orphan data library integrity") { AnyView(StrataLibraryRepairView()) },
+            Entry(id: "extensions", title: "App Extensions", symbol: "puzzlepiece.extension", tint: .teal, section: "System", keywords: "extensions share widgets plugins helper") { AnyView(StrataExtensionsView(apps: sharedModel.apps)) },
+            Entry(id: "sources", title: "Sources", symbol: "books.vertical", tint: .orange, section: "System", keywords: "sources repositories install altstore") { AnyView(LCSourcesView()) },
+            Entry(id: "tweaks", title: "Tweaks", symbol: "wrench.and.screwdriver", tint: .pink, section: "System", keywords: "tweaks dylib inject") { AnyView(LCTweaksView()) },
+            Entry(id: "libraryrepair", title: "Library Repair", symbol: "cross.case", tint: .orange, section: "System", keywords: "repair scan damaged broken apps orphan data library integrity") { AnyView(StrataLibraryRepairView()) },
             Entry(id: "runtime", title: "Runtime Manager", symbol: "shippingbox.fill", tint: .brown, section: "System", keywords: "runtime guests files backups restore containers hostjit") { if #available(iOS 16.0, *) { return AnyView(runtimeCenter) } else { return AnyView(Text("Requires iOS 16 or later.")) } },
             Entry(id: "refresh", title: "Refresh", symbol: "arrow.triangle.2.circlepath", tint: .cyan, section: "System", keywords: "refresh sidestore expiry certificate vpn shortcut automation") { AnyView(StrataAutoRefreshSettings()) },
             Entry(id: "identity", title: "Signing Identity", symbol: "signature", tint: .mint, section: "System", keywords: "signing identity certificate localsigner keychain") { if #available(iOS 16.0, *) { return AnyView(StrataIdentitySettings()) } else { return AnyView(Text("Requires iOS 16 or later.")) } },
-            Entry(id: "advanced", title: "Advanced", symbol: "gearshape.2", tint: .gray, section: "System", keywords: "advanced appearance silent switching hidden apps signing compatibility developer options") { AnyView(StrataAdvancedSettingsView()) },
+            Entry(id: "advanced", title: "Advanced", symbol: "gearshape.2", tint: .gray, section: "General", keywords: "advanced appearance silent switching hidden apps signing compatibility developer options") { AnyView(StrataAdvancedSettingsView()) },
             Entry(id: "about", title: "About ZN", symbol: "info.circle", tint: .blue, section: "About", keywords: "about version credits github") { AnyView(StrataAboutView()) },
         ]
     }
@@ -165,7 +165,7 @@ struct StrataSettingsApp: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Search settings", text: $query).autocapitalization(.none).disableAutocorrection(true).submitLabel(.search).accessibilityIdentifier("settings.search")
             }
-            .padding(10).background(Color(UIColor.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, 14)
+            .padding(10).background(.ultraThinMaterial.opacity(0.82), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, 14)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     ForEach(sectionNames, id: \.self) { section in
@@ -184,7 +184,7 @@ struct StrataSettingsApp: View {
             .background(.ultraThinMaterial.opacity(0.82))
     }
 
-    private var sectionNames: [String] { ["General", "Interface", "Apps", "Library", "Performance", "System", "About"] }
+    private var sectionNames: [String] { ["General", "Gaming", "System", "About"] }
 
     private func sidebarRow(_ entry: Entry) -> some View {
         let selected = selectedID == entry.id
@@ -195,7 +195,7 @@ struct StrataSettingsApp: View {
                 Spacer(minLength: 0)
                 if selected { Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.secondary) }
             }
-            .padding(.horizontal, 11).padding(.vertical, 10)
+            .padding(.horizontal, 11).padding(.vertical, 8)
             .background(selected ? Color.accentColor.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityIdentifier("settings.row." + entry.id)
     }
