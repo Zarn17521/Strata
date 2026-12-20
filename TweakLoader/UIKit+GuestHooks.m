@@ -16,6 +16,7 @@ static uint64_t ZNGuestPresentedFrames = 0;
 static IMP ZNGuestOriginalNextDrawable = NULL;
 static char ZNGuestHUDLabelKey;
 static char ZNGuestHUDDragHandlerKey;
+static char ZNGuestHUDExpandedKey;
 static uint64_t ZNGuestPreviousFrames = 0;
 static CFTimeInterval ZNGuestPreviousSample = 0;
 
@@ -57,14 +58,25 @@ static NSString *ZNGuestMB(uint64_t bytes) {
     return [NSString stringWithFormat:@"%.0f MB", (double)bytes / (1024.0 * 1024.0)];
 }
 
+static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label);
+
 @interface ZNGuestHUDDragHandler : NSObject
 @property (nonatomic, weak) UIWindow *window;
 @property (nonatomic, weak) UILabel *label;
 @property (nonatomic) CGRect startFrame;
 - (void)handlePan:(UIPanGestureRecognizer *)gesture;
+- (void)handleTap:(UITapGestureRecognizer *)gesture;
 @end
 
 @implementation ZNGuestHUDDragHandler
+- (void)handleTap:(UITapGestureRecognizer *)gesture {
+    UIWindow *window = self.window;
+    UILabel *label = self.label;
+    if (!window || !label || gesture.state != UIGestureRecognizerStateEnded) return;
+    BOOL expanded = [objc_getAssociatedObject(window, &ZNGuestHUDExpandedKey) boolValue];
+    objc_setAssociatedObject(window, &ZNGuestHUDExpandedKey, @(!expanded), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    ZNGuestRefreshHUD(window, label);
+}
 - (void)handlePan:(UIPanGestureRecognizer *)gesture {
     UIWindow *window = self.window;
     UILabel *label = self.label;
@@ -153,11 +165,14 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
             (availableBytes < 768ull * 1024ull * 1024ull ? @"WARNING" : @"NORMAL");
     }
 
-    label.text = [NSString stringWithFormat:
+    NSString *expandedText = [NSString stringWithFormat:
         @"Donor Status      %@\nProvider Limit     %@\nGame Mapped       %@\nGame RAM Used     %@\nDonor Dirty       %@\nAvailable RAM     %@\nMemory Pressure   %@",
         donorStatus, providerLimit, gameMapped, gameRAMUsed, donorDirty, availableRAM, pressure];
+    BOOL expanded = [objc_getAssociatedObject(window, &ZNGuestHUDExpandedKey) boolValue];
+    label.numberOfLines = expanded ? 7 : 2;
+    label.text = expanded ? expandedText : [NSString stringWithFormat:@"Donor Status = %@\nAvailable RAM = %@", donorStatus, availableRAM];
     CGRect frame = label.frame;
-    frame.size = CGSizeMake(252, 112);
+    frame.size = CGSizeMake(252, expanded ? 112 : 38);
     frame.origin.x = MIN(MAX(0, frame.origin.x), MAX(0, window.bounds.size.width - frame.size.width));
     frame.origin.y = MIN(MAX(0, frame.origin.y), MAX(0, window.bounds.size.height - frame.size.height));
     label.frame = frame;
@@ -185,8 +200,8 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
         CGFloat x = [defaults objectForKey:@"ZNHUDOffsetX"] ? [defaults doubleForKey:@"ZNHUDOffsetX"] : 12;
         CGFloat y = [defaults objectForKey:@"ZNHUDOffsetY"] ? [defaults doubleForKey:@"ZNHUDOffsetY"] : 54;
         label = [[UILabel alloc] initWithFrame:CGRectMake(x, y, 252, 112)];
-        label.numberOfLines = 7;
-        label.font = [UIFont monospacedDigitSystemFontOfSize:10 weight:UIFontWeightSemibold];
+        label.numberOfLines = 2;
+        label.font = [UIFont monospacedDigitSystemFontOfSize:10 weight:UIFontWeightBold];
         label.textColor = UIColor.whiteColor;
         label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.58];
         label.layer.cornerRadius = 10;
@@ -201,7 +216,11 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
         dragHandler.window = window;
         dragHandler.label = label;
         UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:dragHandler action:@selector(handlePan:)];
+        pan.minimumNumberOfTouches = 1;
         [label addGestureRecognizer:pan];
+        UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:dragHandler action:@selector(handleTap:)];
+        [label addGestureRecognizer:tap];
+        objc_setAssociatedObject(window, &ZNGuestHUDExpandedKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(window, &ZNGuestHUDDragHandlerKey, dragHandler, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [window addSubview:label];
         objc_setAssociatedObject(window, &ZNGuestHUDLabelKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
