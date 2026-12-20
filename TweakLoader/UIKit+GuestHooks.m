@@ -183,7 +183,15 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     label.minimumScaleFactor = 0.70;
     label.baselineAdjustment = UIBaselineAdjustmentAlignCenters;
     label.lineBreakMode = NSLineBreakByTruncatingTail;
-    label.text = expanded ? expandedText : [NSString stringWithFormat:@"Donor Status = %@\nAvailable RAM = %@", donorStatus, availableRAM];
+    NSString *displayText = expanded ? expandedText : [NSString stringWithFormat:@"Donor Status = %@\nAvailable RAM = %@", donorStatus, availableRAM];
+    NSMutableAttributedString *styledText = [[NSMutableAttributedString alloc] initWithString:displayText
+        attributes:@{ NSFontAttributeName: label.font, NSForegroundColorAttributeName: UIColor.whiteColor }];
+    NSRange statusRange = [displayText rangeOfString:donorStatus];
+    if (statusRange.location != NSNotFound) {
+        UIColor *statusColor = donorConnected ? UIColor.systemGreenColor : UIColor.systemRedColor;
+        [styledText addAttribute:NSForegroundColorAttributeName value:statusColor range:statusRange];
+    }
+    label.attributedText = styledText;
     CGRect frame = panel ? panel.frame : label.frame;
     CGFloat panelWidth = MIN(286.0, MAX(160.0, window.bounds.size.width - 24.0));
     frame.size = CGSizeMake(panelWidth, expanded ? 132.0 : 46.0);
