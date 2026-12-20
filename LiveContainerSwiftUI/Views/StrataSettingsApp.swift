@@ -3,6 +3,11 @@ import UniformTypeIdentifiers
 
 // Shared liquid-glass treatment for the Settings dashboard surfaces.
 private extension View {
+    @ViewBuilder
+    func strataDetailHeaderGlass<S: Shape>(in shape: S, enabled: Bool) -> some View {
+        if enabled { self.strataLiquidGlass(in: shape) } else { self }
+    }
+
     func strataLiquidGlass<S: Shape>(in shape: S) -> some View {
         self
             .background(.ultraThinMaterial, in: shape)
@@ -163,7 +168,7 @@ struct StrataSettingsApp: View {
                         }
                         .padding(.horizontal, 22)
                         .padding(.vertical, 12)
-                        .strataLiquidGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .strataDetailHeaderGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous), enabled: selectedID == "storage")
                         Divider().overlay(Color.white.opacity(0.42))
                         detailPane
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -205,7 +210,7 @@ struct StrataSettingsApp: View {
                 }
                 Spacer()
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    Image(systemName: "magnifyingglass").foregroundStyle(Color.black)
                     TextField("Search settings", text: $query)
                         .autocapitalization(.none)
                         .disableAutocorrection(true)
@@ -310,7 +315,7 @@ struct StrataSettingsApp: View {
     private var detailPane: some View {
         Group {
             if let selectedID,
-               ["storage", "runtime", "framegen"].contains(selectedID),
+               ["storage", "runtime", "framegen", "jit"].contains(selectedID),
                entries.contains(where: { $0.id == selectedID }) {
                 // Preserve nested navigation for settings screens that contain NavigationLinks.
                 NavigationView {

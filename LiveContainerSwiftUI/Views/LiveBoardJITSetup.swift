@@ -2,7 +2,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct LiveBoardJITSetup: View {
-    @Environment(\.dismiss) private var dismiss
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var provider = JITEnablerType.BuiltIn.rawValue
     @AppStorage("StrataJITDeviceAddress", store: LCUtils.appGroupUserDefault) private var deviceAddress = "10.7.0.1"
     @AppStorage("StrataJITRemotePairPort", store: LCUtils.appGroupUserDefault) private var remotePairPort = "49152"
@@ -10,8 +9,7 @@ struct LiveBoardJITSetup: View {
     @State private var importing = false
     @State private var hasPairing = FileManager.default.fileExists(atPath: LiveBoardBuiltInJIT.pairingURL.path)
     var body: some View {
-        NavigationView {
-            Form {
+        Form {
                 Section("JIT method") {
                     Picker("Enable JIT using", selection: $provider) {
                         ForEach(JITEnablerType.allCases) { Text($0.displayName).tag($0.rawValue) }
@@ -64,8 +62,8 @@ struct LiveBoardJITSetup: View {
                 }
                 if provider != JITEnablerType.BuiltIn.rawValue && !session.message.isEmpty { Section { Text(session.message) } }
                 Section { NavigationLink("JIT-less setup and diagnostics") { LCJITLessDiagnoseView() } }
-            }.navigationTitle("JIT setup")
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            }
+                .navigationBarHidden(true)
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
                     do {
                         let url = try result.get()
@@ -74,7 +72,6 @@ struct LiveBoardJITSetup: View {
                         session.message = "Pairing file imported. Connect LocalDevVPN, then launch an app with JIT."
                     } catch { session.message = error.localizedDescription }
                 }
-        }.navigationViewStyle(.stack)
     }
     private func perform(_ operation: String) { session.start(operation) }
 }

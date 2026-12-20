@@ -243,13 +243,13 @@ struct StrataSwitchboard: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .font(.system(size: 9, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.black)
                     }
                 }
                 .padding(.horizontal, 11).padding(.vertical, 9)
                 .frame(width: 224, alignment: .leading)
-                .background(.ultraThinMaterial.opacity(0.94), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
+                .background(Color.white.opacity(0.97), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.black.opacity(0.14), lineWidth: 1))
                 .shadow(color: .black.opacity(0.24), radius: 12, y: 6)
                 .offset(y: 48)
                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -372,7 +372,7 @@ struct StrataSwitchboard: View {
                     libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2, portrait: portrait)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .layoutPriority(0)
-                    if let app = selected {
+                    if selectionHighlightVisible, let app = selected {
                         selectedAppInfoPanel(app)
                             .fixedSize(horizontal: false, vertical: true)
                             .layoutPriority(2)
@@ -679,7 +679,7 @@ struct StrataSwitchboard: View {
                 }
                 .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isSelected)
                 .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .onTapGesture {
+                .onTapGesture(count: 2) {
                     guard !busy else { return }
                     playHaptic(.light)
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
@@ -688,7 +688,7 @@ struct StrataSwitchboard: View {
                 }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(customization.name(app))
-                .accessibilityHint("Tap to select. Use Play to launch.")
+                .accessibilityHint("Double-tap to select this app.")
                 .accessibilityAction { selectTile(key) }
                 .contextMenu {
                     appOptions(app, perform: { action in action() })
@@ -699,50 +699,20 @@ struct StrataSwitchboard: View {
     }
 
     private func selectedAppInfoPanel(_ app: LCAppModel) -> some View {
-        HStack(spacing: 12) {
-            // Reuse the exact artwork source shown on the Home Screen tile,
-            // including user-selected/custom cover changes.
-            Image("ZNLibraryLogo")
-                .resizable()
-                .scaledToFit()
-                .padding(4)
-                .frame(width: 48, height: 48)
-                .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(customization.name(app))
-                    .font(.system(size: 15, weight: .semibold))
-                    .lineLimit(1)
-                Text("Version \(app.version)")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.68))
-                Text(app.bundleIdentifier)
-                    .font(.system(size: 9, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.52))
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 6)
-            Button {
-                guard !busy else { return }
-                playHaptic(.light)
-                activate(app)
-            } label: {
-                Label("Play", systemImage: "play.fill")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color(red: 0.02, green: 0.30, blue: 0.52))
-                    .frame(minWidth: 116, minHeight: 42)
-                    .background(Color.white, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.95), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.16), radius: 5, y: 2)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("switchboard.selectedAppPlay")
+        VStack(alignment: .leading, spacing: 4) {
+            Text(customization.name(app))
+                .font(.system(size: 16, weight: .semibold))
+                .lineLimit(1)
+            Text("Version \\(app.version)")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.72))
+                .lineLimit(1)
         }
-        .padding(.horizontal, 13)
+        .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.ultraThinMaterial.opacity(0.72), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
+        .background(.ultraThinMaterial.opacity(0.72), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
         .accessibilityIdentifier("switchboard.selectedAppInfo")
     }
 
@@ -796,12 +766,12 @@ struct StrataSwitchboard: View {
             .buttonStyle(.plain)
             .accessibilityLabel(customization.name(app))
             .accessibilityIdentifier("switchboard.tile." + key)
-            .onTapGesture {
+            .onTapGesture(count: 2) {
                 guard !busy else { return }
                 playHaptic(.light)
                 selectTile(key)
             }
-            .accessibilityHint("Tap to select this app. Use Play to launch.")
+            .accessibilityHint("Double-tap to select this app. Long-press for options.")
             .contextMenu {
                 appOptions(app, perform: { action in action() })
             }

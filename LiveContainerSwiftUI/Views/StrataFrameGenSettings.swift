@@ -32,7 +32,8 @@ struct StrataFrameGenSettings: View {
             }
             Section { Link("MetalFG — upstream project", destination: URL(string: "https://github.com/dnullptr/MetalFG")!) }
         }
-        .navigationTitle(selected?.displayName ?? "Frame Generation").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(selected?.displayName ?? "").navigationBarTitleDisplayMode(.inline)
+        .navigationBarHidden(selected == nil)
         .task {
             while !Task.isCancelled {
                 if let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: LCSharedUtils.appGroupID() ?? ""),

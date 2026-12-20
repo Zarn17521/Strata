@@ -4,11 +4,10 @@ import Intents
 
 @objc class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        if #available(iOS 16.0, *),
-           (MultitaskDockManager.immersiveOrientationActive || MultitaskDockManager.shared.hasRunningGuestWindows) {
-            return .allButUpsideDown
+        if #available(iOS 16.0, *), MultitaskDockManager.shared.hasRunningGuestWindows {
+            // Guest windows rotate independently; keep the host Home Screen and Settings in Landscape.
+            return .landscape
         }
-        // The Library Home Screen and Settings remain Landscape-locked.
         return .landscape
     }
 
