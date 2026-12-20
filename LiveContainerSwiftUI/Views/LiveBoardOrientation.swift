@@ -6,7 +6,7 @@ import UIKit
     static var owner: UUID?
     // Global guest orientation selected in the Strata dock. Applied whenever
     // any LiveContainer app is handed the shared window, not only NxNative.
-    static var guestMask: UIInterfaceOrientationMask = .allButUpsideDown
+    static var guestMask: UIInterfaceOrientationMask = .landscape
     // Invalidate queued orientation requests when ownership or target changes.
     static var handoffGeneration: UInt64 = 0
     private static var requestGeneration: UInt64 = 0
@@ -25,7 +25,7 @@ import UIKit
         default: guestMask = .allButUpsideDown
         }
         handoffGeneration &+= 1
-        // Auto follows the Library's enforced Landscape policy.
+        // Auto allows device rotation while the Multitask guest is active.
         apply(guestMask, window: window)
     }
     static func releaseForGuestLaunch(window: UIWindow?) {
