@@ -1,6 +1,18 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+// Keep Forms transparent where supported without raising the deployment target.
+private extension View {
+    @ViewBuilder
+    func strataTransparentScrollBackground() -> some View {
+        if #available(iOS 16.0, *) {
+            self.scrollContentBackground(.hidden)
+        } else {
+            self
+        }
+    }
+}
+
 /// ZN release version, read from Info.plist. Retain internal build metadata for compatibility.
 enum StrataVersion {
     static var marketing: String { Bundle.main.object(forInfoDictionaryKey: "StrataMarketingVersion") as? String ?? "0.1.0" }
@@ -243,7 +255,7 @@ struct StrataSettingsApp: View {
                 .background(.ultraThinMaterial.opacity(0.78))
             }
         }
-        .scrollContentBackground(.hidden)
+        .strataTransparentScrollBackground()
     }
 
     private var languageDetail: some View {
@@ -255,7 +267,7 @@ struct StrataSettingsApp: View {
                 }.pickerStyle(.segmented).accessibilityIdentifier("settings.language")
             }
         }
-        .scrollContentBackground(.hidden)
+        .strataTransparentScrollBackground()
     }
 
     private var multitaskingDetail: some View {
@@ -266,7 +278,7 @@ struct StrataSettingsApp: View {
                 Toggle(isOn: $resumeAfterSystemClose) { row("Reopen app after iOS closes it", symbol: "arrow.uturn.backward.circle.fill", tint: .green) }
             }
         }
-        .scrollContentBackground(.hidden)
+        .strataTransparentScrollBackground()
     }
 
     @ViewBuilder private func destination(_ id: String) -> some View {
