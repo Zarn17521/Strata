@@ -856,7 +856,10 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         }
     };
     void (^updateSceneClientSettings)(id) = ^void(UIMutableApplicationSceneClientSettings *clientSettings) {
-        clientSettings.interfaceOrientation = UIInterfaceOrientationLandscapeLeft;
+        UIInterfaceOrientation initialOrientation = self.view.window.windowScene.interfaceOrientation;
+        clientSettings.interfaceOrientation = initialOrientation == UIInterfaceOrientationUnknown
+            ? UIInterfaceOrientationPortrait
+            : initialOrientation;
         clientSettings.statusBarStyle = 0;
     };
 
