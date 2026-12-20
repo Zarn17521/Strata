@@ -703,7 +703,7 @@ struct StrataSwitchboard: View {
             Text(customization.name(app))
                 .font(.system(size: 16, weight: .semibold))
                 .lineLimit(1)
-            Text("Version \\(app.version)")
+            Text("Version \(app.version)")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.white.opacity(0.72))
                 .lineLimit(1)
