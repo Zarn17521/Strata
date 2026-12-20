@@ -75,6 +75,20 @@ struct StrataSwitchboard: View {
     private var background: Color { darkMode ? .black : .white }
     private var buttonSurface: Color { darkMode ? Color(white: 0.13) : Color(white: 0.92) }
     private var tilePlaceholder: Color { darkMode ? Color(white: 0.10) : Color(white: 0.95) }
+    private var wiiUAccent: Color { Color(red: 0.02, green: 0.48, blue: 0.78) }
+    private var wiiUSelection: Color { Color(red: 0.18, green: 0.91, blue: 1.0) }
+    private var wiiUWallpaper: some View {
+        ZStack {
+            LinearGradient(colors: darkMode
+                ? [Color(red: 0.015, green: 0.08, blue: 0.19), Color(red: 0.02, green: 0.23, blue: 0.39), Color(red: 0.03, green: 0.36, blue: 0.48)]
+                : [Color(red: 0.035, green: 0.30, blue: 0.58), Color(red: 0.04, green: 0.52, blue: 0.76), Color(red: 0.20, green: 0.72, blue: 0.86)],
+                startPoint: .topLeading, endPoint: .bottomTrailing)
+            Circle().fill(.white.opacity(0.075)).frame(width: 210).offset(x: -145, y: -250)
+            Circle().fill(.white.opacity(0.06)).frame(width: 145).offset(x: 155, y: -110)
+            Circle().fill(.white.opacity(0.065)).frame(width: 280).offset(x: 170, y: 280)
+            Circle().fill(.white.opacity(0.045)).frame(width: 110).offset(x: -150, y: 330)
+        }.ignoresSafeArea()
+    }
     @StateObject private var audio = LiveBoardNavigationAudio()
     private var library: LiveBoardModeLibrary { _ = universalCategories; return LiveBoardSharedCategories.library(libraries, mode: "switchboard") }
     /// Keep the built-in Settings app visible in the App category even when it
@@ -148,7 +162,7 @@ struct StrataSwitchboard: View {
         return AnyView(
             ZStack(alignment: .top) {
                 // Pure black OLED pixels in dark mode, pure white in light mode.
-                background.ignoresSafeArea()
+                wiiUWallpaper
                 VStack(alignment: .leading, spacing: 0) {
                     libraryHeader.padding(.horizontal, margin).padding(.top, 6)
                     categoryStrip
@@ -480,14 +494,14 @@ struct StrataSwitchboard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .strokeBorder(isSelected ? Color.accentColor : foreground.opacity(0.12), lineWidth: isSelected ? 4 : 1)
+                        .strokeBorder(isSelected ? wiiUSelection : Color.white.opacity(0.72), lineWidth: isSelected ? 4 : 1)
                 }
-                .shadow(color: isSelected ? Color.accentColor.opacity(0.34) : .black.opacity(0.16), radius: isSelected ? 14 : 8, y: isSelected ? 6 : 4)
+                .shadow(color: isSelected ? wiiUSelection.opacity(0.42) : .black.opacity(0.18), radius: isSelected ? 14 : 8, y: isSelected ? 6 : 4)
                 .scaleEffect(isSelected ? 1.045 : 1)
                 .overlay {
                     RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .strokeBorder(LinearGradient(colors: [Color.accentColor.opacity(0.95), Color.accentColor.opacity(0.28)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: isSelected ? 2 : 0)
-                        .shadow(color: Color.accentColor.opacity(isSelected ? 0.38 : 0), radius: 9)
+                        .strokeBorder(LinearGradient(colors: [wiiUSelection.opacity(0.95), wiiUSelection.opacity(0.28)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: isSelected ? 2 : 0)
+                        .shadow(color: wiiUSelection.opacity(isSelected ? 0.38 : 0), radius: 9)
                 }
                 .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isSelected)
                 .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
@@ -506,7 +520,7 @@ struct StrataSwitchboard: View {
                 }
             Text(customization.name(app))
                 .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
-                .foregroundStyle(foreground)
+                .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .frame(width: iconSide + 8)
@@ -634,16 +648,23 @@ struct StrataSwitchboard: View {
     }
 
     private var libraryHeader: some View {
-        HStack {
-            Text("Zn’s Library")
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .foregroundStyle(foreground)
-                .frame(height: 38, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("switchboard.libraryWordmark")
+        HStack(spacing: 11) {
+            ZStack {
+                Circle().fill(Color.white.opacity(0.18))
+                Image(systemName: "gamecontroller.fill").font(.system(size: 19, weight: .semibold)).foregroundStyle(.white)
+            }.frame(width: 40, height: 40)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("ZN’s Library")
+                    .font(.system(size: 25, weight: .bold, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.65).foregroundStyle(.white)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("switchboard.libraryWordmark")
+                Text("WII U MENU").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(2.2).foregroundStyle(.white.opacity(0.76))
+            }
             Spacer(minLength: 0)
+            Text("HOME").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1.2)
+                .foregroundStyle(.white.opacity(0.82)).padding(.horizontal, 10).padding(.vertical, 6)
+                .background(Color.white.opacity(0.14), in: Capsule())
         }
     }
 
@@ -714,9 +735,7 @@ struct StrataSwitchboard: View {
     }
 
     private var categoryStrip: some View {
-        // Keep Game and App navigation in a clear, full-width segmented control
-        // directly below the library title and above the app grid.
-        HStack(spacing: 4) {
+        HStack(spacing: 5) {
             ForEach(library.categories, id: \.self) { value in
                 let isSelected = category == value
                 Button {
@@ -730,28 +749,21 @@ struct StrataSwitchboard: View {
                     HStack(spacing: 8) {
                         Image(systemName: value.lowercased() == "game" ? "gamecontroller.fill" : "square.grid.2x2.fill")
                             .font(.system(size: 15, weight: .semibold))
-                        Text(value)
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        Text(value).font(.system(size: 15, weight: .semibold, design: .rounded))
                     }
-                    .foregroundStyle(isSelected ? Color.white : foreground.opacity(0.72))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 42)
-                    .background {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(Color.accentColor)
-                        }
-                    }
-                    .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .foregroundStyle(isSelected ? wiiUAccent : Color.white.opacity(0.94))
+                    .frame(maxWidth: .infinity).frame(height: 42)
+                    .background { if isSelected { Capsule().fill(Color.white).shadow(color: .black.opacity(0.10), radius: 5, y: 2) } }
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("switchboard.category.\(value.lowercased())")
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(4)
-        .background(buttonSurface.opacity(0.72), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(foreground.opacity(0.12), lineWidth: 1))
+        .padding(5)
+        .background(Color.white.opacity(darkMode ? 0.10 : 0.19), in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.26), lineWidth: 1))
         .accessibilityIdentifier("switchboard.categorySelector")
     }
     private func toggleBuiltInJIT() {
