@@ -281,7 +281,23 @@ class AppInfoProvider {
     }
 
     public var keyWindow: UIWindow? {
-        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.windows.first
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let foreground = scenes.filter { $0.activationState == .foregroundActive }
+        return foreground.lazy.compactMap { $0.windows.first(where: { $0.isKeyWindow }) }.first
+            ?? foreground.lazy.compactMap { $0.windows.first(where: { !$0.isHidden }) }.first
+            ?? scenes.lazy.compactMap { $0.windows.first(where: { $0.isKeyWindow }) }.first
+    }
+
+    /// Keep virtual guest windows attached to the currently visible Library scene.
+    /// A cached first-connected scene may be backgrounded after scene activation changes.
+    @objc public func attachWindowHostingView(to hostView: UIView) {
+        if windowHostingView.superview !== hostView {
+            windowHostingView.removeFromSuperview()
+            hostView.addSubview(windowHostingView)
+        }
+        windowHostingView.frame = hostView.bounds
+        windowHostingView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        hostView.bringSubviewToFront(windowHostingView)
     }
 
     public var safeAreaInsets: UIEdgeInsets {
@@ -292,14 +308,14 @@ class AppInfoProvider {
     }
 
     private var safeAreaHeight: CGFloat {
-        keyWindow!.bounds.height - safeAreaInsets.top - safeAreaInsets.bottom
+        guard let keyWindow else { return 0 }
+        return keyWindow.bounds.height - safeAreaInsets.top - safeAreaInsets.bottom
     }
     
     override init() {
         super.init()
         NotificationCenter.default.addObserver(forName: Notification.Name("StrataMinimizeAllWindows"), object: nil, queue: .main) { [weak self] _ in self?.minimizeAllWindows() }
         LCUtils.strataSetSwitcherLiveProvider({ key in MultitaskDockManager.shared.liveView(forKey: key ?? "") }, front: { MultitaskDockManager.shared.frontKey() })
-        keyWindow!.rootViewController!.view.subviews.first!.addSubview(self.windowHostingView)
         setupDockView()
         let observer = Unmanaged.passUnretained(self).toOpaque()
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), observer, { _, pointer, _, _, _ in
@@ -360,7 +376,8 @@ class AppInfoProvider {
     private func updateDockFrame(animated: Bool = true) {
         guard let hostingController = hostingController else { return }
 
-        let screenBounds = keyWindow!.bounds
+        guard let keyWindow else { return }
+        let screenBounds = keyWindow.bounds
         let currentDockWidth = self.dockWidth
         
         let dockHeight = calculateTargetDockHeight(forWidth: currentDockWidth)
