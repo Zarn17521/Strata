@@ -830,6 +830,10 @@ struct StrataSwitchboard: View {
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(foreground.opacity(0.14), lineWidth: 1))
         .shadow(color: .black.opacity(0.30), radius: 28, y: 12)
         .preferredColorScheme(darkMode ? .dark : .light)
+
+        // Return the constructed panel from this ViewBuilder. Without this
+        // expression the sheet presents an empty white hosting view.
+        panel
     }
 
     private func closeAppOptions(then action: (() -> Void)? = nil) {
