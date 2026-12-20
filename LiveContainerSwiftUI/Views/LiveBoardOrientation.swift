@@ -2,11 +2,11 @@ import SwiftUI
 import UIKit
 
 @MainActor enum LiveBoardOrientation {
-    static var mask: UIInterfaceOrientationMask = .allButUpsideDown
+    static var mask: UIInterfaceOrientationMask = .landscape
     static var owner: UUID?
     // Global guest orientation selected in the Strata dock. Applied whenever
     // any LiveContainer app is handed the shared window, not only NxNative.
-    static var guestMask: UIInterfaceOrientationMask = .allButUpsideDown
+    static var guestMask: UIInterfaceOrientationMask = .landscape
     // Invalidate queued orientation requests when ownership or target changes.
     static var handoffGeneration: UInt64 = 0
     private static var requestGeneration: UInt64 = 0
@@ -21,10 +21,10 @@ import UIKit
         switch mode {
         case "landscape": guestMask = .landscape
         case "portrait": guestMask = .portrait
-        default: guestMask = .allButUpsideDown
+        default: guestMask = .landscape
         }
         handoffGeneration &+= 1
-        // Auto allows the guest app's own supported orientation policy.
+        // Auto follows the Library's enforced Landscape policy.
         apply(guestMask, window: window)
     }
     static func releaseForGuestLaunch(window: UIWindow?) {
@@ -36,8 +36,8 @@ import UIKit
     static func releaseForManagement(window: UIWindow?) {
         handoffGeneration &+= 1
         owner = nil
-        // App management is portrait-first even when the launcher is Landscape.
-        apply(.portrait, window: window)
+        // LiveBoard management stays in the enforced Landscape orientation.
+        apply(.landscape, window: window)
     }
     static func apply(_ next: UIInterfaceOrientationMask, window: UIWindow?) {
         let changed = mask != next
@@ -87,9 +87,8 @@ import UIKit
 }
 
 // Called only while an NxNative guest is being installed in the active
-// UIWindow. This updates the orientation mask used by AppDelegate before
-// UIKit processes the window-scene geometry request. The launcher remains
-// portrait; it restores its own lock when presented again.
+// UIWindow. Keep the app-delegate mask aligned with the enforced Landscape
+// orientation before UIKit processes the window-scene geometry request.
 @objc(StrataNxGameOrientationBridge)
 @MainActor final class StrataNxGameOrientationBridge: NSObject {
     @objc class func apply(_ landscape: NSNumber) {
@@ -99,13 +98,11 @@ import UIKit
     }
 
     @objc class func applyAuto() {
-        // A previous Switchboard frame may have locked the shared host
-        // window to Portrait. Release that mask for NxNative apps whose
-        // App Settings > Orientation Lock is Disabled (system default).
-        // No forced scene geometry change: the guest handles rotation.
+        // Keep NxNative guests aligned with the Library-wide Landscape lock.
+        // Do not release the host into portrait or automatic rotation.
         LiveBoardOrientation.handoffGeneration &+= 1
         LiveBoardOrientation.owner = nil
-        LiveBoardOrientation.mask = .allButUpsideDown
+        LiveBoardOrientation.mask = .landscape
     }
 }
 
@@ -114,7 +111,7 @@ struct LiveBoardOrientationLock: UIViewRepresentable {
     var active: Bool = true
     final class WindowObserver: UIView {
         let token = UUID()
-        var requestedMask: UIInterfaceOrientationMask = .allButUpsideDown
+        var requestedMask: UIInterfaceOrientationMask = .landscape
         var enabled = false
         var applied = false
         var retired = false
@@ -171,5 +168,5 @@ struct LiveBoardOrientationLock: UIViewRepresentable {
 }
 struct LiveBoardLandscapeLock: View {
     let enabled: Bool
-    var body: some View { LiveBoardOrientationLock(mask: enabled ? .landscape : .allButUpsideDown) }
+    var body: some View { LiveBoardOrientationLock(mask: .landscape, active: enabled) }
 }
