@@ -1095,7 +1095,7 @@ struct LiveBoardHomeScreen: View {
                                 }.buttonStyle(.plain)
                                     .contextMenu { appMenu(liveBoardAppKey(app), app: app) }
                                     .accessibilityLabel("Select " + appCustomization.name(app))
-                                    .accessibilityIdentifier("home.category.app.\\(liveBoardAppKey(app))")
+                                    .accessibilityIdentifier("home.category.app.\(liveBoardAppKey(app))")
                                    
                             }
                         }
@@ -1128,7 +1128,7 @@ struct LiveBoardHomeScreen: View {
                     Text(appCustomization.name(app))
                         .font(.system(size: 17, weight: .semibold))
                         .lineLimit(1)
-                    Text("Version \\(app.version)")
+                    Text("Version \(app.version)")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.white.opacity(0.65))
                 }
