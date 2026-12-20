@@ -141,7 +141,7 @@ struct StrataSettingsApp: View {
         }
         .onDisappear { settingsController.stop() }
         .environment(\.locale, Locale(identifier: strataLanguage))
-        .background(LiveBoardOrientationLock(mask: .portrait, active: true))
+        .background(LiveBoardOrientationLock(mask: .landscape, active: true))
         .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
     }
 
