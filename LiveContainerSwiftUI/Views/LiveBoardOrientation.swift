@@ -6,7 +6,7 @@ import UIKit
     static var owner: UUID?
     // Global guest orientation selected in the Strata dock. Applied whenever
     // any LiveContainer app is handed the shared window, not only NxNative.
-    static var guestMask: UIInterfaceOrientationMask = .landscape
+    static var guestMask: UIInterfaceOrientationMask = .allButUpsideDown
     // Invalidate queued orientation requests when ownership or target changes.
     static var handoffGeneration: UInt64 = 0
     private static var requestGeneration: UInt64 = 0
@@ -20,8 +20,9 @@ import UIKit
     static func setGuestOrientation(mode: String, window: UIWindow?) {
         switch mode {
         case "landscape": guestMask = .landscape
-        case "portrait": guestMask = .landscape
-        default: guestMask = .landscape
+        case "portrait": guestMask = .portrait
+        case "auto": guestMask = .allButUpsideDown
+        default: guestMask = .allButUpsideDown
         }
         handoffGeneration &+= 1
         // Auto follows the Library's enforced Landscape policy.
@@ -40,8 +41,8 @@ import UIKit
         apply(.landscape, window: window)
     }
     static func apply(_ requestedMask: UIInterfaceOrientationMask, window: UIWindow?) {
-        // This launcher build is Landscape-only; ignore legacy Portrait/Auto requests.
-        let next = UIInterfaceOrientationMask.landscape
+        // Home and Settings request Landscape explicitly; Multitask guests request Auto.
+        let next = requestedMask
         let changed = mask != next
         mask = next
         // A guest launch can request rotation before SwiftUI's window observer
@@ -53,8 +54,10 @@ import UIKit
             .flatMap(\.windows)
             .first(where: { $0.isKeyWindow })
         guard let targetWindow, let scene = targetWindow.windowScene else { return }
-        let wrongOrientation = (next == .portrait && scene.interfaceOrientation != .portrait)
-            || (next == .landscape && !scene.interfaceOrientation.isLandscape)
+        let wrongOrientation = next == .allButUpsideDown
+            ? scene.interfaceOrientation == .portraitUpsideDown
+            : (next == .portrait && scene.interfaceOrientation != .portrait)
+                || (next == .landscape && !scene.interfaceOrientation.isLandscape)
         guard changed || wrongOrientation else { return }
         requestGeneration &+= 1
         let generation = requestGeneration
