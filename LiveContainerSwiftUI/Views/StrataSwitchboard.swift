@@ -582,7 +582,9 @@ struct StrataSwitchboard: View {
 
     private func selectedAppInfoPanel(_ app: LCAppModel) -> some View {
         HStack(spacing: 12) {
-            LiveBoardIconImage(app: app, dark: darkMode)
+            // Reuse the exact artwork source shown on the Home Screen tile,
+            // including user-selected/custom cover changes.
+            LiveBoardCoverImage(store: artwork, key: liveBoardAppKey(app), app: app, darkMode: darkMode)
                 .frame(width: 48, height: 48)
                 .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
