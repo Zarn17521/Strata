@@ -82,6 +82,7 @@ struct LiveBoardHomeScreen: View {
     @State private var importingWallpaper = false
     @State private var wallpaperImportBusy = false
     @State private var expandedCategory: String?
+    @State private var categoryInfoApp: LCAppModel?
     @State private var choosingWallpaper = false
     @State private var wallpaper: UIImage?
     @State private var openFolder: String?
@@ -996,7 +997,10 @@ struct LiveBoardHomeScreen: View {
         withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.88)) { expandedCategory = name }
     }
     private func dismissCategory() {
-        withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.88)) { expandedCategory = nil }
+        withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.88)) {
+            expandedCategory = nil
+            categoryInfoApp = nil
+        }
     }
     private var appLibrary: some View {
         GeometryReader { geometry in
@@ -1076,14 +1080,30 @@ struct LiveBoardHomeScreen: View {
                             .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()).onTapGesture { dismissCategory() }
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 4), spacing: 18) {
                             ForEach(members, id: \.self) { app in
-                                Button { gameSettingsApp = app; gameSettingsPresented = true } label: {
+                                Button {
+                                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { categoryInfoApp = app }
+                                } label: {
                                     LiveBoardIconImage(app: app, dark: darkIcons).frame(width: icon, height: icon)
                                         .clipShape(RoundedRectangle(cornerRadius: icon * 0.23))
-                                }.buttonStyle(.plain).accessibilityLabel(appCustomization.name(app))
+                                        .overlay {
+                                            if categoryInfoApp == app {
+                                                RoundedRectangle(cornerRadius: icon * 0.23)
+                                                    .stroke(Color.cyan.opacity(0.95), lineWidth: 2.5)
+                                                    .padding(-3)
+                                            }
+                                        }
+                                }.buttonStyle(.plain)
+                                    .contextMenu { appMenu(liveBoardAppKey(app), app: app) }
+                                    .accessibilityLabel("Select " + appCustomization.name(app))
+                                    .accessibilityIdentifier("home.category.app.\\(liveBoardAppKey(app))")
                                    
                             }
                         }
-                        Color.clear.frame(height: max(90, geometry.size.height - top - height)).contentShape(Rectangle()).onTapGesture { dismissCategory() }
+                        if let app = categoryInfoApp, members.contains(where: { $0 == app }) {
+                            categoryAppInfoPanel(app)
+                                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                        }
+                        Color.clear.frame(height: max(32, geometry.size.height - top - height - (categoryInfoApp == nil ? 0 : 142))).contentShape(Rectangle()).onTapGesture { dismissCategory() }
                     }.padding(.horizontal, 20)
                         .frame(minHeight: geometry.size.height, alignment: .top)
                 }
@@ -1098,6 +1118,43 @@ struct LiveBoardHomeScreen: View {
         .accessibilityAction(.escape) { dismissCategory() }
         .accessibilityAction(named: Text("Close category")) { dismissCategory() }
     }
+    private func categoryAppInfoPanel(_ app: LCAppModel) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                LiveBoardIconImage(app: app, dark: darkIcons)
+                    .frame(width: 48, height: 48)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(appCustomization.name(app))
+                        .font(.system(size: 17, weight: .semibold))
+                        .lineLimit(1)
+                    Text("Version \\(app.version)")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.65))
+                }
+                Spacer(minLength: 6)
+                HStack(spacing: 5) {
+                    Circle().fill(app.isAppRunning ? Color.green : Color.white.opacity(0.55)).frame(width: 7, height: 7)
+                    Text(app.isAppRunning ? "Running" : "Installed")
+                        .font(.system(size: 11, weight: .semibold))
+                }
+                .padding(.horizontal, 9).padding(.vertical, 6)
+                .background(.white.opacity(0.10), in: Capsule())
+            }
+            Text(app.bundleIdentifier)
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.55))
+                .lineLimit(1)
+                .textSelection(.enabled)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.ultraThinMaterial.opacity(0.72), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("home.category.appInfo")
+    }
+
     private var pagesSheet: some View {
         NavigationView {
             List {
