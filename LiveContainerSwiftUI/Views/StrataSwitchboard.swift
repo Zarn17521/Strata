@@ -687,7 +687,7 @@ struct StrataSwitchboard: View {
                         Text("\(Int((batteryLevel * 100).rounded()))%")
                             .font(.system(size: 6.5, weight: .heavy, design: .rounded))
                             .monospacedDigit()
-                            .foregroundStyle(.black)
+                            .foregroundStyle(foreground)
                             .offset(x: -1)
                             .accessibilityIdentifier("switchboard.status.batteryPercent")
                     }
@@ -950,7 +950,7 @@ struct StrataSwitchboard: View {
     }
 
     private func changeCategory(_ delta: Int) {
-        let categories = library.visibleCategories(apps)
+        let categories = library.visibleCategories(launcherApps)
         let count = categories.count + 1
         guard !categories.isEmpty else { return }
         let current = categories.firstIndex(of: category) ?? 0
