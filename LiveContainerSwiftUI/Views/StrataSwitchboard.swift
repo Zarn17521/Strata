@@ -668,12 +668,12 @@ struct StrataSwitchboard: View {
                     RoundedRectangle(cornerRadius: 13, style: .continuous)
                         .strokeBorder(highlightSelected ? wiiUSelection : Color.white.opacity(0.72), lineWidth: highlightSelected ? 4 : 1)
                 }
-                .shadow(color: isSelected ? wiiUSelection.opacity(0.42) : .black.opacity(0.18), radius: isSelected ? 14 : 8, y: isSelected ? 6 : 4)
+                .shadow(color: highlightSelected ? wiiUSelection.opacity(0.42) : .black.opacity(0.18), radius: highlightSelected ? 14 : 8, y: highlightSelected ? 6 : 4)
                 .scaleEffect(isSelected ? 1.045 : 1)
                 .overlay {
                     RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .strokeBorder(LinearGradient(colors: [wiiUSelection.opacity(0.95), wiiUSelection.opacity(0.28)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: isSelected ? 2 : 0)
-                        .shadow(color: wiiUSelection.opacity(isSelected ? 0.38 : 0), radius: 9)
+                        .strokeBorder(LinearGradient(colors: [wiiUSelection.opacity(0.95), wiiUSelection.opacity(0.28)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: highlightSelected ? 2 : 0)
+                        .shadow(color: wiiUSelection.opacity(highlightSelected ? 0.38 : 0), radius: 9)
                 }
                 .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isSelected)
                 .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
