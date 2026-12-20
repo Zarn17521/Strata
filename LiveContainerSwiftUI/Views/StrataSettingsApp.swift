@@ -165,6 +165,8 @@ struct StrataSettingsApp: View {
                             Spacer()
                             Button("Done", action: close)
                                 .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Color.black)
+                                .tint(Color.black)
                         }
                         .padding(.horizontal, 22)
                         .padding(.vertical, 12)
@@ -223,6 +225,7 @@ struct StrataSettingsApp: View {
                 Button { close() } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.black)
                         .frame(width: 34, height: 34)
                 }
                 .buttonStyle(.bordered)
