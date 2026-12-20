@@ -4,6 +4,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 switchboard = (ROOT / "LiveContainerSwiftUI/Views/StrataSwitchboard.swift").read_text()
+identity_config = (ROOT / "xcconfigs/Global.xcconfig").read_text()
+host_entitlements = (ROOT / "entitlements.xml").read_text()
+helper_entitlements = (ROOT / "LiveProcess/LiveProcess.entitlements").read_text()
+package_script = (ROOT / ".github/build_github.sh").read_text()
+entitlement_audit = (ROOT / ".github/scripts/audit_ios_entitlements.sh").read_text()
 settings = (ROOT / "LiveContainerSwiftUI/Views/StrataSettingsApp.swift").read_text()
 app_settings = (ROOT / "LiveContainerSwiftUI/Views/AppList/AppSettings/LCAppSettingsView.swift").read_text()
 guest = (ROOT / "LiveContainer/StrataGuestControls.m").read_text()
@@ -20,6 +25,7 @@ app_delegate = (ROOT / "LiveContainerSwiftUI/App/AppDelegate.swift").read_text()
 app_list = (ROOT / "LiveContainerSwiftUI/Views/AppList/LCAppListView.swift").read_text()
 
 checks = {
+    "Release signing identity matches the new SideStore Team ID, bundle ID and App Group": 'DEVELOPMENT_TEAM[config=Release] = 83K37AS24C' in identity_config and 'DEVELOPMENT_TEAM_SUFFIX[config=Release] = .83K37AS24C' in identity_config and 'LIVECONTAINER_BUNDLE_IDENTIFIER = com.kdt.livecontainer$(DEVELOPMENT_TEAM_SUFFIX)' in identity_config and 'APP_GROUP_SIDESTORE = group.com.SideStore.SideStore$(DEVELOPMENT_TEAM_SUFFIX)' in identity_config and 'APP_GROUP_ALTSTORE' not in host_entitlements and 'APP_GROUP_ALTSTORE' not in helper_entitlements and 'expected_host_bundle_id="com.kdt.livecontainer.83K37AS24C"' in package_script and 'expected_application_identifier="83K37AS24C.$expected_host_bundle_id"' in package_script and 'group.com.SideStore.SideStore.8U62H4VW84.83K37AS24C' in entitlement_audit,
     "Guest rotation resolves the foreground key window when launch has no window reference": 'window ?? UIApplication.shared.connectedScenes' in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardOrientation.swift").read_text() and '.first(where: { $0.isKeyWindow })' in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardOrientation.swift").read_text(),
     "Home Screen, LiveBoard and Settings are Landscape-locked with no rotation controls": 'LiveBoardOrientationLock(mask: .landscape, active: orientationActive)' in switchboard and 'let portrait = geo.size.height > geo.size.width' in switchboard and 'LiveBoardOrientationLock(mask: .landscape)' in home_screen and 'LiveBoardOrientationLock(mask: .landscape, active: true)' in settings and 'LiveBoardOrientationLock(mask: .landscape, active: true)' in launcher and all(key not in switchboard for key in ('ZNHomeOrientation', 'StrataSwitchboardGameRotation', 'StrataGameRotationPerApp', 'ZNUniversalGameRotation', 'switchboard.toggle.homeRotation', 'Universal Game Rotation', 'Game Rotation')),
     "Manage Apps remains Landscape-locked while launcher UI is active": '.onChange(of: manageLibrary) { _ in' in app_list and 'LiveBoardOrientation.apply(.landscape, window: nil)' in app_list,
