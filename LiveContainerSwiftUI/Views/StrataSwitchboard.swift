@@ -150,10 +150,12 @@ struct StrataSwitchboard: View {
                 // Pure black OLED pixels in dark mode, pure white in light mode.
                 background.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 0) {
-                    libraryHeader.padding(.horizontal, margin).padding(.top, 2)
-                    // Keep categories close to the title without a large header gap.
-                    categoryStrip.padding(.horizontal, margin).padding(.top, 2)
-                    Spacer(minLength: 4)
+                    libraryHeader.padding(.horizontal, margin).padding(.top, 6)
+                    categoryStrip
+                        .padding(.horizontal, margin)
+                        .padding(.top, 8)
+                        .padding(.bottom, 4)
+                    Spacer(minLength: 8)
                     libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2, portrait: portrait)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     if filtered.isEmpty && !canAddGame {
@@ -712,18 +714,45 @@ struct StrataSwitchboard: View {
     }
 
     private var categoryStrip: some View {
-        // The library is intentionally split into Games and Apps; there is no All view.
-        HStack(spacing: 18) {
+        // Keep Game and App navigation in a clear, full-width segmented control
+        // directly below the library title and above the app grid.
+        HStack(spacing: 4) {
             ForEach(library.categories, id: \.self) { value in
-                Button(value) {
-                    category = value
-                    reconcileSelection(filtered.map(liveBoardAppKey))
+                let isSelected = category == value
+                Button {
+                    guard category != value else { return }
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        category = value
+                        gridPage = 0
+                        reconcileSelection(filtered.map(liveBoardAppKey))
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: value.lowercased() == "game" ? "gamecontroller.fill" : "square.grid.2x2.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                        Text(value)
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    }
+                    .foregroundStyle(isSelected ? Color.white : foreground.opacity(0.72))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 42)
+                    .background {
+                        if isSelected {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color.accentColor)
+                        }
+                    }
+                    .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
-                .opacity(category == value ? 1 : 0.55)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("switchboard.category.\(value.lowercased())")
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .font(.subheadline.weight(.semibold))
-        .buttonStyle(.plain)
+        .padding(4)
+        .background(buttonSurface.opacity(0.72), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(foreground.opacity(0.12), lineWidth: 1))
+        .accessibilityIdentifier("switchboard.categorySelector")
     }
     private func toggleBuiltInJIT() {
         guard let app = selected else { openJITSettings(); return }
