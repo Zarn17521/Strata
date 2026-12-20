@@ -26,6 +26,26 @@
 static const uint64_t ZNDonorMiB = 1024ull * 1024ull;
 static const uint64_t ZNSharedStageMaximumBytes = 64ull * ZNDonorMiB;
 
+static dispatch_source_t ZNDonorRuntimeStatusHeartbeatTimer;
+static NSMutableDictionary *ZNDonorRuntimeStatusHeartbeatReport;
+static NSURL *ZNDonorRuntimeStatusHeartbeatURL;
+
+static void ZNWriteDonorRuntimeStatusHeartbeat(void) {
+    @synchronized ([LCSharedUtils class]) {
+        if (!ZNDonorRuntimeStatusHeartbeatReport || !ZNDonorRuntimeStatusHeartbeatURL) return;
+        NSMutableDictionary *heartbeat = [ZNDonorRuntimeStatusHeartbeatReport mutableCopy];
+        heartbeat[@"timestamp"] = @(NSDate.date.timeIntervalSince1970);
+        NSData *data = [NSJSONSerialization dataWithJSONObject:heartbeat
+                                                       options:NSJSONWritingPrettyPrinted
+                                                         error:nil];
+        if (data) {
+            [data writeToURL:ZNDonorRuntimeStatusHeartbeatURL
+                     options:NSDataWritingAtomic
+                       error:nil];
+        }
+    }
+}
+
 static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
                                       NSString *status,
                                       BOOL hostListenerReady,
@@ -65,9 +85,39 @@ static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
             : @"Host/bridge lifecycle only. A mapped region is not proof of guest heap allocation use."
     } mutableCopy];
     if (errorMessage.length) report[@"lastError"] = errorMessage;
+    NSURL *statusURL = [directory URLByAppendingPathComponent:@"donor-runtime-status.json"];
     NSData *data = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];
-    if (data) [data writeToURL:[directory URLByAppendingPathComponent:@"donor-runtime-status.json"]
-                       options:NSDataWritingAtomic error:nil];
+    if (data) [data writeToURL:statusURL options:NSDataWritingAtomic error:nil];
+
+    // The HUD considers runtime status stale after 35 seconds. Keep a verified
+    // mapped state fresh while the mapping is active, and stop refreshing as soon
+    // as the Host reports an unmap, release, disconnect, or disabled state.
+    @synchronized ([LCSharedUtils class]) {
+        if (regionMapped) {
+            ZNDonorRuntimeStatusHeartbeatReport = [report mutableCopy];
+            ZNDonorRuntimeStatusHeartbeatURL = statusURL;
+            if (!ZNDonorRuntimeStatusHeartbeatTimer) {
+                ZNDonorRuntimeStatusHeartbeatTimer =
+                    dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0,
+                                           dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+                dispatch_source_set_timer(ZNDonorRuntimeStatusHeartbeatTimer,
+                                          dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC),
+                                          5 * NSEC_PER_SEC,
+                                          NSEC_PER_SEC);
+                dispatch_source_set_event_handler(ZNDonorRuntimeStatusHeartbeatTimer, ^{
+                    ZNWriteDonorRuntimeStatusHeartbeat();
+                });
+                dispatch_resume(ZNDonorRuntimeStatusHeartbeatTimer);
+            }
+        } else {
+            ZNDonorRuntimeStatusHeartbeatReport = nil;
+            ZNDonorRuntimeStatusHeartbeatURL = nil;
+            if (ZNDonorRuntimeStatusHeartbeatTimer) {
+                dispatch_source_cancel(ZNDonorRuntimeStatusHeartbeatTimer);
+                ZNDonorRuntimeStatusHeartbeatTimer = nil;
+            }
+        }
+    }
 }
 
 static NSString *ZNNormalizedDonorBundleID(NSString *bundleID) {
