@@ -204,7 +204,7 @@ struct LiveBoardHomeScreen: View {
                             } label: { Text("Edit").font(.system(size: 16, weight: .semibold)).padding(.horizontal, 18).padding(.vertical, 8) }
                             .liveBoardGlass(radius: 18)
                             Spacer()
-                            Button("Done") { editing = false }.font(.system(size: 16, weight: .semibold))
+                            Button("Done") { editing = false }.font(.system(size: 16, weight: .semibold)).foregroundStyle(.black)
                                 .padding(.horizontal, 18).padding(.vertical, 8).liveBoardGlass(radius: 18)
                         }.padding(.horizontal, 22)
                         Spacer()
@@ -259,11 +259,11 @@ struct LiveBoardHomeScreen: View {
             Button("Cancel", role: .cancel) { }
         }
         .sheet(isPresented: $storageSetup) {
-            NavigationView { LCStorageManagementView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { storageSetup = false } } } }
+            NavigationView { LCStorageManagementView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { storageSetup = false }.foregroundStyle(.black) } } }
         }
-        .sheet(isPresented: $memorySetup) { NavigationView { StrataMemorySettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { memorySetup = false } } } } }
-        .sheet(isPresented: $runtimeSetup) { if #available(iOS 16.0, *) { NavigationView { StrataRuntimeCenter(apps: toolsSharedModel.apps + toolsSharedModel.hiddenApps, launch: { app in runtimeSetup = false; launch(app) }, manage: { app in runtimeSetup = false; manage(app) }).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { runtimeSetup = false } } } } } }
-        .sheet(isPresented: $frameGenSetup) { NavigationView { StrataFrameGenSettings(apps: apps, selected: frameGenApp).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { frameGenSetup = false } } } } }
+        .sheet(isPresented: $memorySetup) { NavigationView { StrataMemorySettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { memorySetup = false }.foregroundStyle(.black) } } } }
+        .sheet(isPresented: $runtimeSetup) { if #available(iOS 16.0, *) { NavigationView { StrataRuntimeCenter(apps: toolsSharedModel.apps + toolsSharedModel.hiddenApps, launch: { app in runtimeSetup = false; launch(app) }, manage: { app in runtimeSetup = false; manage(app) }).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { runtimeSetup = false }.foregroundStyle(.black) } } } } }
+        .sheet(isPresented: $frameGenSetup) { NavigationView { StrataFrameGenSettings(apps: apps, selected: frameGenApp).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { frameGenSetup = false }.foregroundStyle(.black) } } } }
         .sheet(isPresented: $gameSettingsPresented) {
             if let app = gameSettingsApp {
                 if #available(iOS 16.0, *) {
@@ -297,10 +297,10 @@ struct LiveBoardHomeScreen: View {
                 }
                 .navigationTitle("Game Mode")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { gameModePickerPresented = false } } }
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { gameModePickerPresented = false }.foregroundStyle(.black) } }
             }.navigationViewStyle(.stack)
         }
-        .sheet(isPresented: $refreshSetup) { NavigationView { StrataAutoRefreshSettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { refreshSetup = false } } } } }
+        .sheet(isPresented: $refreshSetup) { NavigationView { StrataAutoRefreshSettings().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { refreshSetup = false }.foregroundStyle(.black) } } } }
         .sheet(isPresented: $jitSetup) { LiveBoardJITSetup() }
         .sheet(isPresented: $customizing, onDismiss: {
             if pendingHomeSheet == "widgets" { addingWidget = true }
@@ -808,12 +808,12 @@ struct LiveBoardHomeScreen: View {
                                 if !query.isEmpty, let app = searchResults.first { closeSearch(); gameSettingsApp = app; gameSettingsPresented = true }
                             }
                         if !query.isEmpty {
-                            Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.65)) }
+                            Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.black) }
                                 .accessibilityLabel("Clear search")
                         }
                     }.padding(.horizontal, 18).frame(height: 58).liveBoardGlass(radius: 28)
                     Button { closeSearch() } label: {
-                        Image(systemName: "xmark").font(.system(size: 18, weight: .medium)).frame(width: 48, height: 48)
+                        Image(systemName: "xmark").font(.system(size: 18, weight: .medium)).foregroundStyle(.black).frame(width: 48, height: 48)
                     }.liveBoardGlass(radius: 24).accessibilityLabel("Done").accessibilityIdentifier("home.search.done")
                 }
                 if query.isEmpty {
