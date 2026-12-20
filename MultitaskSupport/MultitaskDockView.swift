@@ -147,6 +147,7 @@ class AppInfoProvider {
     @Published var settingsChanged: Bool = false
 
     @objc public var windowHostingView = VirtualWindowsHostView()
+    @objc public var hasRunningGuestWindows: Bool { !apps.isEmpty }
     internal var hostingController: UIHostingController<AnyView>?
 
     public struct Constants {
