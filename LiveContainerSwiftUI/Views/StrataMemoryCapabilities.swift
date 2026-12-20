@@ -129,6 +129,7 @@ struct StrataMemorySettings: View {
     @AppStorage("StrataAnisetteServer", store: LCUtils.appGroupUserDefault) private var server = ""
     @AppStorage("StrataMemoryOverlay", store: LCUtils.appGroupUserDefault) private var memoryOverlayEnabled = false
     @AppStorage("ZN_RAM_DONOR_AUTO", store: LCUtils.appGroupUserDefault) private var ramDonorAuto = true
+    @AppStorage("ZN_RAM_DONOR_TEST_ARMED", store: LCUtils.appGroupUserDefault) private var donorRuntimeTestArmed = false
     @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var ramDonorLimitMiB = 768
     private var deviceDonorCeilingMiB: Int { Int(ProcessInfo.processInfo.physicalMemory / 6 / 1_048_576) }
     private var systemAvailableMiB: UInt64 {
@@ -149,6 +150,7 @@ struct StrataMemorySettings: View {
     @AppStorage("ZN_RAM_DONOR_DIAGNOSTIC_HISTORY", store: LCUtils.appGroupUserDefault) private var donorHistoryJSON = "[]"
     @State private var donorDiagnosticReportText = ""
     @State private var donorDiagnosticSummary = "No diagnostic run yet."
+    @State private var donorRuntimeTestStatus = "No device runtime test has been armed."
     @State private var donorDiagnosticExportURL: URL?
     private func presentDonorReportShareSheet() {
         guard let url = donorDiagnosticExportURL else { return }
@@ -163,6 +165,28 @@ struct StrataMemorySettings: View {
         var presenter = keyWindow?.rootViewController
         while let presented = presenter?.presentedViewController { presenter = presented }
         presenter?.present(activity, animated: true)
+    }
+
+    private func copyDonorRuntimeTestReport() {
+        guard let group = LCSharedUtils.appGroupID(),
+              let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+            donorRuntimeTestStatus = "App Group container unavailable; no device test report can be read."
+            return
+        }
+        let url = root.appendingPathComponent("Library/StrataDiagnostics/ram-donor-test.json")
+        guard let data = try? Data(contentsOf: url),
+              let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              report["testName"] as? String == "ZN Shared Memory Read Write Proof",
+              let json = String(data: data, encoding: .utf8) else {
+            donorRuntimeTestStatus = "No device runtime test report yet. Arm the test, launch a Donor-enabled guest, then return here."
+            return
+        }
+        UIPasteboard.general.string = json
+        let passed = report["runtimeChecksPassed"] as? Bool == true
+        let crossProcess = report["crossProcessVerified"] as? Bool == true
+        let mode = report["executionMode"] as? String ?? "UNKNOWN"
+        let jetsam = report["jetsamStatus"] as? String ?? "NOT_REPORTED"
+        donorRuntimeTestStatus = "Report copied. Transport/lifecycle: \(passed ? "PASS" : "FAIL"). Mode: \(mode). Cross-process: \(crossProcess ? "verified" : "not verified"). Jetsam: \(jetsam). This does not prove production game-heap backing or extra physical RAM."
     }
 
     private var donorHistory: [[String: String]] {
@@ -217,6 +241,27 @@ struct StrataMemorySettings: View {
                 } label: {
                     Label("Refresh Provider Status", systemImage: "arrow.clockwise")
                 }
+                Button {
+                    _ = runDonorDiagnostics(deep: false)
+                } label: {
+                    Label("Quick Donor Check", systemImage: "checkmark.circle")
+                }
+                Button {
+                    _ = runDonorDiagnostics(deep: true)
+                } label: {
+                    Label("Deep Donor Diagnostics", systemImage: "waveform.path.ecg")
+                }
+                Button {
+                    if let report = runDonorDiagnostics(deep: false) {
+                        UIPasteboard.general.string = report
+                        ramDonorStatus = "Quick diagnostic report copied."
+                    }
+                } label: {
+                    Label("Copy Diagnostics Report JSON", systemImage: "doc.on.doc")
+                }
+                Toggle("Enable Donor Diagnostics", isOn: $donorDiagnosticsEnabled)
+                Toggle("Live Donor Monitor (5 sec)", isOn: $donorLiveMonitor)
+                    .disabled(!donorDiagnosticsEnabled)
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
                 Text(donorDiagnosticSummary).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
             }
@@ -264,6 +309,33 @@ struct StrataMemorySettings: View {
                 }
                 Text(ramDonorStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
                 Text("The configured value is a mapped-region ceiling, not extra physical RAM. The Auto ceiling is shared by all games and adapts to each supported device and its live memory headroom. Mapping does not prove physical pages were touched or that guest allocations use this region; GPU and alias mappings remain separate.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Section("Device Runtime Test") {
+                Label(donorRuntimeTestArmed ? "One-time test is ARMED" : "One-time test is disarmed",
+                      systemImage: donorRuntimeTestArmed ? "timer" : "checkmark.circle")
+                    .foregroundStyle(donorRuntimeTestArmed ? .orange : .secondary)
+                Button {
+                    donorRuntimeTestArmed = true
+                    donorRuntimeTestStatus = "ARMED. Start the built-in SideStore Provider, then launch a Donor-enabled guest app once. The bounded test runs before the guest starts."
+                } label: {
+                    Label("Arm One-time Device Runtime Test", systemImage: "play.circle.fill")
+                }
+                .disabled(donorRuntimeTestArmed)
+                Button(role: .destructive) {
+                    donorRuntimeTestArmed = false
+                    donorRuntimeTestStatus = "Test disarmed. No new runtime test will start."
+                } label: {
+                    Label("Disarm Runtime Test", systemImage: "stop.circle")
+                }
+                .disabled(!donorRuntimeTestArmed)
+                Button {
+                    copyDonorRuntimeTestReport()
+                } label: {
+                    Label("Copy Device Runtime Test JSON", systemImage: "doc.on.doc")
+                }
+                Text(donorRuntimeTestStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                Text("Workflow: arm once, ensure the built-in SideStore Provider is running, then launch a Donor-enabled guest app. The test runs in LiveProcess before guest startup (up to 180 seconds), writes ram-donor-test.json, and clears the one-shot flag. Return here to copy the report. The report proves only its recorded XPC/shared-memory transport and lifecycle checks; it does not prove production game-heap allocation or physical RAM donation. Jetsam must be checked in iOS device diagnostics.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Installed memory permissions") {
