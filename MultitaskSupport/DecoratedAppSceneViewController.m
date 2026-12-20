@@ -34,8 +34,8 @@
     _dataUUID = dataUUID;
     _scaleRatio = 1.0;
     _immersiveRequested = fullScreen;
-    // ZN Library Multitask windows are always Landscape, regardless of guest plist.
-    _guestOrientationMask = UIInterfaceOrientationMaskLandscape;
+    // Multitask follows the device's natural rotation instead of forcing Landscape.
+    _guestOrientationMask = UIInterfaceOrientationMaskAllButUpsideDown;
     _isMaximized = fullScreen || [NSUserDefaults.lcUserDefaults boolForKey:@"LCLaunchMultitaskMaximized"];
     _appSceneVC = [[AppSceneViewController alloc] initWithBundleId:bundleId dataUUID:dataUUID delegate:self jitToken:jitToken];
     if (!_appSceneVC) {
@@ -111,7 +111,7 @@
 
 
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
-    return UIInterfaceOrientationMaskLandscape;
+    return UIInterfaceOrientationMaskAllButUpsideDown;
 }
 - (BOOL)prefersStatusBarHidden { return self.immersivePresented; }
 - (BOOL)prefersHomeIndicatorAutoHidden { return self.immersivePresented; }
