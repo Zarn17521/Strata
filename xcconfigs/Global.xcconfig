@@ -14,5 +14,5 @@ DEVELOPMENT_TEAM_SUFFIX[config=Debug] = .$(DEVELOPMENT_TEAM)
 // aligned with the new SideStore signing identity instead of emitting unsuffixed IDs.
 DEVELOPMENT_TEAM_SUFFIX[config=Release] = .83K37AS24C
 
-APP_GROUP_SIDESTORE = group.com.SideStore.SideStore$(DEVELOPMENT_TEAM_SUFFIX)
+APP_GROUP_SIDESTORE = group.com.SideStore.SideStore.8U62H4VW84.83K37AS24C
 LIVECONTAINER_BUNDLE_IDENTIFIER = com.kdt.livecontainer$(DEVELOPMENT_TEAM_SUFFIX)
