@@ -40,6 +40,7 @@ struct StrataSettingsApp: View {
     @AppStorage("StrataSeamlessSwitching", store: LCUtils.appGroupUserDefault) private var seamlessSwitching = true
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
+    @AppStorage("StrataSwitchboardAMOLEDDark", store: LCUtils.appGroupUserDefault) private var darkMode = false
 
     private struct Entry: Identifiable {
         let id: String
@@ -246,6 +247,10 @@ struct StrataSettingsApp: View {
                     Text("English").tag("en")
                     Text("မြန်မာ").tag("my")
                 }.pickerStyle(.segmented).accessibilityIdentifier("settings.language")
+                Toggle(isOn: $darkMode) {
+                    Label("Dark Mode", systemImage: "moon.fill")
+                }
+                .accessibilityIdentifier("settings.darkMode")
             }
         }
     }
