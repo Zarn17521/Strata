@@ -636,10 +636,8 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         if multitask == true {
             // Multitask guest windows must not inherit the guest app's portrait preference.
             LiveBoardOrientation.setGuestOrientation(mode: "landscape", window: window)
-            LiveBoardOrientation.releaseForGuestLaunch(window: window)
-        } else {
-            LiveBoardOrientation.releaseForGuestLaunch(window: window)
         }
+        LiveBoardOrientation.releaseForGuestLaunch(window: window)
         if app.appInfo is BuiltInSideStoreAppInfo {
             LCUtils.openSideStore(delegate: self)
             return
