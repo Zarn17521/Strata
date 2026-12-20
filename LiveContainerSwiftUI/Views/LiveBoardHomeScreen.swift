@@ -1125,8 +1125,12 @@ struct LiveBoardHomeScreen: View {
     private func categoryAppInfoPanel(_ app: LCAppModel) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                LiveBoardIconImage(app: app, dark: darkIcons)
+                Image("AppIcon")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(4)
                     .frame(width: 48, height: 48)
+                    .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(appCustomization.name(app))
