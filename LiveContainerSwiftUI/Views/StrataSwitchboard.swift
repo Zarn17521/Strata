@@ -259,10 +259,13 @@ struct StrataSwitchboard: View {
                     Spacer(minLength: 8)
                     libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2, portrait: portrait)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .layoutPriority(-1)
                     if let app = selected {
                         selectedAppInfoPanel(app)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .layoutPriority(2)
                             .padding(.horizontal, margin)
-                            .padding(.bottom, 6)
+                            .padding(.bottom, 10)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                     if filtered.isEmpty && !canAddGame {
