@@ -243,6 +243,7 @@ struct StrataSettingsApp: View {
                 .background(.ultraThinMaterial.opacity(0.78))
             }
         }
+        .scrollContentBackground(.hidden)
     }
 
     private var languageDetail: some View {
