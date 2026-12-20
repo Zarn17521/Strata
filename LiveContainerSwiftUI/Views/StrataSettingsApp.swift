@@ -334,17 +334,19 @@ struct StrataSettingsApp: View {
             case .up:
                 if controllerFocus == "sidebar" {
                     selectedID = ids[max(0, index - 1)]
+                    selectedSection = entries[max(0, index - 1)].section
                 } else {
                     NotificationCenter.default.post(name: .strataControllerMoveFocus, object: "up")
                 }
             case .down:
                 if controllerFocus == "sidebar" {
                     selectedID = ids[min(ids.count - 1, index + 1)]
+                    selectedSection = entries[min(ids.count - 1, index + 1)].section
                 } else {
                     NotificationCenter.default.post(name: .strataControllerMoveFocus, object: "down")
                 }
             case .left:
-                controllerFocus = "sidebar"
+                controllerFocus = "dashboard"
                 showingDetail = false
                 NotificationCenter.default.post(name: .strataControllerDeactivateFocus, object: nil)
             case .right:
