@@ -11,7 +11,7 @@ import UIKit
     static var handoffGeneration: UInt64 = 0
     private static var requestGeneration: UInt64 = 0
     static func setGlobalGuestOrientation(landscape: Bool, window: UIWindow?) {
-        guestMask = landscape ? .landscape : .portrait
+        guestMask = .landscape
         handoffGeneration &+= 1
         // Keep the current observer owner until its release callback runs;
         // that callback has the real UIWindow and applies guestMask there.
@@ -20,7 +20,7 @@ import UIKit
     static func setGuestOrientation(mode: String, window: UIWindow?) {
         switch mode {
         case "landscape": guestMask = .landscape
-        case "portrait": guestMask = .portrait
+        case "portrait": guestMask = .landscape
         default: guestMask = .landscape
         }
         handoffGeneration &+= 1
@@ -82,7 +82,7 @@ import UIKit
     static func setLandscape(_ enabled: Bool, window: UIWindow?) {
         handoffGeneration &+= 1
         owner = nil
-        apply(enabled ? .landscape : .allButUpsideDown, window: window)
+        apply(.landscape, window: window)
     }
 }
 
@@ -94,7 +94,7 @@ import UIKit
     @objc class func apply(_ landscape: NSNumber) {
         LiveBoardOrientation.handoffGeneration &+= 1
         LiveBoardOrientation.owner = nil
-        LiveBoardOrientation.mask = landscape.boolValue ? .landscape : .portrait
+        LiveBoardOrientation.mask = .landscape
     }
 
     @objc class func applyAuto() {
