@@ -4,7 +4,7 @@ import Intents
 
 @objc class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        if #available(iOS 16.0, *), MultitaskDockManager.immersiveOrientationActive { return .landscape }
+        if #available(iOS 16.0, *), MultitaskDockManager.immersiveOrientationActive { return .allButUpsideDown }
         return LiveBoardOrientation.mask
     }
 
