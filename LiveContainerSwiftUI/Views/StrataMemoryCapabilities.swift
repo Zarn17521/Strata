@@ -182,7 +182,7 @@ struct StrataMemorySettings: View {
                 Toggle(isOn: $memoryOverlayEnabled) {
                     Label("Floating Memory Overlay", systemImage: "memorychip")
                 }
-                Text("Show a movable HUD over the Home Screen and running games. Metrics appear only when runtime telemetry is available.")
+                Text("Show the floating memory panel only while a game is open in immersive Game Mode. It stays hidden on the Library Home Screen and Settings.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("SideStore Donor Provider") {
