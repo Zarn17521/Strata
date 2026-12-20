@@ -121,8 +121,14 @@ static NSString *ZNGuestMetricBytes(NSNumber *bytes) {
 
 static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     if (!window || !label) return;
-    if (!ZNGuestHUDEnabled()) { label.hidden = YES; return; }
+    UIVisualEffectView *panel = objc_getAssociatedObject(window, &ZNGuestHUDPanelKey);
+    if (!ZNGuestHUDEnabled()) {
+        label.hidden = YES;
+        panel.hidden = YES;
+        return;
+    }
     label.hidden = NO;
+    panel.hidden = NO;
 
     NSDictionary *provider = ZNGuestReadDiagnostics(@"donor-provider-status.json");
     BOOL providerFresh = ZNGuestRecordIsFresh(provider, @"timestamp", 15);
@@ -178,7 +184,6 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     label.baselineAdjustment = UIBaselineAdjustmentAlignCenters;
     label.lineBreakMode = NSLineBreakByTruncatingTail;
     label.text = expanded ? expandedText : [NSString stringWithFormat:@"Donor Status = %@\nAvailable RAM = %@", donorStatus, availableRAM];
-    UIVisualEffectView *panel = objc_getAssociatedObject(window, &ZNGuestHUDPanelKey);
     CGRect frame = panel ? panel.frame : label.frame;
     CGFloat panelWidth = MIN(286.0, MAX(190.0, window.bounds.size.width - 24.0));
     frame.size = CGSizeMake(panelWidth, expanded ? 132.0 : 46.0);
@@ -220,6 +225,7 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
         panel.layer.borderWidth = 1.0;
         panel.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.30].CGColor;
         panel.clipsToBounds = YES;
+        panel.hidden = !ZNGuestHUDEnabled();
         panel.contentView.backgroundColor = [UIColor colorWithWhite:0.015 alpha:0.24];
 
         label = [[UILabel alloc] initWithFrame:CGRectInset(panel.bounds, 11.0, 8.0)];
