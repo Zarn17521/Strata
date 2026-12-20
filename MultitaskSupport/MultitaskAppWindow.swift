@@ -21,21 +21,33 @@ struct MultitaskAppInfo {
 
 @available(iOS 16.1, *)
 @objc class MultitaskWindowManager: NSObject {
-    @Environment(\.openWindow) static var openWindow
+    // Environment values are view-scoped; a static @Environment wrapper is never
+    // reliably populated by SwiftUI. Register the action from the foreground
+    // Library scene and route all native-window launches through that action.
+    private static var openWindowHandler: ((String) -> Void)?
+    static func setOpenWindowHandler(_ handler: @escaping (String) -> Void) {
+        openWindowHandler = handler
+    }
     static var appDict: [String: MultitaskAppInfo] = [:]
     static let guestControllers = NSMapTable<NSNumber, AppSceneViewController>.strongToWeakObjects()
     
     @objc class func openAppWindow(displayName: String, dataUUID: String, bundleId: String, pidCallback: ((NSNumber, Error?) -> Void)?) {
+        guard let openWindowHandler else {
+            let error = NSError(domain: "ZNMultitask", code: 4,
+                userInfo: [NSLocalizedDescriptionKey: "Multitask window action is not ready. Return to ZN's Library and try again."])
+            pidCallback?(NSNumber(value: 0), error)
+            return
+        }
         DataManager.shared.model.enableMultipleWindow = true
         DataManager.shared.model.pidCallback = pidCallback
         appDict[dataUUID] = MultitaskAppInfo(displayName: displayName, dataUUID: dataUUID, bundleId: bundleId)
-        openWindow(id: "appView", value: dataUUID)
+        openWindowHandler(dataUUID)
     }
     
     @objc class func openExistingAppWindow(dataUUID: String) -> Bool {
         for a in appDict {
-            if a.value.dataUUID == dataUUID {
-                openWindow(id: "appView", value: a.key)
+            if a.value.dataUUID == dataUUID, let openWindowHandler {
+                openWindowHandler(a.key)
                 return true
             }
         }
