@@ -300,7 +300,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("StrataLaunchFromControls"))) { _ in consumeControlsLaunch() }
             .onReceive(NotificationCenter.default.publisher(for: .strataOpenAppManagement)) { _ in manageLibrary = true }
             .onChange(of: manageLibrary) { _ in
-                LiveBoardOrientation.apply(.portrait, window: nil)
+                LiveBoardOrientation.apply(.landscape, window: nil)
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 StrataControlsLibrary.publish(launcherApps); consumeControlsLaunch()
