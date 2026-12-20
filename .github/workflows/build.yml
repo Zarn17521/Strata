@@ -124,7 +124,7 @@ jobs:
           assert "StrataMemoryOverlay.shared.apply()" not in settings
           assert "if (ZNGuestHUDEnabled()) ZNGuestHUDStart();" in hooks
           assert 'Entry(id: "znhud", title: "ZN HUD"' in settings
-          assert "Donor Status = %@" in hooks and "Available RAM = 4 GB /" not in hooks
+          assert all(key in hooks for key in ("Donor Status", "Provider Limit", "Game Mapped", "Game RAM Used", "Donor Dirty", "Available RAM", "Memory Pressure")) and "Available RAM = 4 GB /" not in hooks
           print("PASS: opt-in guest HUD reports live FPS, RAM headroom and Donor status; host overlay remains detached.")
           assert "prepare_zn_icon.py" not in Path(".github/build_github.sh").read_text()
           assert "ZNInstallStandaloneHUD" not in guest
