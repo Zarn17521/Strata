@@ -178,52 +178,6 @@ struct StrataSwitchboard: View {
                             .padding(.horizontal, margin)
                     }
                     Spacer(minLength: 4)
-                    HStack(spacing: 0) {
-                        Button {
-                            guard let app = selected, !busy else { return }
-                            controller.stop()
-                            appSettingsApp = LiveBoardAppearanceSelection(app: app)
-                        } label: {
-                            VStack(spacing: 5) {
-                                Image(systemName: "gearshape.fill")
-                                    .font(.system(size: 21, weight: .semibold))
-                                Text("App Setting")
-                                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            }
-                            .foregroundStyle(foreground)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 62)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain).disabled(selected == nil || busy)
-                        .accessibilityIdentifier("switchboard.appSettings")
-                        Rectangle().fill(foreground.opacity(0.16)).frame(width: 1, height: 36)
-                        Button {
-                            guard let app = selected else { return }
-                            playHaptic(.medium); activate(app)
-                        } label: {
-                            VStack(spacing: 5) {
-                                Image(systemName: "play.fill")
-                                    .font(.system(size: 21, weight: .semibold))
-                                Text("Play")
-                                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            }
-                            .foregroundStyle(foreground)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 62)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain).disabled(selected == nil || busy)
-                        .accessibilityIdentifier("switchboard.play")
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(buttonSurface.opacity(0.82), in: RoundedRectangle(cornerRadius: 25, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).strokeBorder(foreground.opacity(0.12), lineWidth: 1))
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, margin)
-                    .padding(.vertical, 10)
-
                     if controller.connected {
                         HStack(spacing: 14) {
                             Text("\(controller.confirmLabel)  Play")
@@ -619,6 +573,9 @@ struct StrataSwitchboard: View {
 
     @ViewBuilder private func appOptions(_ app: LCAppModel, perform: @escaping (@escaping () -> Void) -> Void) -> some View {
                 if !(app.appInfo is StrataPhoneAppInfo) && !(app.appInfo is BuiltInSideStoreAppInfo) {
+                    Button("App Settings", systemImage: "gearshape.fill") {
+                        perform { appSettingsApp = LiveBoardAppearanceSelection(app: app) }
+                    }
                     if let launchWithJIT {
                         Button("Launch with JIT", systemImage: "bolt.fill") {
                             perform { prepareForLaunch(app, using: launchWithJIT) }
@@ -649,22 +606,23 @@ struct StrataSwitchboard: View {
 
     private var libraryHeader: some View {
         HStack(spacing: 11) {
-            ZStack {
-                Circle().fill(Color.white.opacity(0.18))
-                Image(systemName: "gamecontroller.fill").font(.system(size: 19, weight: .semibold)).foregroundStyle(.white)
-            }.frame(width: 40, height: 40)
+            Image("AppIcon")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 40, height: 40)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
+                .accessibilityHidden(true)
+                .accessibilityIdentifier("switchboard.currentAppIcon")
             VStack(alignment: .leading, spacing: 1) {
                 Text("ZN’s Library")
                     .font(.system(size: 25, weight: .bold, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.65).foregroundStyle(.white)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("switchboard.libraryWordmark")
-                Text("WII U MENU").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(2.2).foregroundStyle(.white.opacity(0.76))
+                Text("Your Library, Your Game").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(1.4).foregroundStyle(.white.opacity(0.76))
             }
             Spacer(minLength: 0)
-            Text("HOME").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1.2)
-                .foregroundStyle(.white.opacity(0.82)).padding(.horizontal, 10).padding(.vertical, 6)
-                .background(Color.white.opacity(0.14), in: Capsule())
         }
     }
 
