@@ -15,6 +15,7 @@
 static uint64_t ZNGuestPresentedFrames = 0;
 static IMP ZNGuestOriginalNextDrawable = NULL;
 static char ZNGuestHUDLabelKey;
+static char ZNGuestHUDPanelKey;
 static char ZNGuestHUDDragHandlerKey;
 static char ZNGuestHUDExpandedKey;
 static uint64_t ZNGuestPreviousFrames = 0;
@@ -63,6 +64,7 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label);
 @interface ZNGuestHUDDragHandler : NSObject
 @property (nonatomic, weak) UIWindow *window;
 @property (nonatomic, weak) UILabel *label;
+@property (nonatomic, weak) UIVisualEffectView *panel;
 @property (nonatomic) CGRect startFrame;
 - (void)handlePan:(UIPanGestureRecognizer *)gesture;
 - (void)handleTap:(UITapGestureRecognizer *)gesture;
@@ -80,13 +82,14 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label);
 - (void)handlePan:(UIPanGestureRecognizer *)gesture {
     UIWindow *window = self.window;
     UILabel *label = self.label;
-    if (!window || !label) return;
-    if (gesture.state == UIGestureRecognizerStateBegan) self.startFrame = label.frame;
+    UIView *surface = self.panel ?: label;
+    if (!window || !label || !surface) return;
+    if (gesture.state == UIGestureRecognizerStateBegan) self.startFrame = surface.frame;
     CGPoint translation = [gesture translationInView:window];
     CGRect frame = self.startFrame;
     frame.origin.x = MIN(MAX(0, frame.origin.x + translation.x), MAX(0, window.bounds.size.width - frame.size.width));
     frame.origin.y = MIN(MAX(0, frame.origin.y + translation.y), MAX(0, window.bounds.size.height - frame.size.height));
-    label.frame = frame;
+    surface.frame = frame;
     if (gesture.state == UIGestureRecognizerStateEnded || gesture.state == UIGestureRecognizerStateCancelled) {
         NSUserDefaults *defaults = NSUserDefaults.lcSharedDefaults;
         [defaults setDouble:frame.origin.x forKey:@"ZNHUDOffsetX"];
@@ -175,13 +178,20 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     label.baselineAdjustment = UIBaselineAdjustmentAlignCenters;
     label.lineBreakMode = NSLineBreakByTruncatingTail;
     label.text = expanded ? expandedText : [NSString stringWithFormat:@"Donor Status = %@\nAvailable RAM = %@", donorStatus, availableRAM];
-    CGRect frame = label.frame;
+    UIVisualEffectView *panel = objc_getAssociatedObject(window, &ZNGuestHUDPanelKey);
+    CGRect frame = panel ? panel.frame : label.frame;
     CGFloat panelWidth = MIN(286.0, MAX(190.0, window.bounds.size.width - 24.0));
     frame.size = CGSizeMake(panelWidth, expanded ? 132.0 : 46.0);
     frame.origin.x = MIN(MAX(12.0, frame.origin.x), MAX(12.0, window.bounds.size.width - frame.size.width - 12.0));
     frame.origin.y = MIN(MAX(12.0, frame.origin.y), MAX(12.0, window.bounds.size.height - frame.size.height - 12.0));
-    label.frame = frame;
-    [window bringSubviewToFront:label];
+    if (panel) {
+        panel.frame = frame;
+        label.frame = CGRectInset(panel.bounds, 11.0, 8.0);
+        [window bringSubviewToFront:panel];
+    } else {
+        label.frame = frame;
+        [window bringSubviewToFront:label];
+    }
 }
 
 static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
@@ -204,33 +214,41 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
         NSUserDefaults *defaults = NSUserDefaults.lcSharedDefaults;
         CGFloat x = [defaults objectForKey:@"ZNHUDOffsetX"] ? [defaults doubleForKey:@"ZNHUDOffsetX"] : 12;
         CGFloat y = [defaults objectForKey:@"ZNHUDOffsetY"] ? [defaults doubleForKey:@"ZNHUDOffsetY"] : 54;
-        label = [[UILabel alloc] initWithFrame:CGRectMake(x, y, 252, 112)];
+        UIVisualEffectView *panel = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterialDark]];
+        panel.frame = CGRectMake(x, y, 252, 112);
+        panel.layer.cornerRadius = 14;
+        panel.layer.borderWidth = 1.0;
+        panel.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.30].CGColor;
+        panel.clipsToBounds = YES;
+        panel.contentView.backgroundColor = [UIColor colorWithWhite:0.015 alpha:0.24];
+
+        label = [[UILabel alloc] initWithFrame:CGRectInset(panel.bounds, 11.0, 8.0)];
         label.numberOfLines = 2;
         label.font = [UIFont monospacedDigitSystemFontOfSize:9.5 weight:UIFontWeightSemibold];
         label.textColor = UIColor.whiteColor;
-        label.backgroundColor = [UIColor colorWithWhite:0.025 alpha:0.82];
-        label.layer.cornerRadius = 14;
-        label.layer.borderWidth = 1.0;
-        label.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.28].CGColor;
-        label.clipsToBounds = YES;
+        label.backgroundColor = UIColor.clearColor;
         label.textAlignment = NSTextAlignmentLeft;
         label.lineBreakMode = NSLineBreakByTruncatingTail;
         label.adjustsFontSizeToFitWidth = YES;
         label.minimumScaleFactor = 0.70;
         label.baselineAdjustment = UIBaselineAdjustmentAlignCenters;
-        label.userInteractionEnabled = YES;
+        label.userInteractionEnabled = NO;
         label.hidden = !ZNGuestHUDEnabled();
+        [panel.contentView addSubview:label];
+
         ZNGuestHUDDragHandler *dragHandler = [ZNGuestHUDDragHandler new];
         dragHandler.window = window;
         dragHandler.label = label;
+        dragHandler.panel = panel;
         UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:dragHandler action:@selector(handlePan:)];
         pan.minimumNumberOfTouches = 1;
-        [label addGestureRecognizer:pan];
+        [panel addGestureRecognizer:pan];
         UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:dragHandler action:@selector(handleTap:)];
-        [label addGestureRecognizer:tap];
+        [panel addGestureRecognizer:tap];
         objc_setAssociatedObject(window, &ZNGuestHUDExpandedKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(window, &ZNGuestHUDDragHandlerKey, dragHandler, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [window addSubview:label];
+        [window addSubview:panel];
+        objc_setAssociatedObject(window, &ZNGuestHUDPanelKey, panel, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(window, &ZNGuestHUDLabelKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [NSTimer scheduledTimerWithTimeInterval:1.0 repeats:YES block:^(__unused NSTimer *timer) {
             if (window.hidden || !window.rootViewController) return;
