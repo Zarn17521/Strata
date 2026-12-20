@@ -634,8 +634,8 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         NotificationCenter.default.post(name: LiveBoardArtworkStore.trimNotification, object: nil)
         let window = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first { $0.isKeyWindow }
         if multitask == true {
-            // Multitask guest windows must not inherit the guest app's portrait preference.
-            LiveBoardOrientation.setGuestOrientation(mode: "landscape", window: window)
+            // Multitask guests may rotate with the device; Home and Settings stay Landscape-locked.
+            LiveBoardOrientation.setGuestOrientation(mode: "auto", window: window)
         }
         LiveBoardOrientation.releaseForGuestLaunch(window: window)
         if app.appInfo is BuiltInSideStoreAppInfo {
