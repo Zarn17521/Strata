@@ -1,6 +1,29 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+// Shared liquid-glass treatment for the Settings dashboard surfaces.
+private extension View {
+    func strataLiquidGlass<S: Shape>(in shape: S) -> some View {
+        self
+            .background(.ultraThinMaterial, in: shape)
+            .overlay {
+                shape.stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.88),
+                            Color.white.opacity(0.24),
+                            Color.white.opacity(0.52)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+            }
+            .shadow(color: Color(red: 0.02, green: 0.12, blue: 0.25).opacity(0.16), radius: 12, x: 0, y: 5)
+    }
+}
+
 // Keep Forms transparent where supported without raising the deployment target.
 private extension View {
     @ViewBuilder
@@ -140,8 +163,8 @@ struct StrataSettingsApp: View {
                         }
                         .padding(.horizontal, 22)
                         .padding(.vertical, 12)
-                        .background(.ultraThinMaterial.opacity(0.78))
-                        Divider()
+                        .strataLiquidGlass(in: UnevenRoundedRectangle(bottomLeadingRadius: 16, bottomTrailingRadius: 16))
+                        Divider().overlay(Color.white.opacity(0.42))
                         detailPane
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -191,7 +214,7 @@ struct StrataSettingsApp: View {
                         .frame(maxWidth: 250)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 9)
-                .background(.ultraThinMaterial.opacity(0.82), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .strataLiquidGlass(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 Button { close() } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .semibold))
@@ -217,7 +240,10 @@ struct StrataSettingsApp: View {
                             .foregroundStyle(active ? Color.white : Color(red: 0.06, green: 0.13, blue: 0.22))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(active ? Color(red: 0.09, green: 0.29, blue: 0.52) : Color.white.opacity(0.58), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(active ? Color(red: 0.08, green: 0.30, blue: 0.53).opacity(0.76) : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(active ? 0.72 : 0.48), lineWidth: 1))
+                            .shadow(color: .black.opacity(active ? 0.16 : 0.07), radius: 7, x: 0, y: 3)
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("settings.category." + section.lowercased())
@@ -274,7 +300,7 @@ struct StrataSettingsApp: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .background(.ultraThinMaterial.opacity(0.76), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .strataLiquidGlass(in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -641,6 +667,7 @@ private struct StrataSettingsBlueBackdrop: View {
             Circle().fill(.white.opacity(0.06)).frame(width: 145).offset(x: 155, y: -110)
             Circle().fill(.white.opacity(0.065)).frame(width: 280).offset(x: 170, y: 280)
             Circle().fill(.white.opacity(0.045)).frame(width: 110).offset(x: -150, y: 330)
+            LinearGradient(colors: [.white.opacity(0.16), .clear, .white.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
         .ignoresSafeArea()
     }
