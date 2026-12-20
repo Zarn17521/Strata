@@ -185,7 +185,7 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     label.lineBreakMode = NSLineBreakByTruncatingTail;
     label.text = expanded ? expandedText : [NSString stringWithFormat:@"Donor Status = %@\nAvailable RAM = %@", donorStatus, availableRAM];
     CGRect frame = panel ? panel.frame : label.frame;
-    CGFloat panelWidth = MIN(286.0, MAX(190.0, window.bounds.size.width - 24.0));
+    CGFloat panelWidth = MIN(286.0, MAX(160.0, window.bounds.size.width - 24.0));
     frame.size = CGSizeMake(panelWidth, expanded ? 132.0 : 46.0);
     frame.origin.x = MIN(MAX(12.0, frame.origin.x), MAX(12.0, window.bounds.size.width - frame.size.width - 12.0));
     frame.origin.y = MIN(MAX(12.0, frame.origin.y), MAX(12.0, window.bounds.size.height - frame.size.height - 12.0));
