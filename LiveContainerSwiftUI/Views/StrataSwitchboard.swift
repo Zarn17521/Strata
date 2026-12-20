@@ -244,7 +244,7 @@ struct StrataSwitchboard: View {
             // Nintendo Switch-style horizontal game shelf. Swipe to navigate games.
             let portrait = false
             let margin = CGFloat(16)
-            let tile = max(72, min(geo.size.height * 0.46, geo.size.width - margin * 2 - 10))
+            let tile = max(72, min(geo.size.height * 0.36, geo.size.width - margin * 2 - 10))
             let items = filtered
         return AnyView(
             ZStack(alignment: .top) {
@@ -256,10 +256,9 @@ struct StrataSwitchboard: View {
                         .padding(.horizontal, margin)
                         .padding(.top, 8)
                         .padding(.bottom, 4)
-                    Spacer(minLength: 8)
                     libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2, portrait: portrait)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .layoutPriority(-1)
+                        .layoutPriority(0)
                     if let app = selected {
                         selectedAppInfoPanel(app)
                             .fixedSize(horizontal: false, vertical: true)
@@ -273,7 +272,6 @@ struct StrataSwitchboard: View {
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, margin)
                     }
-                    Spacer(minLength: 4)
                     if controller.connected {
                         HStack(spacing: 14) {
                             Text("\(controller.confirmLabel)  Play")
@@ -584,7 +582,7 @@ struct StrataSwitchboard: View {
     private func selectedAppInfoPanel(_ app: LCAppModel) -> some View {
         HStack(spacing: 12) {
             LiveBoardIconImage(app: app, dark: darkMode)
-                .frame(width: 42, height: 42)
+                .frame(width: 48, height: 48)
                 .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(customization.name(app))
@@ -599,35 +597,21 @@ struct StrataSwitchboard: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 6)
-            VStack(spacing: 7) {
-                Button {
-                    openAppOptions(app)
-                } label: {
-                    Label("Option", systemImage: "slider.horizontal.3")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(minWidth: 92, minHeight: 34)
-                        .background(Color.white.opacity(0.16), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("switchboard.selectedAppOption")
-
-                Button {
-                    guard !busy else { return }
-                    playHaptic(.light)
-                    activate(app)
-                } label: {
-                    Label("Play", systemImage: "play.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(minWidth: 92, minHeight: 34)
-                        .background(Color.white.opacity(0.22), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.42), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("switchboard.selectedAppPlay")
+            Button {
+                guard !busy else { return }
+                playHaptic(.light)
+                activate(app)
+            } label: {
+                Label("Play", systemImage: "play.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color(red: 0.02, green: 0.30, blue: 0.52))
+                    .frame(minWidth: 116, minHeight: 42)
+                    .background(Color.white, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.95), lineWidth: 1))
+                    .shadow(color: .black.opacity(0.16), radius: 5, y: 2)
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("switchboard.selectedAppPlay")
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 10)
@@ -745,7 +729,7 @@ struct StrataSwitchboard: View {
                         }
                     }
                     if let launchMultitask {
-                        Button("Multitask", systemImage: "rectangle.on.rectangle") {
+                        Button("Launch with Multitask", systemImage: "rectangle.on.rectangle") {
                             perform { prepareForLaunch(app, using: launchMultitask) }
                         }
                     }
@@ -762,6 +746,20 @@ struct StrataSwitchboard: View {
                     if let launchWithMetalHUD {
                         Button("Launch with Metal HUD", systemImage: "gauge.with.dots.needle.67percent") {
                             perform { prepareForLaunch(app, using: launchWithMetalHUD) }
+                        }
+                    }
+                    Menu("Move App Icon", systemImage: "arrow.left.and.right") {
+                        Button("Move to First", systemImage: "arrow.left.to.line") {
+                            perform { StrataLauncherOrder.move(app, by: Int.min, visible: filtered, all: launcherApps) }
+                        }
+                        Button("Move Earlier", systemImage: "arrow.left") {
+                            perform { StrataLauncherOrder.move(app, by: -1, visible: filtered, all: launcherApps) }
+                        }
+                        Button("Move Later", systemImage: "arrow.right") {
+                            perform { StrataLauncherOrder.move(app, by: 1, visible: filtered, all: launcherApps) }
+                        }
+                        Button("Move to Last", systemImage: "arrow.right.to.line") {
+                            perform { StrataLauncherOrder.move(app, by: Int.max, visible: filtered, all: launcherApps) }
                         }
                     }
                 }
