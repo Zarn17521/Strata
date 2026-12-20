@@ -172,6 +172,12 @@ struct StrataSwitchboard: View {
                     Spacer(minLength: 8)
                     libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2, portrait: portrait)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if let app = selected {
+                        selectedAppInfoPanel(app)
+                            .padding(.horizontal, margin)
+                            .padding(.bottom, 6)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                     if filtered.isEmpty && !canAddGame {
                         Text("No apps here. Add apps or change this category.")
                             .foregroundStyle(.secondary)
@@ -462,7 +468,13 @@ struct StrataSwitchboard: View {
                 .onTapGesture {
                     guard !busy else { return }
                     playHaptic(.light)
-                    selectedKey = key
+                    if selectedKey == key {
+                        activate(app)
+                    } else {
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                            selectedKey = key
+                        }
+                    }
                 }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(customization.name(app))
@@ -481,6 +493,44 @@ struct StrataSwitchboard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("switchboard.gameTile." + key)
+    }
+
+    private func selectedAppInfoPanel(_ app: LCAppModel) -> some View {
+        HStack(spacing: 12) {
+            LiveBoardIconImage(app: app, dark: darkMode)
+                .frame(width: 42, height: 42)
+                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(customization.name(app))
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                Text("Version \\(app.version)")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.68))
+                Text(app.bundleIdentifier)
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.52))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 6)
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(app.isAppRunning ? Color.green : Color.white.opacity(0.55))
+                    .frame(width: 7, height: 7)
+                Text(app.isAppRunning ? "Running" : "Installed")
+                    .font(.system(size: 10, weight: .semibold))
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background(.white.opacity(0.10), in: Capsule())
+        }
+        .padding(.horizontal, 13)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.ultraThinMaterial.opacity(0.72), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("switchboard.selectedAppInfo")
     }
 
     private func addGameTile(iconSide: CGFloat) -> some View {
