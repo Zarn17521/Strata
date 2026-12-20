@@ -127,7 +127,7 @@ struct StrataSettingsApp: View {
                                 controllerFocus = "dashboard"
                             } label: {
                                 Label("Settings", systemImage: "chevron.left")
-                                    .font(.system(size: 15, weight: .semibold))
+                                    .font(.system(size: 15, weight: .bold))
                             }
                             .buttonStyle(.plain)
                             Spacer()
@@ -162,6 +162,8 @@ struct StrataSettingsApp: View {
         .onDisappear { settingsController.stop() }
         .environment(\.locale, Locale(identifier: strataLanguage))
         .environment(\.colorScheme, .light)
+        // Settings typography: make inherited labels consistently stronger and easier to read.
+        .fontWeight(.semibold)
         .preferredColorScheme(.light)
         .background(LiveBoardOrientationLock(mask: .landscape, active: true))
         .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
@@ -176,7 +178,7 @@ struct StrataSettingsApp: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Settings").font(.title2.weight(.bold))
                     Text("ZN’s Library · " + StrataVersion.display)
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.primary.opacity(0.78))
                 }
                 Spacer()
                 HStack(spacing: 8) {
@@ -211,8 +213,8 @@ struct StrataSettingsApp: View {
                         controllerFocus = "dashboard"
                     } label: {
                         Text(section)
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(active ? Color.white : Color.primary)
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(active ? Color.white : Color(red: 0.06, green: 0.13, blue: 0.22))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                             .background(active ? Color(red: 0.09, green: 0.29, blue: 0.52) : Color.white.opacity(0.58), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -230,7 +232,7 @@ struct StrataSettingsApp: View {
                     }
                     if matches.filter({ query.isEmpty ? $0.section == selectedSection : true }).isEmpty {
                         Text(query.isEmpty ? "No settings in this category." : "No settings match “\\(query)”.")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.primary.opacity(0.78))
                             .frame(maxWidth: .infinity).padding(28)
                     }
                 }
@@ -259,11 +261,11 @@ struct StrataSettingsApp: View {
                     .background(entry.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(entry.title)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.primary)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Color(red: 0.04, green: 0.10, blue: 0.18))
                     Text(entry.section)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.20, green: 0.29, blue: 0.39))
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
