@@ -23,6 +23,7 @@ struct StrataSwitchboard: View {
     @StateObject private var networkStatus = LiveBoardNetworkStatus()
     @StateObject private var artwork = LiveBoardArtworkStore()
     @State private var statusBatteryLevel: Float = -1
+    @State private var statusBatteryState: UIDevice.BatteryState = .unknown
     @State private var donorProviderConnected = false
     @State private var donorStatusExpanded = false
     private let donorStatusTimer = Timer.publish(every: 5, tolerance: 1, on: .main, in: .common).autoconnect()
@@ -30,6 +31,8 @@ struct StrataSwitchboard: View {
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
     @State private var selectedKey = ""
+    @State private var selectionHighlightVisible = true
+    @State private var selectionHighlightToken = UUID()
     @State private var gridPage = 0
     @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
     @State private var category = "Game"
@@ -148,7 +151,6 @@ struct StrataSwitchboard: View {
                 (availableBytes < 768 * 1024 * 1024 ? "WARNING" : "NORMAL"))
 
         return [
-            ("Donor Status", connected ? "CONNECTED" : "DISCONNECTED"),
             ("Provider Limit", providerLimit),
             ("Game Mapped", gameMapped),
             ("Game RAM Used", gameUsed),
@@ -161,6 +163,24 @@ struct StrataSwitchboard: View {
     private func refreshStatusBattery() {
         UIDevice.current.isBatteryMonitoringEnabled = true
         statusBatteryLevel = UIDevice.current.batteryLevel
+        statusBatteryState = UIDevice.current.batteryState
+    }
+
+    private func scheduleSelectionHighlight(for key: String) {
+        guard !key.isEmpty else { return }
+        let token = UUID()
+        selectionHighlightToken = token
+        selectionHighlightVisible = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 7) {
+            guard selectionHighlightToken == token, selectedKey == key else { return }
+            withAnimation(.easeOut(duration: 0.35)) { selectionHighlightVisible = false }
+        }
+    }
+
+    private func selectTile(_ key: String) {
+        selectionHighlightVisible = true
+        selectedKey = key
+        scheduleSelectionHighlight(for: key)
     }
 
     private func clockLabel(_ date: Date) -> String {
@@ -171,67 +191,71 @@ struct StrataSwitchboard: View {
     }
 
     private var statusIndicators: some View {
-        VStack(alignment: .trailing, spacing: 5) {
-            TimelineView(.periodic(from: .now, by: 30)) { timeline in
-                HStack(spacing: 7) {
-                    Text(clockLabel(timeline.date))
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                    Image(systemName: networkStatus.wifiAvailable ? "wifi" : "wifi.slash")
-                        .font(.system(size: 12, weight: .semibold))
-                        .accessibilityLabel(networkStatus.wifiAvailable ? "Wi-Fi connected" : "Wi-Fi disconnected")
-                    HStack(spacing: 3) {
-                        Image(systemName: statusBatteryLevel < 0 ? "battery.0percent" : statusBatteryLevel < 0.2 ? "battery.25percent" : statusBatteryLevel < 0.5 ? "battery.50percent" : statusBatteryLevel < 0.8 ? "battery.75percent" : "battery.100percent")
-                            .font(.system(size: 13, weight: .semibold))
-                        if statusBatteryLevel >= 0 {
-                            Text("\(Int((statusBatteryLevel * 100).rounded()))%")
+        ZStack(alignment: .topTrailing) {
+            VStack(alignment: .trailing, spacing: 5) {
+                TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                    HStack(spacing: 7) {
+                        Text(clockLabel(timeline.date))
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                        Image(systemName: networkStatus.wifiAvailable ? "wifi" : "wifi.slash")
+                            .font(.system(size: 12, weight: .semibold))
+                        HStack(spacing: 3) {
+                            Image(systemName: (statusBatteryState == .charging || statusBatteryState == .full) ? "battery.100percent.bolt" : statusBatteryLevel < 0 ? "battery.0percent" : statusBatteryLevel < 0.2 ? "battery.25percent" : statusBatteryLevel < 0.5 ? "battery.50percent" : statusBatteryLevel < 0.8 ? "battery.75percent" : "battery.100percent")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle((statusBatteryState == .charging || statusBatteryState == .full) ? Color.green : Color.white)
+                            Text(statusBatteryLevel >= 0 ? "\(Int((statusBatteryLevel * 100).rounded()))%" : "--%")
                                 .font(.system(size: 10, weight: .semibold, design: .rounded))
                                 .monospacedDigit()
-                        } else {
-                            Text("--%").font(.system(size: 10, weight: .semibold, design: .rounded))
                         }
+                        Image(systemName: controller.connected ? "gamecontroller.fill" : "gamecontroller")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(controller.connected ? Color.green : Color.white.opacity(0.8))
                     }
-                    Image(systemName: controller.connected ? "gamecontroller.fill" : "gamecontroller")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(controller.connected ? Color.green : Color.white.opacity(0.8))
-                        .accessibilityLabel(controller.connected ? "Controller connected" : "Controller disconnected")
+                    .foregroundStyle(.white)
                 }
-                .foregroundStyle(.white)
-            }
-            Button {
-                withAnimation(.easeInOut(duration: 0.18)) { donorStatusExpanded.toggle() }
-                refreshDonorProviderStatus()
-            } label: {
-                HStack(spacing: 6) {
-                    Text("Donor Status")
-                        .fontWeight(.semibold)
-                    Text(donorProviderConnected ? "CONNECTED" : "DISCONNECTED")
-                        .fontWeight(.bold)
+                Button {
+                    withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) { donorStatusExpanded.toggle() }
+                    refreshDonorProviderStatus()
+                } label: {
+                    HStack(spacing: 6) {
+                        Text("Donor Status").fontWeight(.semibold)
+                        Text(donorProviderConnected ? "CONNECTED" : "DISCONNECTED").fontWeight(.bold)
+                        Image(systemName: donorStatusExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 7, weight: .bold))
+                    }
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .foregroundStyle(donorProviderConnected ? Color.green : Color.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .font(.system(size: 9, weight: .semibold, design: .rounded))
-                .foregroundStyle(donorProviderConnected ? Color.green : Color.red)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("switchboard.donorStatusToggle")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("switchboard.donorStatusToggle")
             if donorStatusExpanded {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 5) {
                     ForEach(Array(donorDiagnosticRows.enumerated()), id: \.offset) { item in
                         HStack(spacing: 8) {
-                            Text(item.element.0).frame(width: 104, alignment: .leading)
-                            Text(item.element.1).fontWeight(.bold)
+                            Text(item.element.0).frame(width: 91, alignment: .leading).lineLimit(1)
+                            Text(item.element.1).fontWeight(.bold).lineLimit(1).minimumScaleFactor(0.75)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .font(.system(size: 9, weight: .medium, design: .monospaced))
-                        .foregroundStyle(item.element.0 == "Donor Status" ? (donorProviderConnected ? Color.green : Color.red) : Color.white)
+                        .foregroundStyle(.white)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 11).padding(.vertical, 9)
+                .frame(width: 224, alignment: .leading)
+                .background(.ultraThinMaterial.opacity(0.94), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
+                .shadow(color: .black.opacity(0.24), radius: 12, y: 6)
+                .offset(y: 48)
                 .transition(.opacity.combined(with: .move(edge: .top)))
+                .zIndex(40)
+                .accessibilityIdentifier("switchboard.donorDiagnosticsPanel")
             }
         }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 9).padding(.vertical, 6)
         .background(Color.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
         .onAppear { refreshStatusBattery(); refreshDonorProviderStatus() }
@@ -338,7 +362,7 @@ struct StrataSwitchboard: View {
                 // Pure black OLED pixels in dark mode, pure white in light mode.
                 wiiUWallpaper
                 VStack(alignment: .leading, spacing: 0) {
-                    libraryHeader.padding(.horizontal, margin).padding(.top, 6)
+                    libraryHeader.padding(.horizontal, margin).padding(.top, 6).zIndex(20)
                     categoryStrip
                         .padding(.horizontal, margin)
                         .padding(.top, 8)
@@ -406,6 +430,7 @@ struct StrataSwitchboard: View {
             LiveBoardOrientationLock(mask: .landscape, active: orientationActive)
         )
         .onChange(of: selectedKey) { key in
+            scheduleSelectionHighlight(for: key)
             if sounds && phase == .active && visible && !busy { audio.play() }
             if let index = filtered.firstIndex(where: { liveBoardAppKey($0) == key }) { gridPage = index / 8 }
             else if key == addGameKey { gridPage = max(0, (filtered.count - 1) / 8) }
@@ -611,6 +636,14 @@ struct StrataSwitchboard: View {
                     guard !key.isEmpty else { return }
                     withAnimation(.easeInOut(duration: 0.22)) { proxy.scrollTo(key, anchor: .center) }
                 }
+                .simultaneousGesture(DragGesture(minimumDistance: 35).onEnded { value in
+                    guard abs(value.translation.width) > abs(value.translation.height) * 1.25 else { return }
+                    let keys = items.map(liveBoardAppKey)
+                    guard let current = keys.firstIndex(of: selectedKey), !keys.isEmpty else { return }
+                    let next = current + (value.translation.width < 0 ? 1 : -1)
+                    guard keys.indices.contains(next) else { return }
+                    withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { selectTile(keys[next]) }
+                })
             }
             .accessibilityIdentifier("switchboard.gameShelf")
         }
@@ -626,13 +659,14 @@ struct StrataSwitchboard: View {
     @ViewBuilder private func appTile(_ app: LCAppModel, iconSide: CGFloat) -> some View {
         let key = liveBoardAppKey(app)
         let isSelected = selectedKey == key
+        let highlightSelected = isSelected && selectionHighlightVisible
         VStack(spacing: 9) {
             LiveBoardCoverImage(store: artwork, key: key, app: app, darkMode: darkMode)
                 .frame(width: iconSide, height: iconSide)
                 .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .strokeBorder(isSelected ? wiiUSelection : Color.white.opacity(0.72), lineWidth: isSelected ? 4 : 1)
+                        .strokeBorder(highlightSelected ? wiiUSelection : Color.white.opacity(0.72), lineWidth: highlightSelected ? 4 : 1)
                 }
                 .shadow(color: isSelected ? wiiUSelection.opacity(0.42) : .black.opacity(0.18), radius: isSelected ? 14 : 8, y: isSelected ? 6 : 4)
                 .scaleEffect(isSelected ? 1.045 : 1)
@@ -666,8 +700,12 @@ struct StrataSwitchboard: View {
         HStack(spacing: 12) {
             // Reuse the exact artwork source shown on the Home Screen tile,
             // including user-selected/custom cover changes.
-            LiveBoardCoverImage(store: artwork, key: liveBoardAppKey(app), app: app, darkMode: darkMode)
+            Image("ZNLibraryLogo")
+                .resizable()
+                .scaledToFit()
+                .padding(4)
                 .frame(width: 48, height: 48)
+                .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(customization.name(app))
@@ -727,6 +765,7 @@ struct StrataSwitchboard: View {
     private func gameTile(_ app: LCAppModel, size tile: CGFloat) -> some View {
         let key = liveBoardAppKey(app)
         let isSelected = selected.map(liveBoardAppKey) == key
+        let highlightSelected = isSelected && selectionHighlightVisible
         let radius = tile * 0.035
 
         // App names are shown only in the Bottom App Info Panel.
@@ -743,11 +782,12 @@ struct StrataSwitchboard: View {
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(isSelected ? Color.blue : .clear, lineWidth: isSelected ? 2 : 0)
+                        .strokeBorder(highlightSelected ? Color.blue : .clear, lineWidth: highlightSelected ? 2 : 0)
                 )
                 .padding(5)
                 .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
-                .scaleEffect(isSelected ? 1.0 : 0.93)
+                .scaleEffect(highlightSelected ? 1.06 : 0.93)
+                .offset(y: highlightSelected ? -4 : 0)
                 .opacity(isSelected ? 1.0 : 0.80)
                 .animation((reduceMotion || lowMemory || thermalConstrained) ? nil : .spring(response: 0.38, dampingFraction: 0.86), value: isSelected)
             }
@@ -846,11 +886,10 @@ struct StrataSwitchboard: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(.white.opacity(0.14))
-                Image(systemName: "books.vertical.fill")
+                Image("ZNLibraryLogo")
                     .resizable()
                     .scaledToFit()
-                    .padding(8)
-                    .foregroundStyle(.white)
+                    .padding(4)
             }
             .frame(width: 40, height: 40)
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.45), lineWidth: 1))
