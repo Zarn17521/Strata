@@ -24,6 +24,7 @@ struct StrataSwitchboard: View {
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
     @State private var selectedKey = ""
+    @State private var lastTappedAppKey = ""
     @State private var gridPage = 0
     @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
     @State private var category = "Game"
@@ -468,9 +469,11 @@ struct StrataSwitchboard: View {
                 .onTapGesture {
                     guard !busy else { return }
                     playHaptic(.light)
-                    if selectedKey == key {
+                    if lastTappedAppKey == key {
+                        lastTappedAppKey = ""
                         activate(app)
                     } else {
+                        lastTappedAppKey = key
                         withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
                             selectedKey = key
                         }
@@ -656,14 +659,19 @@ struct StrataSwitchboard: View {
 
     private var libraryHeader: some View {
         HStack(spacing: 11) {
-            Image("AppIcon")
-                .resizable()
-                .scaledToFill()
-                .frame(width: 40, height: 40)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
-                .accessibilityHidden(true)
-                .accessibilityIdentifier("switchboard.currentAppIcon")
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(.white.opacity(0.14))
+                Image(systemName: "books.vertical.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(8)
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 40, height: 40)
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.45), lineWidth: 1))
+            .accessibilityHidden(true)
+            .accessibilityIdentifier("switchboard.currentAppIcon")
             VStack(alignment: .leading, spacing: 1) {
                 Text("ZN’s Library")
                     .font(.system(size: 25, weight: .bold, design: .rounded))
