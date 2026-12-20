@@ -19,7 +19,6 @@ struct StrataSwitchboard: View {
     var launchInGameModeWithJIT: ((LCAppModel) -> Void)? = nil
     var launchWithMetalHUD: ((LCAppModel) -> Void)? = nil
     @StateObject private var controller = LiveBoardControllerInput()
-    @StateObject private var networkStatus = LiveBoardNetworkStatus()
     @StateObject private var artwork = LiveBoardArtworkStore()
     @ObservedObject private var customization = LiveBoardAppCustomization.shared
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
@@ -48,8 +47,6 @@ struct StrataSwitchboard: View {
     @State private var appOptionsApp: LiveBoardAppearanceSelection?
     @State private var appSettingsApp: LiveBoardAppearanceSelection?
     @Environment(\.scenePhase) private var phase
-    @State private var batteryLevel = UIDevice.current.batteryLevel
-    @State private var batteryState = UIDevice.current.batteryState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var libraries: [String: LiveBoardModeLibrary] { LiveBoardLibraryCache.decode(savedLibrary) }
     @AppStorage(LiveBoardSharedCategories.enabledKey, store: LCUtils.appGroupUserDefault) private var universalCategories = true
@@ -225,11 +222,6 @@ struct StrataSwitchboard: View {
                     }
                 }
 
-                customStatusBar
-                    .padding(.horizontal, margin)
-                    .frame(maxWidth: .infinity)
-                    .offset(y: -geo.safeAreaInsets.top + 6)
-                    .zIndex(2)
             }
         )
     }
@@ -256,7 +248,7 @@ struct StrataSwitchboard: View {
         .foregroundStyle(foreground)
         .environment(\.locale, Locale(identifier: strataLanguage))
         .preferredColorScheme(darkMode ? .dark : .light)
-        .statusBarHidden(true)
+        .statusBarHidden(false)
         // The Switchboard owns the Home Screen orientation. This lock affects
         // only the launcher; it is released when a guest app takes over.
         .background(
@@ -650,85 +642,6 @@ struct StrataSwitchboard: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("switchboard.libraryWordmark")
             Spacer(minLength: 0)
-        }
-    }
-
-    /// Custom status bar occupies the native status-bar band. Splitting the
-    /// time and indicators leaves the Dynamic Island area clear.
-    private var customStatusBar: some View {
-        HStack(alignment: .center, spacing: 0) {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                Text(context.date.formatted(date: .omitted, time: .shortened).uppercased())
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .accessibilityIdentifier("switchboard.status.time")
-            }
-            Spacer(minLength: 44)
-            HStack(spacing: 9) {
-                if networkStatus.cellularAvailable {
-                    Image(systemName: "cellularbars")
-                        .font(.system(size: 13, weight: .medium))
-                        .accessibilityLabel("Cellular data available")
-                }
-                Image(systemName: networkStatus.wifiAvailable ? "wifi" : "wifi.slash")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(networkStatus.wifiAvailable ? foreground.opacity(0.88) : foreground.opacity(0.38))
-                    .accessibilityLabel(networkStatus.wifiAvailable ? "Wi-Fi connected" : "Wi-Fi not connected")
-                Image(systemName: "gamecontroller.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(controller.connected ? Color.green : foreground.opacity(0.42))
-                    .accessibilityLabel(controller.connected ? "Bluetooth controller connected" : "Bluetooth controller disconnected")
-                    .accessibilityIdentifier("switchboard.status.controller")
-                ZStack {
-                    Image(systemName: batterySymbol)
-                        .font(.system(size: 23, weight: .medium))
-                        .foregroundStyle(Color.green)
-                    if batteryLevel >= 0 {
-                        Text("\(Int((batteryLevel * 100).rounded()))%")
-                            .font(.system(size: 6.5, weight: .heavy, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(foreground)
-                            .offset(x: -1)
-                            .accessibilityIdentifier("switchboard.status.batteryPercent")
-                    }
-                }
-                .frame(width: 29, height: 19)
-                .accessibilityLabel("Battery")
-                .accessibilityIdentifier("switchboard.status.battery")
-                if batteryState == .charging || batteryState == .full {
-                    Image(systemName: "bolt.fill")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Color.yellow)
-                        .accessibilityLabel(batteryState == .full ? "Battery full" : "Charging")
-                }
-            }
-        }
-        .font(.system(size: 13, weight: .medium))
-        .foregroundStyle(foreground.opacity(0.88))
-        .frame(height: 22)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("switchboard.status")
-        .onAppear {
-            UIDevice.current.isBatteryMonitoringEnabled = true
-            batteryLevel = UIDevice.current.batteryLevel
-            batteryState = UIDevice.current.batteryState
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in
-            batteryLevel = UIDevice.current.batteryLevel
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in
-            batteryState = UIDevice.current.batteryState
-        }
-    }
-
-    private var batterySymbol: String {
-        guard batteryLevel >= 0 else { return "battery.100" }
-        switch batteryLevel {
-        case ..<0.10: return "battery.0"
-        case ..<0.25: return "battery.25"
-        case ..<0.50: return "battery.50"
-        case ..<0.75: return "battery.75"
-        default: return "battery.100"
         }
     }
 
