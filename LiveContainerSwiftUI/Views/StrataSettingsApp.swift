@@ -186,7 +186,7 @@ struct StrataSettingsApp: View {
         .environment(\.locale, Locale(identifier: strataLanguage))
         .environment(\.colorScheme, .light)
         // Settings typography: make inherited labels consistently stronger and easier to read.
-        .fontWeight(.semibold)
+        .environment(\.font, .body.weight(.semibold))
         .preferredColorScheme(.light)
         .background(LiveBoardOrientationLock(mask: .landscape, active: true))
         .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
