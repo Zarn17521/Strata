@@ -39,7 +39,9 @@ import UIKit
         // LiveBoard management stays in the enforced Landscape orientation.
         apply(.landscape, window: window)
     }
-    static func apply(_ next: UIInterfaceOrientationMask, window: UIWindow?) {
+    static func apply(_ requestedMask: UIInterfaceOrientationMask, window: UIWindow?) {
+        // This launcher build is Landscape-only; ignore legacy Portrait/Auto requests.
+        let next = UIInterfaceOrientationMask.landscape
         let changed = mask != next
         mask = next
         // A guest launch can request rotation before SwiftUI's window observer
