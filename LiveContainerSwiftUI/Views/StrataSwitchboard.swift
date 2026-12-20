@@ -310,7 +310,7 @@ struct StrataSwitchboard: View {
         // which can release the lock while the new observer is applying it.
         .foregroundStyle(foreground)
         .environment(\.locale, Locale(identifier: strataLanguage))
-        .preferredColorScheme(darkMode ? .dark : .light)
+        .preferredColorScheme(.light)
         .statusBarHidden(false)
         // The Switchboard is always Landscape-locked. The same Landscape policy
         // is applied to guest scenes launched in Multitask mode.
@@ -323,6 +323,8 @@ struct StrataSwitchboard: View {
             else if key == addGameKey { gridPage = max(0, (filtered.count - 1) / 8) }
         }
         .onAppear {
+            // Permanently retire the legacy AMOLED dark-mode preference.
+            if darkMode { darkMode = false }
             if presentation != "Switchboard" { presentation = "Switchboard" }
             visible = true
             if !busy && phase == .active { artwork.resumeDecoding() }
