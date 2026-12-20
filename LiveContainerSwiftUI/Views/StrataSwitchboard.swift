@@ -3,6 +3,7 @@ import UIKit
 import Darwin
 import UniformTypeIdentifiers
 import Network
+import Combine
 
 struct StrataSwitchboard: View {
     let apps: [LCAppModel]
@@ -19,7 +20,11 @@ struct StrataSwitchboard: View {
     var launchInGameModeWithJIT: ((LCAppModel) -> Void)? = nil
     var launchWithMetalHUD: ((LCAppModel) -> Void)? = nil
     @StateObject private var controller = LiveBoardControllerInput()
+    @StateObject private var networkStatus = LiveBoardNetworkStatus()
     @StateObject private var artwork = LiveBoardArtworkStore()
+    @State private var statusBatteryLevel: Float = -1
+    @State private var donorProviderConnected = false
+    private let donorStatusTimer = Timer.publish(every: 5, tolerance: 1, on: .main, in: .common).autoconnect()
     @ObservedObject private var customization = LiveBoardAppCustomization.shared
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
@@ -71,6 +76,88 @@ struct StrataSwitchboard: View {
         let guestBundleID = app.appInfo.bundleIdentifier() ?? app.bundleIdentifier
         return settings[guestBundleID] ?? false
     }
+    private func refreshDonorProviderStatus() {
+        guard let group = LCSharedUtils.appGroupID(),
+              let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+            donorProviderConnected = false
+            return
+        }
+        let file = root.appendingPathComponent("Library/StrataDiagnostics/donor-provider-status.json")
+        guard let data = try? Data(contentsOf: file),
+              let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let timestamp = (value["timestamp"] as? NSNumber)?.doubleValue else {
+            donorProviderConnected = false
+            return
+        }
+        let now = Date().timeIntervalSince1970
+        donorProviderConnected = now >= timestamp && now - timestamp <= 15 &&
+            (value["status"] as? String) == "REGISTERED_WITH_LIBRARY" &&
+            (value["providerListenerReady"] as? Bool) == true
+    }
+
+    private func refreshStatusBattery() {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        statusBatteryLevel = UIDevice.current.batteryLevel
+    }
+
+    private func clockLabel(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "h:mm a"
+        return formatter.string(from: date)
+    }
+
+    private var statusIndicators: some View {
+        VStack(alignment: .trailing, spacing: 5) {
+            TimelineView(.periodic(from: .now, by: 30)) { timeline in
+                HStack(spacing: 7) {
+                    Text(clockLabel(timeline.date))
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                    Image(systemName: networkStatus.wifiAvailable ? "wifi" : "wifi.slash")
+                        .font(.system(size: 12, weight: .semibold))
+                        .accessibilityLabel(networkStatus.wifiAvailable ? "Wi-Fi connected" : "Wi-Fi disconnected")
+                    HStack(spacing: 3) {
+                        Image(systemName: statusBatteryLevel < 0 ? "battery.0percent" : statusBatteryLevel < 0.2 ? "battery.25percent" : statusBatteryLevel < 0.5 ? "battery.50percent" : statusBatteryLevel < 0.8 ? "battery.75percent" : "battery.100percent")
+                            .font(.system(size: 13, weight: .semibold))
+                        if statusBatteryLevel >= 0 {
+                            Text("\(Int((statusBatteryLevel * 100).rounded()))%")
+                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .monospacedDigit()
+                        } else {
+                            Text("--%").font(.system(size: 10, weight: .semibold, design: .rounded))
+                        }
+                    }
+                    Image(systemName: controller.connected ? "gamecontroller.fill" : "gamecontroller")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(controller.connected ? Color.green : Color.white.opacity(0.8))
+                        .accessibilityLabel(controller.connected ? "Controller connected" : "Controller disconnected")
+                }
+                .foregroundStyle(.white)
+            }
+            HStack(spacing: 5) {
+                Text("Donor Connect")
+                Text(donorProviderConnected ? "CONNECTED" : "DISCONNECTED")
+                    .fontWeight(.bold)
+            }
+            .font(.system(size: 9, weight: .semibold, design: .rounded))
+            .foregroundStyle(donorProviderConnected ? Color.green : Color.red)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color.black.opacity(0.22), in: Capsule())
+            .overlay(Capsule().strokeBorder(donorProviderConnected ? Color.green.opacity(0.8) : Color.red.opacity(0.8), lineWidth: 1))
+            .accessibilityIdentifier("switchboard.donorConnectStatus")
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 6)
+        .background(Color.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
+        .onAppear { refreshStatusBattery(); refreshDonorProviderStatus() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in refreshStatusBattery() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in refreshStatusBattery() }
+        .onReceive(donorStatusTimer) { _ in refreshDonorProviderStatus() }
+    }
+
     private var foreground: Color { darkMode ? .white : .black }
     private var background: Color { darkMode ? .black : .white }
     private var buttonSurface: Color { darkMode ? Color(white: 0.13) : Color(white: 0.92) }
@@ -700,6 +787,7 @@ struct StrataSwitchboard: View {
                 Text("Your Library, Your Game").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(1.4).foregroundStyle(.white.opacity(0.76))
             }
             Spacer(minLength: 0)
+            statusIndicators
         }
     }
 
