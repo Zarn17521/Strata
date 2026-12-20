@@ -191,8 +191,7 @@ struct StrataSwitchboard: View {
     }
 
     private var statusIndicators: some View {
-        ZStack(alignment: .topTrailing) {
-            VStack(alignment: .trailing, spacing: 5) {
+        VStack(alignment: .trailing, spacing: 5) {
                 TimelineView(.periodic(from: .now, by: 1)) { timeline in
                     HStack(spacing: 7) {
                         Text(clockLabel(timeline.date))
@@ -231,7 +230,10 @@ struct StrataSwitchboard: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("switchboard.donorStatusToggle")
-            }
+        }
+        // overlay does not participate in layout, so expanding diagnostics
+        // cannot increase the header height or move the Home Screen content.
+        .overlay(alignment: .topTrailing) {
             if donorStatusExpanded {
                 VStack(alignment: .leading, spacing: 5) {
                     ForEach(Array(donorDiagnosticRows.enumerated()), id: \.offset) { item in
