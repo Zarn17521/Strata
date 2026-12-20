@@ -59,6 +59,7 @@ checks = {
     "Host explicit scene teardown releases active mappings": "[self.znRAMDonorHost cleanupAllSharedStages]" in host and "[self.znRAMDonorListener invalidate]" in host,
     "helper PID is not fabricated": '"helperPid":[NSNull null]' in runner,
     "runtime Donor status JSON export UI": "ZNWriteDonorRuntimeStatus" in host and "Copy Donor Runtime Status JSON" in ui and "ZN RAM Donor Runtime Status" in ui and "guestHeapBackingAttached" in ui,
+    "mapped runtime status heartbeat keeps HUD map state fresh": "ZNWriteDonorRuntimeStatusHeartbeat" in host and "ZNDonorRuntimeStatusHeartbeatTimer" in host and "5 * NSEC_PER_SEC" in host and "if (regionMapped)" in host,
     "Donor Auto capacity controls UI": 'Section("ZN RAM Donor Runtime")' in ui and "ZN_RAM_DONOR_AUTO" in ui and "ZN_RAM_DONOR_MAX_MIB" in ui and "Auto Adjust Donor Capacity" in ui and "Maximum Auto Ceiling" in ui,
     "Host passes App Group ID to LiveProcess": 'userInfo[@"strataDiagnosticsGroup"] = [LCSharedUtils appGroupID];' in host and 'NSString *group = appInfo[@"strataDiagnosticsGroup"];' in main,
     "host listener endpoint handoff": "anonymousListener" in host and "znRAMDonorEndpoint" in host,
