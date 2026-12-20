@@ -155,7 +155,7 @@ struct StrataSwitchboard: View {
     }
     private func switchboardMainView(_ geo: GeometryProxy) -> AnyView {
             // Nintendo Switch-style horizontal game shelf. Swipe to navigate games.
-            let portrait = true
+            let portrait = false
             let margin = CGFloat(16)
             let tile = max(72, min(geo.size.height * 0.46, geo.size.width - margin * 2 - 10))
             let items = filtered
@@ -265,10 +265,10 @@ struct StrataSwitchboard: View {
         .environment(\.locale, Locale(identifier: strataLanguage))
         .preferredColorScheme(darkMode ? .dark : .light)
         .statusBarHidden(false)
-        // The Switchboard owns the Home Screen orientation. This lock affects
-        // only the launcher; it is released when a guest app takes over.
+        // The Switchboard is always Landscape-locked. The same Landscape policy
+        // is applied to guest scenes launched in Multitask mode.
         .background(
-            LiveBoardOrientationLock(mask: .portrait, active: orientationActive)
+            LiveBoardOrientationLock(mask: .landscape, active: orientationActive)
         )
         .onChange(of: selectedKey) { key in
             if sounds && phase == .active && visible && !busy { audio.play() }
