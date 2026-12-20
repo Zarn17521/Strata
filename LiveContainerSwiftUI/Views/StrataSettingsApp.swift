@@ -40,7 +40,6 @@ struct StrataSettingsApp: View {
     @AppStorage("StrataSeamlessSwitching", store: LCUtils.appGroupUserDefault) private var seamlessSwitching = true
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
-    @AppStorage("StrataSwitchboardAMOLEDDark", store: LCUtils.appGroupUserDefault) private var darkMode = false
 
     private struct Entry: Identifiable {
         let id: String
@@ -105,7 +104,9 @@ struct StrataSettingsApp: View {
 
     var body: some View {
         GeometryReader { geometry in
-            Group {
+            ZStack {
+                StrataSettingsBlueBackdrop()
+                Group {
                 if geometry.size.height >= geometry.size.width {
                     if showingDetail {
                         VStack(spacing: 0) {
@@ -132,8 +133,9 @@ struct StrataSettingsApp: View {
                             .overlay(RoundedRectangle(cornerRadius: 8).stroke(controllerFocus == "detail" ? Color.accentColor.opacity(0.9) : Color.clear, lineWidth: 2).padding(3).allowsHitTesting(false))
                     }
                 }
+                }
+                .background(Color.clear)
             }
-            .background(Color(UIColor.systemGroupedBackground))
         }
         .onAppear {
             if let initialDestination, entries.contains(where: { $0.id == initialDestination }) { selectedID = initialDestination; showingDetail = true }
@@ -141,6 +143,8 @@ struct StrataSettingsApp: View {
         }
         .onDisappear { settingsController.stop() }
         .environment(\.locale, Locale(identifier: strataLanguage))
+        .environment(\.colorScheme, .light)
+        .preferredColorScheme(.light)
         .background(LiveBoardOrientationLock(mask: .landscape, active: true))
         .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
     }
@@ -176,7 +180,8 @@ struct StrataSettingsApp: View {
                     if matches.isEmpty { Text("No settings match “\(query)”.").font(.subheadline).foregroundStyle(.secondary).padding(12) }
                 }.padding(.horizontal, 10).padding(.vertical, 6)
             }
-        }.padding(.vertical, 16).background(Color(UIColor.systemGroupedBackground))
+        }.padding(.vertical, 16)
+            .background(.ultraThinMaterial.opacity(0.82))
     }
 
     private var sectionNames: [String] { ["General", "Interface", "Apps", "Library", "Performance", "System", "About"] }
@@ -235,7 +240,7 @@ struct StrataSettingsApp: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .background(Color(UIColor.secondarySystemGroupedBackground))
+                .background(.ultraThinMaterial.opacity(0.78))
             }
         }
     }
@@ -247,12 +252,9 @@ struct StrataSettingsApp: View {
                     Text("English").tag("en")
                     Text("မြန်မာ").tag("my")
                 }.pickerStyle(.segmented).accessibilityIdentifier("settings.language")
-                Toggle(isOn: $darkMode) {
-                    Label("Dark Mode", systemImage: "moon.fill")
-                }
-                .accessibilityIdentifier("settings.darkMode")
             }
         }
+        .scrollContentBackground(.hidden)
     }
 
     private var multitaskingDetail: some View {
@@ -263,6 +265,7 @@ struct StrataSettingsApp: View {
                 Toggle(isOn: $resumeAfterSystemClose) { row("Reopen app after iOS closes it", symbol: "arrow.uturn.backward.circle.fill", tint: .green) }
             }
         }
+        .scrollContentBackground(.hidden)
     }
 
     @ViewBuilder private func destination(_ id: String) -> some View {
@@ -564,5 +567,24 @@ private struct StrataAdvancedSettingsView: View {
         }
         .navigationTitle("Advanced")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+
+/// Light Wii U-inspired blue wallpaper shared visually with the Switchboard.
+private struct StrataSettingsBlueBackdrop: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [
+                Color(red: 0.035, green: 0.30, blue: 0.58),
+                Color(red: 0.04, green: 0.52, blue: 0.76),
+                Color(red: 0.20, green: 0.72, blue: 0.86)
+            ], startPoint: .topLeading, endPoint: .bottomTrailing)
+            Circle().fill(.white.opacity(0.075)).frame(width: 210).offset(x: -145, y: -250)
+            Circle().fill(.white.opacity(0.06)).frame(width: 145).offset(x: 155, y: -110)
+            Circle().fill(.white.opacity(0.065)).frame(width: 280).offset(x: 170, y: 280)
+            Circle().fill(.white.opacity(0.045)).frame(width: 110).offset(x: -150, y: 330)
+        }
+        .ignoresSafeArea()
     }
 }
