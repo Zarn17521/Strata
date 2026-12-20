@@ -217,13 +217,13 @@ struct StrataSwitchboard: View {
             .accessibilityIdentifier("switchboard.donorStatusToggle")
             if donorStatusExpanded {
                 VStack(alignment: .leading, spacing: 3) {
-                    ForEach(Array(donorDiagnosticRows.enumerated()), id: \.offset) { _, row in
+                    ForEach(Array(donorDiagnosticRows.enumerated()), id: \.offset) { item in
                         HStack(spacing: 8) {
-                            Text(row.0).frame(width: 104, alignment: .leading)
-                            Text(row.1).fontWeight(.bold)
+                            Text(item.element.0).frame(width: 104, alignment: .leading)
+                            Text(item.element.1).fontWeight(.bold)
                         }
                         .font(.system(size: 9, weight: .medium, design: .monospaced))
-                        .foregroundStyle(row.0 == "Donor Status" ? (donorProviderConnected ? Color.green : Color.red) : Color.white)
+                        .foregroundStyle(item.element.0 == "Donor Status" ? (donorProviderConnected ? Color.green : Color.red) : Color.white)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
