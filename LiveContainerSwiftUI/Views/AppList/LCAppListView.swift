@@ -633,10 +633,10 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         // Shared entry point for normal, JIT, Game Mode and HUD launches.
         NotificationCenter.default.post(name: LiveBoardArtworkStore.trimNotification, object: nil)
         let window = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first { $0.isKeyWindow }
-        if multitask == true {
-            // Multitask guests may rotate with the device; Home and Settings stay Landscape-locked.
-            LiveBoardOrientation.setGuestOrientation(mode: "auto", window: window)
-        }
+        LiveBoardOrientation.setGuestOrientation(
+            mode: multitask == true ? "auto" : "landscape",
+            window: window
+        )
         LiveBoardOrientation.releaseForGuestLaunch(window: window)
         if app.appInfo is BuiltInSideStoreAppInfo {
             LCUtils.openSideStore(delegate: self)
