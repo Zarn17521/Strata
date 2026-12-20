@@ -80,9 +80,19 @@ struct StrataSwitchboard: View {
     private var tilePlaceholder: Color { darkMode ? Color(white: 0.10) : Color(white: 0.95) }
     @StateObject private var audio = LiveBoardNavigationAudio()
     private var library: LiveBoardModeLibrary { _ = universalCategories; return LiveBoardSharedCategories.library(libraries, mode: "switchboard") }
+    /// Keep the built-in Settings app visible in the App category even when it
+    /// is not part of the user's installed guest-app list.
+    private var launcherApps: [LCAppModel] {
+        var result = apps
+        if let settings = StrataBuiltInSettings.model,
+           !result.contains(where: { liveBoardAppKey($0) == liveBoardAppKey(settings) }) {
+            result.append(settings)
+        }
+        return result
+    }
     private var filtered: [LCAppModel] {
         let state = library
-        let ordered = StrataLauncherOrder.apply(apps, order: launcherOrder)
+        let ordered = StrataLauncherOrder.apply(launcherApps, order: launcherOrder)
         return ordered.filter { !state.hidden.contains(liveBoardAppKey($0)) && state.assignments[liveBoardAppKey($0)] == category }
     }
     private var selected: LCAppModel? {
@@ -104,7 +114,7 @@ struct StrataSwitchboard: View {
     private func ensureCategoryAssignments() {
         var state = library
         var changed = false
-        for app in apps {
+        for app in launcherApps {
             let key = liveBoardAppKey(app)
             guard state.assignments[key] == nil else { continue }
             state.assignments[key] = (app.appInfo is StrataPhoneAppInfo || app.appInfo is BuiltInSideStoreAppInfo) ? "App" : "Game"
@@ -139,13 +149,13 @@ struct StrataSwitchboard: View {
             let tile = max(72, min(geo.size.height * 0.46, geo.size.width - margin * 2 - 10))
             let items = filtered
         return AnyView(
-            ZStack {
+            ZStack(alignment: .top) {
                 // Pure black OLED pixels in dark mode, pure white in light mode.
                 background.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 0) {
-                    libraryHeader.padding(.horizontal, margin).padding(.top, 6)
-                    // Optional library categories sit directly below the system header.
-                    categoryStrip.padding(.horizontal, margin).padding(.top, 4)
+                    libraryHeader.padding(.horizontal, margin).padding(.top, 2)
+                    // Keep categories close to the title without a large header gap.
+                    categoryStrip.padding(.horizontal, margin).padding(.top, 2)
                     Spacer(minLength: 4)
                     libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2, portrait: portrait)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -155,37 +165,51 @@ struct StrataSwitchboard: View {
                             .padding(.horizontal, margin)
                     }
                     Spacer(minLength: 4)
-                    HStack(spacing: 10) {
+                    HStack(spacing: 0) {
                         Button {
                             guard let app = selected, !busy else { return }
                             controller.stop()
                             appSettingsApp = LiveBoardAppearanceSelection(app: app)
                         } label: {
-                            Label("App Setting", systemImage: "gearshape.fill")
-                                .font(.system(size: 16, weight: .bold, design: .rounded))
-                                .foregroundStyle(foreground)
-                                .frame(maxWidth: .infinity).frame(height: 52)
-                                .background(buttonSurface, in: Capsule())
+                            VStack(spacing: 5) {
+                                Image(systemName: "gearshape.fill")
+                                    .font(.system(size: 21, weight: .semibold))
+                                Text("App Setting")
+                                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            }
+                            .foregroundStyle(foreground)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 62)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain).disabled(selected == nil || busy)
                         .accessibilityIdentifier("switchboard.appSettings")
+                        Rectangle().fill(foreground.opacity(0.16)).frame(width: 1, height: 36)
                         Button {
                             guard let app = selected else { return }
                             playHaptic(.medium); activate(app)
                         } label: {
-                            Label("Play", systemImage: "play.fill")
-                                .font(.system(size: 18, weight: .bold, design: .rounded))
-                                .foregroundStyle(background)
-                                .frame(maxWidth: .infinity).frame(height: 52)
-                                .background(foreground, in: Capsule()).liveBoardGlass(radius: 26)
+                            VStack(spacing: 5) {
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 21, weight: .semibold))
+                                Text("Play")
+                                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            }
+                            .foregroundStyle(foreground)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 62)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain).disabled(selected == nil || busy)
                         .accessibilityIdentifier("switchboard.play")
                     }
-                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(buttonSurface.opacity(0.82), in: RoundedRectangle(cornerRadius: 25, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).strokeBorder(foreground.opacity(0.12), lineWidth: 1))
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, margin)
-                    .padding(.vertical, 14)
+                    .padding(.vertical, 10)
 
                     if controller.connected {
                         HStack(spacing: 14) {
@@ -201,6 +225,11 @@ struct StrataSwitchboard: View {
                     }
                 }
 
+                customStatusBar
+                    .padding(.horizontal, margin)
+                    .frame(maxWidth: .infinity)
+                    .offset(y: -geo.safeAreaInsets.top + 6)
+                    .zIndex(2)
             }
         )
     }
@@ -356,7 +385,7 @@ struct StrataSwitchboard: View {
         // game tile. Landscape's horizontal shelf can recycle/re-layout tiles
         // while the Option button is presenting the sheet.
         .alert("Artwork", isPresented: Binding(get: { artworkError != nil }, set: { if !$0 { artworkError = nil } })) { Button("OK") { artworkError = nil } } message: { Text(artworkError ?? "") }
-        .onChange(of: apps.map(liveBoardAppKey)) { _ in
+        .onChange(of: launcherApps.map(liveBoardAppKey)) { _ in
             ensureCategoryAssignments()
             reconcileSelection(filtered.map(liveBoardAppKey))
         }
@@ -611,60 +640,74 @@ struct StrataSwitchboard: View {
     }
 
     private var libraryHeader: some View {
-        HStack(alignment: .center, spacing: 16) {
+        HStack {
             Text("Zn’s Library")
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
                 .foregroundStyle(foreground)
-                .frame(height: 44, alignment: .leading)
+                .frame(height: 38, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("switchboard.libraryWordmark")
-            Spacer(minLength: 12)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// Custom status bar occupies the native status-bar band. Splitting the
+    /// time and indicators leaves the Dynamic Island area clear.
+    private var customStatusBar: some View {
+        HStack(alignment: .center, spacing: 0) {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                Text(context.date.formatted(date: .omitted, time: .shortened).uppercased())
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .accessibilityIdentifier("switchboard.status.time")
+            }
+            Spacer(minLength: 44)
             HStack(spacing: 9) {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(context.date.formatted(date: .omitted, time: .shortened))
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .accessibilityIdentifier("switchboard.status.time")
-                }
                 if networkStatus.cellularAvailable {
-                    Image(systemName: "cellularbars").font(.system(size: 13, weight: .medium)).accessibilityLabel("Cellular data available")
+                    Image(systemName: "cellularbars")
+                        .font(.system(size: 13, weight: .medium))
+                        .accessibilityLabel("Cellular data available")
                 }
-                if networkStatus.wifiAvailable {
-                    Image(systemName: "wifi").font(.system(size: 14, weight: .medium))
-                        .accessibilityLabel("Wi-Fi connected")
-                } else {
-                    Image(systemName: "wifi.slash").font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(foreground.opacity(0.38))
-                        .accessibilityLabel("Wi-Fi not connected")
-                }
+                Image(systemName: networkStatus.wifiAvailable ? "wifi" : "wifi.slash")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(networkStatus.wifiAvailable ? foreground.opacity(0.88) : foreground.opacity(0.38))
+                    .accessibilityLabel(networkStatus.wifiAvailable ? "Wi-Fi connected" : "Wi-Fi not connected")
                 Image(systemName: "gamecontroller.fill")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(controller.connected ? Color.green : foreground.opacity(0.42))
                     .accessibilityLabel(controller.connected ? "Bluetooth controller connected" : "Bluetooth controller disconnected")
                     .accessibilityIdentifier("switchboard.status.controller")
-                Image(systemName: batterySymbol)
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(Color.green)
-                    .accessibilityLabel("Battery")
-                    .accessibilityIdentifier("switchboard.status.battery")
-                if batteryLevel >= 0 {
-                    Text("\(Int((batteryLevel * 100).rounded()))%")
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .accessibilityIdentifier("switchboard.status.batteryPercent")
+                ZStack {
+                    Image(systemName: batterySymbol)
+                        .font(.system(size: 23, weight: .medium))
+                        .foregroundStyle(Color.green)
+                    if batteryLevel >= 0 {
+                        Text("\(Int((batteryLevel * 100).rounded()))%")
+                            .font(.system(size: 6.5, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.black)
+                            .offset(x: -1)
+                            .accessibilityIdentifier("switchboard.status.batteryPercent")
+                    }
                 }
+                .frame(width: 29, height: 19)
+                .accessibilityLabel("Battery")
+                .accessibilityIdentifier("switchboard.status.battery")
                 if batteryState == .charging || batteryState == .full {
-                    Image(systemName: "bolt.fill").font(.system(size: 10, weight: .bold))
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Color.yellow)
                         .accessibilityLabel(batteryState == .full ? "Battery full" : "Charging")
                 }
             }
-            .foregroundStyle(foreground.opacity(0.88))
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(buttonSurface.opacity(0.75), in: Capsule())
-            .accessibilityElement(children: .contain).accessibilityIdentifier("switchboard.status")
         }
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(foreground.opacity(0.88))
+        .frame(height: 22)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("switchboard.status")
         .onAppear {
             UIDevice.current.isBatteryMonitoringEnabled = true
             batteryLevel = UIDevice.current.batteryLevel
@@ -677,6 +720,7 @@ struct StrataSwitchboard: View {
             batteryState = UIDevice.current.batteryState
         }
     }
+
     private var batterySymbol: String {
         guard batteryLevel >= 0 else { return "battery.100" }
         switch batteryLevel {
