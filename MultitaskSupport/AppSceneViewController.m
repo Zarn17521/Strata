@@ -856,7 +856,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         }
     };
     void (^updateSceneClientSettings)(id) = ^void(UIMutableApplicationSceneClientSettings *clientSettings) {
-        clientSettings.interfaceOrientation = UIInterfaceOrientationPortrait;
+        clientSettings.interfaceOrientation = UIInterfaceOrientationLandscapeLeft;
         clientSettings.statusBarStyle = 0;
     };
 
