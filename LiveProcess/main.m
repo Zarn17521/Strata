@@ -290,13 +290,9 @@ int LiveProcessMain(int argc, char *argv[]) {
     ZNStartDonorProviderFromAppInfo(appInfo);
     ZNStartLiveProcessMemoryHeartbeat();
     ZNWriteAppGroupEntitlementDiagnostic();
-    NSDictionary *guestExtension = appInfo[@"LCGuestExtension"];
-    if (guestExtension) {
-        return LCRunGuestExtension(guestExtension, LiveProcessHandler.extensionContext);
-    }
-
-    // The opt-in test is armed from ZN Memory settings and only runs when the host
-    // passes its one-shot anonymous XPC endpoint with this LiveProcess request.
+    // The opt-in test must run before the guest extension is entered. The old
+    // ordering returned from LCRunGuestExtension first, making this test path
+    // unreachable for normal game launches.
     if ([appInfo[@"znRAMDonorTest"] boolValue]) {
         NSXPCListenerEndpoint *endpoint = appInfo[@"znRAMDonorEndpoint"];
         NSString *group = appInfo[@"strataDiagnosticsGroup"];
@@ -306,16 +302,28 @@ int LiveProcessMain(int argc, char *argv[]) {
                 ZNRunRAMDonorRuntimeTest(endpoint, group, appInfo[@"selected"]);
                 dispatch_semaphore_signal(diagnosticsDone);
             });
-            // Run the existing 16/32/64 MiB lifecycle suite and sparse 512 MiB
-            // capacity check before NxNative attaches its 512 MiB guest-heap window.
-            // The diagnostic region is fully released before the game requests its own.
-            if (dispatch_semaphore_wait(diagnosticsDone,
-                    dispatch_time(DISPATCH_TIME_NOW, 180 * NSEC_PER_SEC)) == 0) {
-                [ZNLiveProcessDonorBootstrap markDiagnosticsCompleted];
-            } else {
-                NSLog(@"[ZN Donor] diagnostics timed out; skipping the NxNative pool smoke test.");
+            // Complete the bounded diagnostic before the guest starts allocating.
+            // This suite proves XPC/shared-memory transport and lifecycle only; it
+            // does not prove production game-heap backing or physical RAM donation.
+            long waitResult = dispatch_semaphore_wait(diagnosticsDone,
+                    dispatch_time(DISPATCH_TIME_NOW, 180 * NSEC_PER_SEC));
+            if (waitResult != 0) {
+                NSLog(@"[ZN Donor] device runtime diagnostics timed out.");
             }
+            // Always release the one-shot gate so a failed/timed-out diagnostic
+            // cannot prevent the normal guest bootstrap from continuing.
+            [ZNLiveProcessDonorBootstrap markDiagnosticsCompleted];
+            NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:group];
+            [shared setBool:NO forKey:@"ZN_RAM_DONOR_TEST_ARMED"];
+            [shared synchronize];
+        } else {
+            NSLog(@"[ZN Donor] runtime test was armed but its endpoint or App Group was missing.");
         }
+    }
+
+    NSDictionary *guestExtension = appInfo[@"LCGuestExtension"];
+    if (guestExtension) {
+        return LCRunGuestExtension(guestExtension, LiveProcessHandler.extensionContext);
     }
 
     // Check if we received a request to execute a custom payload
