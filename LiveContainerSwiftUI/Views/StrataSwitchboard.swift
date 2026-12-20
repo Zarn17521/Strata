@@ -468,7 +468,6 @@ struct StrataSwitchboard: View {
                 .onTapGesture {
                     guard !busy else { return }
                     playHaptic(.light)
-                    lastTappedAppKey = ""
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
                         selectedKey = key
                     }
@@ -611,7 +610,6 @@ struct StrataSwitchboard: View {
             }
             .accessibilityHint("Tap to select this app. Use Play to launch.")
             .contextMenu {
-                Button("Launch", systemImage: "play.fill") { activate(app) }
                 appOptions(app, perform: { action in action() })
             }
 
