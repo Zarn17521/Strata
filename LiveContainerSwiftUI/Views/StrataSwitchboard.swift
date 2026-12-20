@@ -242,9 +242,14 @@ struct StrataSwitchboard: View {
     }
     private func switchboardMainView(_ geo: GeometryProxy) -> AnyView {
             // Nintendo Switch-style horizontal game shelf. Swipe to navigate games.
-            let portrait = false
-            let margin = CGFloat(16)
-            let tile = max(72, min(geo.size.height * 0.36, geo.size.width - margin * 2 - 10))
+            // Derive layout metrics from the actual available window size.
+            // The launcher remains landscape-locked, but these values also adapt
+            // to different iPhone display sizes and narrower multitasking windows.
+            let compactHeight = geo.size.height < 390
+            let portrait = geo.size.height > geo.size.width
+            let margin = min(20, max(10, geo.size.width * 0.022))
+            let usableWidth = max(240, geo.size.width - margin * 2)
+            let tile = max(84, min(geo.size.height * (compactHeight ? 0.30 : 0.43), usableWidth * 0.30))
             let items = filtered
         return AnyView(
             ZStack(alignment: .top) {
@@ -466,7 +471,9 @@ struct StrataSwitchboard: View {
     }
     /// Portrait launcher: eight games and one Add tile per 3×3 page.
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat, portrait: Bool) -> some View {
-        let iconSide = portrait ? min(96, max(68, (width - 40) / 3)) : min(148, max(104, width * 0.24))
+        let iconSide = portrait
+            ? min(96, max(68, (width - 40) / 3))
+            : min(148, max(84, min(width * 0.24, tile)))
         if portrait {
             let pageCount = max(1, (items.count + 7) / 8)
             let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
@@ -509,12 +516,12 @@ struct StrataSwitchboard: View {
         } else {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .center, spacing: 22) {
+                    HStack(alignment: .center, spacing: min(22, max(10, width * 0.025))) {
                         ForEach(items, id: \.self) { app in appTile(app, iconSide: iconSide).id(liveBoardAppKey(app)) }
                         if canAddGame { addGameTile(iconSide: iconSide).id(addGameKey) }
                     }
-                    .padding(.horizontal, max(18, (width - iconSide) / 2))
-                    .frame(minHeight: max(190, iconSide + 54))
+                    .padding(.horizontal, max(12, (width - iconSide) / 2))
+                    .frame(minHeight: max(150, iconSide + 54))
                     .animation(.spring(response: 0.38, dampingFraction: 0.78), value: launcherOrder)
                 }
                 .onAppear { if !selectedKey.isEmpty { proxy.scrollTo(selectedKey, anchor: .center) } }
