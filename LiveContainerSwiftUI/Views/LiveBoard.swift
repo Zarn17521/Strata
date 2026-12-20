@@ -15,6 +15,7 @@ struct LiveBoardRootView: View {
             if mode != "switchboard" { mode = "switchboard" }
         }
         .preferredColorScheme(switchboardDark ? .dark : .light)
+        .background(LiveBoardOrientationLock(mask: .landscape, active: true))
         .sheet(isPresented: $destinationPresented, onDismiss: { sharedModel.selectedTab = .apps; NotificationCenter.default.post(name: LiveBoardControllerInput.resumeNotification, object: nil) }) {
             VStack(spacing: 0) {
                 HStack { Spacer(); Button("Done") { destinationPresented = false }.padding() }
