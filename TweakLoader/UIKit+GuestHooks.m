@@ -83,54 +83,81 @@ static NSString *ZNGuestMB(uint64_t bytes) {
 }
 @end
 
-static NSString *ZNGuestDonorStatusText(void) {
+static NSDictionary *ZNGuestReadDiagnostics(NSString *filename) {
     NSString *groupPath = [NSUserDefaults lcAppGroupPath];
-    if (!groupPath.length) return @"Status unavailable";
-    NSString *statusPath = [groupPath stringByAppendingPathComponent:@"Library/StrataDiagnostics/donor-runtime-status.json"];
-    NSDictionary *report = [NSDictionary dictionaryWithContentsOfFile:statusPath];
-    if (!report) {
-        NSData *data = [NSData dataWithContentsOfFile:statusPath];
-        if (data) report = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-    }
-    if (![report isKindOfClass:NSDictionary.class]) return @"Not connected";
-    NSString *status = [report[@"status"] isKindOfClass:NSString.class] ? report[@"status"] : @"UNKNOWN";
-    BOOL heapMapped = [report[@"guestHeapBackingAttached"] boolValue];
-    BOOL regionMapped = [report[@"regionMapped"] boolValue];
-    BOOL connected = [report[@"guestSessionEstablished"] boolValue];
-    uint64_t mapped = [report[@"mappedBytes"] unsignedLongLongValue];
-    if (heapMapped) return [NSString stringWithFormat:@"Heap mapped · %llu MB", (unsigned long long)(mapped / (1024ull * 1024ull))];
-    if (regionMapped) return @"Region mapped";
-    if (connected) return @"Connected · no region";
-    if ([status isEqualToString:@"DISABLED"]) return @"Off";
-    if ([status isEqualToString:@"PROVIDER_UNAVAILABLE"]) return @"SideStore unavailable";
-    if ([status isEqualToString:@"HOST_LISTENER_READY"]) return @"Waiting for guest";
-    if ([status isEqualToString:@"PROVIDER_DISCONNECTED"] || [status isEqualToString:@"GUEST_DISCONNECTED_CLEANED_UP"]) return @"Disconnected";
-    return @"Not connected";
+    if (!groupPath.length || !filename.length) return nil;
+    NSString *path = [[groupPath stringByAppendingPathComponent:@"Library/StrataDiagnostics"] stringByAppendingPathComponent:filename];
+    NSData *data = [NSData dataWithContentsOfFile:path];
+    if (!data) return nil;
+    id value = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+    return [value isKindOfClass:NSDictionary.class] ? value : nil;
+}
+
+static BOOL ZNGuestRecordIsFresh(NSDictionary *record, NSString *timestampKey, NSTimeInterval maxAge) {
+    NSTimeInterval timestamp = [record[timestampKey] respondsToSelector:@selector(doubleValue)] ? [record[timestampKey] doubleValue] : 0;
+    NSTimeInterval now = NSDate.date.timeIntervalSince1970;
+    return timestamp > 0 && now >= timestamp && now - timestamp <= maxAge;
+}
+
+static NSString *ZNGuestMetricBytes(NSNumber *bytes) {
+    if (![bytes isKindOfClass:NSNumber.class] || bytes.unsignedLongLongValue == 0) return @"Not reported";
+    return ZNGuestMB(bytes.unsignedLongLongValue);
 }
 
 static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     if (!window || !label) return;
     if (!ZNGuestHUDEnabled()) { label.hidden = YES; return; }
     label.hidden = NO;
-    CFTimeInterval now = CACurrentMediaTime();
-    double fps = 0;
-    @synchronized ([UIApplication class]) {
-        if (ZNGuestPreviousSample > 0 && now > ZNGuestPreviousSample) {
-            fps = (double)(ZNGuestPresentedFrames - ZNGuestPreviousFrames) / (now - ZNGuestPreviousSample);
-        }
-        ZNGuestPreviousFrames = ZNGuestPresentedFrames;
-        ZNGuestPreviousSample = now;
+
+    NSDictionary *provider = ZNGuestReadDiagnostics(@"donor-provider-status.json");
+    BOOL providerFresh = ZNGuestRecordIsFresh(provider, @"timestamp", 15);
+    BOOL donorConnected = providerFresh &&
+        [provider[@"status"] isEqual:@"REGISTERED_WITH_LIBRARY"] &&
+        [provider[@"providerListenerReady"] boolValue];
+    NSString *donorStatus = donorConnected ? @"CONNECTED" : @"DISCONNECTED";
+    NSString *providerLimit = donorConnected
+        ? ZNGuestMetricBytes([provider[@"providerLimitBytes"] isKindOfClass:NSNumber.class] ? provider[@"providerLimitBytes"] : nil)
+        : @"Not reported";
+
+    NSDictionary *runtime = ZNGuestReadDiagnostics(@"donor-runtime-status.json");
+    BOOL guestSessionFresh = ZNGuestRecordIsFresh(runtime, @"timestamp", 35);
+    BOOL heapMapped = guestSessionFresh && [runtime[@"guestHeapBackingAttached"] boolValue];
+    BOOL regionMapped = guestSessionFresh && [runtime[@"regionMapped"] boolValue];
+    NSNumber *mappedBytes = heapMapped
+        ? (runtime[@"guestHeapBackingBytes"] ?: runtime[@"mappedBytes"])
+        : (regionMapped ? runtime[@"mappedBytes"] : nil);
+    NSString *gameMapped = mappedBytes.unsignedLongLongValue > 0
+        ? ZNGuestMetricBytes(mappedBytes) : @"Not mapped";
+
+    NSDictionary *guest = ZNGuestReadDiagnostics(@"guest-memory.json");
+    BOOL guestFresh = ZNGuestRecordIsFresh(guest, @"sampledAt", 35);
+    NSNumber *gameUsedBytes = guestFresh && [guest[@"footprintReported"] boolValue]
+        ? guest[@"footprintBytes"] : nil;
+    NSString *gameRAMUsed = ZNGuestMetricBytes(gameUsedBytes);
+
+    NSDictionary *donorUsage = ZNGuestReadDiagnostics(@"donor-guest-memory.json");
+    BOOL donorUsageFresh = ZNGuestRecordIsFresh(donorUsage, @"sampledAt", 35);
+    NSNumber *dirtyBytes = donorUsageFresh && [donorUsage[@"telemetryValid"] boolValue]
+        ? donorUsage[@"dirtyBytes"] : nil;
+    NSString *donorDirty = ZNGuestMetricBytes(dirtyBytes);
+
+    NSNumber *availableValue = guestFresh && [guest[@"availableReported"] boolValue]
+        ? guest[@"availableBytes"] : nil;
+    uint64_t availableBytes = availableValue.unsignedLongLongValue;
+    NSString *availableRAM = availableBytes > 0
+        ? [NSString stringWithFormat:@"%llu MB", (unsigned long long)(availableBytes / (1024ull * 1024ull))]
+        : @"Waiting...";
+    NSString *pressure = @"UNKNOWN";
+    if (availableBytes > 0) {
+        pressure = availableBytes < 256ull * 1024ull * 1024ull ? @"CRITICAL" :
+            (availableBytes < 768ull * 1024ull * 1024ull ? @"WARNING" : @"NORMAL");
     }
-    size_t availableBytes = os_proc_available_memory();
-    NSString *fpsText = fps >= 0.5 ? [NSString stringWithFormat:@"≈%.0f", fps] : @"—";
-    NSInteger configuredLimit = [NSUserDefaults.lcSharedDefaults integerForKey:@"ZN_RAM_DONOR_MAX_MIB"];
-    if (configuredLimit <= 0) configuredLimit = 768;
-    NSInteger physicalLimit = (NSInteger)(NSProcessInfo.processInfo.physicalMemory / 6ull / (1024ull * 1024ull));
-    NSInteger ramLimit = MAX(0, MIN(768, MIN(configuredLimit, physicalLimit)));
-    label.text = [NSString stringWithFormat:@"  FPS = %@\n  RAM Limit = %ld MB\n  Available RAM = %@\n  Donor Status = %@",
-                  fpsText, (long)ramLimit, ZNGuestMB(availableBytes), ZNGuestDonorStatusText()];
+
+    label.text = [NSString stringWithFormat:
+        @"Donor Status      %@\nProvider Limit     %@\nGame Mapped       %@\nGame RAM Used     %@\nDonor Dirty       %@\nAvailable RAM     %@\nMemory Pressure   %@",
+        donorStatus, providerLimit, gameMapped, gameRAMUsed, donorDirty, availableRAM, pressure];
     CGRect frame = label.frame;
-    frame.size = CGSizeMake(238, 72);
+    frame.size = CGSizeMake(252, 112);
     frame.origin.x = MIN(MAX(0, frame.origin.x), MAX(0, window.bounds.size.width - frame.size.width));
     frame.origin.y = MIN(MAX(0, frame.origin.y), MAX(0, window.bounds.size.height - frame.size.height));
     label.frame = frame;
@@ -157,9 +184,9 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
         NSUserDefaults *defaults = NSUserDefaults.lcSharedDefaults;
         CGFloat x = [defaults objectForKey:@"ZNHUDOffsetX"] ? [defaults doubleForKey:@"ZNHUDOffsetX"] : 12;
         CGFloat y = [defaults objectForKey:@"ZNHUDOffsetY"] ? [defaults doubleForKey:@"ZNHUDOffsetY"] : 54;
-        label = [[UILabel alloc] initWithFrame:CGRectMake(x, y, 238, 72)];
-        label.numberOfLines = 4;
-        label.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightSemibold];
+        label = [[UILabel alloc] initWithFrame:CGRectMake(x, y, 252, 112)];
+        label.numberOfLines = 7;
+        label.font = [UIFont monospacedDigitSystemFontOfSize:10 weight:UIFontWeightSemibold];
         label.textColor = UIColor.whiteColor;
         label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.58];
         label.layer.cornerRadius = 10;
