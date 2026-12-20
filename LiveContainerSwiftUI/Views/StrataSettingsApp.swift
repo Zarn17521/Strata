@@ -356,21 +356,25 @@ private struct StrataNavigationSoundSettings: View {
     }
 }
 
-/// Gear icon shared by the Settings header and the built-in Settings app tile.
+/// A dedicated iOS-style Settings gear icon shared by the Settings header
+/// and the built-in Settings app tile. It is intentionally not the ZN app icon.
 enum StrataSettingsIcon {
-    /// Reuse the actual installed ZN’s Library app icon instead of drawing a
-    /// separate gear tile. Resolve the primary icon name from this app bundle.
     static let uiImage: UIImage = {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let icons = info["CFBundleIcons"] as? [String: Any]
-        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
-        let iconNames = primary?["CFBundleIconFiles"] as? [String] ?? []
-        for name in iconNames.reversed() {
-            if let image = UIImage(named: name) { return image }
+        let size = CGSize(width: 180, height: 180)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let colors = [
+                UIColor(red: 0.72, green: 0.75, blue: 0.79, alpha: 1).cgColor,
+                UIColor(red: 0.39, green: 0.42, blue: 0.47, alpha: 1).cgColor
+            ] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
+                context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
+            }
+            let configuration = UIImage.SymbolConfiguration(pointSize: 112, weight: .medium)
+            if let gear = UIImage(systemName: "gearshape.fill", withConfiguration: configuration)?
+                .withTintColor(.white, renderingMode: .alwaysOriginal) {
+                gear.draw(in: CGRect(x: 34, y: 34, width: 112, height: 112))
+            }
         }
-        if let iconName = info["CFBundleIconName"] as? String,
-           let image = UIImage(named: iconName) { return image }
-        return UIImage(systemName: "app.fill") ?? UIImage()
     }()
     static var image: Image { Image(uiImage: uiImage) }
 }
