@@ -2809,16 +2809,11 @@ static void ZNConfirmReturnHome(UIControl *gear) {
     alert.preferredAction=no;
     [presenter presentViewController:alert animated:YES completion:nil];
 }
-#include "ZNBootIntro.h"
-
 @implementation StrataGuestControls
 - (void)installInWindow:(UIWindow *)window {
     if (!window || [self.installedWindows containsObject:window]) return;
     StrataApplyNxGameOrientation(window, self.group);
     StrataInstallNxSkin(window, self.group);
-    if (!self.hostMode && ![window isKindOfClass:StrataControlsWindow.class]) {
-        ZNBootInstall(window,self.group,self.currentKey);
-    }
     // The guest's Metal view can be created after the window becomes visible.
     // Retry while NxNative finishes constructing its root and native gamepad. The root-layout hook takes over once attached.
     __weak UIWindow *weakWindow = window;
