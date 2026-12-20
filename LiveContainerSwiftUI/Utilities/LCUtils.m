@@ -328,6 +328,9 @@
             if (completionHandler) completionHandler(nil, error);
             return;
         }
+        // The virtual-window host must live in the same foreground scene as the
+        // Library controller. Do not rely on the first connected UIWindowScene.
+        [MultitaskDockManager.shared attachWindowHostingViewTo:rootVC.view];
         DecoratedAppSceneViewController *launcherView = [[DecoratedAppSceneViewController alloc] initWindowName:displayName bundleId:bundleId dataUUID:dataUUID rootVC:rootVC fullScreen:fullScreen jitToken:waitForJIT ? NSUUID.UUID.UUIDString : nil];
         if (fullScreen) {
             MultitaskDockManager.shared.isCollapsed = YES;
