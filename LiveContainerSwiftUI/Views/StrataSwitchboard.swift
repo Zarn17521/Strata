@@ -635,6 +635,16 @@ struct StrataSwitchboard: View {
 
     @ViewBuilder private func appOptions(_ app: LCAppModel, perform: @escaping (@escaping () -> Void) -> Void) -> some View {
                 if !(app.appInfo is StrataPhoneAppInfo) && !(app.appInfo is BuiltInSideStoreAppInfo) {
+                    Button("Search SteamGridDB", systemImage: "sparkle.magnifyingglass") {
+                        perform {
+                            onlineArtwork = StrataArtworkOnlineRequest(
+                                key: liveBoardAppKey(app),
+                                title: customization.name(app),
+                                kind: .cover,
+                                mode: "switchboard"
+                            )
+                        }
+                    }
                     Button("App Settings", systemImage: "gearshape.fill") {
                         perform { appSettingsApp = LiveBoardAppearanceSelection(app: app) }
                     }
