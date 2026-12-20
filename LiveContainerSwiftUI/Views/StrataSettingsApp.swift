@@ -163,7 +163,7 @@ struct StrataSettingsApp: View {
                         }
                         .padding(.horizontal, 22)
                         .padding(.vertical, 12)
-                        .strataLiquidGlass(in: UnevenRoundedRectangle(bottomLeadingRadius: 16, bottomTrailingRadius: 16))
+                        .strataLiquidGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         Divider().overlay(Color.white.opacity(0.42))
                         detailPane
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
