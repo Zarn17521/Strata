@@ -307,7 +307,27 @@
             }
         }
         
-        UIViewController *rootVC = ((UIWindowScene *)UIApplication.sharedApplication.connectedScenes.anyObject).keyWindow.rootViewController;
+        // Present the guest from the foreground Library scene. connectedScenes.anyObject
+        // is unordered and can select a background scene with no usable key window,
+        // leaving the explicit Multitask launch with no visible host controller.
+        UIWindow *hostWindow = nil;
+        for (UIWindowScene *scene in UIApplication.sharedApplication.connectedScenes) {
+            if (scene.activationState != UISceneActivationStateForegroundActive) continue;
+            for (UIWindow *candidate in scene.windows) {
+                if (candidate.isKeyWindow) {
+                    hostWindow = candidate;
+                    break;
+                }
+            }
+            if (hostWindow) break;
+        }
+        UIViewController *rootVC = hostWindow.rootViewController;
+        if (!rootVC) {
+            NSError *error = [NSError errorWithDomain:displayName code:3
+                userInfo:@{NSLocalizedDescriptionKey: @"Could not find the foreground Library window for Multitask launch. Return to ZN's Library and try again."}];
+            if (completionHandler) completionHandler(nil, error);
+            return;
+        }
         DecoratedAppSceneViewController *launcherView = [[DecoratedAppSceneViewController alloc] initWindowName:displayName bundleId:bundleId dataUUID:dataUUID rootVC:rootVC fullScreen:fullScreen jitToken:waitForJIT ? NSUUID.UUID.UUIDString : nil];
         if (fullScreen) {
             MultitaskDockManager.shared.isCollapsed = YES;
