@@ -133,7 +133,7 @@ struct LiveContainerSwiftUIApp : SwiftUI.App {
 
 private struct StrataLibraryLoadingView: View {
     @ObservedObject private var model = DataManager.shared.model
-    var body: some View {
+    private var libraryContent: some View {
         Group {
             // Readiness barrier stays: the launcher must not reconcile saved layouts against an empty registry.
             // Only the visible spinner/text is gone; a plain dark placeholder covers the short load.
@@ -142,5 +142,26 @@ private struct StrataLibraryLoadingView: View {
                     .accessibilityElement().accessibilityLabel("Opening your library")
             } else { LCTabView() }
         }
+    }
+    var body: some View {
+        if #available(iOS 16.1, *) {
+            libraryContent.overlay(MultitaskWindowActionRegistrationView().frame(width: 0, height: 0))
+        } else {
+            libraryContent
+        }
+    }
+}
+
+@available(iOS 16.1, *)
+private struct MultitaskWindowActionRegistrationView: View {
+    @Environment(\.openWindow) private var openWindow
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .onAppear {
+                MultitaskWindowManager.setOpenWindowHandler { dataUUID in
+                    openWindow(id: "appView", value: dataUUID)
+                }
+            }
     }
 }
