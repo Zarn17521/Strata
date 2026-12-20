@@ -318,6 +318,12 @@ int LiveProcessMain(int argc, char *argv[]) {
             [shared synchronize];
         } else {
             NSLog(@"[ZN Donor] runtime test was armed but its endpoint or App Group was missing.");
+            if (group.length) {
+                NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:group];
+                [shared setBool:NO forKey:@"ZN_RAM_DONOR_TEST_ARMED"];
+                [shared synchronize];
+            }
+            [ZNLiveProcessDonorBootstrap markDiagnosticsCompleted];
         }
     }
 
