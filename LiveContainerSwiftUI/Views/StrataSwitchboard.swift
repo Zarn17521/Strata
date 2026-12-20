@@ -225,7 +225,7 @@ struct StrataSwitchboard: View {
                     }
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .foregroundStyle(donorProviderConnected ? Color.green : Color.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: true, vertical: false)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -679,7 +679,7 @@ struct StrataSwitchboard: View {
                 }
                 .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isSelected)
                 .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .onTapGesture(count: 2) {
+                .onTapGesture {
                     guard !busy else { return }
                     playHaptic(.light)
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
@@ -688,7 +688,7 @@ struct StrataSwitchboard: View {
                 }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(customization.name(app))
-                .accessibilityHint("Double-tap to select this app.")
+                .accessibilityHint("Tap to select this app.")
                 .accessibilityAction { selectTile(key) }
                 .contextMenu {
                     appOptions(app, perform: { action in action() })
@@ -699,14 +699,30 @@ struct StrataSwitchboard: View {
     }
 
     private func selectedAppInfoPanel(_ app: LCAppModel) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(customization.name(app))
-                .font(.system(size: 16, weight: .semibold))
-                .lineLimit(1)
-            Text("Version \(app.version)")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.white.opacity(0.72))
-                .lineLimit(1)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(customization.name(app))
+                    .font(.system(size: 16, weight: .semibold))
+                    .lineLimit(1)
+                Text("Version \(app.version)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.72))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Button {
+                activate(app)
+            } label: {
+                Label("Play", systemImage: "play.fill")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 9)
+                    .background(Color.white.opacity(0.20), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.34), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .disabled(busy)
+            .accessibilityIdentifier("switchboard.selectedAppPlay")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -766,12 +782,12 @@ struct StrataSwitchboard: View {
             .buttonStyle(.plain)
             .accessibilityLabel(customization.name(app))
             .accessibilityIdentifier("switchboard.tile." + key)
-            .onTapGesture(count: 2) {
+            .onTapGesture {
                 guard !busy else { return }
                 playHaptic(.light)
                 selectTile(key)
             }
-            .accessibilityHint("Double-tap to select this app. Long-press for options.")
+            .accessibilityHint("Tap to select this app. Long-press for options.")
             .contextMenu {
                 appOptions(app, perform: { action in action() })
             }
