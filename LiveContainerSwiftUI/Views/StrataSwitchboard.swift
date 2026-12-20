@@ -516,23 +516,41 @@ struct StrataSwitchboard: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 6)
-            HStack(spacing: 5) {
-                Circle()
-                    .fill(app.isAppRunning ? Color.green : Color.white.opacity(0.55))
-                    .frame(width: 7, height: 7)
-                Text(app.isAppRunning ? "Running" : "Installed")
-                    .font(.system(size: 10, weight: .semibold))
+            VStack(spacing: 7) {
+                Button {
+                    openAppOptions(app)
+                } label: {
+                    Label("Option", systemImage: "slider.horizontal.3")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(minWidth: 92, minHeight: 34)
+                        .background(Color.white.opacity(0.16), in: Capsule())
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("switchboard.selectedAppOption")
+
+                Button {
+                    guard !busy else { return }
+                    playHaptic(.light)
+                    activate(app)
+                } label: {
+                    Label("Play", systemImage: "play.fill")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(minWidth: 92, minHeight: 34)
+                        .background(Color.white.opacity(0.22), in: Capsule())
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.42), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("switchboard.selectedAppPlay")
             }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 6)
-            .background(.white.opacity(0.10), in: Capsule())
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.ultraThinMaterial.opacity(0.72), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("switchboard.selectedAppInfo")
     }
 
