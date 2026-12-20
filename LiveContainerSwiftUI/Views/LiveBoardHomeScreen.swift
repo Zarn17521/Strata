@@ -227,7 +227,7 @@ struct LiveBoardHomeScreen: View {
             .onChange(of: appKeys) { _ in reconcile() }
             .onChange(of: layout) { savedLayout = $0.encoded; page = min(page, layout.pages.count + 1) }
             .onAppear {
-                if homeOrientation == "landscape" { homeOrientation = "auto" }
+                if homeOrientation != "landscape" { homeOrientation = "landscape" }
                 layout = LiveBoardHomeLayout.decode(savedLayout)
                 reconcile()
                 wallpaper = UIImage(contentsOfFile: wallpaperURL.path)
@@ -241,7 +241,7 @@ struct LiveBoardHomeScreen: View {
         .onAppear { bindHomeController() }
         .onDisappear { homeController.stop() }
         .onChange(of: gameSettingsPresented) { presented in if presented { homeController.stop() } else { bindHomeController() } }
-        .background(LiveBoardOrientationLock(mask: homeOrientation == "portrait" ? .portrait : .allButUpsideDown))
+        .background(LiveBoardOrientationLock(mask: .landscape))
                 .onChange(of: categories) { _ in LiveBoardSharedCategories.importFromHome() }
         .onChange(of: homeCategories) { _ in LiveBoardSharedCategories.importFromHome() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
