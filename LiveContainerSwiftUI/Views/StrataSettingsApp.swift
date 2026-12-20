@@ -160,8 +160,8 @@ struct StrataSettingsApp: View {
             bindSettingsController()
         }
         .onDisappear { settingsController.stop() }
-        .environment(\\.locale, Locale(identifier: strataLanguage))
-        .environment(\\.colorScheme, .light)
+        .environment(\.locale, Locale(identifier: strataLanguage))
+        .environment(\.colorScheme, .light)
         .preferredColorScheme(.light)
         .background(LiveBoardOrientationLock(mask: .landscape, active: true))
         .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
@@ -203,7 +203,7 @@ struct StrataSettingsApp: View {
             .padding(.top, 16)
 
             HStack(spacing: 10) {
-                ForEach(sectionNames, id: \\.self) { section in
+                ForEach(sectionNames, id: \.self) { section in
                     let active = selectedSection == section
                     Button {
                         selectedSection = section
