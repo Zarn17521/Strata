@@ -95,6 +95,7 @@ jobs:
           python3 Tests/launcher-stability-tests.py
           clang -std=c11 -Wall -Wextra -Werror Tests/donor-lifecycle-tests/main.c -o /tmp/strata-donor-lifecycle-check
           /tmp/strata-donor-lifecycle-check
+          python3 Tests/donor-lifecycle-tests/verify-production-source.py
           plutil -lint LiveContainer/Info.plist
           python3 - <<'PY'
           import json, plistlib
