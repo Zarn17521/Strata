@@ -161,6 +161,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSXPCConnection *> *providerConnections;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *providerRegions;
 @property(nonatomic, copy) NSString *expectedGuestBundleID;
+@property(atomic) int32_t expectedGuestPID;
 - (instancetype)initWithExpectedGuestBundleID:(NSString *)bundleID;
 - (void)cleanupAllSharedStages;
 - (void)cleanupSharedStagesForConnectionKey:(NSString *)connectionKey;
@@ -218,6 +219,13 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 }
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)newConnection {
     (void)listener;
+    // Bind this scene-scoped Guest Bridge to the PID obtained from the
+    // Extension launch/JIT acknowledgement before accepting Guest RPCs.
+    int32_t expectedPID = self.expectedGuestPID;
+    if (expectedPID <= 0 || newConnection.processIdentifier != expectedPID) {
+        [newConnection invalidate];
+        return NO;
+    }
     newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)];
     newConnection.exportedObject = self;
     __weak typeof(self) weakSelf = self;
@@ -819,6 +827,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
             [MultitaskManager registerMultitaskContainerWithContainer:self.dataUUID];
             self.identifier = identifier;
             self.pid = [self.extension pidForRequestIdentifier:self.identifier];
+            self.znRAMDonorHost.expectedGuestPID = self.pid;
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (self.strataJITToken) {
                     [self awaitStrataJITGuestUntil:NSProcessInfo.processInfo.systemUptime + 15.0];
@@ -864,6 +873,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
             return;
         }
         self.pid = ownPID;
+        self.znRAMDonorHost.expectedGuestPID = ownPID;
         [self.delegate appSceneVC:self didInitializeWithError:nil];
         [self awaitStrataJITAttachmentUntil:NSProcessInfo.processInfo.systemUptime + 360.0];
         return;
