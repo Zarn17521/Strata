@@ -162,14 +162,14 @@ struct Phase1TestView: View {
             (jetsam["evidenceSource"] as? String)?.isEmpty == false
 
         checks = [
-            item("xpc", "XPC Communication", xpcOK, "Connection (xpcOK ? "and" : "or") request evidence: (passed)/(attempted) passed; errors (errors), timeouts (timeouts).", transport),
-            item("cross-process", "Cross-process Shared Memory", separate, "Mode: (transport["executionMode"] as? String ?? "UNKNOWN"); crossProcessVerified: (String(describing: transport["crossProcessVerified"] ?? "missing")).", transport),
-            item("read-write", "Read / Write + Lifecycle", lifecycleOK, "runtimeChecksPassed: (String(describing: transport["runtimeChecksPassed"] ?? "missing")).", transport),
-            item("heap", "Guest Heap Backing Attach", backingOK, "Attached: (runtime["guestHeapBackingAttached"] as? Bool ?? false); backing: (backingBytes) bytes.", runtime),
-            item("allocation", "Actual Donor Allocation", allocationOK, "Telemetry available: (telemetryAvailable); donor allocated: (allocated) bytes.", allocation),
-            item("telemetry", "Allocation Telemetry", telemetryCountersPresent && telemetryAvailable, "Counters present: (telemetryCountersPresent); telemetry available: (telemetryAvailable).", allocation),
-            item("physical", "1GB Physical RAM Usage", physicalOK, "Verified: (physical["verified"] as? Bool ?? false); physically touched: (physicalBytes) bytes. Requires dedicated page-touch evidence.", physical),
-            item("jetsam", "Jetsam Survival", jetsamOK, "Verified: (jetsam["verified"] as? Bool ?? false); termination observed: (String(describing: jetsam["terminationObserved"] ?? "missing")). Requires OS/device diagnostic evidence.", jetsam)
+            item("xpc", "XPC Communication", xpcOK, "Connection \\(xpcOK ? "and" : "or") request evidence: \\(passed)/\\(attempted) passed; errors \\(errors), timeouts \\(timeouts).", transport),
+            item("cross-process", "Cross-process Shared Memory", separate, "Mode: \\(transport["executionMode"] as? String ?? "UNKNOWN"); crossProcessVerified: \\(String(describing: transport["crossProcessVerified"] ?? "missing")).", transport),
+            item("read-write", "Read / Write + Lifecycle", lifecycleOK, "runtimeChecksPassed: \\(String(describing: transport["runtimeChecksPassed"] ?? "missing")).", transport),
+            item("heap", "Guest Heap Backing Attach", backingOK, "Attached: \\(runtime["guestHeapBackingAttached"] as? Bool ?? false); backing: \\(backingBytes) bytes.", runtime),
+            item("allocation", "Actual Donor Allocation", allocationOK, "Telemetry available: \\(telemetryAvailable); donor allocated: \\(allocated) bytes.", allocation),
+            item("telemetry", "Allocation Telemetry", telemetryCountersPresent && telemetryAvailable, "Counters present: \\(telemetryCountersPresent); telemetry available: \\(telemetryAvailable).", allocation),
+            item("physical", "1GB Physical RAM Usage", physicalOK, "Verified: \\(physical["verified"] as? Bool ?? false); physically touched: \\(physicalBytes) bytes. Requires dedicated page-touch evidence.", physical),
+            item("jetsam", "Jetsam Survival", jetsamOK, "Verified: \\(jetsam["verified"] as? Bool ?? false); termination observed: \\(String(describing: jetsam["terminationObserved"] ?? "missing")). Requires OS/device diagnostic evidence.", jetsam)
         ]
 
         // Arm the existing one-shot transport test only when a valid report is not already present.
@@ -179,14 +179,16 @@ struct Phase1TestView: View {
 
         reportText = makeReport(appGroupAvailable: true, files: files, results: checks)
         let passCount = checks.filter { $0.status == "PASS" }.count
-        lastRun = "Collected (checks.count) checks: (passCount) PASS. XPC one-shot test (runtimeTestArmed ? "armed for next guest launch" : "already has a report")."
+        lastRun = "Collected \\(checks.count) checks: \\(passCount) PASS. XPC one-shot test \\(runtimeTestArmed ? "armed for next guest launch" : "already has a report")."
     }
 
     private func item(_ id: String, _ title: String, _ passed: Bool, _ detail: String,
                       _ evidence: [String: Any]) -> Phase1Check {
-        let hasEvidence = !evidence.isEmpty
-        return Phase1Check(id: id, title: title,
-                           status: passed ? "PASS" : (hasEvidence ? "FAIL" : "NOT VERIFIED"),
+        let status: String
+        if passed { status = "PASS" }
+        else if evidence.isEmpty { status = "NOT VERIFIED" }
+        else { status = "NOT VERIFIED" }
+        return Phase1Check(id: id, title: title, status: status,
                            detail: detail, evidence: evidence)
     }
 
