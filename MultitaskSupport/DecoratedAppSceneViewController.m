@@ -34,8 +34,8 @@
     _dataUUID = dataUUID;
     _scaleRatio = 1.0;
     _immersiveRequested = fullScreen;
-    // Multitask follows the device's natural rotation instead of forcing Landscape.
-    _guestOrientationMask = UIInterfaceOrientationMaskAllButUpsideDown;
+    // The guest shares the Library's window scene and must not rotate the host.
+    _guestOrientationMask = UIInterfaceOrientationMaskLandscape;
     _isMaximized = fullScreen || [NSUserDefaults.lcUserDefaults boolForKey:@"LCLaunchMultitaskMaximized"];
     _appSceneVC = [[AppSceneViewController alloc] initWithBundleId:bundleId dataUUID:dataUUID delegate:self jitToken:jitToken];
     if (!_appSceneVC) {
@@ -111,7 +111,7 @@
 
 
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
-    return UIInterfaceOrientationMaskAllButUpsideDown;
+    return UIInterfaceOrientationMaskLandscape;
 }
 - (BOOL)prefersStatusBarHidden { return self.immersivePresented; }
 - (BOOL)prefersHomeIndicatorAutoHidden { return self.immersivePresented; }
@@ -174,7 +174,8 @@
 
 - (void)setupDecoratedView {
     CGFloat navBarHeight = 44;
-    BOOL isLandscape = UIInterfaceOrientationIsLandscape(UIApp.statusBarOrientation);
+    // Windowed guest geometry stays landscape even during early scene setup.
+    BOOL isLandscape = YES;
     CGRect frame = CGRectMake(0, 0, isLandscape ? 480 : 320, (isLandscape ? 320 : 480) + navBarHeight);
     CGPoint rootViewCenter = self.view.superview.center;
     frame.origin = CGPointMake(rootViewCenter.x - frame.size.width / 2, rootViewCenter.y - frame.size.height / 2);
@@ -502,8 +503,14 @@
 - (void)appSceneVC:(AppSceneViewController*)vc didUpdateFromSettings:(UIMutableApplicationSceneSettings *)baseSettings transitionContext:(id)newContext lifecycleActionType:(uint32_t)actionType {
     [self.appSceneVC updateSettingsWithBlock:^(UIMutableApplicationSceneSettings *settings) {
         settings.userInterfaceStyle = baseSettings.userInterfaceStyle;
-        settings.interfaceOrientation = baseSettings.interfaceOrientation;
-        settings.deviceOrientation = baseSettings.deviceOrientation;
+        UIInterfaceOrientation hostOrientation = self.view.window.windowScene.interfaceOrientation;
+        if (!UIInterfaceOrientationIsLandscape(hostOrientation)) {
+            hostOrientation = UIInterfaceOrientationLandscapeRight;
+        }
+        settings.interfaceOrientation = hostOrientation;
+        settings.deviceOrientation = hostOrientation == UIInterfaceOrientationLandscapeLeft
+            ? UIDeviceOrientationLandscapeRight
+            : UIDeviceOrientationLandscapeLeft;
         settings.foreground = YES;
         
         if(self.isMaximized) {
@@ -513,7 +520,7 @@
         }
         CGRect newFrame = CGRectMake(0, 0, self.view.bounds.size.width, self.view.bounds.size.height - self.navigationBar.frame.size.height/self.scaleRatio);
         
-        if(UIInterfaceOrientationIsLandscape(baseSettings.interfaceOrientation)) {
+        if(UIInterfaceOrientationIsLandscape(hostOrientation)) {
             settings.frame = CGRectMake(0, 0, newFrame.size.height, newFrame.size.width);
         } else {
             settings.frame = CGRectMake(0, 0, newFrame.size.width, newFrame.size.height);
