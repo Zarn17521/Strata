@@ -4,6 +4,7 @@
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../Shared/ZNDonorRegionLifecycle.h"
 #import <os/proc.h>
+#import <objc/runtime.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -11,6 +12,7 @@
 #include <errno.h>
 #include <stdint.h>
 
+static const void *ZNProviderConnectionIdentityKey = &ZNProviderConnectionIdentityKey;
 static const uint64_t ZNProviderMiB = 1024ull * 1024ull;
 static const uint64_t ZNProviderSystemReserve = 768ull * ZNProviderMiB;
 static const NSInteger ZNProviderMaximumCapacityMiB = 768;
@@ -62,7 +64,15 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
 
 - (NSString *)currentConnectionKey {
     NSXPCConnection *connection = [NSXPCConnection currentConnection];
-    return connection ? [NSString stringWithFormat:@"%p", connection] : @"";
+    if (!connection) return @"";
+    @synchronized (connection) {
+        NSString *identity = objc_getAssociatedObject(connection, ZNProviderConnectionIdentityKey);
+        if (!identity.length) {
+            identity = NSUUID.UUID.UUIDString.lowercaseString;
+            objc_setAssociatedObject(connection, ZNProviderConnectionIdentityKey, identity, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        }
+        return identity;
+    }
 }
 
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)connection {
@@ -104,20 +114,28 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
     for (id feature in requestedFeatures ?: @[]) {
         if ([feature isKindOfClass:NSString.class] && [supported containsObject:feature]) [enabled addObject:feature];
     }
-    NSString *token = NSUUID.UUID.UUIDString.lowercaseString;
-    BOOL accepted = NO;
+    NSString *token = nil;
+    NSString *ownershipError = nil;
     @synchronized (self) {
-        BOOL existing = NO;
-        for (NSDictionary *session in self.sessions.allValues) {
-            if ([session[@"owner"] isEqualToString:owner]) { existing = YES; break; }
+        for (NSString *existingToken in self.sessions) {
+            NSDictionary *session = self.sessions[existingToken];
+            if (![session[@"owner"] isEqualToString:owner]) continue;
+            if ([session[@"guest"] isEqualToString:guestBundleID]) {
+                // Repeated opens for the same authenticated connection and Guest
+                // reuse the existing token instead of creating a second session.
+                token = existingToken;
+            } else {
+                ownershipError = @"This Library connection already owns a Provider session for a different Guest.";
+            }
+            break;
         }
-        if (!existing) {
+        if (!token.length && !ownershipError.length) {
+            token = NSUUID.UUID.UUIDString.lowercaseString;
             self.sessions[token] = @{@"owner":owner, @"guest":guestBundleID, @"created":NSDate.date};
-            accepted = YES;
         }
     }
-    if (!accepted) {
-        reply(NO, nil, ZNDonorProviderProtocolVersion, 0, nil, @"This Library connection already owns a Provider session.");
+    if (ownershipError.length) {
+        reply(NO, nil, ZNDonorProviderProtocolVersion, 0, nil, ownershipError);
         return;
     }
     reply(YES, token, ZNDonorProviderProtocolVersion, ZNProviderEffectiveCapacity(self.groupID), enabled, nil);
@@ -301,17 +319,20 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
     // A later explicit Guest unmap acknowledgement or independently verified
     // exact-process exit is required before any release path may reclaim it.
     @synchronized (self) {
-        for (NSString *token in self.sessions.allKeys) {
+        for (NSString *token in [self.sessions.allKeys copy]) {
             if (![self.sessions[token][@"owner"] isEqualToString:key]) continue;
+            BOOL hasRegions = NO;
             for (NSString *regionID in self.regions.allKeys) {
                 NSDictionary *region = self.regions[regionID];
                 if (![region[@"session"] isEqualToString:token]) continue;
+                hasRegions = YES;
                 NSMutableDictionary *orphan = [region mutableCopy];
                 orphan[@"lifecycleState"] = @(ZNDonorRegionLifecycleApply(
                     (ZNDonorRegionState)[region[@"lifecycleState"] integerValue],
                     ZNDonorRegionEventDisconnected, 0));
                 self.regions[regionID] = orphan;
             }
+            if (!hasRegions) [self.sessions removeObjectForKey:token];
         }
     }
 }
