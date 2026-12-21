@@ -23,7 +23,9 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <errno.h>
+#import <objc/runtime.h>
 
+static const void *ZNHostBridgeConnectionIdentityKey = &ZNHostBridgeConnectionIdentityKey;
 static const uint64_t ZNDonorMiB = 1024ull * 1024ull;
 static const uint64_t ZNSharedStageMaximumBytes = 64ull * ZNDonorMiB;
 
@@ -186,7 +188,15 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 }
 - (NSString *)currentConnectionKey {
     NSXPCConnection *connection = [NSXPCConnection currentConnection];
-    return connection ? [NSString stringWithFormat:@"%p", connection] : @"";
+    if (!connection) return @"";
+    @synchronized (connection) {
+        NSString *identity = objc_getAssociatedObject(connection, ZNHostBridgeConnectionIdentityKey);
+        if (!identity.length) {
+            identity = NSUUID.UUID.UUIDString.lowercaseString;
+            objc_setAssociatedObject(connection, ZNHostBridgeConnectionIdentityKey, identity, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        }
+        return identity;
+    }
 }
 - (void)cleanupDonorResourcesForConnectionKey:(NSString *)connectionKey {
     if (!connectionKey.length) return;
