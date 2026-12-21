@@ -26,7 +26,7 @@ assert "[self cleanupRecord:" not in provider_cleanup
 assert "ZNDonorRegionEventDisconnected" in provider_cleanup
 
 # Host interruption preserves donor region records; only local diagnostic stages are torn down.
-all_cleanup = host.rsplit("- (void)cleanupAllSharedStages", 1)[1].split("\\n}", 1)[0]
+all_cleanup = host.rsplit("- (void)cleanupAllSharedStages", 1)[1].split("\n}", 1)[0]
 assert "[self.providerRegions removeAllObjects]" not in all_cleanup
 assert "unlink(path.fileSystemRepresentation)" not in all_cleanup
 
