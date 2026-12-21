@@ -197,6 +197,13 @@ struct LCSettingsView: View {
                 Section {
                     ZNMemoryHelperStatusRow()
                 }
+                Section("Project Zn X Astra 6.3") {
+                    NavigationLink {
+                        Phase1TestView()
+                    } label: {
+                        Label("Phase 1 Test", systemImage: "checklist")
+                    }
+                }
                 Section {
                     Picker(selection: $selected32BitEmulator) {
                         ForEach(sharedModel.arm32EmuApps, id: \.self) { app in
