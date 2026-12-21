@@ -26,6 +26,17 @@
 #import <objc/runtime.h>
 
 static const void *ZNHostBridgeConnectionIdentityKey = &ZNHostBridgeConnectionIdentityKey;
+static NSString *ZNHostBridgeConnectionKey(NSXPCConnection *connection) {
+    if (!connection) return @"";
+    @synchronized (connection) {
+        NSString *identity = objc_getAssociatedObject(connection, ZNHostBridgeConnectionIdentityKey);
+        if (!identity.length) {
+            identity = NSUUID.UUID.UUIDString.lowercaseString;
+            objc_setAssociatedObject(connection, ZNHostBridgeConnectionIdentityKey, identity, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        }
+        return identity;
+    }
+}
 static const uint64_t ZNDonorMiB = 1024ull * 1024ull;
 static const uint64_t ZNSharedStageMaximumBytes = 64ull * ZNDonorMiB;
 
@@ -187,16 +198,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     return self;
 }
 - (NSString *)currentConnectionKey {
-    NSXPCConnection *connection = [NSXPCConnection currentConnection];
-    if (!connection) return @"";
-    @synchronized (connection) {
-        NSString *identity = objc_getAssociatedObject(connection, ZNHostBridgeConnectionIdentityKey);
-        if (!identity.length) {
-            identity = NSUUID.UUID.UUIDString.lowercaseString;
-            objc_setAssociatedObject(connection, ZNHostBridgeConnectionIdentityKey, identity, OBJC_ASSOCIATION_COPY_NONATOMIC);
-        }
-        return identity;
-    }
+    return ZNHostBridgeConnectionKey([NSXPCConnection currentConnection]);
 }
 - (void)cleanupDonorResourcesForConnectionKey:(NSString *)connectionKey {
     if (!connectionKey.length) return;
@@ -239,7 +241,9 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)];
     newConnection.exportedObject = self;
     __weak typeof(self) weakSelf = self;
-    NSString *connectionKey = [NSString stringWithFormat:@"%p", newConnection];
+    // Match RPC ownership keys exactly so invalidation cleanup finds only
+    // the resources owned by this authenticated Guest connection.
+    NSString *connectionKey = ZNHostBridgeConnectionKey(newConnection);
     newConnection.invalidationHandler = ^{
         // A peer may release only its own diagnostic stages and donor regions.
         [weakSelf cleanupSharedStagesForConnectionKey:connectionKey];
