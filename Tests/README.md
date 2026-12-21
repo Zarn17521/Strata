@@ -53,3 +53,15 @@ remain covered. It does not replace iOS rendering
 or interaction tests. The checks also cover shared Classic/Wide/Full Screen
 selection, the NxNative skin-settings section order, picture cards for all 26
 built-in themes, and Full Screen's native-input feedback path.
+
+# RAM Donor region lifecycle contract
+
+Run the dependency-free shared lifecycle contract tests with Clang:
+
+```sh
+clang -std=c11 -Wall -Wextra -Werror Tests/donor-lifecycle-tests/main.c -o /tmp/strata-donor-lifecycle-check
+/tmp/strata-donor-lifecycle-check
+```
+
+The test compiles the same transition header intended for Host and Provider integration. It verifies that disconnects and Host interruptions retain orphaned regions, explicit Guest unmap or independently confirmed exact-process exit is required before release, uncertain identity and Provider restart quarantine regions, and duplicate release is idempotent. This is a lifecycle policy unit test, not proof that the current production cleanup paths already enforce the contract or that device mappings are safe.
+
