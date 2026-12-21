@@ -183,9 +183,10 @@ struct Phase1TestView: View {
         let backingMapAcknowledged = runtime["guestHeapBackingMapAcknowledged"] as? Bool == true
         let backingClaimedBytes = (runtime["guestHeapBackingClaimedBytes"] as? NSNumber)?.uint64Value ?? 0
         let allocatorHooksReady = allocation["allocatorHooksReady"] as? Bool == true
+        let telemetryBackingBytes = (allocation["donorRegionBytes"] as? NSNumber)?.uint64Value ?? 0
         let guestHeapTelemetryAttached = allocation["donorHeapAttached"] as? Bool == true &&
-            allocatorHooksReady &&
-            ((allocation["donorRegionBytes"] as? NSNumber)?.uint64Value ?? 0) > 0
+            allocatorHooksReady && telemetryBackingBytes > 0 &&
+            (backingClaimedBytes == 0 || telemetryBackingBytes == backingClaimedBytes)
         let backingOK = (runtime["guestHeapBackingAttached"] as? Bool == true && backingBytes > 0) ||
             guestHeapTelemetryAttached
         let verifiedBackingBytes = backingOK
