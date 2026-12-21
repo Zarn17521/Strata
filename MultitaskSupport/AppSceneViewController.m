@@ -17,6 +17,7 @@
 #import "UIKitPrivate+MultitaskSupport.h"
 #import "../LiveProcess/StrataRAMDonorTest.h"
 #import "../SideStoreSupport/XPCServer.h"
+#import "../Shared/ZNDonorRegionLifecycle.h"
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/mman.h>
