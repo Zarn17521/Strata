@@ -631,23 +631,24 @@ class AppInfoProvider {
         }
     }
     
-    // Find and bring corresponding multitask view to front
+    // Find the guest window in the same foreground Library window that hosts
+    // VirtualWindowsHostView. Never search an arbitrary first-connected scene.
     func bringMultitaskViewToFront(uuid: String, from center: CGPoint? = nil) -> Bool {
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene else {
+        guard let window = keyWindow,
+              let targetView = findMultitaskView(in: window, withUUID: uuid) else {
             return false
         }
 
-        for window in windowScene.windows {
-            if let targetView = findMultitaskView(in: window, withUUID: uuid) {
-                passURLSchemeToView(targetView)
-                if let vc = targetView._viewDelegate() as? DecoratedAppSceneViewController, vc.immersiveRequested, !vc.immersivePresented, let root = window.rootViewController {
-                    hideControls(); vc.presentImmersive(from: root)
-                } else { animateViewAppearance(targetView, from: center, in: window) }
-                return true
-            }
+        passURLSchemeToView(targetView)
+        if let vc = targetView._viewDelegate() as? DecoratedAppSceneViewController,
+           vc.immersiveRequested, !vc.immersivePresented,
+           let root = window.rootViewController {
+            hideControls()
+            vc.presentImmersive(from: root)
+        } else {
+            animateViewAppearance(targetView, from: center, in: window)
         }
-        
-        return false
+        return true
     }
 
     private func passURLSchemeToView(_ view: UIView) {
