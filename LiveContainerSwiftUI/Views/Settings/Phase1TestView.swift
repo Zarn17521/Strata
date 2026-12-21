@@ -121,12 +121,28 @@ struct Phase1TestView: View {
             "phase1-jetsam.json"
         ]
         var files: [String: [String: Any]] = [:]
+        var textLogs: [String: String] = [:]
         for name in names {
             let url = directory.appendingPathComponent(name)
             guard let data = try? Data(contentsOf: url),
                   data.count <= 512 * 1024,
                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
             files[name] = object
+        }
+        if let enumerator = fm.enumerator(at: directory,
+                                          includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey],
+                                          options: [.skipsHiddenFiles]) {
+            var scanned = 0
+            for case let url as URL in enumerator {
+                guard scanned < 80 else { break }
+                guard ["log", "txt"].contains(url.pathExtension.lowercased()) else { continue }
+                let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+                guard values?.isRegularFile == true, (values?.fileSize ?? 0) <= 512 * 1024,
+                      let content = try? String(contentsOf: url, encoding: .utf8) else { continue }
+                let relative = String(url.path.dropFirst(directory.path.count + 1))
+                textLogs[relative] = content
+                scanned += 1
+            }
         }
 
         let provider = files["donor-provider-status.json"] ?? [:]
@@ -177,7 +193,7 @@ struct Phase1TestView: View {
             runtimeTestArmed = true
         }
 
-        reportText = makeReport(appGroupAvailable: true, files: files, results: checks)
+        reportText = makeReport(appGroupAvailable: true, files: files, results: checks, logs: textLogs)
         let passCount = checks.filter { $0.status == "PASS" }.count
         lastRun = "Collected \\(checks.count) checks: \\(passCount) PASS. XPC one-shot test \\(runtimeTestArmed ? "armed for next guest launch" : "already has a report")."
     }
@@ -204,7 +220,7 @@ struct Phase1TestView: View {
     }
 
     private func makeReport(appGroupAvailable: Bool, files: [String: [String: Any]],
-                            results: [Phase1Check]) -> String {
+                            results: [Phase1Check], logs: [String: String] = [:]) -> String {
         let resultObjects: [[String: Any]] = results.map {
             ["id": $0.id, "test": $0.title, "status": $0.status,
              "detail": $0.detail, "evidence": $0.evidence]
@@ -218,7 +234,8 @@ struct Phase1TestView: View {
                        "physicalMemoryBytes": ProcessInfo.processInfo.physicalMemory],
             "appGroupAvailable": appGroupAvailable,
             "results": resultObjects,
-            "diagnosticFiles": files
+            "diagnosticFiles": files,
+            "textLogs": logs
         ]
         guard JSONSerialization.isValidJSONObject(report),
               let data = try? JSONSerialization.data(withJSONObject: report,
