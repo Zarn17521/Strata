@@ -13,6 +13,17 @@
 #include <stdint.h>
 
 static const void *ZNProviderConnectionIdentityKey = &ZNProviderConnectionIdentityKey;
+static NSString *ZNProviderConnectionKey(NSXPCConnection *connection) {
+    if (!connection) return @"";
+    @synchronized (connection) {
+        NSString *identity = objc_getAssociatedObject(connection, ZNProviderConnectionIdentityKey);
+        if (!identity.length) {
+            identity = NSUUID.UUID.UUIDString.lowercaseString;
+            objc_setAssociatedObject(connection, ZNProviderConnectionIdentityKey, identity, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        }
+        return identity;
+    }
+}
 static const uint64_t ZNProviderMiB = 1024ull * 1024ull;
 static const uint64_t ZNProviderSystemReserve = 768ull * ZNProviderMiB;
 static const NSInteger ZNProviderMaximumCapacityMiB = 768;
@@ -63,16 +74,7 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
 }
 
 - (NSString *)currentConnectionKey {
-    NSXPCConnection *connection = [NSXPCConnection currentConnection];
-    if (!connection) return @"";
-    @synchronized (connection) {
-        NSString *identity = objc_getAssociatedObject(connection, ZNProviderConnectionIdentityKey);
-        if (!identity.length) {
-            identity = NSUUID.UUID.UUIDString.lowercaseString;
-            objc_setAssociatedObject(connection, ZNProviderConnectionIdentityKey, identity, OBJC_ASSOCIATION_COPY_NONATOMIC);
-        }
-        return identity;
-    }
+    return ZNProviderConnectionKey([NSXPCConnection currentConnection]);
 }
 
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)connection {
@@ -85,7 +87,10 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
     }
     connection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorProviderV1)];
     connection.exportedObject = self;
-    NSString *key = [NSString stringWithFormat:@"%p", connection];
+    // Use the same stable identity for RPC ownership checks and the
+    // invalidation handler. A pointer-derived key cannot match the UUID
+    // returned by currentConnectionKey and would silently skip cleanup.
+    NSString *key = ZNProviderConnectionKey(connection);
     __weak typeof(self) weakSelf = self;
     connection.invalidationHandler = ^{ [weakSelf cleanupResourcesForConnectionKey:key]; };
     [connection resume];
