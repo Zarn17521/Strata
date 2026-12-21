@@ -38,7 +38,7 @@ import UIKit
         apply(.landscape, window: window)
     }
     static func apply(_ requestedMask: UIInterfaceOrientationMask, window: UIWindow?) {
-        // Home and Settings request Landscape explicitly; Multitask guests request Auto.
+        // Home, Settings, and Multitask guests all use the Library Landscape lock.
         let next = requestedMask
         let changed = mask != next
         mask = next
