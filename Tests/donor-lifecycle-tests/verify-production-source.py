@@ -3,6 +3,8 @@ from pathlib import Path
 host = Path("MultitaskSupport/AppSceneViewController.m").read_text()
 provider = Path("LiveProcess/ZNDonorProvider.m").read_text()
 contract = Path("Shared/ZNDonorRegionLifecycle.h").read_text()
+guest_memory_header = Path("LiveProcess/StrataGuestMemory.h").read_text()
+guest_memory_impl = Path("LiveProcess/StrataGuestMemory.m").read_text()
 
 assert '#import "../Shared/ZNDonorRegionLifecycle.h"' in host
 assert '#import "../Shared/ZNDonorRegionLifecycle.h"' in provider
@@ -24,7 +26,7 @@ assert "[self cleanupRecord:" not in provider_cleanup
 assert "ZNDonorRegionEventDisconnected" in provider_cleanup
 
 # Host interruption preserves donor region records; only local diagnostic stages are torn down.
-all_cleanup = host.rsplit("- (void)cleanupAllSharedStages", 1)[1].split("\n}", 1)[0]
+all_cleanup = host.rsplit("- (void)cleanupAllSharedStages", 1)[1].split("\\n}", 1)[0]
 assert "[self.providerRegions removeAllObjects]" not in all_cleanup
 assert "unlink(path.fileSystemRepresentation)" not in all_cleanup
 
@@ -32,4 +34,18 @@ for required in ("ZNDonorRegionStateOrphanPending", "ZNDonorRegionStateSafeToRel
                  "ZNDonorRegionStateUnknown", "ZNDonorRegionStateReleased"):
     assert required in contract
 
-print("PASS: Donor lifecycle production-source invariants")
+# Guest allocator telemetry is an explicit hook contract. It must never infer
+# Donor allocation usage from mmap size or process footprint.
+for symbol in ("ZNDonorGuestHeapDidAttach", "ZNDonorGuestHeapSetAllocatorHooksReady",
+               "ZNDonorGuestHeapRecordAllocation", "ZNDonorGuestHeapRecordFree",
+               "ZNDonorGuestHeapPublishTelemetry"):
+    assert symbol in guest_memory_header and symbol in guest_memory_impl
+for field in ("allocationTelemetryAvailable", "donorRegionBytes", "donorAllocatedBytes",
+              "donorPeakAllocatedBytes", "donorAllocationCount", "donorFreeCount",
+              "allocationEventsOutsideDonorRegion", "invalidFreeEvents"):
+    assert field in guest_memory_impl
+assert "usableBytes <= znHeapRegionBytes - offset" in guest_memory_impl
+assert "usableBytes <= UINT64_MAX - znHeapAllocatedBytes" in guest_memory_impl
+assert "Counts only allocations/frees explicitly reported by the guest allocator hooks" in guest_memory_impl
+
+print("PASS: Donor lifecycle and guest heap telemetry production-source invariants")
