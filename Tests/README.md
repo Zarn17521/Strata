@@ -61,7 +61,8 @@ Run the dependency-free shared lifecycle contract tests with Clang:
 ```sh
 clang -std=c11 -Wall -Wextra -Werror Tests/donor-lifecycle-tests/main.c -o /tmp/strata-donor-lifecycle-check
 /tmp/strata-donor-lifecycle-check
+python3 Tests/donor-lifecycle-tests/verify-production-source.py
 ```
 
-The test compiles the same transition header intended for Host and Provider integration. It verifies that disconnects and Host interruptions retain orphaned regions, explicit Guest unmap or independently confirmed exact-process exit is required before release, uncertain identity and Provider restart quarantine regions, and duplicate release is idempotent. This is a lifecycle policy unit test, not proof that the current production cleanup paths already enforce the contract or that device mappings are safe.
+The test compiles the same transition header intended for Host and Provider integration. It verifies that disconnects and Host interruptions retain orphaned regions, explicit Guest unmap or independently confirmed exact-process exit is required before release, uncertain identity and Provider restart quarantine regions, and duplicate release is idempotent. The Python source guard additionally verifies that Host/Provider disconnect and interruption cleanup preserve Guest-shared regions and that the Guest Bridge checks the launched PID. These are source-level regressions, not proof of device mappings, physical RAM residency, or process-death behavior.
 
