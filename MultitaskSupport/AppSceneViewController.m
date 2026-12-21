@@ -78,24 +78,32 @@ static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
                                 withIntermediateDirectories:YES
                                                  attributes:nil
                                                       error:&directoryError]) return;
-    BOOL guestHeapBackingAttached = [status isEqualToString:@"GUEST_HEAP_BACKING_MAPPED"];
+    // A Provider MAP_ACK proves only that the Guest reported a mapping of the
+    // granted region. It does not independently prove that the mapping backs
+    // the real heap or that the Guest allocator returns pointers from it.
+    BOOL guestHeapBackingMapAcknowledged = [status isEqualToString:@"GUEST_HEAP_BACKING_MAPPED"];
+    BOOL guestHeapBackingVerified = NO; // Requires matching Guest allocator-hook evidence.
     NSMutableDictionary *report = [@{
-        @"schemaVersion": @1,
+        @"schemaVersion": @2,
         @"testName": @"ZN RAM Donor Runtime Status",
         @"timestamp": @(NSDate.date.timeIntervalSince1970),
         @"hostPID": @(getpid()),
         @"guestBundleID": guestBundleID ?: @"",
-        @"status": status ?: @"UNKNOWN",
+        @"status": guestHeapBackingMapAcknowledged ? @"GUEST_HEAP_BACKING_MAP_ACKNOWLEDGED" : (status ?: @"UNKNOWN"),
+        @"mapAcknowledgementStatus": status ?: @"UNKNOWN",
         @"hostListenerReady": @(hostListenerReady),
         @"guestSessionEstablished": @(guestSessionEstablished),
         @"regionMapped": @(regionMapped),
         @"mappedBytes": @(mappedBytes),
-        @"guestHeapBackingAttached": @(guestHeapBackingAttached),
-        @"guestHeapBackingBytes": @(guestHeapBackingAttached ? mappedBytes : 0),
+        @"guestHeapBackingMapAcknowledged": @(guestHeapBackingMapAcknowledged),
+        @"guestHeapBackingClaimedBytes": @(guestHeapBackingMapAcknowledged ? mappedBytes : 0),
+        @"guestHeapBackingAttached": @(guestHeapBackingVerified),
+        @"guestHeapBackingBytes": @(guestHeapBackingVerified ? mappedBytes : 0),
         @"guestAllocatedBytes": @0,
         @"guestAllocationTelemetryAvailable": @NO,
-        @"note": guestHeapBackingAttached
-            ? @"The Donor MAP_SHARED region is attached at the beginning of the guest's real heap. Per-allocation usage is not measured."
+        @"guestHeapBackingEvidence": guestHeapBackingVerified ? @"GUEST_ALLOCATOR_HOOKS" : @"MAP_ACK_ONLY_UNVERIFIED",
+        @"note": guestHeapBackingMapAcknowledged
+            ? @"The Guest acknowledged MAP_SHARED mapping of the requested heap-backing region. Real heap ownership and allocator use are not independently verified."
             : @"Host/bridge lifecycle only. A mapped region is not proof of guest heap allocation use."
     } mutableCopy];
     if (errorMessage.length) report[@"lastError"] = errorMessage;
