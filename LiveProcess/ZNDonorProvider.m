@@ -2,6 +2,7 @@
 #import "StrataRAMDonorTest.h"
 #import "../SideStoreSupport/XPCServer.h"
 #import "../LiveContainer/LCSharedUtils.h"
+#import "../Shared/ZNDonorRegionLifecycle.h"
 #import <os/proc.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -187,6 +188,7 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
     NSString *path = [directory URLByAppendingPathComponent:filename].path;
     NSDictionary *record = @{@"session":sessionToken, @"owner":owner, @"path":path,
                               @"size":@(size), @"purpose":[purpose copy],
+                              @"lifecycleState":@(ZNDonorRegionStateActive),
                               @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
     BOOL stored = NO;
     @synchronized (self) {
@@ -223,6 +225,9 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
             [record[@"size"] unsignedLongLongValue] == guestMappedBytes) {
             NSMutableDictionary *updated = [record mutableCopy];
             updated[@"mapped"] = @YES;
+            updated[@"lifecycleState"] = @(ZNDonorRegionLifecycleApply(
+                (ZNDonorRegionState)[record[@"lifecycleState"] integerValue],
+                ZNDonorRegionEventMapAcknowledged, 0));
             self.regions[regionID] = updated;
             accepted = YES;
         }
@@ -241,8 +246,15 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
         if (candidate && guestUnmapConfirmed &&
             [candidate[@"session"] isEqualToString:sessionToken] &&
             [candidate[@"owner"] isEqualToString:owner]) {
-            record = candidate;
-            [self.regions removeObjectForKey:regionID];
+            NSMutableDictionary *safeRecord = [candidate mutableCopy];
+            ZNDonorRegionState state = ZNDonorRegionLifecycleApply(
+                (ZNDonorRegionState)[candidate[@"lifecycleState"] integerValue],
+                ZNDonorRegionEventGuestUnmapAcknowledged, 0);
+            if (ZNDonorRegionMayRelease(state)) {
+                safeRecord[@"lifecycleState"] = @(state);
+                record = safeRecord;
+                [self.regions removeObjectForKey:regionID];
+            }
         }
     }
     if (!record) {
@@ -284,22 +296,24 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
 
 - (void)cleanupResourcesForConnectionKey:(NSString *)key {
     if (!key.length) return;
-    NSMutableArray *records = [NSMutableArray array];
+    // XPC invalidation is not evidence that the Guest unmapped its mmap.
+    // Retain every backing fd/mapping/file and quarantine its ownership record.
+    // A later explicit Guest unmap acknowledgement or independently verified
+    // exact-process exit is required before any release path may reclaim it.
     @synchronized (self) {
-        for (NSString *token in [self.sessions.allKeys copy]) {
-            if ([self.sessions[token][@"owner"] isEqualToString:key]) {
-                [self.sessions removeObjectForKey:token];
-                for (NSString *regionID in [self.regions.allKeys copy]) {
-                    NSDictionary *region = self.regions[regionID];
-                    if ([region[@"session"] isEqualToString:token]) {
-                        [records addObject:region];
-                        [self.regions removeObjectForKey:regionID];
-                    }
-                }
+        for (NSString *token in self.sessions.allKeys) {
+            if (![self.sessions[token][@"owner"] isEqualToString:key]) continue;
+            for (NSString *regionID in self.regions.allKeys) {
+                NSDictionary *region = self.regions[regionID];
+                if (![region[@"session"] isEqualToString:token]) continue;
+                NSMutableDictionary *orphan = [region mutableCopy];
+                orphan[@"lifecycleState"] = @(ZNDonorRegionLifecycleApply(
+                    (ZNDonorRegionState)[region[@"lifecycleState"] integerValue],
+                    ZNDonorRegionEventDisconnected, 0));
+                self.regions[regionID] = orphan;
             }
         }
     }
-    for (NSDictionary *record in records) [self cleanupRecord:record];
 }
 @end
 
