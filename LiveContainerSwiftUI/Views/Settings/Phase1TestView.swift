@@ -1,0 +1,229 @@
+import SwiftUI
+import UIKit
+
+private struct Phase1Check: Identifiable {
+    let id: String
+    let title: String
+    let status: String
+    let detail: String
+    let evidence: [String: Any]
+}
+
+struct Phase1TestView: View {
+    @AppStorage("ZN_RAM_DONOR_TEST_ARMED", store: LCUtils.appGroupUserDefault)
+    private var runtimeTestArmed = false
+    @State private var checks: [Phase1Check] = []
+    @State private var reportText = ""
+    @State private var lastRun = "No Phase 1 audit has been run."
+    @State private var isRunning = false
+
+    private let oneGiB: UInt64 = 1_073_741_824
+
+    var body: some View {
+        Form {
+            Section {
+                Button {
+                    runAllTests()
+                } label: {
+                    Label(isRunning ? "Collecting Logs…" : "Run All Tests", systemImage: "play.circle.fill")
+                }
+                .disabled(isRunning)
+
+                Button {
+                    guard !reportText.isEmpty else { return }
+                    UIPasteboard.general.string = reportText
+                    lastRun = "Complete Phase 1 report copied to clipboard."
+                } label: {
+                    Label("Copy All Phase 1 Logs", systemImage: "doc.on.doc")
+                }
+                .disabled(reportText.isEmpty)
+
+                Text(lastRun)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            } header: {
+                Text("Phase 1 Test")
+            } footer: {
+                Text("Run All Tests collects the current device evidence and arms the bounded XPC/shared-memory test for the next Donor-enabled guest launch. It does not fabricate results or silently run a destructive 1 GiB memory or Jetsam stress test.")
+            }
+
+            Section("Eight Test Results") {
+                if checks.isEmpty {
+                    Text("Tap Run All Tests to collect the current evidence.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(checks) { check in
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack {
+                                Text(check.title).font(.body.weight(.medium))
+                                Spacer()
+                                Text(check.status)
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(color(for: check.status))
+                            }
+                            Text(check.detail)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
+                        .padding(.vertical, 3)
+                    }
+                }
+            }
+
+            Section("Runtime Test Instructions") {
+                Label(runtimeTestArmed ? "XPC test is armed" : "XPC test is not armed",
+                      systemImage: runtimeTestArmed ? "timer" : "info.circle")
+                Text("After arming, launch the Donor-enabled guest once. Return to Phase 1 Test and tap Run All Tests again to collect the newly written report.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text("1 GiB Physical RAM and Jetsam require dedicated device-side evidence. If those logs are absent, their result remains NOT VERIFIED.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("Phase 1 Test")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func color(for status: String) -> Color {
+        switch status {
+        case "PASS": return .green
+        case "FAIL": return .red
+        case "BLOCKED": return .orange
+        default: return .secondary
+        }
+    }
+
+    private func runAllTests() {
+        guard !isRunning else { return }
+        isRunning = true
+        defer { isRunning = false }
+
+        let fm = FileManager.default
+        guard let groupID = LCSharedUtils.appGroupID(),
+              let root = fm.containerURL(forSecurityApplicationGroupIdentifier: groupID) else {
+            checks = makeUnavailableChecks(reason: "App Group container unavailable.")
+            reportText = makeReport(appGroupAvailable: false, files: [:], results: checks)
+            lastRun = "App Group unavailable. No test evidence could be collected."
+            return
+        }
+
+        let directory = root.appendingPathComponent("Library/StrataDiagnostics", isDirectory: true)
+        let names = [
+            "donor-provider-status.json",
+            "donor-bootstrap-status.json",
+            "donor-runtime-status.json",
+            "ram-donor-test.json",
+            "phase1-allocation-telemetry.json",
+            "phase1-physical-ram.json",
+            "phase1-jetsam.json"
+        ]
+        var files: [String: [String: Any]] = [:]
+        for name in names {
+            let url = directory.appendingPathComponent(name)
+            guard let data = try? Data(contentsOf: url),
+                  data.count <= 512 * 1024,
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+            files[name] = object
+        }
+
+        let provider = files["donor-provider-status.json"] ?? [:]
+        let runtime = files["donor-runtime-status.json"] ?? [:]
+        let transport = files["ram-donor-test.json"] ?? [:]
+        let allocation = files["phase1-allocation-telemetry.json"] ?? runtime
+        let physical = files["phase1-physical-ram.json"] ?? [:]
+        let jetsam = files["phase1-jetsam.json"] ?? [:]
+
+        let xpc = transport["xpc"] as? [String: Any] ?? [:]
+        let attempted = (xpc["requestsAttempted"] as? NSNumber)?.intValue ?? 0
+        let passed = (xpc["requestsPassed"] as? NSNumber)?.intValue ?? -1
+        let errors = (xpc["responseOrDisconnectErrors"] as? NSNumber)?.intValue ?? -1
+        let timeouts = (xpc["timeouts"] as? NSNumber)?.intValue ?? -1
+        let xpcOK = xpc["initialConnectionAvailable"] as? Bool == true &&
+            attempted > 0 && attempted == passed && errors == 0 && timeouts == 0
+        let separate = transport["crossProcessVerified"] as? Bool == true &&
+            transport["executionMode"] as? String == "separateProcess"
+        let lifecycleOK = transport["runtimeChecksPassed"] as? Bool == true
+        let backingBytes = (runtime["guestHeapBackingBytes"] as? NSNumber)?.uint64Value ?? 0
+        let backingOK = runtime["guestHeapBackingAttached"] as? Bool == true && backingBytes > 0
+        let allocated = (allocation["guestAllocatedBytes"] as? NSNumber)?.uint64Value
+            ?? (allocation["allocatedBytes"] as? NSNumber)?.uint64Value ?? 0
+        let telemetryAvailable = allocation["guestAllocationTelemetryAvailable"] as? Bool == true
+            || allocation["allocationTelemetryAvailable"] as? Bool == true
+        let allocationOK = telemetryAvailable && allocated > 0
+        let counterKeys = ["activeAllocations", "allocHits", "allocMisses", "fallbackCount", "highWaterBytes"]
+        let telemetryCountersPresent = counterKeys.allSatisfy { allocation[$0] != nil }
+        let physicalBytes = (physical["physicalPagesTouchedBytes"] as? NSNumber)?.uint64Value ?? 0
+        let physicalOK = physical["verified"] as? Bool == true && physicalBytes >= oneGiB
+        let jetsamOK = jetsam["verified"] as? Bool == true &&
+            jetsam["terminationObserved"] as? Bool == false &&
+            (jetsam["evidenceSource"] as? String)?.isEmpty == false
+
+        checks = [
+            item("xpc", "XPC Communication", xpcOK, "Connection (xpcOK ? "and" : "or") request evidence: (passed)/(attempted) passed; errors (errors), timeouts (timeouts).", transport),
+            item("cross-process", "Cross-process Shared Memory", separate, "Mode: (transport["executionMode"] as? String ?? "UNKNOWN"); crossProcessVerified: (String(describing: transport["crossProcessVerified"] ?? "missing")).", transport),
+            item("read-write", "Read / Write + Lifecycle", lifecycleOK, "runtimeChecksPassed: (String(describing: transport["runtimeChecksPassed"] ?? "missing")).", transport),
+            item("heap", "Guest Heap Backing Attach", backingOK, "Attached: (runtime["guestHeapBackingAttached"] as? Bool ?? false); backing: (backingBytes) bytes.", runtime),
+            item("allocation", "Actual Donor Allocation", allocationOK, "Telemetry available: (telemetryAvailable); donor allocated: (allocated) bytes.", allocation),
+            item("telemetry", "Allocation Telemetry", telemetryCountersPresent && telemetryAvailable, "Counters present: (telemetryCountersPresent); telemetry available: (telemetryAvailable).", allocation),
+            item("physical", "1GB Physical RAM Usage", physicalOK, "Verified: (physical["verified"] as? Bool ?? false); physically touched: (physicalBytes) bytes. Requires dedicated page-touch evidence.", physical),
+            item("jetsam", "Jetsam Survival", jetsamOK, "Verified: (jetsam["verified"] as? Bool ?? false); termination observed: (String(describing: jetsam["terminationObserved"] ?? "missing")). Requires OS/device diagnostic evidence.", jetsam)
+        ]
+
+        // Arm the existing one-shot transport test only when a valid report is not already present.
+        if !lifecycleOK {
+            runtimeTestArmed = true
+        }
+
+        reportText = makeReport(appGroupAvailable: true, files: files, results: checks)
+        let passCount = checks.filter { $0.status == "PASS" }.count
+        lastRun = "Collected (checks.count) checks: (passCount) PASS. XPC one-shot test (runtimeTestArmed ? "armed for next guest launch" : "already has a report")."
+    }
+
+    private func item(_ id: String, _ title: String, _ passed: Bool, _ detail: String,
+                      _ evidence: [String: Any]) -> Phase1Check {
+        let hasEvidence = !evidence.isEmpty
+        return Phase1Check(id: id, title: title,
+                           status: passed ? "PASS" : (hasEvidence ? "FAIL" : "NOT VERIFIED"),
+                           detail: detail, evidence: evidence)
+    }
+
+    private func makeUnavailableChecks(reason: String) -> [Phase1Check] {
+        [
+            "XPC Communication", "Cross-process Shared Memory", "Read / Write + Lifecycle",
+            "Guest Heap Backing Attach", "Actual Donor Allocation", "Allocation Telemetry",
+            "1GB Physical RAM Usage", "Jetsam Survival"
+        ].enumerated().map { index, title in
+            Phase1Check(id: "unavailable-\(index)", title: title, status: "BLOCKED",
+                        detail: reason, evidence: [:])
+        }
+    }
+
+    private func makeReport(appGroupAvailable: Bool, files: [String: [String: Any]],
+                            results: [Phase1Check]) -> String {
+        let resultObjects: [[String: Any]] = results.map {
+            ["id": $0.id, "test": $0.title, "status": $0.status,
+             "detail": $0.detail, "evidence": $0.evidence]
+        }
+        let report: [String: Any] = [
+            "schemaVersion": 1,
+            "testName": "Project Zn X Astra 6.3 - Phase 1 Test",
+            "generatedAt": ISO8601DateFormatter().string(from: Date()),
+            "device": ["model": UIDevice.current.model,
+                       "systemVersion": UIDevice.current.systemVersion,
+                       "physicalMemoryBytes": ProcessInfo.processInfo.physicalMemory],
+            "appGroupAvailable": appGroupAvailable,
+            "results": resultObjects,
+            "diagnosticFiles": files
+        ]
+        guard JSONSerialization.isValidJSONObject(report),
+              let data = try? JSONSerialization.data(withJSONObject: report,
+                                                    options: [.prettyPrinted, .sortedKeys]),
+              let text = String(data: data, encoding: .utf8) else {
+            return "{\"error\":\"Could not encode Phase 1 report.\"}"
+        }
+        return text
+    }
+}
