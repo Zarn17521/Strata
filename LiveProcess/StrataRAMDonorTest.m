@@ -405,7 +405,8 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             @"activeLimitBytes": @0,
             @"firstRegionAccepted": @NO, @"guestSparseMapPassed": @NO,
             @"overLimitRejected": @NO, @"firstRegionReleased": @NO,
-            @"backingFileRemoved": @NO, @"sessionClosed": @NO, @"passed": @NO
+            @"backingFileRemoved": @NO, @"sessionClosed": @NO, @"passed": @NO,
+            @"sessionOpenError": @"", @"firstRegionError": @"", @"guestMapError": @""
         } mutableCopy];
         if (endpoint && appGroupID.length) {
             NSXPCConnection *capacityConnection = makeConnection();
@@ -418,8 +419,9 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                                              protocolVersion:ZNDonorGuestBridgeProtocolVersion
                                           requestedFeatures:@[@"shared-region-v1", @"explicit-map-ack", @"explicit-release-ack"]
                                                       reply:^(BOOL accepted, NSString *token, NSUInteger version, uint64_t maxBytes, NSArray<NSString *> *features, NSString *errorMessage) {
-                (void)version; (void)features; (void)errorMessage;
+                (void)version; (void)features;
                 sessionOpened = accepted; capacitySession = token; negotiatedCapacityBytes = maxBytes;
+                managerCapacity[@"sessionOpenError"] = errorMessage ?: @"";
                 managerCapacity[@"activeLimitBytes"] = @(maxBytes);
                 dispatch_semaphore_signal(opened);
             }];
@@ -428,6 +430,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             __block NSString *capacityRelativePath = nil;
             __block uint64_t capacityBytes = 0;
             __block BOOL firstAccepted = NO;
+            __block NSString *firstRegionError = nil;
             if (openReply && sessionOpened && capacitySession.length) {
                 dispatch_semaphore_t requested = dispatch_semaphore_create(0);
                 [capacityBridge requestDonorRegionForSession:capacitySession
@@ -436,7 +439,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                                                     alignment:4096
                                                        purpose:@"sparse-auto-capacity-proof"
                                                          reply:^(BOOL accepted, NSString *regionID, NSString *relativePath, uint64_t bytes, NSString *errorMessage) {
-                    (void)errorMessage; firstAccepted = accepted; capacityRegionID = regionID;
+                    firstRegionError = errorMessage; firstAccepted = accepted; capacityRegionID = regionID;
                     capacityRelativePath = relativePath; capacityBytes = bytes;
                     dispatch_semaphore_signal(requested);
                 }];
@@ -448,6 +451,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                                 ![capacityRelativePath containsString:@".."] &&
                                 ![capacityRelativePath hasPrefix:@"/"];
                 managerCapacity[@"firstRegionAccepted"] = @(firstAccepted);
+                managerCapacity[@"firstRegionError"] = firstRegionError ?: (requestReply ? @"Provider rejected region without an error message." : @"Timed out waiting for Provider region reply.");
             }
             BOOL sparseGuestMapPassed = NO;
             NSString *capacityFilePath = nil;
@@ -456,13 +460,18 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                 capacityFilePath = [groupRoot URLByAppendingPathComponent:capacityRelativePath].path;
                 int capacityFD = open(capacityFilePath.fileSystemRepresentation, O_RDWR | O_NOFOLLOW);
                 struct stat capacityStat = {0};
-                BOOL validFile = capacityFD >= 0 && fstat(capacityFD, &capacityStat) == 0 &&
+                int capacityOpenErrno = capacityFD < 0 ? errno : 0;
+                int capacityStatResult = capacityFD >= 0 ? fstat(capacityFD, &capacityStat) : -1;
+                int capacityStatErrno = capacityStatResult != 0 ? errno : 0;
+                BOOL validFile = capacityFD >= 0 && capacityStatResult == 0 &&
                                  S_ISREG(capacityStat.st_mode) &&
                                  (uint64_t)capacityStat.st_size == capacityBytes;
                 void *capacityMapping = validFile
                     ? mmap(NULL, (size_t)capacityBytes, PROT_READ | PROT_WRITE, MAP_SHARED, capacityFD, 0)
                     : MAP_FAILED;
                 sparseGuestMapPassed = capacityMapping != MAP_FAILED;
+                if (!validFile) managerCapacity[@"guestMapError"] = [NSString stringWithFormat:@"open errno=%d; fstat errno=%d; fileSize=%llu; expected=%llu", capacityOpenErrno, capacityStatErrno, (unsigned long long)capacityStat.st_size, (unsigned long long)capacityBytes];
+                else if (capacityMapping == MAP_FAILED) managerCapacity[@"guestMapError"] = [NSString stringWithFormat:@"mmap errno=%d", errno];
                 if (capacityMapping != MAP_FAILED) munmap(capacityMapping, (size_t)capacityBytes);
                 if (capacityFD >= 0) close(capacityFD);
                 managerCapacity[@"guestSparseMapPassed"] = @(sparseGuestMapPassed);
@@ -568,7 +577,8 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             @"wrongPeerRequestRejected":@NO, @"bridgeIntruderDisconnectObserved":@NO,
             @"primarySessionSurvivedPeerDisconnect":@NO, @"regionCreated":@NO,
             @"guestMapPassed":@NO, @"mapAcknowledged":@NO, @"guestUnmapPassed":@NO,
-            @"regionReleased":@NO, @"sessionClosed":@NO, @"passed":@NO
+            @"regionReleased":@NO, @"sessionClosed":@NO, @"passed":@NO,
+            @"sessionOpenError":@"", @"regionRequestError":@"", @"guestMapError":@""
         } mutableCopy];
         if (endpoint && appGroupID.length && guestBundleID.length) {
             NSXPCConnection *bridgeConnection = makeConnection();
@@ -581,7 +591,8 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                                           protocolVersion:ZNDonorGuestBridgeProtocolVersion
                                        requestedFeatures:@[@"shared-region-v1", @"explicit-map-ack", @"explicit-release-ack"]
                                                    reply:^(BOOL accepted, NSString *token, NSUInteger version, uint64_t maxBytes, NSArray<NSString *> *features, NSString *errorMessage) {
-                (void)maxBytes; (void)features; (void)errorMessage;
+                (void)maxBytes; (void)features;
+                bridgeSession[@"sessionOpenError"] = errorMessage ?: @"";
                 openOK = accepted && version == ZNDonorGuestBridgeProtocolVersion;
                 sessionToken = token; dispatch_semaphore_signal(opened);
             }];
@@ -624,6 +635,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             __block NSString *regionID = nil, *relativePath = nil;
             __block uint64_t regionBytes = 0;
             __block BOOL regionOK = NO, mapOK = NO, ackOK = NO, unmapOK = NO, releaseOK = NO, closeOK = NO;
+            __block NSString *regionRequestError = nil;
             void *regionMapping = MAP_FAILED; int regionFD = -1;
             if (openReply && openOK && sessionToken.length) {
                 dispatch_semaphore_t requested = dispatch_semaphore_create(0);
@@ -631,7 +643,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                                            preferredBytes:16ull * 1024ull * 1024ull alignment:4096
                                                   purpose:@"allocator-smoke-test"
                                                     reply:^(BOOL accepted, NSString *rid, NSString *path, uint64_t bytes, NSString *errorMessage) {
-                    (void)errorMessage; regionOK = accepted; regionID = rid; relativePath = path; regionBytes = bytes;
+                    regionRequestError = errorMessage; regionOK = accepted; regionID = rid; relativePath = path; regionBytes = bytes;
                     dispatch_semaphore_signal(requested);
                 }];
                 BOOL requestReply = ZNWaitForReply(requested, 15.0);
@@ -640,6 +652,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                            [relativePath hasPrefix:@"Library/StrataDonor/Regions/"] &&
                            ![relativePath containsString:@".."] && ![relativePath hasPrefix:@"/"];
                 bridgeSession[@"regionCreated"] = @(regionOK);
+                bridgeSession[@"regionRequestError"] = regionRequestError ?: (requestReply ? @"Provider/Host rejected region without an error message." : @"Timed out waiting for region reply.");
                 bridgeSession[@"primarySessionSurvivedPeerDisconnect"] =
                     @([bridgeSession[@"bridgeIntruderDisconnectObserved"] boolValue] && regionOK);
                 if (regionOK) {
@@ -647,11 +660,16 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                     NSString *fullPath = [groupRoot URLByAppendingPathComponent:relativePath].path;
                     regionFD = open(fullPath.fileSystemRepresentation, O_RDWR | O_NOFOLLOW);
                     struct stat st = {0};
-                    BOOL fileOK = regionFD >= 0 && fstat(regionFD, &st) == 0 && S_ISREG(st.st_mode) && (uint64_t)st.st_size == regionBytes;
+                    int regionOpenErrno = regionFD < 0 ? errno : 0;
+                    int regionStatResult = regionFD >= 0 ? fstat(regionFD, &st) : -1;
+                    int regionStatErrno = regionStatResult != 0 ? errno : 0;
+                    BOOL fileOK = regionFD >= 0 && regionStatResult == 0 && S_ISREG(st.st_mode) && (uint64_t)st.st_size == regionBytes;
                     if (fileOK) {
                         regionMapping = mmap(NULL, (size_t)regionBytes, PROT_READ | PROT_WRITE, MAP_SHARED, regionFD, 0);
                         mapOK = regionMapping != MAP_FAILED;
                     }
+                    if (!fileOK) bridgeSession[@"guestMapError"] = [NSString stringWithFormat:@"open errno=%d; fstat errno=%d; fileSize=%llu; expected=%llu", regionOpenErrno, regionStatErrno, (unsigned long long)st.st_size, (unsigned long long)regionBytes];
+                    else if (!mapOK) bridgeSession[@"guestMapError"] = [NSString stringWithFormat:@"mmap errno=%d", errno];
                     bridgeSession[@"guestMapPassed"] = @(mapOK);
                     if (mapOK) {
                         memset(regionMapping, 0x5A, (size_t)regionBytes);
