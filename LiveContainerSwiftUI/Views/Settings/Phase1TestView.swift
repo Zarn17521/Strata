@@ -16,6 +16,7 @@ struct Phase1TestView: View {
     @State private var reportText = ""
     @State private var lastRun = "No Phase 1 audit has been run."
     @State private var isRunning = false
+    @AppStorage("ZN_PHASE1_ARMED_AT", store: LCUtils.appGroupUserDefault) private var phase1ArmedAt: Double = 0
 
     private let oneGiB: UInt64 = 1_073_741_824
 
@@ -25,7 +26,7 @@ struct Phase1TestView: View {
                 Button {
                     runAllTests()
                 } label: {
-                    Label(isRunning ? "Collecting Logs…" : "Run All Tests", systemImage: "play.circle.fill")
+                    Label(isRunning ? "Checking Phase 1…" : (phase1ArmedAt > 0 ? "Collect Phase 1 Logs" : "Run Phase 1 Test"), systemImage: "play.circle.fill")
                 }
                 .disabled(isRunning)
 
@@ -45,7 +46,7 @@ struct Phase1TestView: View {
             } header: {
                 Text("Phase 1 Test")
             } footer: {
-                Text("Run All Tests collects the current device evidence and arms the bounded XPC/shared-memory test for the next Donor-enabled guest launch. It does not fabricate results or silently run a destructive 1 GiB memory or Jetsam stress test.")
+                Text("First tap arms the bounded XPC/shared-memory runtime test. Launch BOTW once, return here, then tap again to collect its fresh logs. 1 GiB physical-memory and Jetsam stress tests are never started automatically.")
             }
 
             Section("Eight Test Results") {
@@ -75,7 +76,7 @@ struct Phase1TestView: View {
             Section("Runtime Test Instructions") {
                 Label(runtimeTestArmed ? "XPC test is armed" : "XPC test is not armed",
                       systemImage: runtimeTestArmed ? "timer" : "info.circle")
-                Text("After arming, launch the Donor-enabled guest once. Return to Phase 1 Test and tap Run All Tests again to collect the newly written report.")
+                Text("Run Phase 1 Test → launch BOTW once → return here → Collect Phase 1 Logs. The report is accepted only when its finishedAt timestamp is newer than the arm time.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Text("1 GiB Physical RAM and Jetsam require dedicated device-side evidence. If those logs are absent, their result remains NOT VERIFIED.")
@@ -161,7 +162,8 @@ struct Phase1TestView: View {
             attempted > 0 && attempted == passed && errors == 0 && timeouts == 0
         let separate = transport["crossProcessVerified"] as? Bool == true &&
             transport["executionMode"] as? String == "separateProcess"
-        let lifecycleOK = transport["runtimeChecksPassed"] as? Bool == true
+        let lifecycle = transport["lifecycle"] as? [String: Any] ?? [:]
+        let lifecycleOK = lifecycle["lifecycleChecksPassed"] as? Bool == true
         let backingBytes = (runtime["guestHeapBackingBytes"] as? NSNumber)?.uint64Value ?? 0
         let backingOK = runtime["guestHeapBackingAttached"] as? Bool == true && backingBytes > 0
         let allocated = (allocation["guestAllocatedBytes"] as? NSNumber)?.uint64Value
@@ -188,14 +190,28 @@ struct Phase1TestView: View {
             item("jetsam", "Jetsam Survival", jetsamOK, "Verified: \\(jetsam["verified"] as? Bool ?? false); termination observed: \\(String(describing: jetsam["terminationObserved"] ?? "missing")). Requires OS/device diagnostic evidence.", jetsam)
         ]
 
-        // Arm the existing one-shot transport test only when a valid report is not already present.
-        if !lifecycleOK {
+        let reportFinishedAt = (transport["finishedAt"] as? NSNumber)?.doubleValue ?? 0
+        let freshRuntimeReport = phase1ArmedAt > 0 && reportFinishedAt > phase1ArmedAt
+        if phase1ArmedAt == 0 {
+            phase1ArmedAt = Date().timeIntervalSince1970
             runtimeTestArmed = true
+            checks = []
+            reportText = ""
+            lastRun = "Phase 1 armed. Launch BOTW once, then return and tap Collect Phase 1 Logs."
+            return
         }
-
+        if !freshRuntimeReport {
+            runtimeTestArmed = true
+            checks = []
+            reportText = ""
+            lastRun = "Waiting for a fresh BOTW runtime report. Launch BOTW once, then return here."
+            return
+        }
+        runtimeTestArmed = false
+        phase1ArmedAt = 0
         reportText = makeReport(appGroupAvailable: true, files: files, results: checks, logs: textLogs)
         let passCount = checks.filter { $0.status == "PASS" }.count
-        lastRun = "Collected \\(checks.count) checks: \\(passCount) PASS. XPC one-shot test \\(runtimeTestArmed ? "armed for next guest launch" : "already has a report")."
+        lastRun = "Collected \\(checks.count) checks: \\(passCount) PASS. Fresh BOTW report accepted."
     }
 
     private func item(_ id: String, _ title: String, _ passed: Bool, _ detail: String,
