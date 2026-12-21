@@ -34,6 +34,14 @@ for required in ("ZNDonorRegionStateOrphanPending", "ZNDonorRegionStateSafeToRel
                  "ZNDonorRegionStateUnknown", "ZNDonorRegionStateReleased"):
     assert required in contract
 
+# A Provider MAP_ACK is not independent proof that the region backs the real
+# Guest heap or that allocator hooks are using it.
+assert "guestHeapBackingMapAcknowledged" in host
+assert "guestHeapBackingClaimedBytes" in host
+assert "guestHeapBackingVerified = NO" in host
+assert '@"guestHeapBackingAttached": @(guestHeapBackingVerified)' in host
+assert '@"guestHeapBackingBytes": @(guestHeapBackingVerified ? mappedBytes : 0)' in host
+
 # Guest allocator telemetry is an explicit hook contract. It must never infer
 # Donor allocation usage from mmap size or process footprint.
 for symbol in ("ZNDonorGuestHeapDidAttach", "ZNDonorGuestHeapSetAllocatorHooksReady",
