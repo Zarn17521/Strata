@@ -117,6 +117,7 @@ struct Phase1TestView: View {
             "donor-bootstrap-status.json",
             "donor-runtime-status.json",
             "ram-donor-test.json",
+            "donor-heap-allocation.json",
             "phase1-allocation-telemetry.json",
             "phase1-physical-ram.json",
             "phase1-jetsam.json"
@@ -129,6 +130,17 @@ struct Phase1TestView: View {
                   data.count <= 512 * 1024,
                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
             files[name] = object
+        }
+        // NxNative publishes its bounded Donor pool counters outside the
+        // diagnostics directory. Read both telemetry contracts so Phase 1
+        // does not silently fall back to the Host's map-only status.
+        let donorPoolTelemetryURL = root
+            .appendingPathComponent("Library/StrataDonor", isDirectory: true)
+            .appendingPathComponent("telemetry.json")
+        if let data = try? Data(contentsOf: donorPoolTelemetryURL),
+           data.count <= 512 * 1024,
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            files["donor-pool-telemetry.json"] = object
         }
         if let enumerator = fm.enumerator(at: directory,
                                           includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey],
@@ -149,7 +161,10 @@ struct Phase1TestView: View {
         let provider = files["donor-provider-status.json"] ?? [:]
         let runtime = files["donor-runtime-status.json"] ?? [:]
         let transport = files["ram-donor-test.json"] ?? [:]
-        let allocation = files["phase1-allocation-telemetry.json"] ?? runtime
+        var allocation = files["donor-pool-telemetry.json"] ?? [:]
+        allocation.merge(files["donor-heap-allocation.json"] ?? [:]) { _, newer in newer }
+        allocation.merge(files["phase1-allocation-telemetry.json"] ?? [:]) { _, newer in newer }
+        if allocation.isEmpty { allocation = runtime }
         let physical = files["phase1-physical-ram.json"] ?? [:]
         let jetsam = files["phase1-jetsam.json"] ?? [:]
 
@@ -167,14 +182,30 @@ struct Phase1TestView: View {
         let backingBytes = (runtime["guestHeapBackingBytes"] as? NSNumber)?.uint64Value ?? 0
         let backingMapAcknowledged = runtime["guestHeapBackingMapAcknowledged"] as? Bool == true
         let backingClaimedBytes = (runtime["guestHeapBackingClaimedBytes"] as? NSNumber)?.uint64Value ?? 0
-        let backingOK = runtime["guestHeapBackingAttached"] as? Bool == true && backingBytes > 0
-        let allocated = (allocation["guestAllocatedBytes"] as? NSNumber)?.uint64Value
+        let allocatorHooksReady = allocation["allocatorHooksReady"] as? Bool == true
+        let guestHeapTelemetryAttached = allocation["donorHeapAttached"] as? Bool == true &&
+            allocatorHooksReady &&
+            ((allocation["donorRegionBytes"] as? NSNumber)?.uint64Value ?? 0) > 0
+        let backingOK = (runtime["guestHeapBackingAttached"] as? Bool == true && backingBytes > 0) ||
+            guestHeapTelemetryAttached
+        let verifiedBackingBytes = backingOK
+            ? max(backingBytes, (allocation["donorRegionBytes"] as? NSNumber)?.uint64Value ?? 0)
+            : 0
+        let allocated = (allocation["donorAllocatedBytes"] as? NSNumber)?.uint64Value
+            ?? (allocation["guestAllocatedBytes"] as? NSNumber)?.uint64Value
             ?? (allocation["allocatedBytes"] as? NSNumber)?.uint64Value ?? 0
-        let telemetryAvailable = allocation["guestAllocationTelemetryAvailable"] as? Bool == true
+        let explicitTelemetryAvailable = allocation["guestAllocationTelemetryAvailable"] as? Bool == true
             || allocation["allocationTelemetryAvailable"] as? Bool == true
+        let poolTelemetryAvailable = allocation["connected"] as? Bool == true &&
+            allocation["ready"] as? Bool == true &&
+            ((allocation["regionBytes"] as? NSNumber)?.uint64Value ?? 0) > 0
+        let telemetryAvailable = explicitTelemetryAvailable || poolTelemetryAvailable ||
+            (guestHeapTelemetryAttached && allocatorHooksReady)
         let allocationOK = telemetryAvailable && allocated > 0
-        let counterKeys = ["activeAllocations", "allocHits", "allocMisses", "fallbackCount", "highWaterBytes"]
-        let telemetryCountersPresent = counterKeys.allSatisfy { allocation[$0] != nil }
+        let poolCounterKeys = ["activeAllocations", "allocHits", "allocMisses", "fallbackCount", "highWaterBytes"]
+        let heapCounterKeys = ["donorAllocationCount", "donorFreeCount", "allocationEventsOutsideDonorRegion", "invalidFreeEvents"]
+        let telemetryCountersPresent = poolCounterKeys.allSatisfy { allocation[$0] != nil } ||
+            heapCounterKeys.allSatisfy { allocation[$0] != nil }
         let physicalBytes = (physical["physicalPagesTouchedBytes"] as? NSNumber)?.uint64Value ?? 0
         let physicalOK = physical["verified"] as? Bool == true && physicalBytes >= oneGiB
         let jetsamOK = jetsam["verified"] as? Bool == true &&
@@ -185,7 +216,7 @@ struct Phase1TestView: View {
             item("xpc", "XPC Communication", xpcOK, "Connection \(xpcOK ? "and" : "or") request evidence: \(passed)/\(attempted) passed; errors \(errors), timeouts \(timeouts).", transport),
             item("cross-process", "Cross-process Shared Memory", separate, "Mode: \(transport["executionMode"] as? String ?? "UNKNOWN"); crossProcessVerified: \(String(describing: transport["crossProcessVerified"] ?? "missing")).", transport),
             item("read-write", "Read / Write + Lifecycle", lifecycleOK, "runtimeChecksPassed: \(String(describing: transport["runtimeChecksPassed"] ?? "missing")).", transport),
-            item("heap", "Guest Heap Backing Verification", backingOK, "Map ACK: \(backingMapAcknowledged); claimed: \(backingClaimedBytes) bytes; verified attach: \(runtime["guestHeapBackingAttached"] as? Bool ?? false); verified: \(backingBytes) bytes.", runtime),
+            item("heap", "Guest Heap Backing Verification", backingOK, "Map ACK: \(backingMapAcknowledged); claimed: \(backingClaimedBytes) bytes; Guest allocator evidence: \(guestHeapTelemetryAttached); verified backing: \(verifiedBackingBytes) bytes.", runtime.merging(allocation) { _, newer in newer }),
             item("allocation", "Actual Donor Allocation", allocationOK, "Telemetry available: \(telemetryAvailable); donor allocated: \(allocated) bytes.", allocation),
             item("telemetry", "Allocation Telemetry", telemetryCountersPresent && telemetryAvailable, "Counters present: \(telemetryCountersPresent); telemetry available: \(telemetryAvailable).", allocation),
             item("physical", "1GB Physical RAM Usage", physicalOK, "Verified: \(physical["verified"] as? Bool ?? false); physically touched: \(physicalBytes) bytes. Requires dedicated page-touch evidence.", physical),
