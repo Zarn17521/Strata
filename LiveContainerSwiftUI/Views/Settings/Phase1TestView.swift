@@ -165,6 +165,8 @@ struct Phase1TestView: View {
         let lifecycle = transport["lifecycle"] as? [String: Any] ?? [:]
         let lifecycleOK = lifecycle["lifecycleChecksPassed"] as? Bool == true
         let backingBytes = (runtime["guestHeapBackingBytes"] as? NSNumber)?.uint64Value ?? 0
+        let backingMapAcknowledged = runtime["guestHeapBackingMapAcknowledged"] as? Bool == true
+        let backingClaimedBytes = (runtime["guestHeapBackingClaimedBytes"] as? NSNumber)?.uint64Value ?? 0
         let backingOK = runtime["guestHeapBackingAttached"] as? Bool == true && backingBytes > 0
         let allocated = (allocation["guestAllocatedBytes"] as? NSNumber)?.uint64Value
             ?? (allocation["allocatedBytes"] as? NSNumber)?.uint64Value ?? 0
@@ -183,7 +185,7 @@ struct Phase1TestView: View {
             item("xpc", "XPC Communication", xpcOK, "Connection \(xpcOK ? "and" : "or") request evidence: \(passed)/\(attempted) passed; errors \(errors), timeouts \(timeouts).", transport),
             item("cross-process", "Cross-process Shared Memory", separate, "Mode: \(transport["executionMode"] as? String ?? "UNKNOWN"); crossProcessVerified: \(String(describing: transport["crossProcessVerified"] ?? "missing")).", transport),
             item("read-write", "Read / Write + Lifecycle", lifecycleOK, "runtimeChecksPassed: \(String(describing: transport["runtimeChecksPassed"] ?? "missing")).", transport),
-            item("heap", "Guest Heap Backing Attach", backingOK, "Attached: \(runtime["guestHeapBackingAttached"] as? Bool ?? false); backing: \(backingBytes) bytes.", runtime),
+            item("heap", "Guest Heap Backing Verification", backingOK, "Map ACK: \(backingMapAcknowledged); claimed: \(backingClaimedBytes) bytes; verified attach: \(runtime["guestHeapBackingAttached"] as? Bool ?? false); verified: \(backingBytes) bytes.", runtime),
             item("allocation", "Actual Donor Allocation", allocationOK, "Telemetry available: \(telemetryAvailable); donor allocated: \(allocated) bytes.", allocation),
             item("telemetry", "Allocation Telemetry", telemetryCountersPresent && telemetryAvailable, "Counters present: \(telemetryCountersPresent); telemetry available: \(telemetryAvailable).", allocation),
             item("physical", "1GB Physical RAM Usage", physicalOK, "Verified: \(physical["verified"] as? Bool ?? false); physically touched: \(physicalBytes) bytes. Requires dedicated page-touch evidence.", physical),
