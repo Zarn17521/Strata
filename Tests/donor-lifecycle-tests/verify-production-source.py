@@ -1,0 +1,35 @@
+from pathlib import Path
+
+host = Path("MultitaskSupport/AppSceneViewController.m").read_text()
+provider = Path("LiveProcess/ZNDonorProvider.m").read_text()
+contract = Path("Shared/ZNDonorRegionLifecycle.h").read_text()
+
+assert '#import "../Shared/ZNDonorRegionLifecycle.h"' in host
+assert '#import "../Shared/ZNDonorRegionLifecycle.h"' in provider
+assert "newConnection.processIdentifier != expectedPID" in host
+assert "self.znRAMDonorHost.expectedGuestPID = self.pid;" in host
+assert "self.znRAMDonorHost.expectedGuestPID = ownPID;" in host
+assert "ZNDonorRegionEventDisconnected" in host
+assert "ZNDonorRegionEventHostInterrupted" in host
+assert "ZNDonorRegionEventDisconnected" in provider
+assert "ZNDonorRegionEventGuestUnmapAcknowledged" in provider
+assert "if (ZNDonorRegionMayRelease(state))" in provider
+
+# Disconnect cleanup must quarantine, not unlink or munmap Guest-shared files.
+host_cleanup = host.split("- (void)cleanupDonorResourcesForConnectionKey:", 1)[1].split("- (NSXPCConnection *)providerConnectionForCurrentGuest", 1)[0]
+assert "unlink(" not in host_cleanup
+assert "cleanupRecord:" not in host_cleanup
+provider_cleanup = provider.split("- (void)cleanupResourcesForConnectionKey:", 1)[1].split("@end", 1)[0]
+assert "[self cleanupRecord:" not in provider_cleanup
+assert "ZNDonorRegionEventDisconnected" in provider_cleanup
+
+# Host interruption preserves donor region records; only local diagnostic stages are torn down.
+all_cleanup = host.split("- (void)cleanupAllSharedStages", 1)[1].split("\n}", 1)[0]
+assert "[self.providerRegions removeAllObjects]" not in all_cleanup
+assert "unlink(path.fileSystemRepresentation)" not in all_cleanup
+
+for required in ("ZNDonorRegionStateOrphanPending", "ZNDonorRegionStateSafeToRelease",
+                 "ZNDonorRegionStateUnknown", "ZNDonorRegionStateReleased"):
+    assert required in contract
+
+print("PASS: Donor lifecycle production-source invariants")
