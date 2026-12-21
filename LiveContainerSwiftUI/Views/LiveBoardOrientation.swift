@@ -18,14 +18,11 @@ import UIKit
         apply(guestMask, window: window)
     }
     static func setGuestOrientation(mode: String, window: UIWindow?) {
-        switch mode {
-        case "landscape": guestMask = .landscape
-        case "portrait": guestMask = .portrait
-        case "auto": guestMask = .allButUpsideDown
-        default: guestMask = .allButUpsideDown
-        }
+        // ZN's Library is globally Landscape-locked, including Multitask guests.
+        // Keep the persisted mode argument for compatibility with existing callers.
+        _ = mode
+        guestMask = .landscape
         handoffGeneration &+= 1
-        // Auto allows device rotation while the Multitask guest is active.
         apply(guestMask, window: window)
     }
     static func releaseForGuestLaunch(window: UIWindow?) {
