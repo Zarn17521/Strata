@@ -189,23 +189,26 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 - (void)cleanupDonorResourcesForConnectionKey:(NSString *)connectionKey {
     if (!connectionKey.length) return;
     NSXPCConnection *providerConnection = nil;
-    NSMutableArray<NSString *> *paths = [NSMutableArray array];
+    NSUInteger orphanedCount = 0;
     @synchronized (self) {
         providerConnection = self.providerConnections[connectionKey];
         [self.providerConnections removeObjectForKey:connectionKey];
-        for (NSString *regionID in [self.providerRegions.allKeys copy]) {
+        for (NSString *regionID in self.providerRegions.allKeys) {
             NSDictionary *record = self.providerRegions[regionID];
-            if ([record[@"owner"] isEqualToString:connectionKey]) {
-                if ([record[@"path"] isKindOfClass:NSString.class]) [paths addObject:record[@"path"]];
-                [self.providerRegions removeObjectForKey:regionID];
-            }
+            if (![record[@"owner"] isEqualToString:connectionKey]) continue;
+            NSMutableDictionary *orphan = [record mutableCopy];
+            orphan[@"lifecycleState"] = @(ZNDonorRegionLifecycleApply(
+                (ZNDonorRegionState)[record[@"lifecycleState"] integerValue],
+                ZNDonorRegionEventDisconnected, 0));
+            self.providerRegions[regionID] = orphan;
+            orphanedCount++;
         }
     }
-    // Provider-side invalidation cleans live mappings. The Library also removes
-    // any tracked path left behind if the Provider process died before cleanup.
+    // Never unlink a Guest-shared file merely because its XPC connection ended.
+    // The Guest may still hold a live MAP_SHARED mapping. Quarantine until a
+    // separate, trustworthy unmap or exact-process-exit proof is available.
     [providerConnection invalidate];
-    for (NSString *path in paths) unlink(path.fileSystemRepresentation);
-    if (paths.count) ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_DISCONNECTED_CLEANED_UP", YES, NO, NO, 0, nil);
+    if (orphanedCount) ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"GUEST_DISCONNECTED_REGION_QUARANTINED", YES, NO, NO, 0, nil);
 }
 - (NSXPCConnection *)providerConnectionForCurrentGuest {
     NSString *owner = [self currentConnectionKey];
@@ -350,7 +353,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         }
         @synchronized (self) {
             self.providerRegions[regionID] = @{@"owner":owner, @"session":sessionToken,
-                                                @"path":absolutePath, @"size":@(size), @"purpose":[purpose copy]};
+                                                @"path":absolutePath, @"size":@(size), @"purpose":[purpose copy],
+                                                @"lifecycleState":@(ZNDonorRegionStateActive)};
         }
         ZNWriteDonorRuntimeStatus(self.expectedGuestBundleID, @"REGION_CREATED_WAITING_FOR_MAP_ACK", YES, YES, NO, 0, nil);
         reply(YES, regionID, relativePath, size, nil);
@@ -478,15 +482,21 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         [self.sharedStages removeAllObjects];
         providers = self.providerConnections.allValues;
         [self.providerConnections removeAllObjects];
-        providerRegions = self.providerRegions.allValues;
-        [self.providerRegions removeAllObjects];
+        // Preserve Donor region records across Host scene interruption. Scene
+        // interruption is not proof the Guest process exited or unmapped.
+        for (NSString *regionID in self.providerRegions.allKeys) {
+            NSDictionary *region = self.providerRegions[regionID];
+            NSMutableDictionary *orphan = [region mutableCopy];
+            orphan[@"lifecycleState"] = @(ZNDonorRegionLifecycleApply(
+                (ZNDonorRegionState)[region[@"lifecycleState"] integerValue],
+                ZNDonorRegionEventHostInterrupted, 0));
+            self.providerRegions[regionID] = orphan;
+        }
+        providerRegions = @[];
     }
     for (NSDictionary *record in records) [self cleanupRecord:record];
     for (NSXPCConnection *connection in providers) [connection invalidate];
-    for (NSDictionary *region in providerRegions) {
-        NSString *path = region[@"path"];
-        if (path.length) unlink(path.fileSystemRepresentation);
-    }
+    (void)providerRegions;
 }
 - (void)prepareSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
                            reply:(void (^)(BOOL, uint64_t, uint64_t, uint64_t, NSString *))reply {
