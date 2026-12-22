@@ -123,8 +123,32 @@ PY
 
 audit_app() {
   local label="$1" app="$2"
+  local host_id ext_name ext_path ext_source ext_id
   inspect_bundle "$label / Main App" "$app" "$ROOT_DIR/entitlements.xml"
-  inspect_bundle "$label / LiveProcess.appex" "$app/PlugIns/LiveProcess.appex" "$ROOT_DIR/LiveProcess/LiveProcess.entitlements"
+  if [[ ! -d "$app" ]]; then return 0; fi
+  host_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist" 2>/dev/null || true)
+  log "HOST BUNDLE ID: ${host_id:-UNAVAILABLE}"
+  for ext_name in LiveProcess LaunchAppExtension ShareExtension JITHelper LiveWidgetExtension; do
+    ext_path="$app/PlugIns/$ext_name.appex"
+    case "$ext_name" in
+      LiveProcess) ext_source="$ROOT_DIR/LiveProcess/LiveProcess.entitlements" ;;
+      LaunchAppExtension) ext_source="$ROOT_DIR/LaunchAppExtension/LaunchAppExtension.entitlements" ;;
+      ShareExtension) ext_source="$ROOT_DIR/ShareExtension/ShareExtension.entitlements" ;;
+      JITHelper) ext_source="$ROOT_DIR/ShareExtension/ShareExtension.entitlements (copied by embed-jit-helper.py)" ;;
+      LiveWidgetExtension) ext_source="GENERATED FROM SIGNED HOST ENTITLEMENTS" ;;
+    esac
+    if [[ ! -d "$ext_path" ]]; then
+      log "EXTENSION STATUS: $ext_name NOT PRESENT in this artifact"
+      continue
+    fi
+    inspect_bundle "$label / $ext_name.appex" "$ext_path" "$ext_source"
+    ext_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$ext_path/Info.plist" 2>/dev/null || true)
+    if [[ -n "$host_id" && "$ext_id" == "$host_id".* ]]; then
+      log "BUNDLE ID PREFIX CHECK [$ext_name]: PASS ($ext_id)"
+    else
+      log "BUNDLE ID PREFIX CHECK [$ext_name]: FAIL / NOT VERIFIED (host=$host_id extension=$ext_id)"
+    fi
+  done
 }
 
 {
