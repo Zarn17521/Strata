@@ -74,6 +74,43 @@ inspect_bundle() {
     NOT_VERIFIED=$((NOT_VERIFIED + 1))
   fi
 
+  if [[ -s "$signed" ]]; then
+    if python3 - "$signed" "$EXPECTED_GROUP" <<'PY' 2>&1 | tee -a "$REPORT"
+import plistlib, sys
+signed = plistlib.load(open(sys.argv[1], "rb"))
+groups = signed.get("com.apple.security.application-groups")
+expected = [sys.argv[2]]
+if groups != expected:
+    raise SystemExit("FAIL: signed App Groups %r do not exactly match %r" % (groups, expected))
+print("PASS: signed App Group exactly matches configured SideStore group")
+PY
+    then
+      :
+    else
+      log "SIGNED APP GROUP CHECK: FAIL"
+      FAILURES=$((FAILURES + 1))
+    fi
+    if [[ -n "$host_signed" && -s "$host_signed" ]]; then
+      if python3 - "$host_signed" "$signed" "$EXPECTED_GROUP" <<'PY' 2>&1 | tee -a "$REPORT"
+import plistlib, sys
+host = plistlib.load(open(sys.argv[1], "rb"))
+extension = plistlib.load(open(sys.argv[2], "rb"))
+expected = [sys.argv[3]]
+hg = host.get("com.apple.security.application-groups")
+eg = extension.get("com.apple.security.application-groups")
+if hg != eg or hg != expected:
+    raise SystemExit("FAIL: Host App Groups %r differ from Extension App Groups %r (expected %r)" % (hg, eg, expected))
+print("PASS: Host and Extension App Groups match exactly")
+PY
+      then
+        :
+      else
+        log "HOST/EXTENSION APP GROUP CHECK: FAIL"
+        FAILURES=$((FAILURES + 1))
+      fi
+    fi
+  fi
+
   if codesign --verify --deep --strict "$app" 2>&1 | tee -a "$REPORT"; then
     log "CODESIGN VERIFY: PASS"
   else

@@ -26,7 +26,7 @@ def parse_xcconfig(path):
         line = raw.strip()
         if not line or line.startswith("//") or "=" not in line:
             continue
-        key, value = [part.strip() for part in line.split("=", 1)]
+        key, value = [part.strip() for part in line.rsplit("=", 1)]
         values[key] = value
     return values
 
