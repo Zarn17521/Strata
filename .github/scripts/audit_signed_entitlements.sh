@@ -7,146 +7,133 @@ SIDESTORE_IPA="${3:?Missing SideStore IPA}"
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 REPORT="${GITHUB_WORKSPACE:-$ROOT_DIR}/zn-signed-entitlements-audit.txt"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/zn-entitlements.XXXXXX")"
+VALIDATOR="$ROOT_DIR/.github/scripts/validate_entitlements.py"
+FAILURES=0
+NOT_VERIFIED=0
 trap 'rm -rf "$WORK"' EXIT
 
 [[ -d "$ARCHIVE_APP" ]] || { echo "::error::Archive app not found: $ARCHIVE_APP"; exit 2; }
 [[ -f "$MAIN_IPA" ]] || { echo "::error::Main IPA not found: $MAIN_IPA"; exit 2; }
 [[ -f "$SIDESTORE_IPA" ]] || { echo "::error::SideStore IPA not found: $SIDESTORE_IPA"; exit 2; }
 
+EXPECTED_GROUP="$(python3 - "$ROOT_DIR/xcconfigs/Global.xcconfig" <<'PY'
+import sys
+for line in open(sys.argv[1]):
+    line = line.strip()
+    if line.startswith("APP_GROUP_SIDESTORE") and "=" in line:
+        print(line.split("=", 1)[1].strip())
+        break
+PY
+)"
+[[ -n "$EXPECTED_GROUP" ]] || { echo "::error::Could not resolve APP_GROUP_SIDESTORE"; exit 2; }
+
 mkdir -p "$(dirname "$REPORT")"
 : > "$REPORT"
 log() { printf '%s\n' "$*" | tee -a "$REPORT"; }
 
 inspect_bundle() {
-  local label="$1" app="$2" source="$3"
-  local signed="$WORK/$(echo "$label" | tr '/ ' '__').plist"
-  local err="$WORK/$(echo "$label" | tr '/ ' '__').codesign.txt"
-  local profile="$app/embedded.mobileprovision"
-  local profile_plist="$WORK/$(echo "$label" | tr '/ ' '__').profile.plist"
+  local label="$1" app="$2" source="$3" host_signed="${4:-}"
+  local safe signed err profile profile_plist bundle_id
+  safe="$(echo "$label" | tr '/ ' '__')"
+  signed="$WORK/$safe.plist"
+  err="$WORK/$safe.codesign.txt"
+  profile="$app/embedded.mobileprovision"
+  profile_plist="$WORK/$safe.profile.plist"
 
   log ""
   log "================================================================"
   log "TARGET: $label"
   log "BUNDLE: $app"
   log "SOURCE ENTITLEMENTS: $source"
-  if [[ ! -d "$app" ]]; then log "BUNDLE STATUS: NOT FOUND"; return 0; fi
+  if [[ ! -d "$app" ]]; then log "BUNDLE STATUS: NOT FOUND"; FAILURES=$((FAILURES + 1)); return 0; fi
+  bundle_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist" 2>/dev/null || true)
+  if [[ -z "$bundle_id" ]]; then
+    log "BUNDLE ID: FAIL / UNAVAILABLE"
+    FAILURES=$((FAILURES + 1))
+  else
+    log "BUNDLE ID: $bundle_id"
+  fi
 
   if [[ -f "$source" ]]; then
-    log "SOURCE PLIST:"
-    plutil -lint "$source" 2>&1 | tee -a "$REPORT" || true
-    python3 - "$source" <<'PY' 2>&1 | tee -a "$REPORT"
-import plistlib, sys
-p = plistlib.load(open(sys.argv[1], "rb"))
-for k in sorted(p): print(f" SOURCE KEY: {k} = {p[k]!r}")
-for k in ("com.apple.developer.kernel.increased-memory-limit",
-          "com.apple.security.application-groups"):
-    print(f" SOURCE CHECK [{k}]: {p.get(k, 'NOT REQUESTED')!r}")
-PY
+    if plutil -lint "$source" 2>&1 | tee -a "$REPORT"; then
+      log "SOURCE PLIST: PASS"
+    else
+      log "SOURCE PLIST: FAIL"
+      FAILURES=$((FAILURES + 1))
+    fi
   else
-    log "SOURCE PLIST: NOT FOUND"
+    log "SOURCE PLIST: NOT FOUND / GENERATED"
   fi
 
-  log ""
-  log "SIGNED ENTITLEMENTS (codesign -d --entitlements :-):"
   if codesign -d --entitlements :- "$app" >"$signed" 2>"$err" && plutil -lint "$signed" >/dev/null 2>&1; then
     log "CODESIGN EXTRACTION: PASS"
-    cat "$signed" | tee -a "$REPORT"
-    python3 - "$signed" <<'PY' 2>&1 | tee -a "$REPORT"
-import plistlib, sys
-p = plistlib.load(open(sys.argv[1], "rb"))
-print("SIGNED ENTITLEMENT KEYS:")
-for k in sorted(p): print(f" - {k} = {p[k]!r}")
-key = "com.apple.developer.kernel.increased-memory-limit"
-print("INCREASED MEMORY SIGNED STATUS:",
-      "PRESENT = " + repr(p[key]) if key in p else "NOT PRESENT")
-key = "com.apple.security.application-groups"
-groups = p.get(key)
-print("APP GROUPS SIGNED STATUS:",
-      "PRESENT = " + repr(groups) if groups else "NOT PRESENT")
-PY
+    plutil -p "$signed" 2>&1 | tee -a "$REPORT"
   else
-    log "CODESIGN EXTRACTION: NOT EXTRACTABLE"
+    log "CODESIGN EXTRACTION: NOT VERIFIED"
     cat "$err" | tee -a "$REPORT" || true
-    log "INCREASED MEMORY SIGNED STATUS: UNKNOWN (signature entitlement extraction failed)"
-    log "APP GROUPS SIGNED STATUS: UNKNOWN (signature entitlement extraction failed)"
+    NOT_VERIFIED=$((NOT_VERIFIED + 1))
   fi
 
-  log ""
-  log "CODE SIGNATURE VERIFICATION:"
   if codesign --verify --deep --strict "$app" 2>&1 | tee -a "$REPORT"; then
     log "CODESIGN VERIFY: PASS"
   else
-    log "CODESIGN VERIFY: FAIL / NOT VALIDATED"
+    log "CODESIGN VERIFY: FAIL"
+    FAILURES=$((FAILURES + 1))
   fi
 
-  log ""
-  log "EMBEDDED PROVISIONING PROFILE:"
   if [[ -f "$profile" ]]; then
     if security cms -D -i "$profile" >"$profile_plist" 2>/dev/null; then
-      log "PROFILE STATUS: PRESENT (CMS decode PASS)"
-      python3 - "$profile_plist" "$signed" <<'PY' 2>&1 | tee -a "$REPORT"
-import plistlib, os, sys
-profile = plistlib.load(open(sys.argv[1], "rb"))
-allowed = profile.get("Entitlements", {})
-print("PROFILE TEAM IDENTIFIERS:", profile.get("TeamIdentifier", []))
-print("PROFILE APPLICATION IDENTIFIER:", allowed.get("application-identifier", "NOT PRESENT"))
-print("PROFILE ENTITLEMENT KEYS:")
-for k in sorted(allowed): print(f" - {k} = {allowed[k]!r}")
-signed = {}
-if os.path.isfile(sys.argv[2]):
-    try: signed = plistlib.load(open(sys.argv[2], "rb"))
-    except Exception: pass
-for k in ("com.apple.developer.kernel.increased-memory-limit",
-          "com.apple.security.application-groups"):
-    print(f"PROFILE AUTHORIZATION [{k}]:")
-    if k not in signed: print("  NOT CHECKED — signed key absent/unavailable")
-    elif k not in allowed: print("  NOT LISTED in embedded profile")
-    else:
-        sv, pv = signed[k], allowed[k]
-        if isinstance(sv, list) and isinstance(pv, list):
-            unmatched = [x for x in sv if not any(
-                y == x or (isinstance(y, str) and y.endswith("*")
-                           and isinstance(x, str) and x.startswith(y[:-1]))
-                for y in pv)]
-            print("  " + ("AUTHORIZED VALUES MATCH" if not unmatched
-                          else "PARTIAL / UNMATCHED: " + repr(unmatched)))
-        else: print("  SIGNED =", repr(sv), "; PROFILE =", repr(pv), "; MATCH =", sv == pv)
-PY
+      log "PROFILE CMS DECODE: PASS"
+      if [[ -s "$signed" && -n "$bundle_id" ]]; then
+        args=(--signed "$signed" --profile "$profile_plist" --bundle-id "$bundle_id" --expected-group "$EXPECTED_GROUP")
+        if [[ -n "$host_signed" && -s "$host_signed" ]]; then args+=(--host-signed "$host_signed"); fi
+        if python3 "$VALIDATOR" "${args[@]}" 2>&1 | tee -a "$REPORT"; then
+          log "PROFILE VALIDATOR: PASS"
+        else
+          log "PROFILE VALIDATOR: FAIL"
+          FAILURES=$((FAILURES + 1))
+        fi
+      else
+        log "PROFILE VALIDATOR: NOT VERIFIED — signed entitlements or Bundle ID unavailable"
+        NOT_VERIFIED=$((NOT_VERIFIED + 1))
+      fi
     else
-      log "PROFILE STATUS: PRESENT BUT CMS DECODE FAILED"
+      log "PROFILE CMS DECODE: FAIL"
+      FAILURES=$((FAILURES + 1))
     fi
   else
-    log "PROFILE STATUS: ABSENT"
-    log "PROFILE AUTHORIZATION: CANNOT BE ESTABLISHED FROM THIS BUNDLE"
+    log "PROFILE STATUS: ABSENT — profile authorization NOT VERIFIED (may be ad-hoc/SideStore-signed)"
+    NOT_VERIFIED=$((NOT_VERIFIED + 1))
   fi
 }
 
 audit_app() {
   local label="$1" app="$2"
-  local host_id ext_name ext_path ext_source ext_id
-  inspect_bundle "$label / Main App" "$app" "$ROOT_DIR/entitlements.xml"
-  if [[ ! -d "$app" ]]; then return 0; fi
+  local host_id ext_name ext_path ext_source ext_id host_signed
+  local host_label="$label / Main App"
+  host_signed="$WORK/$(echo "$host_label" | tr '/ ' '__').plist"
+  inspect_bundle "$host_label" "$app" "$ROOT_DIR/entitlements.xml"
   host_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist" 2>/dev/null || true)
-  log "HOST BUNDLE ID: ${host_id:-UNAVAILABLE}"
   for ext_name in LiveProcess LaunchAppExtension ShareExtension JITHelper LiveWidgetExtension; do
     ext_path="$app/PlugIns/$ext_name.appex"
     case "$ext_name" in
       LiveProcess) ext_source="$ROOT_DIR/LiveProcess/LiveProcess.entitlements" ;;
       LaunchAppExtension) ext_source="$ROOT_DIR/LaunchAppExtension/LaunchAppExtension.entitlements" ;;
       ShareExtension) ext_source="$ROOT_DIR/ShareExtension/ShareExtension.entitlements" ;;
-      JITHelper) ext_source="$ROOT_DIR/ShareExtension/ShareExtension.entitlements (copied by embed-jit-helper.py)" ;;
+      JITHelper) ext_source="GENERATED/COPIED FROM SHARE EXTENSION ENTITLEMENTS" ;;
       LiveWidgetExtension) ext_source="GENERATED FROM SIGNED HOST ENTITLEMENTS" ;;
     esac
     if [[ ! -d "$ext_path" ]]; then
       log "EXTENSION STATUS: $ext_name NOT PRESENT in this artifact"
       continue
     fi
-    inspect_bundle "$label / $ext_name.appex" "$ext_path" "$ext_source"
+    inspect_bundle "$label / $ext_name.appex" "$ext_path" "$ext_source" "$host_signed"
     ext_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$ext_path/Info.plist" 2>/dev/null || true)
     if [[ -n "$host_id" && "$ext_id" == "$host_id".* ]]; then
       log "BUNDLE ID PREFIX CHECK [$ext_name]: PASS ($ext_id)"
     else
-      log "BUNDLE ID PREFIX CHECK [$ext_name]: FAIL / NOT VERIFIED (host=$host_id extension=$ext_id)"
+      log "BUNDLE ID PREFIX CHECK [$ext_name]: FAIL (host=$host_id extension=$ext_id)"
+      FAILURES=$((FAILURES + 1))
     fi
   done
 }
@@ -155,10 +142,10 @@ audit_app() {
   log "ZN'S LIBRARY — SIGNED ENTITLEMENTS AUDIT"
   log "Commit: ${GITHUB_SHA:-unknown}"
   log "Runner: ${RUNNER_OS:-unknown}"
-  log "This report distinguishes source requests, code-signature entitlements and embedded profiles."
+  log "Expected App Group: $EXPECTED_GROUP"
+  log "Source requests, signed entitlements, profile authorization and signature integrity are checked separately."
   audit_app "Xcode archive" "$ARCHIVE_APP"
   for ipa in "$MAIN_IPA" "$SIDESTORE_IPA"; do
-    if [[ ! -f "$ipa" ]]; then log "PACKAGED IPA: NOT FOUND — $ipa"; continue; fi
     label="$(basename "$ipa" .ipa)"
     dest="$WORK/$label"
     mkdir -p "$dest"
@@ -168,19 +155,19 @@ audit_app() {
       audit_app "Packaged IPA: $label" "$dest/Payload/LiveContainer.app"
     else
       log "IPA EXTRACTION: FAIL — $ipa"
+      FAILURES=$((FAILURES + 1))
     fi
   done
   log ""
-  log "AUDIT SUMMARY"
-  log "- Source plist values are requests, not proof of signed capability."
-  log "- codesign output records entitlements embedded in each inspected bundle signature."
-  log "- Embedded profile status is reported independently for host and extension."
-  log "- An absent profile in an ad-hoc/SideStore-targeted artifact does not prove the final SideStore-installed signature state."
+  log "AUDIT SUMMARY: FAILURES=$FAILURES; NOT_VERIFIED=$NOT_VERIFIED"
+  log "- Missing embedded profiles are NOT VERIFIED, not PASS."
+  log "- A profile CMS decode error, unauthorized entitlement, App Group mismatch or invalid code signature is FAIL."
   log "- Runtime memory behavior and entitlement authorization are separate checks."
-  log "- In-process Guest code executes inside the Host process; process-level entitlements are the Host executable signature entitlements."
-  log "- The Guest source app executable is not embedded in this Host IPA, so its independent code signature is not audited by this artifact."
-  log "- An absent embedded.mobileprovision means profile authorization cannot be established from this IPA; the final SideStore-installed signing state must be audited separately."
+  log "- In-process Guest code uses the Host process signature entitlements."
 }
-
-log ""
 log "REPORT PATH: $REPORT"
+if [[ "$FAILURES" -gt 0 ]]; then
+  log "FINAL RESULT: FAIL"
+  exit 1
+fi
+log "FINAL RESULT: NO VALIDATION FAILURES; $NOT_VERIFIED item(s) remain NOT VERIFIED."

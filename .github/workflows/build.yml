@@ -16,14 +16,37 @@ on:
       - codex/sidestore-donor-provider-v1
 
 concurrency:
-  # Give every workflow run its own group so a newer push/dispatch cannot cancel it.
   group: ${{ github.workflow }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
+  entitlement-audit-only:
+    name: Entitlement source audit (no IPA build)
+    if: github.ref == 'refs/heads/codex/sidestore-donor-provider-v1' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Run entitlement validator unit tests
+        run: python3 -m unittest discover -s .github/scripts -p 'test_validate_entitlements.py' -v
+      - name: Audit source entitlement configuration
+        run: python3 .github/scripts/audit_entitlement_sources.py
+      - name: Upload source audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZN-Entitlement-Source-Audit
+          path: ${{ runner.temp }}/entitlement-source-audit.txt
+          if-no-files-found: warn
+          retention-days: 14
+
   build:
     name: Build using xcodebuild command
-    if: github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-signed-entitlement-audit' || github.ref == 'refs/heads/codex/ram-donor-xpc-alloc-test' || github.ref == 'refs/heads/codex/shared-memory-rw-proof' || github.ref == 'refs/heads/codex/ram-donor-shared-memory-ui' || github.ref == 'refs/heads/codex/zn-donor-adapter-no-launcher-v1' || github.ref == 'refs/heads/codex/zn-full-switch-ui-donor-merge' || github.ref == 'refs/heads/v0.1.2(final)' || github.ref == 'refs/heads/codex/zn-home-portrait-v011-fix' || github.ref == 'refs/heads/codex/sidestore-donor-provider-v1' || github.event_name == 'workflow_dispatch'
+    if: github.ref != 'refs/heads/codex/sidestore-donor-provider-v1' && (github.ref == 'refs/heads/beta/v1.0.0' || github.ref == 'refs/heads/codex/zn-signed-entitlement-audit' || github.ref == 'refs/heads/codex/ram-donor-xpc-alloc-test' || github.ref == 'refs/heads/codex/shared-memory-rw-proof' || github.ref == 'refs/heads/codex/ram-donor-shared-memory-ui' || github.ref == 'refs/heads/codex/zn-donor-adapter-no-launcher-v1' || github.ref == 'refs/heads/codex/zn-full-switch-ui-donor-merge' || github.ref == 'refs/heads/v0.1.2(final)' || github.ref == 'refs/heads/codex/zn-home-portrait-v011-fix' || github.event_name == 'workflow_dispatch')
     runs-on: xcode-27
     env:
       scheme: LiveContainer
@@ -45,9 +68,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # The vendored idevice.h is from StikJIT commit 32287268;
-          # the corresponding 57 MB arm64 static archive is not stored in this fork.
-          # Restore precisely that upstream object before Xcode links ShareExtension.
           archive="Vendor/StikJIT/idevice/libidevice_ffi.a"
           curl --fail --location --retry 5 --retry-delay 3 --show-error --silent \
             "https://raw.githubusercontent.com/StikDebug/StikJIT/32287268fa5824f9edce4cb359f5833ce0cf7b00/idevice/libidevice_ffi.a" \
@@ -78,12 +98,12 @@ jobs:
       - name: Set filetype_parameter
         id: filetype_parameter
         run: |
-          filetype_parameter=`ls -A | grep -i \\.xcworkspace\$ && echo workspace || echo project`
+          filetype_parameter=`ls -A | grep -i \\\.xcworkspace\\$ && echo workspace || echo project`
           echo "filetype_parameter=$filetype_parameter" >> $GITHUB_OUTPUT
       - name: Set file_to_build
         id: file_to_build
         run: |
-          file_to_build=`ls -A | grep -i \\.xcworkspace\$ || ls -A | grep -i \\.xcodeproj\$`
+          file_to_build=`ls -A | grep -i \\\.xcworkspace\\$ || ls -A | grep -i \\\.xcodeproj\\$`
           file_to_build=`echo $file_to_build | awk '{$1=$1;print}'`
           echo "file_to_build=$file_to_build" >> $GITHUB_OUTPUT
       - name: Keep upstream LiveContainer app icon
@@ -155,14 +175,12 @@ jobs:
           file_to_build: ${{ steps.file_to_build.outputs.file_to_build }}
         run: |
           set +e
-          # Preserve the raw compiler output; xcpretty often hides the exact Swift
-          # diagnostic while still reporting "SwiftCompile failed".
           xcodebuild archive -archivePath "$archive_path" -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -sdk iphoneos -arch arm64 -configuration Release 2>&1 | tee "$RUNNER_TEMP/strata-xcodebuild.log" | xcpretty
           result="${PIPESTATUS[0]}"
           set -e
           if [ "$result" -ne 0 ]; then
             echo "::group::Compiler diagnostics (raw xcodebuild log)"
-            grep -nE 'error:|fatal error:|SwiftCompile|\.swift:[0-9]+:[0-9]+' "$RUNNER_TEMP/strata-xcodebuild.log" | tail -n 120 || true
+            grep -nE 'error:|fatal error:|SwiftCompile|\\.swift:[0-9]+:[0-9]+' "$RUNNER_TEMP/strata-xcodebuild.log" | tail -n 120 || true
             echo "::endgroup::"
           fi
           exit "$result"
@@ -224,10 +242,9 @@ jobs:
         with:
           name: ZN-Library-v1.0.0-Beta.ipa
           path: ${{ env.scheme }}.ipa
-      
+
       - name: Upload LiveContainer+SideStore
         uses: actions/upload-artifact@v7
         with:
           name: ZN-Library-v1.0.0-Beta+SideStore.ipa
           path: ${{ env.scheme }}+SideStore.ipa
-
