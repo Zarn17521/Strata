@@ -6,7 +6,7 @@ ARCHIVE_APP="$archive_path.xcarchive/Products/Applications/LiveContainer.app"
 PACKAGE_APP="Payload/LiveContainer.app"
 HOST_ENTITLEMENTS="$RUNNER_TEMP/zn-host-signed-entitlements.plist"
 HELPER_ENTITLEMENTS="$RUNNER_TEMP/zn-helper-signed-entitlements.plist"
-WIDGET_ENTITLEMENTS=".github/sidelc/LiveWidgetExtension_adhoc.xml"
+WIDGET_ENTITLEMENTS="$RUNNER_TEMP/zn-widget-signed-entitlements.plist"
 
 wget --https-only https://github.com/LiveContainer/dylibify/releases/download/1.0/dylibify
 chmod +x dylibify
@@ -181,6 +181,14 @@ widget_bundle_id="${widget_host_id}.LiveWidget"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $widget_bundle_id" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable LiveWidgetExtension" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/Info.plist"
 mv "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/AltWidgetExtension" "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/LiveWidgetExtension"
+
+# Generate widget entitlements from the actual signed host identity. Do not
+# reuse the legacy static plist: its Team ID and App Group belong to another
+# signing identity and would break the SideStore container relationship.
+WIDGET_ENTITLEMENTS="$WIDGET_ENTITLEMENTS" python3 .github/scripts/generate_widget_entitlements.py \
+  "$HOST_ENTITLEMENTS" "$widget_host_id" \
+  "$PACKAGE_APP/PlugIns/LiveWidgetExtension.appex/Info.plist"
+plutil -lint "$WIDGET_ENTITLEMENTS"
 
 # Normalize every embedded app extension against the exact archived host
 # identity. The archive may contain multiple extensions (LiveProcess,
