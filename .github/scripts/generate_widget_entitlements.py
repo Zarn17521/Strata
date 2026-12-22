@@ -39,8 +39,6 @@ entitlements = {
 if "get-task-allow" in host:
     entitlements["get-task-allow"] = bool(host["get-task-allow"])
 
-with open(sys.argv[0] if False else sys.argv[0] + ".unused", "w") if False else open("/dev/null", "w") as _:
-    pass
 # Output path is supplied through WIDGET_ENTITLEMENTS by the caller.
 out_path = __import__("os").environ.get("WIDGET_ENTITLEMENTS")
 if not out_path:
