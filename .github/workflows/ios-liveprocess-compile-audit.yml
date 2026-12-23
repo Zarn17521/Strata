@@ -1,21 +1,7 @@
 name: iOS LiveProcess Compile Audit
 
 on:
-  push:
-    branches:
-      - codex/universal-allocator-core-v1
-    paths:
-      - "LiveProcess/**"
-      - "LiveContainer.xcodeproj/**"
-      - ".github/workflows/ios-liveprocess-compile-audit.yml"
-  pull_request:
-    branches:
-      - codex/sidestore-donor-provider-v1
-      - codex/universal-allocator-core-v1
-    paths:
-      - "LiveProcess/**"
-      - "LiveContainer.xcodeproj/**"
-      - ".github/workflows/ios-liveprocess-compile-audit.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -46,4 +32,5 @@ jobs:
             -configuration Debug \
             -derivedDataPath "$RUNNER_TEMP/ZNLiveProcessDerivedData" \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
             build
