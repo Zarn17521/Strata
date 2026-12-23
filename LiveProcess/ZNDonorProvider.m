@@ -167,19 +167,39 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
         reply(NO, nil, nil, 0, @"Provider Auto capacity is unavailable or the region request is invalid.");
         return;
     }
-    uint64_t size = (MIN(preferredBytes, limit) / alignment) * alignment;
-    if (size < minimumBytes || size > limit || size > SIZE_MAX) {
-        reply(NO, nil, nil, 0, @"Current Provider capacity is below the requested minimum.");
-        return;
-    }
+    // A caller using UINT64_MAX asks for as much capacity as is currently
+    // available, not the entire configured limit regardless of existing regions.
+    // Subtract active (including quarantined) regions before choosing this region's
+    // size. Never reclaim a quarantined mapping merely to satisfy a new request.
     uint64_t activeBytes = 0;
+    NSMutableArray<NSDictionary *> *activeRegionDetails = [NSMutableArray array];
     @synchronized (self) {
-        for (NSDictionary *region in self.regions.allValues) activeBytes += [region[@"size"] unsignedLongLongValue];
+        for (NSString *activeRegionID in self.regions) {
+            NSDictionary *region = self.regions[activeRegionID];
+            uint64_t regionSize = [region[@"size"] unsignedLongLongValue];
+            activeBytes += regionSize;
+            [activeRegionDetails addObject:@{
+                @"regionID": activeRegionID,
+                @"sizeBytes": @(regionSize),
+                @"purpose": region[@"purpose"] ?: @"",
+                @"lifecycleState": region[@"lifecycleState"] ?: @(-1),
+                @"session": region[@"session"] ?: @""
+            }];
+        }
     }
-    if (activeBytes > limit - size) {
-        reply(NO, nil, nil, 0, @"Provider region quota reached.");
+    uint64_t availableQuota = activeBytes < limit ? limit - activeBytes : 0;
+    uint64_t size = (MIN(preferredBytes, availableQuota) / alignment) * alignment;
+    if (size < minimumBytes || size > availableQuota || size > SIZE_MAX) {
+        NSLog(@"[ZN Donor Provider] Region quota unavailable: limit=%llu active=%llu available=%llu minimum=%llu preferred=%llu regions=%@",
+              limit, activeBytes, availableQuota, minimumBytes, preferredBytes, activeRegionDetails);
+        NSString *message = [NSString stringWithFormat:
+            @"Provider region quota insufficient: limit=%llu active=%llu available=%llu minimum=%llu.",
+            limit, activeBytes, availableQuota, minimumBytes];
+        reply(NO, nil, nil, 0, message);
         return;
     }
+    NSLog(@"[ZN Donor Provider] Region request capacity: limit=%llu active=%llu available=%llu granting=%llu regions=%@",
+          limit, activeBytes, availableQuota, size, activeRegionDetails);
 
     NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:self.groupID];
     NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDonor/Regions" isDirectory:YES];
