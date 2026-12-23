@@ -28,9 +28,17 @@ The core allocates only from attached Donor regions. Runtime adapters decide whi
 ## Telemetry
 ZNAllocatorStats exposes aggregate region, allocated, free, largest-free-block, fragmentation, failure, arena, and reclaimable-region counters. ZNArenaStats exposes per-IPA bundle/instance identity, quota, usage, peak, allocation/free counts, and a view of free capacity in the shared pool. The snapshot API enumerates every arena for per-app telemetry. These counters describe allocator-owned allocations, not total process footprint or physical RAM residency.
 
-## Validation gates
-1. Compile the portable C core and run tests/ZNUniversalAllocatorTests.c.
-2. Add a Guest-side XPC region-provider callback that maps the authenticated Provider path, confirms map acknowledgement, and attaches it lazily.
-3. Integrate and test one runtime adapter at a documented allocation boundary.
-4. Test concurrency, quota exhaustion, fragmentation, realloc failure, detach, app exit, and repeated launch cycles on device.
+## Implemented on codex/universal-allocator-core-v1
+- Global pool allocator core with block splitting/coalescing, per-IPA quota and pointer ownership checks, lazy region-provider callback, and safe detach of fully free regions.
+- Versioned generic runtime adapter ABI plus a built-in native C adapter descriptor.
+- Guest session manager opens the existing authenticated Guest Bridge session at IPA launch, creates the per-IPA Arena, maps a Provider region only when an eligible adapter first allocates, confirms map acknowledgement, and releases mappings/session at guest exit.
+- Universal telemetry writes aggregate pool counters and enumerated per-IPA usage to the App Group diagnostics directory.
+- iOS memory-warning handling attempts to reclaim only fully free regions. Live blocks are never revoked.
+- Portable C unit tests compile with clang and pass in GitHub Actions on the implementation commit.
+
+## Remaining validation gates
+1. Compile the full iOS LiveProcess target to validate the Objective-C/XPC session integration; no IPA archive has been produced.
+2. Integrate and test at least one real non-native runtime adapter at a documented allocation boundary.
+3. Existing arbitrary IPAs are not automatically redirected: they must have a compatible adapter or explicit API integration. No global malloc/mmap interposition is enabled.
+4. Test concurrency, quota exhaustion, fragmentation, realloc failure, pressure reclaim, app exit, and repeated launch cycles on device.
 5. Validate physical page residency and jetsam separately. A mapped region or allocator counter is not proof of additional physical RAM.
