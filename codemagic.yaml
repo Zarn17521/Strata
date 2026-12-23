@@ -95,6 +95,16 @@ workflows:
         script: |
           set -euo pipefail
           set -o pipefail
+          # LiveProcess links LiveContainerShared.framework but has no target dependency.
+          # Build the framework first so it exists in the shared SYMROOT product directory.
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -target LiveContainerShared \
+            -sdk iphoneos \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee "$CM_BUILD_DIR/build/codemagic-livecontainer-shared-compile.log"
           xcodebuild \
             -project "$XCODE_PROJECT" \
             -target LiveProcess \
