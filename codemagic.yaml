@@ -213,7 +213,9 @@ workflows:
                   "guestPID": bool(data.get("guestPID")),
                   "hostPID": bool(data.get("hostPID")),
                   "physicalMemoryBytes": isinstance(data.get("physicalMemoryBytes"), int) and data.get("physicalMemoryBytes", 0) > 0,
+                  "systemVersion": bool(data.get("systemVersion")),
                   "timestamp": bool(data.get("timestamp")),
+                  "allocatorTelemetryFile": bool(data.get("allocatorTelemetryFile")) and Path(data.get("allocatorTelemetryFile")).is_file(),
               }
               status["checks"] = checks
               status["status"] = "PASS" if all(checks.values()) else "FAIL"
