@@ -206,11 +206,18 @@ workflows:
             "$scheme+SideStore.ipa"
           test -s "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
 
+          echo "=== Create combined IPA ZIP artifact ==="
+          command -v zip >/dev/null 2>&1 || { echo "ERROR: zip utility is unavailable"; exit 1; }
+          zip -j -9 "ZNs-Library-IPAs.zip" "$scheme.ipa" "$scheme+SideStore.ipa"
+          unzip -t "ZNs-Library-IPAs.zip"
+          test -s "ZNs-Library-IPAs.zip"
+
           echo "=== Build outputs ==="
-          ls -lh "$scheme.ipa" "$scheme+SideStore.ipa" "$archive_path.xcarchive.tar" \
+          ls -lh "$scheme.ipa" "$scheme+SideStore.ipa" "ZNs-Library-IPAs.zip" "$archive_path.xcarchive.tar" \
             "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
 
     artifacts:
+      - ZNs-Library-IPAs.zip
       - LiveContainer.ipa
       - LiveContainer+SideStore.ipa
       - archive.xcarchive.tar
