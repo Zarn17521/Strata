@@ -9,7 +9,7 @@ on:
       - codex/universal-allocator-core-v1
 jobs:
   portable-core-tests:
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Compile Universal Allocator
