@@ -198,7 +198,7 @@ BOOL ZNUniversalAllocatorStartForGuest(NSDictionary *appInfo) {
     }
     ZNArena *arena = NULL;
     NSString *instanceID = NSUUID.UUID.UUIDString.lowercaseString;
-    result = zn_allocator_create_arena(allocator, bundleID, instanceID.UTF8String,
+    result = zn_allocator_create_arena(allocator, bundleID.UTF8String, instanceID.UTF8String,
                                        maximumBytes, &arena);
     if (result == ZN_ALLOCATOR_OK)
         result = zn_allocator_register_runtime_adapter(allocator, zn_runtime_adapter_native_v1());
