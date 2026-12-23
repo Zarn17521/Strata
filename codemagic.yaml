@@ -46,15 +46,10 @@ workflows:
           test "$(stat -f %z "$archive")" -gt 50000000
           xcrun lipo -verify_arch arm64 "$archive"
 
-      - name: Prepare ZN boot intro build resources
+      - name: Skip unrelated boot intro asset preparation
         script: |
           set -euo pipefail
-          python3 -m venv "$CM_BUILD_DIR/.codemagic-venv"
-          "$CM_BUILD_DIR/.codemagic-venv/bin/python" -m pip install --disable-pip-version-check "opencv-python-headless==4.13.0.92"
-          command -v ffmpeg >/dev/null || brew install ffmpeg
-          "$CM_BUILD_DIR/.codemagic-venv/bin/python" .github/scripts/prepare_zn_boot_intro.py
-          test -s Resources/ZN_Library_Boot_Intro_Elegant.mp4
-          test -s Resources/ZN_Boot_Intro_Elegant_Preview.png
+          echo "SKIP: this Strata RAM Donor workflow does not build the separate ZN boot intro assets."
 
       - name: Verify RAM Donor settings UI and plist
         script: |
