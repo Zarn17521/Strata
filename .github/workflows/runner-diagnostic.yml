@@ -1,0 +1,45 @@
+name: ZN Runner Availability Diagnostic
+
+on:
+  push:
+    branches:
+      - codex/sidestore-donor-provider-v1
+    paths:
+      - .github/workflows/runner-diagnostic.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu-runner:
+    name: Verify GitHub-hosted Ubuntu runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report runner assignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "RUNNER_NAME=$RUNNER_NAME"
+          echo "RUNNER_OS=$RUNNER_OS"
+          echo "RUNNER_ARCH=$RUNNER_ARCH"
+          echo "GITHUB_ACTIONS=$GITHUB_ACTIONS"
+          uname -a
+          echo "PASS: ubuntu-latest runner was assigned and executed steps."
+
+  xcode-runner:
+    name: Verify Xcode 27 runner assignment
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: Report Xcode runner assignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "RUNNER_NAME=$RUNNER_NAME"
+          echo "RUNNER_OS=$RUNNER_OS"
+          echo "RUNNER_ARCH=$RUNNER_ARCH"
+          sw_vers
+          xcodebuild -version
+          echo "PASS: xcode-27 runner was assigned and executed steps."
