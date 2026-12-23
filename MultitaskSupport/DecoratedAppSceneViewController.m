@@ -34,8 +34,9 @@
     _dataUUID = dataUUID;
     _scaleRatio = 1.0;
     _immersiveRequested = fullScreen;
-    // The guest shares the Library's window scene and must not rotate the host.
-    _guestOrientationMask = UIInterfaceOrientationMaskLandscape;
+    // The host stays locked while no guest is active; a running Multitask
+    // guest may rotate with the device, excluding upside-down portrait.
+    _guestOrientationMask = UIInterfaceOrientationMaskAllButUpsideDown;
     _isMaximized = fullScreen || [NSUserDefaults.lcUserDefaults boolForKey:@"LCLaunchMultitaskMaximized"];
     _appSceneVC = [[AppSceneViewController alloc] initWithBundleId:bundleId dataUUID:dataUUID delegate:self jitToken:jitToken];
     if (!_appSceneVC) {
@@ -111,7 +112,7 @@
 
 
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
-    return UIInterfaceOrientationMaskLandscape;
+    return UIInterfaceOrientationMaskAllButUpsideDown;
 }
 - (BOOL)prefersStatusBarHidden { return self.immersivePresented; }
 - (BOOL)prefersHomeIndicatorAutoHidden { return self.immersivePresented; }
