@@ -1,0 +1,13 @@
+name: Universal Allocator Core
+on:
+  workflow_dispatch:
+jobs:
+  portable-core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Universal Allocator
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pthread LiveProcess/ZNUniversalAllocator.c tests/ZNUniversalAllocatorTests.c -o /tmp/zn-universal-allocator-tests
+      - name: Run allocator tests
+        run: /tmp/zn-universal-allocator-tests

@@ -1,0 +1,49 @@
+name: iOS LiveProcess Compile Audit
+
+on:
+  push:
+    branches:
+      - codex/universal-allocator-core-v1
+    paths:
+      - "LiveProcess/**"
+      - "LiveContainer.xcodeproj/**"
+      - ".github/workflows/ios-liveprocess-compile-audit.yml"
+  pull_request:
+    branches:
+      - codex/sidestore-donor-provider-v1
+      - codex/universal-allocator-core-v1
+    paths:
+      - "LiveProcess/**"
+      - "LiveContainer.xcodeproj/**"
+      - ".github/workflows/ios-liveprocess-compile-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  liveprocess-ios-build:
+    name: Compile LiveProcess (no archive, no signing)
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          lfs: true
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Resolve project dependencies
+        run: xcodebuild -resolvePackageDependencies -project LiveContainer.xcodeproj -scheme LiveProcess
+
+      - name: Compile LiveProcess for iOS
+        run: |
+          xcodebuild \
+            -project LiveContainer.xcodeproj \
+            -target LiveProcess \
+            -sdk iphoneos \
+            -configuration Debug \
+            -derivedDataPath "$RUNNER_TEMP/ZNLiveProcessDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
