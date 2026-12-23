@@ -40,6 +40,15 @@ int main(void) {
  assert(zn_free(b,grown)==ZN_ALLOCATOR_OK);
  ZNArenaStats as;assert(zn_arena_get_stats(a,&as)==ZN_ALLOCATOR_OK);
  assert(as.allocated_bytes==0&&as.allocation_count==1&&as.free_count==1);
+ ZNArenaStats snapshots[2];size_t snapshotCount=0;
+ assert(zn_allocator_copy_arena_stats(allocator,snapshots,2,&snapshotCount)==ZN_ALLOCATOR_OK);
+ assert(snapshotCount==2);
+ int sawA=0,sawB=0;
+ for(size_t i=0;i<snapshotCount;i++){
+  if(strcmp(snapshots[i].app_bundle_id,"example.app.a")==0)sawA=1;
+  if(strcmp(snapshots[i].app_bundle_id,"example.app.b")==0)sawB=1;
+ }
+ assert(sawA&&sawB);
  ZNAllocatorStats gs;assert(zn_allocator_get_stats(allocator,&gs)==ZN_ALLOCATOR_OK);
  assert(gs.arena_count==2&&gs.region_count==1&&gs.allocated_bytes==0);
  assert(gs.reclaimable_region_bytes==provider.sizes[0]);
