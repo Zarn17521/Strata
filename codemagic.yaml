@@ -100,7 +100,6 @@ workflows:
             -target LiveProcess \
             -sdk iphoneos \
             -configuration Release \
-            -derivedDataPath "$DERIVED_DATA/LiveProcess" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build 2>&1 | tee "$CM_BUILD_DIR/build/codemagic-liveprocess-compile.log"
