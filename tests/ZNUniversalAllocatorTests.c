@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200112L
 #include "../LiveProcess/ZNUniversalAllocator.h"
 #include "../LiveProcess/ZNRuntimeAdapterABI.h"
 #include <assert.h>
