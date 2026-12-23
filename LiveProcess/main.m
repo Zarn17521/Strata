@@ -330,7 +330,16 @@ int LiveProcessMain(int argc, char *argv[]) {
 
     NSDictionary *guestExtension = appInfo[@"LCGuestExtension"];
     if (guestExtension) {
-        return LCRunGuestExtension(guestExtension, LiveProcessHandler.extensionContext);
+        // Guest-extension launches return before LiveContainerMain. Start the
+        // universal allocator here as well so the normal IPA guest path receives
+        // its per-IPA arena and lazy Donor provider callback.
+        BOOL guestAllocatorStarted = ZNUniversalAllocatorStartForGuest(appInfo);
+        if ([appInfo[@"znRAMDonorEnabled"] boolValue] && !guestAllocatorStarted) {
+            NSLog(@"[ZN Universal Allocator] Donor session unavailable; guest extension continues without Universal Allocator.");
+        }
+        int guestExtensionResult = LCRunGuestExtension(guestExtension, LiveProcessHandler.extensionContext);
+        if (guestAllocatorStarted) ZNUniversalAllocatorStop();
+        return guestExtensionResult;
     }
 
     // Check if we received a request to execute a custom payload
