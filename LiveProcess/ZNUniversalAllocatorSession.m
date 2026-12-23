@@ -20,6 +20,8 @@ static NSDictionary *gProviderContext;
 static NSMutableArray<NSDictionary *> *gMappedRegions;
 static dispatch_source_t gTelemetryTimer;
 static id gMemoryWarningObserver;
+static dispatch_queue_t gRegionLifecycleQueue;
+static BOOL gStopping;
 static os_unfair_lock gSessionLock = OS_UNFAIR_LOCK_INIT;
 
 static BOOL ZNWait(dispatch_semaphore_t semaphore, NSTimeInterval seconds) {
@@ -221,6 +223,8 @@ BOOL ZNUniversalAllocatorStartForGuest(NSDictionary *appInfo) {
     }
 
     os_unfair_lock_lock(&gSessionLock);
+    gStopping = NO;
+    if (!gRegionLifecycleQueue) gRegionLifecycleQueue = dispatch_queue_create("com.zn.universal-allocator.regions", DISPATCH_QUEUE_SERIAL);
     gAllocator = allocator; gCurrentArena = arena; gBridgeConnection = connection;
     gSessionToken = token; gGroupID = [groupID copy]; gGuestBundleID = [bundleID copy];
     gMappedRegions = [NSMutableArray array];
@@ -312,14 +316,16 @@ void ZNUniversalAllocatorPublishTelemetry(void) {
 }
 
 void ZNUniversalAllocatorHandleMemoryPressure(void) {
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+    if (!gRegionLifecycleQueue) return;
+    dispatch_async(gRegionLifecycleQueue, ^{
+        os_unfair_lock_lock(&gSessionLock);
+        BOOL stopping = gStopping;
         ZNAllocator *allocator = gAllocator;
         NSXPCConnection *connection = gBridgeConnection;
         NSString *token = gSessionToken;
-        if (!allocator || !connection || !token.length) return;
-        os_unfair_lock_lock(&gSessionLock);
         NSArray<NSDictionary *> *snapshot = [gMappedRegions copy] ?: @[];
         os_unfair_lock_unlock(&gSessionLock);
+        if (stopping || !allocator || !connection || !token.length) return;
         for (NSDictionary *record in snapshot) {
             NSString *regionID = record[@"regionID"];
             if (zn_allocator_detach_region(allocator, regionID.UTF8String) != ZN_ALLOCATOR_OK)
@@ -337,6 +343,9 @@ void ZNUniversalAllocatorHandleMemoryPressure(void) {
 }
 
 void ZNUniversalAllocatorStop(void) {
+    os_unfair_lock_lock(&gSessionLock);
+    gStopping = YES;
+    os_unfair_lock_unlock(&gSessionLock);
     if (gMemoryWarningObserver) {
         [[NSNotificationCenter defaultCenter] removeObserver:gMemoryWarningObserver];
         gMemoryWarningObserver = nil;
@@ -348,6 +357,7 @@ void ZNUniversalAllocatorStop(void) {
         (void)ZNWait(timerStopped, 3.0);
         gTelemetryTimer = nil;
     }
+    if (gRegionLifecycleQueue) dispatch_sync(gRegionLifecycleQueue, ^{});
     ZNUniversalAllocatorPublishTelemetry();
     NSXPCConnection *connection = gBridgeConnection;
     NSString *token = gSessionToken;
