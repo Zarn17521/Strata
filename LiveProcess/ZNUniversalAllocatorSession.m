@@ -257,6 +257,26 @@ void ZNUniversalAllocatorPublishTelemetry(void) {
     ZNAllocatorStats global = {0}; ZNArenaStats app = {0};
     if (zn_allocator_get_stats(allocator, &global) != ZN_ALLOCATOR_OK ||
         zn_arena_get_stats(arena, &app) != ZN_ALLOCATOR_OK) return;
+    size_t arenaCount = zn_allocator_get_arena_count(allocator);
+    ZNArenaStats *arenaSnapshots = arenaCount ? calloc(arenaCount, sizeof(ZNArenaStats)) : NULL;
+    size_t copiedArenaCount = 0;
+    NSMutableArray<NSDictionary *> *perApp = [NSMutableArray array];
+    if (arenaSnapshots && zn_allocator_copy_arena_stats(allocator, arenaSnapshots,
+                                                         arenaCount, &copiedArenaCount) == ZN_ALLOCATOR_OK) {
+        for (size_t index = 0; index < copiedArenaCount; index++) {
+            ZNArenaStats item = arenaSnapshots[index];
+            [perApp addObject:@{
+                @"bundleID":[NSString stringWithUTF8String:item.app_bundle_id] ?: @"",
+                @"instanceID":[NSString stringWithUTF8String:item.instance_id] ?: @"",
+                @"arenaID":@(item.arena_id), @"quotaBytes":@(item.quota_bytes),
+                @"allocatedBytes":@(item.allocated_bytes), @"peakAllocatedBytes":@(item.peak_allocated_bytes),
+                @"allocationCount":@(item.allocation_count), @"freeCount":@(item.free_count),
+                @"failedAllocationCount":@(item.failed_allocation_count),
+                @"fragmentationPermille":@(item.fragmentation_permille)
+            }];
+        }
+    }
+    free(arenaSnapshots);
     NSDictionary *report = @{
         @"schemaVersion":@1, @"allocatorABI":@(ZN_ALLOCATOR_ABI_VERSION),
         @"timestamp":@(NSDate.date.timeIntervalSince1970), @"pid":@(getpid()),
@@ -270,7 +290,7 @@ void ZNUniversalAllocatorPublishTelemetry(void) {
         @"failedAllocationCount":@(global.failed_allocation_count),
         @"arenaCount":@(global.arena_count), @"regionCount":@(global.region_count),
         @"reclaimableRegionBytes":@(global.reclaimable_region_bytes),
-        @"fragmentationPermille":@(global.fragmentation_permille),
+        @"fragmentationPermille":@(global.fragmentation_permille), @"apps":perApp,
         @"measurementContract":@"Counts only allocations routed through the registered Universal Allocator ABI; not total process memory or physical residency."
     };
     NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:groupID];
