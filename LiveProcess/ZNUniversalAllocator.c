@@ -70,13 +70,15 @@ static void *malloc_internal(ZNArena *ar,size_t n) {
  pthread_mutex_lock(&a->lock);
  for(;;){
   void *p=allocate_locked(ar,n);if(p){pthread_mutex_unlock(&a->lock);return p;}
-  if(ar->used>=ar->quota||!a->provider){pthread_mutex_unlock(&a->lock);return NULL;}
+  if(ar->used>=ar->quota||n>ar->quota-ar->used||!a->provider){pthread_mutex_unlock(&a->lock);return NULL;}
+  if(minimum==SIZE_MAX){pthread_mutex_unlock(&a->lock);return NULL;}
   if(a->provider_busy){pthread_cond_wait(&a->condition,&a->lock);continue;}
   ZNAllocatorRegionProvider cb=a->provider;void *ctx=a->provider_context;size_t preferred=(size_t)a->preferred_bytes;
+  uint64_t bytes_before=a->total_bytes;
   a->provider_busy=1;pthread_mutex_unlock(&a->lock);
   int result=cb(ctx,minimum,preferred,a);
   pthread_mutex_lock(&a->lock);a->provider_busy=0;pthread_cond_broadcast(&a->condition);
-  if(result!=ZN_ALLOCATOR_OK){ar->failures++;a->failures++;pthread_mutex_unlock(&a->lock);return NULL;}
+  if(result!=ZN_ALLOCATOR_OK||a->total_bytes<=bytes_before){ar->failures++;a->failures++;pthread_mutex_unlock(&a->lock);return NULL;}
  }
 }
 int zn_allocator_create(const ZNAllocatorConfig *c,ZNAllocator **out) {
