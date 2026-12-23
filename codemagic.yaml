@@ -282,6 +282,9 @@ workflows:
         - pattern: codex/sidestore-donor-provider-v1
           include: true
           source: true
+        - pattern: codex/universal-allocator-core-v1
+          include: true
+          source: true
       cancel_previous_builds: false
 
     scripts:
@@ -376,18 +379,28 @@ workflows:
             "$scheme+SideStore.ipa"
           test -s "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
 
+          echo "=== Name the two requested IPA outputs ==="
+          cp "$scheme.ipa" "Zn's Library.ipa"
+          cp "$scheme+SideStore.ipa" "Zn's Library + SideStore.ipa"
+          test -s "Zn's Library.ipa"
+          test -s "Zn's Library + SideStore.ipa"
+
           echo "=== Create combined IPA ZIP artifact ==="
           command -v zip >/dev/null 2>&1 || { echo "ERROR: zip utility is unavailable"; exit 1; }
-          zip -j -9 "ZNs-Library-IPAs.zip" "$scheme.ipa" "$scheme+SideStore.ipa"
+          zip -j -9 "ZNs-Library-IPAs.zip" "Zn's Library.ipa" "Zn's Library + SideStore.ipa"
           unzip -t "ZNs-Library-IPAs.zip"
+          unzip -Z1 "ZNs-Library-IPAs.zip" | grep -Fx "Zn's Library.ipa"
+          unzip -Z1 "ZNs-Library-IPAs.zip" | grep -Fx "Zn's Library + SideStore.ipa"
           test -s "ZNs-Library-IPAs.zip"
 
           echo "=== Build outputs ==="
-          ls -lh "$scheme.ipa" "$scheme+SideStore.ipa" "ZNs-Library-IPAs.zip" "$archive_path.xcarchive.tar" \
+          ls -lh "$scheme.ipa" "$scheme+SideStore.ipa" "Zn's Library.ipa" "Zn's Library + SideStore.ipa" "ZNs-Library-IPAs.zip" "$archive_path.xcarchive.tar" \
             "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
 
     artifacts:
       - ZNs-Library-IPAs.zip
+      - "Zn's Library.ipa"
+      - "Zn's Library + SideStore.ipa"
       - LiveContainer.ipa
       - LiveContainer+SideStore.ipa
       - archive.xcarchive.tar
