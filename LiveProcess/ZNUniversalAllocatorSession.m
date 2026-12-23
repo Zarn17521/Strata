@@ -25,8 +25,10 @@ static BOOL ZNWait(dispatch_semaphore_t semaphore, NSTimeInterval seconds) {
         dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC))) == 0;
 }
 
-static BOOL ZNValidateRelativeRegionPath(NSString *path) {
-    return [path hasPrefix:@"Library/StrataDonor/Regions/"] &&
+static BOOL ZNValidateRelativeRegionPath(NSString *path, NSString *regionID) {
+    NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:regionID ?: @""];
+    NSString *expected = [NSString stringWithFormat:@"Library/StrataDonor/Regions/%@.region", regionID ?: @""];
+    return uuid != nil && [path isEqualToString:expected] &&
            ![path containsString:@".."] && ![path hasPrefix:@"/"];
 }
 
@@ -80,7 +82,7 @@ static int ZNUniversalAllocatorProvideRegion(void *opaque, size_t minimumBytes,
         dispatch_semaphore_signal(requested);
     }];
     if (!ZNWait(requested, 20.0) || !accepted || !regionID.length ||
-        !ZNValidateRelativeRegionPath(relativePath) || regionBytes < minimum ||
+        !ZNValidateRelativeRegionPath(relativePath, regionID) || regionBytes < minimum ||
         regionBytes > SIZE_MAX) {
         NSLog(@"[ZN Universal Allocator] Region request failed: %@", requestError ?: @"invalid Provider response");
         return ZN_ALLOCATOR_ERROR_OUT_OF_MEMORY;
@@ -197,12 +199,21 @@ BOOL ZNUniversalAllocatorStartForGuest(NSDictionary *appInfo) {
     if (result == ZN_ALLOCATOR_OK)
         result = zn_allocator_register_runtime_adapter(allocator, zn_runtime_adapter_native_v1());
     NSDictionary *providerContext = @{@"connection":connection, @"sessionToken":token, @"groupID":groupID};
+    gProviderContext = providerContext;
     if (result == ZN_ALLOCATOR_OK)
         result = zn_allocator_set_region_provider(allocator, ZNUniversalAllocatorProvideRegion,
-                                                   (__bridge void *)providerContext);
+                                                   (__bridge void *)gProviderContext);
     if (result != ZN_ALLOCATOR_OK) {
         zn_allocator_destroy(allocator);
-        ZNReleaseProviderRegion(connection, token, @"");
+        gProviderContext = nil;
+        dispatch_semaphore_t closeFailedSession = dispatch_semaphore_create(0);
+        id<ZNDonorGuestBridgeV1> failedBridge = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+            dispatch_semaphore_signal(closeFailedSession);
+        }];
+        [failedBridge closeDonorSession:token reply:^(BOOL ok, NSString *message) {
+            (void)ok; (void)message; dispatch_semaphore_signal(closeFailedSession);
+        }];
+        (void)ZNWait(closeFailedSession, 5.0);
         [connection invalidate];
         return NO;
     }
@@ -210,7 +221,7 @@ BOOL ZNUniversalAllocatorStartForGuest(NSDictionary *appInfo) {
     os_unfair_lock_lock(&gSessionLock);
     gAllocator = allocator; gCurrentArena = arena; gBridgeConnection = connection;
     gSessionToken = token; gGroupID = [groupID copy]; gGuestBundleID = [bundleID copy];
-    gProviderContext = providerContext; gMappedRegions = [NSMutableArray array];
+    gMappedRegions = [NSMutableArray array];
     os_unfair_lock_unlock(&gSessionLock);
 
     dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0,
@@ -273,7 +284,13 @@ void ZNUniversalAllocatorPublishTelemetry(void) {
 }
 
 void ZNUniversalAllocatorStop(void) {
-    if (gTelemetryTimer) { dispatch_source_cancel(gTelemetryTimer); gTelemetryTimer = nil; }
+    if (gTelemetryTimer) {
+        dispatch_semaphore_t timerStopped = dispatch_semaphore_create(0);
+        dispatch_source_set_cancel_handler(gTelemetryTimer, ^{ dispatch_semaphore_signal(timerStopped); });
+        dispatch_source_cancel(gTelemetryTimer);
+        (void)ZNWait(timerStopped, 3.0);
+        gTelemetryTimer = nil;
+    }
     ZNUniversalAllocatorPublishTelemetry();
     NSXPCConnection *connection = gBridgeConnection;
     NSString *token = gSessionToken;
