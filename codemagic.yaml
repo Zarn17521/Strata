@@ -1,6 +1,6 @@
 workflows:
   zn-library-donor-settings-check:
-    name: ZN's Library - RAM Donor Settings Build
+    name: ZN's Library - Universal RAM Donor Unsigned Build & Audit
     max_build_duration: 120
     instance_type: mac_mini_m2
 
@@ -17,6 +17,9 @@ workflows:
         - pull_request
       branch_patterns:
         - pattern: codex/sidestore-donor-provider-v1
+          include: true
+          source: true
+        - pattern: codex/universal-allocator-core-v1
           include: true
           source: true
 
@@ -53,7 +56,7 @@ workflows:
           test -s Resources/ZN_Library_Boot_Intro_Elegant.mp4
           test -s Resources/ZN_Boot_Intro_Elegant_Preview.png
 
-      - name: Verify RAM Donor test UI remains removed
+      - name: Verify RAM Donor settings UI and plist
         script: |
           set -euo pipefail
           python3 - <<'PY'
@@ -77,7 +80,37 @@ workflows:
           PY
           plutil -lint LiveContainer/Info.plist
 
-      - name: Build iOS app (unsigned compile validation)
+      - name: Run Universal Allocator Core and ABI tests
+        script: |
+          set -euo pipefail
+          mkdir -p "$CM_BUILD_DIR/build"
+          clang -std=c11 -Wall -Wextra -Werror -pthread \
+            LiveProcess/ZNUniversalAllocator.c \
+            tests/ZNUniversalAllocatorTests.c \
+            -o "$CM_BUILD_DIR/build/zn-universal-allocator-tests"
+          "$CM_BUILD_DIR/build/zn-universal-allocator-tests"
+
+      - name: Audit entitlement source declarations
+        script: |
+          set -euo pipefail
+          python3 -m unittest discover -s .github/scripts -p 'test_validate_entitlements.py' -v
+          python3 .github/scripts/audit_entitlement_sources.py
+
+      - name: Compile LiveProcess target (unsigned)
+        script: |
+          set -euo pipefail
+          set -o pipefail
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -target LiveProcess \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath "$DERIVED_DATA/LiveProcess" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee "$CM_BUILD_DIR/build/codemagic-liveprocess-compile.log"
+
+      - name: Build LiveContainer app (unsigned compile validation)
         script: |
           set -euo pipefail
           mkdir -p "$CM_BUILD_DIR/build"
@@ -88,14 +121,17 @@ workflows:
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -derivedDataPath "$DERIVED_DATA" \
+            -derivedDataPath "$DERIVED_DATA/App" \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
             build 2>&1 | tee "$CM_BUILD_DIR/build/codemagic-xcodebuild.log"
 
     artifacts:
-      - build/DerivedData/Build/Products/Release-iphoneos/*.app
-      - build/DerivedData/Build/Products/Release-iphoneos/*.appex
+      - build/DerivedData/**/*.app
+      - build/DerivedData/**/*.appex
+      - build/codemagic-liveprocess-compile.log
       - build/codemagic-xcodebuild.log
+      - build/zn-universal-allocator-tests
 
   zn-library-sidestore-ipa:
     name: ZN's Library - SideStore IPA (Xcode 27.2)
