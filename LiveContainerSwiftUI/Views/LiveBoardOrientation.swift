@@ -11,17 +11,21 @@ import UIKit
     static var handoffGeneration: UInt64 = 0
     private static var requestGeneration: UInt64 = 0
     static func setGlobalGuestOrientation(landscape: Bool, window: UIWindow?) {
-        guestMask = .landscape
+        guestMask = landscape ? .landscape : .allButUpsideDown
         handoffGeneration &+= 1
         // Keep the current observer owner until its release callback runs;
         // that callback has the real UIWindow and applies guestMask there.
         apply(guestMask, window: window)
     }
     static func setGuestOrientation(mode: String, window: UIWindow?) {
-        // ZN's Library is globally Landscape-locked, including Multitask guests.
-        // Keep the persisted mode argument for compatibility with existing callers.
-        _ = mode
-        guestMask = .landscape
+        // Keep the Library Home and Settings locked while allowing a Multitask
+        // guest to follow the selected orientation policy.
+        switch mode.lowercased() {
+        case "auto": guestMask = .allButUpsideDown
+        case "portrait": guestMask = .portrait
+        case "landscape": guestMask = .landscape
+        default: guestMask = .landscape
+        }
         handoffGeneration &+= 1
         apply(guestMask, window: window)
     }
