@@ -1,0 +1,19 @@
+name: Universal Allocator Core
+on:
+  push:
+    branches:
+      - codex/universal-allocator-core-v1
+  pull_request:
+    branches:
+      - codex/sidestore-donor-provider-v1
+      - codex/universal-allocator-core-v1
+jobs:
+  portable-core-tests:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Universal Allocator
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -pthread LiveProcess/ZNUniversalAllocator.c tests/ZNUniversalAllocatorTests.c -o /tmp/zn-universal-allocator-tests
+      - name: Run allocator tests
+        run: /tmp/zn-universal-allocator-tests
