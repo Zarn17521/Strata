@@ -156,7 +156,7 @@ int zn_free(ZNArena *ar,void *p) {
  if(v!=ZN_ALLOCATOR_OK){pthread_mutex_unlock(&a->lock);return v;}if(b->requested_size>ar->used){pthread_mutex_unlock(&a->lock);return ZN_ALLOCATOR_ERROR_CORRUPT;}
  ar->used-=b->requested_size;ar->frees++;a->frees++;b->flags=0;b->arena_id=0;b->requested_size=0;
  uint8_t *end=r->base+r->size;ZNBlock *next=(ZNBlock *)((uint8_t *)b+b->block_size);
- if((uint8_t *)next<end&&next->magic==ZN_MAGIC&&!(next->flags&ZN_ALLOCATED)&&next->block_size<=end-(uint8_t *)next){
+ if((uint8_t *)next<end&&next->magic==ZN_MAGIC&&!(next->flags&ZN_ALLOCATED)&&next->block_size<=(uint64_t)(end-(uint8_t *)next)){
   b->block_size+=next->block_size;uint8_t *after=(uint8_t *)b+b->block_size;if(after<end)((ZNBlock *)after)->previous_size=b->block_size;}
  if(b->previous_size&&b->previous_size<=(uint64_t)((uint8_t *)b-r->base)){
   ZNBlock *prev=(ZNBlock *)((uint8_t *)b-b->previous_size);
