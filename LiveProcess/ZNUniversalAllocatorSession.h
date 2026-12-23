@@ -13,5 +13,7 @@ ZNArena * _Nullable ZNUniversalAllocatorGetCurrentArena(void);
 void * _Nullable ZNUniversalAllocatorAllocate(size_t size);
 int ZNUniversalAllocatorDeallocate(void * _Nullable pointer);
 void ZNUniversalAllocatorPublishTelemetry(void);
+/* Reclaims only completely free Donor regions; live blocks are never revoked. */
+void ZNUniversalAllocatorHandleMemoryPressure(void);
 
 NS_ASSUME_NONNULL_END
