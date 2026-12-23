@@ -2,6 +2,7 @@
 #import "ZNRuntimeAdapterABI.h"
 #import "StrataRAMDonorTest.h"
 #import <os/lock.h>
+#import <UIKit/UIKit.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -18,6 +19,7 @@ static NSString *gGuestBundleID;
 static NSDictionary *gProviderContext;
 static NSMutableArray<NSDictionary *> *gMappedRegions;
 static dispatch_source_t gTelemetryTimer;
+static id gMemoryWarningObserver;
 static os_unfair_lock gSessionLock = OS_UNFAIR_LOCK_INIT;
 
 static BOOL ZNWait(dispatch_semaphore_t semaphore, NSTimeInterval seconds) {
@@ -231,6 +233,12 @@ BOOL ZNUniversalAllocatorStartForGuest(NSDictionary *appInfo) {
     dispatch_source_set_event_handler(timer, ^{ ZNUniversalAllocatorPublishTelemetry(); });
     dispatch_resume(timer);
     gTelemetryTimer = timer;
+    gMemoryWarningObserver = [[NSNotificationCenter defaultCenter]
+        addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
+                    object:nil queue:nil
+                usingBlock:^(__unused NSNotification *notification) {
+        ZNUniversalAllocatorHandleMemoryPressure();
+    }];
     NSLog(@"[ZN Universal Allocator] Arena ready for %@; Donor mapping is lazy.", bundleID);
     ZNUniversalAllocatorPublishTelemetry();
     return YES;
@@ -303,7 +311,36 @@ void ZNUniversalAllocatorPublishTelemetry(void) {
                        options:NSDataWritingAtomic error:nil];
 }
 
+void ZNUniversalAllocatorHandleMemoryPressure(void) {
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        ZNAllocator *allocator = gAllocator;
+        NSXPCConnection *connection = gBridgeConnection;
+        NSString *token = gSessionToken;
+        if (!allocator || !connection || !token.length) return;
+        os_unfair_lock_lock(&gSessionLock);
+        NSArray<NSDictionary *> *snapshot = [gMappedRegions copy] ?: @[];
+        os_unfair_lock_unlock(&gSessionLock);
+        for (NSDictionary *record in snapshot) {
+            NSString *regionID = record[@"regionID"];
+            if (zn_allocator_detach_region(allocator, regionID.UTF8String) != ZN_ALLOCATOR_OK)
+                continue; /* Any live allocation keeps the entire region mapped. */
+            void *base = [record[@"base"] pointerValue];
+            size_t bytes = [record[@"bytes"] unsignedLongLongValue];
+            if (base && bytes) munmap(base, bytes);
+            ZNReleaseProviderRegion(connection, token, regionID);
+            os_unfair_lock_lock(&gSessionLock);
+            [gMappedRegions removeObject:record];
+            os_unfair_lock_unlock(&gSessionLock);
+        }
+        ZNUniversalAllocatorPublishTelemetry();
+    });
+}
+
 void ZNUniversalAllocatorStop(void) {
+    if (gMemoryWarningObserver) {
+        [[NSNotificationCenter defaultCenter] removeObserver:gMemoryWarningObserver];
+        gMemoryWarningObserver = nil;
+    }
     if (gTelemetryTimer) {
         dispatch_semaphore_t timerStopped = dispatch_semaphore_create(0);
         dispatch_source_set_cancel_handler(gTelemetryTimer, ^{ dispatch_semaphore_signal(timerStopped); });
