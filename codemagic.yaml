@@ -126,7 +126,120 @@ workflows:
             CODE_SIGNING_REQUIRED=NO \
             build 2>&1 | tee "$CM_BUILD_DIR/build/codemagic-xcodebuild.log"
 
+      - name: Audit Universal Telemetry contract
+        script: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("LiveProcess/ZNUniversalAllocatorSession.m").read_text()
+          required = [
+              '"schemaVersion"', '"allocatorABI"', '"timestamp"', '"pid"',
+              '"guestBundleID"', '"arenaID"', '"regionBytes"', '"allocatedBytes"',
+              '"freeBytes"', '"peakAppAllocatedBytes"', '"appAllocatedBytes"',
+              '"appQuotaBytes"', '"allocationCount"', '"freeCount"',
+              '"failedAllocationCount"', '"arenaCount"', '"regionCount"',
+              '"reclaimableRegionBytes"', '"fragmentationPermille"', '"apps"',
+              '"measurementContract"',
+          ]
+          missing = [item for item in required if item not in source]
+          assert not missing, f"Universal Telemetry fields missing: {missing}"
+          assert "universal-allocator.json" in source, "Telemetry output file path missing"
+          assert "not total process memory or physical residency" in source, "Telemetry measurement limitation must be explicit"
+          print("PASS: Universal Telemetry schema/source contract.")
+          PY
+
+      - name: Audit Runtime Adapter ABI and available adapters
+        script: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          abi = Path("LiveProcess/ZNRuntimeAdapterABI.h").read_text()
+          tests = Path("tests/ZNUniversalAllocatorTests.c").read_text()
+          allocator = Path("LiveProcess/ZNUniversalAllocator.c").read_text()
+          required_abi = [
+              "ZNRuntimeAdapterV1", "arena_attach", "allocate", "reallocate",
+              "deallocate", "get_stats", "arena_detach",
+              "zn_allocator_register_runtime_adapter",
+              "zn_allocator_find_runtime_adapter",
+          ]
+          for marker in required_abi:
+              assert marker in abi or marker in allocator, f"Runtime Adapter ABI missing: {marker}"
+          assert "zn_runtime_adapter_native_v1" in tests, "Native C adapter is not covered by tests"
+          assert "native-c" in allocator, "Native C adapter implementation not found"
+          print("PASS: versioned Runtime Adapter ABI and Native C adapter are covered.")
+          print("LIMIT: NxNative/Unity/Unreal adapters are not certified by this audit; each needs explicit integration and runtime tests.")
+          PY
+
+      - name: Prepare Device RAM Proof gate
+        script: |
+          set -euo pipefail
+          mkdir -p "$CM_BUILD_DIR/build/device-proof"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          evidence = Path("device-evidence/device-ram-proof.json")
+          status = {
+              "status": "BLOCKED_DEVICE_REQUIRED",
+              "reason": "Codemagic cannot prove physical iPhone Guest heap use. Run the IPA through SideStore on-device and provide verified write/read evidence.",
+              "requiredEvidence": [
+                  "guestHeapBackingAttached=true",
+                  "guestHeapBackingBytes > 0",
+                  "guestHeapBackingEvidence=GUEST_HEAP_WRITE_READ_VERIFIED",
+                  "guestPID and hostPID",
+                  "device physicalMemoryBytes and systemVersion",
+                  "timestamped memory/allocator telemetry"
+              ]
+          }
+          if evidence.is_file():
+              data = json.loads(evidence.read_text())
+              checks = {
+                  "guestHeapBackingAttached": data.get("guestHeapBackingAttached") is True,
+                  "guestHeapBackingBytes": isinstance(data.get("guestHeapBackingBytes"), int) and data.get("guestHeapBackingBytes", 0) > 0,
+                  "writeReadEvidence": data.get("guestHeapBackingEvidence") == "GUEST_HEAP_WRITE_READ_VERIFIED",
+                  "guestPID": bool(data.get("guestPID")),
+                  "hostPID": bool(data.get("hostPID")),
+                  "physicalMemoryBytes": isinstance(data.get("physicalMemoryBytes"), int) and data.get("physicalMemoryBytes", 0) > 0,
+                  "timestamp": bool(data.get("timestamp")),
+              }
+              status["checks"] = checks
+              status["status"] = "PASS" if all(checks.values()) else "FAIL"
+              status["reason"] = "Device evidence schema validated; this is evidence validation, not an independent hardware measurement."
+          out = Path("build/device-ram-proof-status.json")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(json.dumps(status, indent=2) + "\n")
+          print(json.dumps(status, indent=2))
+          PY
+
+      - name: Archive and package unsigned SideStore IPA
+        script: |
+          set -euo pipefail
+          set -o pipefail
+          mkdir -p "$CM_BUILD_DIR/build/unsigned-archive"
+          xcodebuild archive \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$CM_BUILD_DIR/build/unsigned-archive/LiveContainer.xcarchive" \
+            -derivedDataPath "$CM_BUILD_DIR/build/unsigned-archive/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee "$CM_BUILD_DIR/build/codemagic-unsigned-archive.log"
+          APP_PATH="$CM_BUILD_DIR/build/unsigned-archive/LiveContainer.xcarchive/Products/Applications/LiveContainer.app"
+          test -d "$APP_PATH" || { echo "ERROR: archived LiveContainer.app not found"; exit 1; }
+          rm -rf "$CM_BUILD_DIR/build/unsigned-ipa-payload"
+          mkdir -p "$CM_BUILD_DIR/build/unsigned-ipa-payload/Payload"
+          ditto "$APP_PATH" "$CM_BUILD_DIR/build/unsigned-ipa-payload/Payload/LiveContainer.app"
+          (cd "$CM_BUILD_DIR/build/unsigned-ipa-payload" && /usr/bin/zip -qry "$CM_BUILD_DIR/build/ZN-Universal-RAM-Donor-Unsigned.ipa" Payload)
+          unzip -t "$CM_BUILD_DIR/build/ZN-Universal-RAM-Donor-Unsigned.ipa"
+          test -s "$CM_BUILD_DIR/build/ZN-Universal-RAM-Donor-Unsigned.ipa"
+          echo "Unsigned IPA packaged. SideStore must sign it during installation; direct iOS installation is not expected."
     artifacts:
+      - build/ZN-Universal-RAM-Donor-Unsigned.ipa
+      - build/device-ram-proof-status.json
+      - build/unsigned-archive/LiveContainer.xcarchive
+      - build/codemagic-unsigned-archive.log
       - build/DerivedData/**/*.app
       - build/DerivedData/**/*.appex
       - build/codemagic-liveprocess-compile.log
