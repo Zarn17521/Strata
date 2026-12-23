@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
+#include <stdio.h>
 
 #define ZN_MAGIC UINT64_C(0x5A4E414C4C4F4331)
 #define ZN_ALLOCATED 1u
@@ -174,17 +175,39 @@ void *zn_realloc(ZNArena *ar,void *p,size_t n) {
 static uint32_t fragmentation(uint64_t free_bytes,uint64_t largest) {
  if(!free_bytes||!largest||largest>=free_bytes)return 0;uint64_t n=(free_bytes-largest)*1000u/free_bytes;return n>1000?1000:(uint32_t)n;
 }
-int zn_arena_get_stats(ZNArena *ar,ZNArenaStats *out) {
- if(!ar||!ar->allocator||!out)return ZN_ALLOCATOR_ERROR_INVALID_ARGUMENT;ZNAllocator *a=ar->allocator;memset(out,0,sizeof(*out));
- pthread_mutex_lock(&a->lock);out->abi_version=ZN_ALLOCATOR_ABI_VERSION;out->struct_size=sizeof(*out);out->arena_id=ar->id;
- out->quota_bytes=ar->quota;out->allocated_bytes=ar->used;out->peak_allocated_bytes=ar->peak;out->allocation_count=ar->allocs;
- out->free_count=ar->frees;out->failed_allocation_count=ar->failures;
+static int fill_arena_stats_locked(ZNArena *ar,ZNArenaStats *out) {
+ memset(out,0,sizeof(*out));out->abi_version=ZN_ALLOCATOR_ABI_VERSION;out->struct_size=sizeof(*out);
+ out->arena_id=ar->id;out->quota_bytes=ar->quota;out->allocated_bytes=ar->used;
+ out->peak_allocated_bytes=ar->peak;out->allocation_count=ar->allocs;out->free_count=ar->frees;
+ out->failed_allocation_count=ar->failures;
+ (void)snprintf(out->app_bundle_id,sizeof(out->app_bundle_id),"%s",ar->bundle_id?ar->bundle_id:"");
+ (void)snprintf(out->instance_id,sizeof(out->instance_id),"%s",ar->instance_id?ar->instance_id:"");
+ ZNAllocator *a=ar->allocator;
  for(ZNRegion *r=a->regions;r;r=r->next){size_t off=0;while(off<r->size){ZNBlock *b=(ZNBlock *)(r->base+off);
-  if(b->magic!=ZN_MAGIC||b->block_size>r->size-off){pthread_mutex_unlock(&a->lock);return ZN_ALLOCATOR_ERROR_CORRUPT;}
+  if(b->magic!=ZN_MAGIC||b->block_size<sizeof(*b)||b->block_size>r->size-off)return ZN_ALLOCATOR_ERROR_CORRUPT;
   if((b->flags&ZN_ALLOCATED)&&b->arena_id==ar->id)out->region_bytes+=b->block_size;
   else if(!(b->flags&ZN_ALLOCATED)){uint64_t f=b->block_size-sizeof(*b);out->pool_free_bytes+=f;if(f>out->largest_free_block_bytes)out->largest_free_block_bytes=f;}
   off+=(size_t)b->block_size;}}
- out->fragmentation_permille=fragmentation(out->pool_free_bytes,out->largest_free_block_bytes);pthread_mutex_unlock(&a->lock);return ZN_ALLOCATOR_OK;
+ out->fragmentation_permille=fragmentation(out->pool_free_bytes,out->largest_free_block_bytes);
+ return ZN_ALLOCATOR_OK;
+}
+int zn_arena_get_stats(ZNArena *ar,ZNArenaStats *out) {
+ if(!ar||!ar->allocator||!out)return ZN_ALLOCATOR_ERROR_INVALID_ARGUMENT;
+ ZNAllocator *a=ar->allocator;pthread_mutex_lock(&a->lock);
+ int result=fill_arena_stats_locked(ar,out);pthread_mutex_unlock(&a->lock);return result;
+}
+size_t zn_allocator_get_arena_count(ZNAllocator *a) {
+ if(!a)return 0;size_t count=0;pthread_mutex_lock(&a->lock);
+ for(ZNArena *ar=a->arenas;ar;ar=ar->next)count++;
+ pthread_mutex_unlock(&a->lock);return count;
+}
+int zn_allocator_copy_arena_stats(ZNAllocator *a,ZNArenaStats *out,size_t capacity,size_t *out_count) {
+ if(!a||!out_count||(capacity&&!out))return ZN_ALLOCATOR_ERROR_INVALID_ARGUMENT;
+ pthread_mutex_lock(&a->lock);size_t count=0;for(ZNArena *ar=a->arenas;ar;ar=ar->next)count++;
+ *out_count=count;if(capacity<count){pthread_mutex_unlock(&a->lock);return ZN_ALLOCATOR_ERROR_BUFFER_TOO_SMALL;}
+ size_t index=0;int result=ZN_ALLOCATOR_OK;
+ for(ZNArena *ar=a->arenas;ar;ar=ar->next){result=fill_arena_stats_locked(ar,&out[index++]);if(result!=ZN_ALLOCATOR_OK)break;}
+ pthread_mutex_unlock(&a->lock);return result;
 }
 int zn_allocator_get_stats(ZNAllocator *a,ZNAllocatorStats *out) {
  if(!a||!out)return ZN_ALLOCATOR_ERROR_INVALID_ARGUMENT;memset(out,0,sizeof(*out));pthread_mutex_lock(&a->lock);
@@ -209,6 +232,7 @@ const char *zn_allocator_error_string(int e){switch(e){
  case ZN_ALLOCATOR_ERROR_INVALID_POINTER:return "Pointer is not owned by this arena";case ZN_ALLOCATOR_ERROR_BUSY:return "Resource is still in use";
  case ZN_ALLOCATOR_ERROR_REGION_INVALID:return "Invalid shared region";case ZN_ALLOCATOR_ERROR_DUPLICATE:return "Duplicate region or adapter";
  case ZN_ALLOCATOR_ERROR_ABI_MISMATCH:return "ABI mismatch";case ZN_ALLOCATOR_ERROR_CORRUPT:return "Allocator metadata is corrupt";
+ case ZN_ALLOCATOR_ERROR_BUFFER_TOO_SMALL:return "Output buffer too small";
  default:return "Unknown allocator error";}}
 static int native_attach(ZNArena *a){return a?ZN_ALLOCATOR_OK:ZN_ALLOCATOR_ERROR_INVALID_ARGUMENT;}
 static void *native_alloc(ZNArena *a,size_t n){return zn_malloc(a,n);}
