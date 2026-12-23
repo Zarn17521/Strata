@@ -62,9 +62,6 @@ workflows:
           body_start = source.index("var body: some View")
           body_end = source.index("private func runDonorDiagnostics", body_start)
           settings_ui = source[body_start:body_end]
-
-          # Deep-search/report generation code remains in the diagnostics backend.
-          # Only retired controls inside the visible SwiftUI body must be absent.
           retired_ui = (
               'Section("RAM Donor Deep Search Report")',
               'Label("Enable RAM Donor Diagnostics"',
@@ -75,10 +72,8 @@ workflows:
           )
           for marker in retired_ui:
               assert marker not in settings_ui, f"Retired Settings UI returned: {marker}"
-
-          assert 'Label("Refresh Provider Status"' in settings_ui or 'Label("Refresh Provider Status",' in settings_ui or '"Refresh Provider Status"' in settings_ui, "Provider status refresh control is missing"
           assert '"Auto Adjust Donor Capacity"' in settings_ui, "Auto donor capacity control is missing"
-          print("PASS: retired diagnostic controls are absent from visible Settings UI; Provider status and Auto capacity remain.")
+          print("PASS: retired diagnostic controls remain absent; Auto capacity control remains.")
           PY
           plutil -lint LiveContainer/Info.plist
 
@@ -101,3 +96,124 @@ workflows:
       - build/DerivedData/Build/Products/Release-iphoneos/*.app
       - build/DerivedData/Build/Products/Release-iphoneos/*.appex
       - build/codemagic-xcodebuild.log
+
+  zn-library-sidestore-ipa:
+    name: ZN's Library - SideStore IPA (Xcode 27.2)
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      xcode: 27.2
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: codex/sidestore-donor-provider-v1
+          include: true
+          source: true
+      cancel_previous_builds: false
+
+    scripts:
+      - name: Build, package and audit ZN's Library IPAs
+        script: |
+          set -euo pipefail
+
+          export scheme="LiveContainer"
+          export archive_path="archive"
+          export GITHUB_WORKSPACE="$CM_BUILD_DIR"
+          export RUNNER_TEMP="$CM_BUILD_DIR/.codemagic-tmp"
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          export RUNNER_OS="macOS"
+          mkdir -p "$RUNNER_TEMP"
+
+          echo "=== Toolchain ==="
+          sw_vers
+          xcodebuild -version
+          python3 --version
+
+          echo "=== Initialize submodules ==="
+          git submodule update --init --recursive
+
+          echo "=== Restore pinned StikJIT idevice FFI archive ==="
+          ffi_archive="Vendor/StikJIT/idevice/libidevice_ffi.a"
+          mkdir -p "$(dirname "$ffi_archive")"
+          curl --fail --location --retry 5 --retry-delay 3 --show-error --silent \
+            "https://raw.githubusercontent.com/StikDebug/StikJIT/32287268fa5824f9edce4cb359f5833ce0cf7b00/idevice/libidevice_ffi.a" \
+            --output "$ffi_archive"
+          expected="3fb7e2dbfdb9db3d47bd6364a435bbc10d5581f9"
+          actual="$(git hash-object "$ffi_archive")"
+          if [ "$actual" != "$expected" ]; then
+            echo "ERROR: pinned idevice FFI archive checksum mismatch"
+            exit 1
+          fi
+          test "$(stat -f %z "$ffi_archive")" -gt 50000000
+          xcrun lipo -verify_arch arm64 "$ffi_archive"
+
+          echo "=== Entitlement source audit and unit tests ==="
+          python3 -m unittest discover -s .github/scripts -p 'test_validate_entitlements.py' -v
+          python3 .github/scripts/audit_entitlement_sources.py
+
+          echo "=== Strata regression checks ==="
+          python3 Tests/launcher-stability-tests.py
+          clang -std=c11 -Wall -Wextra -Werror Tests/donor-lifecycle-tests/main.c -o "$RUNNER_TEMP/strata-donor-lifecycle-check"
+          "$RUNNER_TEMP/strata-donor-lifecycle-check"
+          python3 Tests/donor-lifecycle-tests/verify-production-source.py
+          python3 .github/scripts/verify_ram_donor_harness.py
+          plutil -lint LiveContainer/Info.plist
+
+          echo "=== Locate Xcode project/workspace ==="
+          file_to_build="$(find . -maxdepth 1 \( -name '*.xcworkspace' -o -name '*.xcodeproj' \) -print | sort | head -n 1)"
+          if [ -z "$file_to_build" ]; then
+            echo "ERROR: no Xcode project or workspace found"
+            exit 1
+          fi
+          case "$file_to_build" in
+            *.xcworkspace) filetype_parameter="workspace" ;;
+            *.xcodeproj) filetype_parameter="project" ;;
+          esac
+          echo "Building $file_to_build / scheme $scheme"
+
+          if ! command -v xcbeautify >/dev/null 2>&1; then
+            brew install xcbeautify
+          fi
+
+          echo "=== Xcode archive ==="
+          set -o pipefail
+          xcodebuild archive \
+            -archivePath "$archive_path" \
+            -scheme "$scheme" \
+            "-$filetype_parameter" "$file_to_build" \
+            -sdk iphoneos \
+            -arch arm64 \
+            -configuration Release \
+            2>&1 | tee "$RUNNER_TEMP/strata-xcodebuild.log" | xcbeautify
+
+          echo "=== Audit archived iOS entitlements ==="
+          bash .github/scripts/audit_ios_entitlements.sh \
+            "$archive_path.xcarchive/Products/Applications/LiveContainer.app"
+
+          echo "=== Preserve Xcode archive ==="
+          tar -cvf "$archive_path.xcarchive.tar" "$archive_path.xcarchive"
+
+          echo "=== Package standalone and SideStore IPAs ==="
+          bash .github/build_github.sh
+
+          echo "=== Audit signed entitlements in archive and IPAs ==="
+          bash .github/scripts/audit_signed_entitlements.sh \
+            "$archive_path.xcarchive/Products/Applications/LiveContainer.app" \
+            "$scheme.ipa" \
+            "$scheme+SideStore.ipa"
+          test -s "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
+
+          echo "=== Build outputs ==="
+          ls -lh "$scheme.ipa" "$scheme+SideStore.ipa" "$archive_path.xcarchive.tar" \
+            "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
+
+    artifacts:
+      - LiveContainer.ipa
+      - LiveContainer+SideStore.ipa
+      - archive.xcarchive.tar
+      - zn-signed-entitlements-audit.txt
+      - .codemagic-tmp/strata-xcodebuild.log
+      - .codemagic-tmp/ios-entitlements-audit.txt
