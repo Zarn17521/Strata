@@ -252,6 +252,7 @@ workflows:
     artifacts:
       - build/ZN-Universal-RAM-Donor-Unsigned.ipa
       - build/device-ram-proof-status.json
+      - build/device-ram-proof-template.json
       - build/unsigned-archive/LiveContainer.xcarchive
       - build/codemagic-unsigned-archive.log
       - build/DerivedData/**/*.app
