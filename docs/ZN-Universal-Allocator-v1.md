@@ -26,7 +26,7 @@ Arena quotas and pointer ownership are enforced in the allocator. Arenas in one 
 The core allocates only from attached Donor regions. Runtime adapters decide which allocation classes are eligible and must retain system-allocator fallback for unsupported or failed allocations. Do not globally redirect all malloc/mmap calls. Memory pressure may reclaim only fully free regions; it must never revoke live allocations.
 
 ## Telemetry
-ZNAllocatorStats exposes aggregate region, allocated, free, largest-free-block, fragmentation, failure, arena, and reclaimable-region counters. ZNArenaStats exposes per-IPA quota, usage, peak, allocation/free counts, and a view of free capacity in the shared pool. These counters describe allocator-owned allocations, not total process footprint or physical RAM residency.
+ZNAllocatorStats exposes aggregate region, allocated, free, largest-free-block, fragmentation, failure, arena, and reclaimable-region counters. ZNArenaStats exposes per-IPA bundle/instance identity, quota, usage, peak, allocation/free counts, and a view of free capacity in the shared pool. The snapshot API enumerates every arena for per-app telemetry. These counters describe allocator-owned allocations, not total process footprint or physical RAM residency.
 
 ## Validation gates
 1. Compile the portable C core and run tests/ZNUniversalAllocatorTests.c.
