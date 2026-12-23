@@ -11,6 +11,7 @@
 #import "StrataRAMDonorTest.h"
 #import "ZNDonorBootstrap.h"
 #import "ZNDonorProvider.h"
+#import "ZNUniversalAllocatorSession.h"
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../LiveContainer/StrataRuntimePath.h"
 #import <UIKit/UIKit.h>
@@ -419,7 +420,13 @@ int LiveProcessMain(int argc, char *argv[]) {
         }
     }
     StrataStartGuestMemoryDiagnostics(appInfo[@"strataDiagnosticsGroup"], appInfo[@"selected"], appInfo[@"strataHostPID"]);
-    return LiveContainerMain(argc, argv);
+    BOOL universalAllocatorStarted = ZNUniversalAllocatorStartForGuest(appInfo);
+    if ([appInfo[@"znRAMDonorEnabled"] boolValue] && !universalAllocatorStarted) {
+        NSLog(@"[ZN Universal Allocator] Donor session unavailable; guest launch continues without Universal Allocator.");
+    }
+    int guestResult = LiveContainerMain(argc, argv);
+    if (universalAllocatorStarted) ZNUniversalAllocatorStop();
+    return guestResult;
 }
 
 // this is our fake UIApplicationMain called from _xpc_objc_uimain (xpc_main)
