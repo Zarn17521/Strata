@@ -178,6 +178,20 @@ workflows:
           import json
           from pathlib import Path
           evidence = Path("device-evidence/device-ram-proof.json")
+          template = {
+              "timestamp": None,
+              "guestHeapBackingAttached": None,
+              "guestHeapBackingBytes": None,
+              "guestHeapBackingEvidence": None,
+              "guestPID": None,
+              "hostPID": None,
+              "physicalMemoryBytes": None,
+              "systemVersion": None,
+              "allocatorTelemetryFile": "universal-allocator.json"
+          }
+          template_path = Path("build/device-ram-proof-template.json")
+          template_path.parent.mkdir(parents=True, exist_ok=True)
+          template_path.write_text(json.dumps(template, indent=2) + "\\n")
           status = {
               "status": "BLOCKED_DEVICE_REQUIRED",
               "reason": "Codemagic cannot prove physical iPhone Guest heap use. Run the IPA through SideStore on-device and provide verified write/read evidence.",
