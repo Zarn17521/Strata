@@ -489,7 +489,7 @@ struct StrataSwitchboard: View {
         .foregroundStyle(foreground)
         .environment(\.locale, Locale(identifier: strataLanguage))
         .preferredColorScheme(.light)
-        .statusBarHidden(homeScreenMode == "portrait")
+        .statusBarHidden(true)
         // The Switchboard is always Landscape-locked. The same Landscape policy
         // is applied to guest scenes launched in Multitask mode.
         .background(
