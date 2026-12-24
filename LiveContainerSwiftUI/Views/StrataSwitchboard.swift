@@ -483,16 +483,6 @@ struct StrataSwitchboard: View {
         GeometryReader { geo in
             switchboardMainView(geo)
         }
-        // Present the original app Options page from the stable root host.
-        .sheet(item: $appOptionsApp, onDismiss: bind) { selection in
-            if #available(iOS 16.0, *) {
-                appOptionsSheet(selection)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
-            } else {
-                appOptionsSheet(selection)
-            }
-        }
         // Keep the same SwiftUI hierarchy while the window rotates.
         // Recreating the root here tears down the old orientation observer,
         // which can release the lock while the new observer is applying it.
@@ -789,25 +779,49 @@ struct StrataSwitchboard: View {
         .accessibilityLabel(customization.name(app))
         .accessibilityIdentifier("switchboard.tile." + key)
         .accessibilityHint("Tap to select this app. Long-press to open Options.")
-        .gesture(
-            LongPressGesture(minimumDuration: 0.45)
-                .exclusively(before: TapGesture())
-                .onEnded { gesture in
-                    switch gesture {
-                    case .first(true):
-                        guard !busy else { return }
-                        playHaptic(.light)
-                        controller.stop()
-                        appOptionsApp = LiveBoardAppearanceSelection(app: app)
-                    case .second(_):
-                        guard !busy else { return }
-                        playHaptic(.light)
-                        selectTile(key)
-                    default:
-                        break
+        .contextMenu {
+            Button("Launch", systemImage: "play.fill") { activate(app) }
+            if !(app.appInfo is StrataPhoneAppInfo) && !(app.appInfo is BuiltInSideStoreAppInfo) {
+                if let launchWithJIT {
+                    Button("Launch with JIT", systemImage: "bolt.fill") {
+                        controller.stop(); launchWithJIT(app)
                     }
                 }
-        )
+                if let launchMultitask {
+                    Button("Multitask", systemImage: "rectangle.on.rectangle") {
+                        controller.stop(); launchMultitask(app)
+                    }
+                }
+                if let launchInGameMode {
+                    Button("Request Game Mode", systemImage: "gamecontroller.fill") {
+                        controller.stop(); launchInGameMode(app)
+                    }
+                }
+                if let launchInGameModeWithJIT {
+                    Button("Request Game Mode + JIT", systemImage: "bolt.circle.fill") {
+                        controller.stop(); launchInGameModeWithJIT(app)
+                    }
+                }
+                if let launchWithMetalHUD {
+                    Button("Launch with Metal HUD", systemImage: "gauge.with.dots.needle.67percent") {
+                        controller.stop(); launchWithMetalHUD(app)
+                    }
+                }
+            }
+            Button("App settings", systemImage: "gearshape") {
+                controller.stop(); manage(app)
+            }
+            Button("Choose cover artwork", systemImage: "photo") {
+                coverKey = key; choosingCover = true; controller.stop()
+            }
+            StrataArrangeMenus(
+                app: app, visible: filtered, all: launcherApps,
+                categories: library.categories, current: library.assignments[key]
+            ) { value in update { $0.assignments[key] = value } }
+            Button("Hide", systemImage: "eye.slash") {
+                update { _ = $0.hidden.insert(key) }
+            }
+        }
     }
 
     @ViewBuilder private func appOptions(_ app: LCAppModel, perform: @escaping (@escaping () -> Void) -> Void) -> some View {
