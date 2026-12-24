@@ -520,6 +520,7 @@ struct StrataSwitchboard: View {
             // The launcher now uses the permanent light appearance.
             if presentation != "Switchboard" { presentation = "Switchboard" }
             visible = true
+            LiveBoardOrientation.setGuestOrientation(mode: "library", window: nil)
             if !busy && phase == .active { artwork.resumeDecoding() }
             ensureCategoryAssignments()
             reconcileSelection(filtered.map(liveBoardAppKey))
