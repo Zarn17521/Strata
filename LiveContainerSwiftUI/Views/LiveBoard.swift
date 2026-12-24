@@ -14,6 +14,7 @@ struct LiveBoardRootView: View {
         LCAppListView(openInterface: { presentSettings(destination: nil) })
         .onAppear {
             if mode != "switchboard" { mode = "switchboard" }
+            LiveBoardOrientation.setGuestOrientation(mode: "library", window: nil)
         }
         .preferredColorScheme(switchboardDark ? .dark : .light)
         .background(LiveBoardOrientationLock(mask: homeScreenMode == "portrait" ? .portrait : .landscape, active: true))
