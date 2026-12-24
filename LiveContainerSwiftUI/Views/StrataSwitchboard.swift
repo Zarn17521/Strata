@@ -483,18 +483,6 @@ struct StrataSwitchboard: View {
         GeometryReader { geo in
             switchboardMainView(geo)
         }
-        // Present Options from the stable root host using SwiftUI's sheet
-        // presenter. The previous GeometryReader overlay could be lost when
-        // the Switchboard rebuilt/re-laid out after selection or controller stop.
-        .sheet(item: $appOptionsApp, onDismiss: bind) { selection in
-            if #available(iOS 16.0, *) {
-                appOptionsSheet(selection)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
-            } else {
-                appOptionsSheet(selection)
-            }
-        }
         // Keep the same SwiftUI hierarchy while the window rotates.
         // Recreating the root here tears down the old orientation observer,
         // which can release the lock while the new observer is applying it.
@@ -810,6 +798,17 @@ struct StrataSwitchboard: View {
                     }
                 }
         )
+        // Keep the Options card attached to the pressed icon. A SwiftUI
+        // sheet adapts to a full-screen page on compact iPhone layouts.
+        .overlay(alignment: .topLeading) {
+            if let selection = appOptionsApp, liveBoardAppKey(selection.app) == key {
+                appOptionsSheet(selection)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .offset(y: tile + 14)
+                    .zIndex(100)
+            }
+        }
+        .zIndex(appOptionsApp.map { liveBoardAppKey($0.app) == key } == true ? 100 : 0)
 
     }
 
@@ -942,11 +941,12 @@ struct StrataSwitchboard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(foreground.opacity(0.14), lineWidth: 1))
-        .shadow(color: .black.opacity(0.30), radius: 28, y: 12)
+        .padding(14)
+        .frame(width: 276, alignment: .topLeading)
+        .frame(maxHeight: 340, alignment: .topLeading)
+        .background(background, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(foreground.opacity(0.14), lineWidth: 1))
+        .shadow(color: .black.opacity(0.30), radius: 18, y: 8)
         .preferredColorScheme(darkMode ? .dark : .light)
 
         // Return the constructed panel from this ViewBuilder. Without this
