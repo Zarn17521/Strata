@@ -681,8 +681,7 @@ struct StrataSwitchboard: View {
                 }
                 HStack(spacing: 6) {
                     ForEach(0..<max(1, (items.count + 7) / 8), id: \.self) { page in
-                        Capsule()
-                            .fill(gridPage == page ? Color.accentColor : foreground.opacity(0.30))
+                        Capsule().fill(gridPage == page ? Color.accentColor : foreground.opacity(0.30))
                             .frame(width: gridPage == page ? 22 : 6, height: 6)
                             .accessibilityLabel("Page \(page + 1)")
                     }
