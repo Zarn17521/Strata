@@ -77,6 +77,35 @@ workflows:
           PY
           plutil -lint LiveContainer/Info.plist
 
+      - name: Verify Home Screen Mode and launcher UI contracts
+        script: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings = Path("LiveContainerSwiftUI/Views/StrataSettingsApp.swift").read_text()
+          orientation = Path("LiveContainerSwiftUI/Views/LiveBoardOrientation.swift").read_text()
+          switchboard = Path("LiveContainerSwiftUI/Views/StrataSwitchboard.swift").read_text()
+          root = Path("LiveContainerSwiftUI/Views/LiveBoard.swift").read_text()
+
+          assert 'title: "Home Screen Mode"' in settings
+          assert '"ZNHomeScreenMode"' in settings
+          assert '.tag("landscape")' in settings and '.tag("portrait")' in settings
+          assert 'static var libraryMask' in orientation
+          assert 'case "library": guestMask = libraryMask' in orientation
+          assert 'LiveBoardOrientation.setGuestOrientation(mode: "library"' in root
+          assert 'ScrollView(.vertical, showsIndicators: false)' in switchboard
+          assert 'ScrollView(.horizontal, showsIndicators: false)' in switchboard
+          assert 'portraitStatusIndicators' in switchboard
+          assert 'switchboard.selectedAppOption' in switchboard
+          assert 'switchboard.selectedAppPlay' in switchboard
+          assert 'appOptions(selection.app' in switchboard
+          panel = switchboard[switchboard.index('private func selectedAppInfoPanel'):switchboard.index('private func addGameTile')]
+          assert panel.index('switchboard.selectedAppOption') < panel.index('switchboard.selectedAppPlay')
+          assert '.foregroundStyle(.white)' in panel
+          print("PASS: Home Screen Mode, portrait scrolling/status panel, shared Option menu and white Play button contracts.")
+          PY
+
       - name: Build iOS app (unsigned compile validation)
         script: |
           set -euo pipefail
