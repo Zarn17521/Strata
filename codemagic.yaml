@@ -136,6 +136,8 @@ workflows:
           python3 - <<'PY'
           from pathlib import Path
           source = Path("LiveProcess/ZNUniversalAllocatorSession.m").read_text()
+          exporter = Path("LiveContainerSwiftUI/Views/StrataMemoryCapabilities.swift").read_text()
+          assert '"universal-allocator.json"' in exporter, "Diagnostic Export does not include Universal Allocator telemetry"
           required = [
               '"schemaVersion"', '"allocatorABI"', '"timestamp"', '"pid"',
               '"guestBundleID"', '"arenaID"', '"regionBytes"', '"allocatedBytes"',
