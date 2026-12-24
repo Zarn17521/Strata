@@ -95,6 +95,7 @@ struct LiveBoardHomeScreen: View {
     @State private var wallpaperError: String?
     @StateObject private var homeController = LiveBoardControllerInput()
     @State private var controllerFocusSlot = 0
+    @State private var selectedHomeAppKey: String?
     @State private var donorProviderConnected = false
     private let donorStatusTimer = Timer.publish(every: 5, tolerance: 1, on: .main, in: .common).autoconnect()
 
@@ -531,9 +532,9 @@ struct LiveBoardHomeScreen: View {
                                   showLabel: showLabel, dark: darkIcons, editing: editing,
                                   reduceMotion: reduceMotion, action: {
                     if editing { return }
-                    gameSettingsApp = app
-                    gameSettingsPresented = true
+                    selectedHomeAppKey = key
                 })
+                .contextMenu { appMenu(key, app: app) }
                 .overlay(alignment: .topLeading) {
                     if editing {
                         Button { layout.hide(key); reconcile(); if let id = openFolder, !layout.folders.contains(where: { $0.id == id }) { closeHomeFolder() } } label: {
@@ -546,9 +547,9 @@ struct LiveBoardHomeScreen: View {
             }
         }
         .overlay {
-            if controllerFocusedKey == key {
+            if controllerFocusedKey == key || selectedHomeAppKey == key {
                 RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .stroke(Color.green, lineWidth: 3)
+                    .stroke(selectedHomeAppKey == key ? Color.cyan : Color.green, lineWidth: 3)
                     .padding(-4)
                     .allowsHitTesting(false)
             }
@@ -649,24 +650,7 @@ struct LiveBoardHomeScreen: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 12, weight: .semibold)).frame(width: 28, height: 32)
             }.accessibilityLabel("Search")
-            Rectangle().fill(.white.opacity(0.22)).frame(width: 0.5, height: 12).padding(.trailing, 3)
-            HStack(spacing: 0) {
-                ForEach(0..<layout.pages.count, id: \.self) { index in
-                    Button { page = index + 1 } label: {
-                        StrataHomePageDot(motion: pagerMotion, page: index + 1).frame(width: 22, height: 32)
-                    }.accessibilityLabel("Page \(index + 1)").accessibilityValue(page == index + 1 ? "Selected" : "")
-                        .onDrop(of: [UTType.text], isTargeted: nil) { providers in
-                            acceptDrop(providers) { key in layout.place(key, on: index); openFolder = nil; page = index + 1; reconcile() }
-                        }
-                }
-            }.contentShape(Rectangle())
-                .highPriorityGesture(DragGesture(minimumDistance: 5).onChanged { value in
-                    let fraction = min(CGFloat(max(0, layout.pages.count - 1)), max(0, value.location.x / 22 - 0.5)) + 1
-                    pagerMotion.scrub?(fraction, false)
-                }.onEnded { value in
-                    let fraction = min(CGFloat(max(0, layout.pages.count - 1)), max(0, value.location.x / 22 - 0.5)) + 1
-                    pagerMotion.scrub?(fraction.rounded(), true)
-                })
+            // Page indicators are hidden; swipe navigation remains available.
             if editing {
                 Button { addPage() } label: { Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).frame(width: 24, height: 32) }.accessibilityLabel("Add page")
             }
