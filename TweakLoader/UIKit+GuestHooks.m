@@ -129,6 +129,9 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     }
     label.hidden = NO;
     panel.hidden = NO;
+    // Install the render-cadence hook only after a real game view exists and
+    // the user has enabled this HUD. Disabled guest apps incur no Metal swizzle.
+    ZNGuestInstallFrameCounter();
 
     NSDictionary *provider = ZNGuestReadDiagnostics(@"donor-provider-status.json");
     BOOL providerFresh = ZNGuestRecordIsFresh(provider, @"timestamp", 15);
@@ -282,7 +285,6 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
 static void ZNGuestHUDStart(void) {
     // Do not depend on a guessed NxNative bundle-ID prefix. Imported guest IDs
     // can vary; only attach the HUD after the actual NxNative DmGameView exists.
-    ZNGuestInstallFrameCounter();
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     [center addObserverForName:UIWindowDidBecomeVisibleNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
         if ([note.object isKindOfClass:UIWindow.class]) ZNGuestTryInstallHUD(note.object, 0);
