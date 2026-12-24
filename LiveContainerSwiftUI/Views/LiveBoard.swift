@@ -19,7 +19,7 @@ struct LiveBoardRootView: View {
         .preferredColorScheme(switchboardDark ? .dark : .light)
         // Keep the Library status-bar policy at the root so Multitask handoff
         // cannot restore UIKit’s native bar while Portrait mode is selected.
-        .statusBarHidden(homeScreenMode == "portrait")
+        .statusBarHidden(true)
         .background(LiveBoardOrientationLock(mask: homeScreenMode == "portrait" ? .portrait : .landscape, active: true))
         .sheet(isPresented: $destinationPresented, onDismiss: { sharedModel.selectedTab = .apps; NotificationCenter.default.post(name: LiveBoardControllerInput.resumeNotification, object: nil) }) {
             VStack(spacing: 0) {
@@ -39,7 +39,7 @@ struct LiveBoardRootView: View {
             StrataSettingsApp(close: { settingsPresented = false },
                               initialDestination: settingsInitialDestination)
                 .environmentObject(sharedModel)
-                .statusBarHidden(homeScreenMode == "portrait")
+                .statusBarHidden(true)
                 .ifAvailableSettingsPresentation()
         }
         .onChange(of: sharedModel.selectedTab) { tab in
