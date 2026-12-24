@@ -1,6 +1,7 @@
 import SwiftUI
 import Combine
 import UIKit
+import CoreFoundation
 
 /// Floating memory readout above everything (including full-screen apps). Touches pass through.
 /// Rows come from per-process samples written by StrataStartMemoryOverlaySampler.
@@ -371,6 +372,13 @@ struct StrataHUDSettingsView: View {
                 hudMeasurement("Donor Dirty Pages", "mincore modified-page estimate in the Donor window; not allocator live-bytes")
                 hudMeasurement("Memory Pressure", "Estimated from available RAM thresholds")
             }
+        }
+        .onChange(of: enabled) { _ in
+            CFNotificationCenterPostNotification(
+                CFNotificationCenterGetDarwinNotifyCenter(),
+                CFNotificationName("com.zarn17521.znlibrary.znhud.changed" as CFString),
+                nil, nil, true
+            )
         }
     }
 }
