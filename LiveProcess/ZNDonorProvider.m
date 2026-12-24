@@ -234,18 +234,43 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
                               @"lifecycleState":@(ZNDonorRegionStateActive),
                               @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
     BOOL stored = NO;
+    NSString *storeFailure = @"Provider capacity changed during region allocation.";
     @synchronized (self) {
-        uint64_t currentBytes = 0;
-        for (NSDictionary *region in self.regions.allValues) currentBytes += [region[@"size"] unsignedLongLongValue];
-        if (self.sessions[sessionToken] && [self.sessions[sessionToken][@"owner"] isEqualToString:owner] &&
-            currentBytes <= limit - size && !self.regions[regionID]) {
+        // Re-read Auto headroom while holding the same lock used to reserve the
+        // region. The earlier estimate is only for sizing; it is not a reservation.
+        // This closes the race where memory pressure changes during file creation
+        // or two concurrent requests both observe the same free quota.
+        limit = ZNProviderEffectiveCapacity(self.groupID);
+        uint64_t activeBytes = 0;
+        BOOL accountingOverflow = NO;
+        for (NSDictionary *region in self.regions.allValues) {
+            uint64_t regionSize = [region[@"size"] unsignedLongLongValue];
+            if (regionSize > UINT64_MAX - activeBytes) {
+                accountingOverflow = YES;
+                break;
+            }
+            activeBytes += regionSize;
+        }
+        BOOL sessionStillOwned = self.sessions[sessionToken] &&
+            [self.sessions[sessionToken][@"owner"] isEqualToString:owner];
+        BOOL sizeStillValid = size > 0 && size <= SIZE_MAX &&
+            size % alignment == 0 && size <= limit;
+        BOOL quotaAvailable = !accountingOverflow && sizeStillValid &&
+            !(activeBytes > limit - size);
+        if (sessionStillOwned && quotaAvailable && !self.regions[regionID]) {
             self.regions[regionID] = record;
             stored = YES;
+        } else if (!sessionStillOwned) {
+            storeFailure = @"Provider session ended or changed ownership during region allocation.";
+        } else if (accountingOverflow || !quotaAvailable) {
+            storeFailure = [NSString stringWithFormat:
+                @"Live Provider Auto quota rejected region: limit=%llu active=%llu requested=%llu alignment=%llu.",
+                limit, activeBytes, size, alignment];
         }
     }
     if (!stored) {
         [self cleanupRecord:record];
-        reply(NO, nil, nil, 0, @"Provider capacity changed during region allocation.");
+        reply(NO, nil, nil, 0, storeFailure);
         return;
     }
     NSString *relativePath = [NSString stringWithFormat:@"Library/StrataDonor/Regions/%@", filename];
