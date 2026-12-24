@@ -665,18 +665,30 @@ struct StrataSwitchboard: View {
             : min(148, max(84, min(width * 0.24, tile)))
         if portrait {
             let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
-            ScrollView(.vertical, showsIndicators: false) {
-                LazyVGrid(columns: columns, spacing: 18) {
-                    ForEach(items, id: \.self) { app in
-                        appTile(app, iconSide: iconSide)
+            VStack(spacing: 10) {
+                ScrollView(.vertical, showsIndicators: false) {
+                    LazyVGrid(columns: columns, spacing: 18) {
+                        ForEach(items, id: \.self) { app in
+                            appTile(app, iconSide: iconSide)
+                        }
+                        if canAddGame {
+                            addGameTile(iconSide: iconSide)
+                        }
                     }
-                    if canAddGame {
-                        addGameTile(iconSide: iconSide)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 12)
+                    .padding(.bottom, 18)
+                }
+                HStack(spacing: 6) {
+                    ForEach(0..<max(1, (items.count + 7) / 8), id: \.self) { page in
+                        Capsule()
+                            .fill(gridPage == page ? Color.accentColor : foreground.opacity(0.30))
+                            .frame(width: gridPage == page ? 22 : 6, height: 6)
+                            .accessibilityLabel("Page \(page + 1)")
                     }
                 }
-                .padding(.horizontal, 4)
-                .padding(.top, 12)
-                .padding(.bottom, 24)
+                .padding(.bottom, 4)
+                .accessibilityIdentifier("switchboard.portraitPageIndicators")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityIdentifier("switchboard.portraitGrid")
@@ -727,7 +739,7 @@ struct StrataSwitchboard: View {
                 controller.stop()
                 appOptionsApp = LiveBoardAppearanceSelection(app: app)
             } label: {
-                Label("Option", systemImage: "ellipsis")
+                Label("Option", systemImage: "slider.horizontal.3")
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 13)
@@ -743,11 +755,11 @@ struct StrataSwitchboard: View {
             } label: {
                 Label("Play", systemImage: "play.fill")
                     .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.black)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 9)
-                    .background(Color.white.opacity(0.20), in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.34), lineWidth: 1))
+                    .background(Color.white, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .disabled(busy)
@@ -777,6 +789,11 @@ struct StrataSwitchboard: View {
                 .foregroundStyle(foreground)
                 .lineLimit(1)
         }
+    }
+
+    /// Portrait and landscape share the same label-free app artwork tile.
+    private func appTile(_ app: LCAppModel, iconSide: CGFloat) -> some View {
+        gameTile(app, size: iconSide)
     }
 
     private func gameTile(_ app: LCAppModel, size tile: CGFloat) -> some View {
@@ -935,26 +952,7 @@ struct StrataSwitchboard: View {
             }
         } else {
             HStack(spacing: 11) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(.white.opacity(0.14))
-                    Image("ZNLibraryLogo")
-                        .resizable()
-                        .scaledToFit()
-                        .padding(4)
-                }
-                .frame(width: 40, height: 40)
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.45), lineWidth: 1))
-                .accessibilityHidden(true)
-                .accessibilityIdentifier("switchboard.currentAppIcon")
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("ZN’s Library")
-                        .font(.system(size: 25, weight: .bold, design: .rounded))
-                        .lineLimit(1).minimumScaleFactor(0.65).foregroundStyle(.white)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("switchboard.libraryWordmark")
-                    Text("Your Library, Your Game").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(1.4).foregroundStyle(.white.opacity(0.76))
-                }
+                libraryBrand
                 Spacer(minLength: 0)
                 statusIndicators
             }
