@@ -80,6 +80,7 @@ struct StrataSettingsApp: View {
     @AppStorage("StrataSeamlessSwitching", store: LCUtils.appGroupUserDefault) private var seamlessSwitching = true
     @AppStorage("ZNBetaLowMemory", store: LCUtils.appGroupUserDefault) private var lowMemory = false
     @AppStorage("StrataLanguage", store: LCUtils.appGroupUserDefault) private var strataLanguage = "en"
+    @AppStorage("ZNHomeScreenMode", store: LCUtils.appGroupUserDefault) private var homeScreenMode = "landscape"
 
     private struct Entry: Identifiable {
         let id: String
@@ -97,6 +98,7 @@ struct StrataSettingsApp: View {
         [
             Entry(id: "language", title: "Language", symbol: "globe", tint: .blue, section: "General", keywords: "language english burmese မြန်မာ") { AnyView(languageDetail) },
             Entry(id: "multitasking", title: "Multitasking", symbol: "rectangle.stack.fill", tint: .indigo, section: "General", keywords: "multitasking keep running seamless switching resume close") { AnyView(multitaskingDetail) },
+            Entry(id: "homeScreenMode", title: "Home Screen Mode", symbol: "rectangle.portrait.and.landscape", tint: .cyan, section: "General", keywords: "home screen portrait landscape orientation rotate") { AnyView(homeScreenModeDetail) },
             Entry(id: "jit", title: "JIT Settings", symbol: "bolt.fill", tint: .yellow, section: "System", keywords: "jit enabler stikjit debugger script universal localdevvpn pairing") { AnyView(LiveBoardJITSetup()) },
             Entry(id: "memory", title: "Memory & Signing", symbol: "memorychip", tint: .green, section: "System", keywords: "ram memory donor provider signing limit bypass entitlement increased capability apple id") { AnyView(StrataMemorySettings()) },
             Entry(id: "phase1test", title: "Phase 1 Test", symbol: "checklist", tint: .orange, section: "System", keywords: "project zn x astra 6.3 phase 1 donor audit xpc shared memory allocation telemetry jetsam logs") { AnyView(Phase1TestView()) },
@@ -196,7 +198,7 @@ struct StrataSettingsApp: View {
         // Settings typography: make inherited labels consistently stronger and easier to read.
         .environment(\.font, .body.weight(.semibold))
         .preferredColorScheme(.light)
-        .background(LiveBoardOrientationLock(mask: .landscape, active: true))
+        .background(LiveBoardOrientationLock(mask: homeScreenMode == "portrait" ? .portrait : .landscape, active: true))
         .alert("Launch", isPresented: Binding(get: { errorInfo != nil }, set: { if !$0 { errorInfo = nil } })) { Button("OK") { errorInfo = nil } } message: { Text(errorInfo ?? "") }
     }
 
@@ -356,6 +358,27 @@ struct StrataSettingsApp: View {
             }
         }
         .strataTransparentScrollBackground()
+    }
+
+    private var homeScreenModeDetail: some View {
+        Form {
+            Section("Home Screen Mode") {
+                Picker("Orientation", selection: $homeScreenMode) {
+                    Text("Landscape").tag("landscape")
+                    Text("Portrait").tag("portrait")
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("settings.homeScreenMode.orientation")
+                Text("Applies the selected orientation to the Home Screen, Live Board and Multitask interface. The setting is saved automatically.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .strataTransparentScrollBackground()
+        .onAppear { LiveBoardOrientation.setGuestOrientation(mode: "library", window: nil) }
+        .onChange(of: homeScreenMode) { _ in
+            LiveBoardOrientation.setGuestOrientation(mode: "library", window: nil)
+        }
     }
 
     @ViewBuilder private func destination(_ id: String) -> some View {
