@@ -755,7 +755,8 @@ struct StrataSwitchboard: View {
         let key = liveBoardAppKey(app)
         let isSelected = selected.map(liveBoardAppKey) == key
         let highlightSelected = isSelected && selectionHighlightVisible
-        let radius = tile * 0.035
+        // Match the rounded-square squircle silhouette used by iOS app icons.
+        let radius = tile * 0.224
 
         // App names are shown only in the Bottom App Info Panel.
         // Keep the artwork row label-free to avoid duplicate titles beneath icons.
@@ -938,7 +939,7 @@ struct StrataSwitchboard: View {
             HStack(spacing: 12) {
                 LiveBoardIconImage(app: selection.app, dark: darkMode)
                     .frame(width: 48, height: 48)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 48 * 0.224, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(customization.name(selection.app))
                         .font(.headline.weight(.bold))
