@@ -13,6 +13,8 @@ settings = (ROOT / "LiveContainerSwiftUI/Views/StrataSettingsApp.swift").read_te
 settings_view = (ROOT / "LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift").read_text()
 app_settings = (ROOT / "LiveContainerSwiftUI/Views/AppList/AppSettings/LCAppSettingsView.swift").read_text()
 guest = (ROOT / "LiveContainer/StrataGuestControls.m").read_text()
+hud_hooks = (ROOT / "TweakLoader/UIKit+GuestHooks.m").read_text()
+memory_overlay = (ROOT / "LiveContainerSwiftUI/Views/StrataMemoryOverlay.swift").read_text()
 artwork = (ROOT / "LiveContainerSwiftUI/Views/LiveBoardArtworkStore.swift").read_text()
 library_content = switchboard.split("@ViewBuilder private func libraryContent", 1)[1].split("private func gameTile", 1)[0]
 app_options_sheet = switchboard.split("@ViewBuilder private func appOptionsSheet", 1)[1].split("@ViewBuilder private func appSettingsSheet", 1)[0]
@@ -112,6 +114,13 @@ checks = {
     "ZN HUD settings are available without attaching the host overlay to game scenes": 'Entry(id: "znhud", title: "ZN HUD"' in settings and "StrataHUDSettingsView()" in settings and "ZNHUDEnabled" in overlay and "StrataMemoryOverlay.shared.apply()" not in launcher,
     "Bottom dock stays removed and app options use native Strata context menu": 'switchboard.appSettings' not in switchboard and 'switchboard.play' not in switchboard and 'Text("App Setting")' not in switchboard and 'Text("Play")' not in switchboard and '.contextMenu {' in switchboard[switchboard.index('private func gameTile'):switchboard.index('@ViewBuilder private func appOptions')] and '.sheet(item: $appOptionsApp' not in switchboard,
     "Dark app icon variants are removed from both icon catalogs": '"value" : "dark"' not in (ROOT / "Resources/Assets.xcassets/AppIcon.appiconset/Contents.json").read_text() and '"value" : "dark"' not in (ROOT / "Resources/Assets.xcassets/AppIconGrey.appiconset/Contents.json").read_text(),
+    "Settings dashboard adapts compact portrait widths with stacked header and horizontally scrollable categories": 'let compact = geometry.size.width < 600' in settings and 'settingsHeader(compact: compact)' in settings and 'ScrollView(.horizontal, showsIndicators: false)' in settings and 'settingsCategoryTab(section, compact: true)' in settings,
+    "Provider status refresh reads the Provider heartbeat separately from Quick Donor Check": 'donor-provider-status.json' in (ROOT / "LiveContainerSwiftUI/Views/StrataMemoryCapabilities.swift").read_text() and 'let fresh = timestamp > 0 && age >= 0 && age <= 15' in (ROOT / "LiveContainerSwiftUI/Views/StrataMemoryCapabilities.swift").read_text(),
+    "Per-app Donor settings do not claim lifecycle tests have passed": 'Transport checks are separate from game-heap proof.' in app_settings and 'shared-memory bridge and lifecycle tests pass' not in app_settings,
+    "Guest HUD can be enabled after the guest has launched": 'ZNGuestHUDStart();' in hud_hooks and 'if (ZNGuestHUDEnabled()) ZNGuestHUDStart();' not in hud_hooks,
+    "Guest HUD distinguishes a heap attachment from a map acknowledgement": 'Map ACK only · ' in hud_hooks and 'guestHeapBackingMapAcknowledged' in hud_hooks and 'Heap attached · ' in hud_hooks,
+    "Floating memory overlay distinguishes a heap attachment from a map acknowledgement": 'Map ACK only · ' in memory_overlay and 'guestHeapBackingMapAcknowledged' in memory_overlay and 'Heap attached · ' in memory_overlay,
+    "Floating memory overlay default Donor ceiling remains 768 MiB": 'private var donorLimitMiB = 768' in memory_overlay and 'private var donorLimitMiB = 2048' not in memory_overlay,
 }
 
 failed = [name for name, passed in checks.items() if not passed]
