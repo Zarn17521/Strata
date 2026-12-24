@@ -766,6 +766,7 @@ struct StrataSwitchboard: View {
         }
         .frame(width: tile, height: tile)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        // Selection outline follows the same iOS app-icon squircle as the artwork.
         .overlay(
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .strokeBorder(highlightSelected ? Color.blue : .clear, lineWidth: highlightSelected ? 2 : 0)
