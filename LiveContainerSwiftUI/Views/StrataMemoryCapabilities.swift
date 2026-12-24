@@ -237,7 +237,28 @@ struct StrataMemorySettings: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Button {
-                    _ = runDonorDiagnostics(deep: false)
+                    snapshot = LCUtils.strataMemoryStatus() as? [String: Any] ?? [:]
+                    guard let group = LCSharedUtils.appGroupID(),
+                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+                        ramDonorStatus = "Provider status unavailable: App Group container cannot be opened."
+                        return
+                    }
+                    let url = root.appendingPathComponent("Library/StrataDiagnostics/donor-provider-status.json")
+                    guard let data = try? Data(contentsOf: url),
+                          let provider = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                        ramDonorStatus = "Provider status file is not available yet. Start the built-in SideStore Provider first."
+                        return
+                    }
+                    let timestamp = (provider["timestamp"] as? NSNumber)?.doubleValue ?? 0
+                    let age = Date().timeIntervalSince1970 - timestamp
+                    let fresh = timestamp > 0 && age >= 0 && age <= 15
+                    let status = provider["status"] as? String ?? "UNKNOWN"
+                    let ready = provider["providerListenerReady"] as? Bool == true
+                    let limit = (provider["providerLimitBytes"] as? NSNumber)?.uint64Value ?? 0
+                    let limitText = limit > 0 ? "\\(limit / 1_048_576) MiB" : "not reported"
+                    ramDonorStatus = fresh && status == "REGISTERED_WITH_LIBRARY" && ready
+                        ? "Provider CONNECTED · Limit: \\(limitText) · Fresh status."
+                        : "Provider not confirmed · State: \\(status) · Fresh: \\(fresh ? "Yes" : "No") · Limit: \\(limitText)."
                 } label: {
                     Label("Refresh Provider Status", systemImage: "arrow.clockwise")
                 }
