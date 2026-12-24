@@ -267,85 +267,80 @@ struct StrataSwitchboard: View {
     }
 
     private var portraitStatusIndicators: some View {
-        HStack(alignment: .top, spacing: 7) {
+        VStack(alignment: .trailing, spacing: 4) {
             TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                Text(clockLabel(timeline.date))
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .frame(minWidth: 76, minHeight: 34)
-                    .padding(.horizontal, 9)
-                    .background(Color.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
-                    .accessibilityIdentifier("switchboard.portraitClockPanel")
-            }
-            Spacer(minLength: 2)
-            VStack(alignment: .trailing, spacing: 4) {
-                HStack(spacing: 8) {
+                HStack(spacing: 5) {
+                    Text(clockLabel(timeline.date))
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .accessibilityIdentifier("switchboard.portraitClockPanel")
                     Image(systemName: networkStatus.wifiAvailable ? "wifi" : "wifi.slash")
-                    HStack(spacing: 3) {
+                    HStack(spacing: 2) {
                         Image(systemName: (statusBatteryState == .charging || statusBatteryState == .full) ? "battery.100percent.bolt" : statusBatteryLevel < 0 ? "battery.0percent" : statusBatteryLevel < 0.2 ? "battery.25percent" : statusBatteryLevel < 0.5 ? "battery.50percent" : statusBatteryLevel < 0.8 ? "battery.75percent" : "battery.100percent")
                             .foregroundStyle((statusBatteryState == .charging || statusBatteryState == .full) ? Color.green : Color.white)
-                        Text(statusBatteryLevel >= 0 ? "\(Int((statusBatteryLevel * 100).rounded()))%" : "--%")
-                            .font(.system(size: 9, weight: .semibold, design: .rounded)).monospacedDigit()
+                        Text(statusBatteryLevel >= 0 ? "\\(Int((statusBatteryLevel * 100).rounded()))%" : "--%")
+                            .font(.system(size: 8, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
                     }
                     Image(systemName: controller.connected ? "gamecontroller.fill" : "gamecontroller")
                         .foregroundStyle(controller.connected ? Color.green : Color.white.opacity(0.85))
                 }
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 9).padding(.vertical, 6)
-                .background(Color.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
-                Button {
-                    withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) { donorStatusExpanded.toggle() }
-                    refreshDonorProviderStatus()
-                } label: {
-                    HStack(spacing: 6) {
-                        Text("Donor Status").fontWeight(.semibold)
-                        Text(donorProviderConnected ? "CONNECTED" : "DISCONNECTED").fontWeight(.bold)
-                        Image(systemName: donorStatusExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 7, weight: .bold))
-                    }
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .foregroundStyle(donorProviderConnected ? Color.green : Color.red)
-                    .fixedSize(horizontal: true, vertical: false)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            }
+            Button {
+                withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) { donorStatusExpanded.toggle() }
+                refreshDonorProviderStatus()
+            } label: {
+                HStack(spacing: 4) {
+                    Text("Donor Status").fontWeight(.semibold)
+                    Text(donorProviderConnected ? "CONNECTED" : "DISCONNECTED").fontWeight(.bold)
+                    Image(systemName: donorStatusExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 6, weight: .bold))
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("switchboard.donorStatusToggle")
-                .padding(.horizontal, 9).padding(.vertical, 6)
-                .background(Color.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
-                .overlay(alignment: .topTrailing) {
-                    if donorStatusExpanded {
-                        VStack(alignment: .leading, spacing: 5) {
-                            ForEach(Array(donorDiagnosticRows.enumerated()), id: \.offset) { item in
-                                HStack(spacing: 8) {
-                                    Text(item.element.0).frame(width: 91, alignment: .leading).lineLimit(1)
-                                    Text(item.element.1).fontWeight(.bold).lineLimit(1).minimumScaleFactor(0.75)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .font(.system(size: 9, weight: .medium, design: .monospaced))
-                                .foregroundStyle(Color.black)
+                .font(.system(size: 8, weight: .semibold, design: .rounded))
+                .foregroundStyle(donorProviderConnected ? Color.green : Color.red)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("switchboard.donorStatusToggle")
+            .overlay(alignment: .topTrailing) {
+                if donorStatusExpanded {
+                    VStack(alignment: .leading, spacing: 5) {
+                        ForEach(Array(donorDiagnosticRows.enumerated()), id: \\.offset) { item in
+                            HStack(spacing: 8) {
+                                Text(item.element.0).frame(width: 91, alignment: .leading).lineLimit(1)
+                                Text(item.element.1).fontWeight(.bold).lineLimit(1).minimumScaleFactor(0.75)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
+                            .font(.system(size: 9, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Color.black)
                         }
-                        .padding(.horizontal, 11).padding(.vertical, 9)
-                        .frame(width: 224, alignment: .leading)
-                        .background(Color.white.opacity(0.97), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.black.opacity(0.14), lineWidth: 1))
-                        .shadow(color: .black.opacity(0.24), radius: 12, y: 6)
-                        .offset(y: 38)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                        .zIndex(40)
-                        .accessibilityIdentifier("switchboard.donorDiagnosticsPanel")
                     }
+                    .padding(.horizontal, 11).padding(.vertical, 9)
+                    .frame(width: 224, alignment: .leading)
+                    .background(Color.white.opacity(0.97), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.black.opacity(0.14), lineWidth: 1))
+                    .shadow(color: .black.opacity(0.24), radius: 12, y: 6)
+                    .offset(y: 35)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .zIndex(40)
+                    .accessibilityIdentifier("switchboard.donorDiagnosticsPanel")
                 }
             }
-            .onAppear { refreshDonorProviderStatus(); refreshStatusBattery() }
-            .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in refreshStatusBattery() }
-            .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in refreshStatusBattery() }
         }
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .frame(width: 150, alignment: .trailing)
+        .background(Color.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
         .accessibilityIdentifier("switchboard.portraitStatusPanels")
+        .onAppear { refreshDonorProviderStatus(); refreshStatusBattery() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in refreshStatusBattery() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in refreshStatusBattery() }
+        .onReceive(donorStatusTimer) { _ in refreshDonorProviderStatus() }
     }
 
     private var foreground: Color { darkMode ? .white : .black }
@@ -902,9 +897,12 @@ struct StrataSwitchboard: View {
 
     @ViewBuilder private func libraryHeader(portrait: Bool) -> some View {
         if portrait {
-            VStack(alignment: .leading, spacing: 7) {
-                portraitStatusIndicators
+            HStack(alignment: .center, spacing: 8) {
                 libraryBrand
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(1)
+                portraitStatusIndicators
+                    .layoutPriority(0)
             }
         } else {
             HStack(spacing: 11) {
