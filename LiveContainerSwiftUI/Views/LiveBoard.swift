@@ -5,6 +5,7 @@ struct LiveBoardRootView: View {
     @EnvironmentObject private var sharedModel: SharedModel
     @AppStorage("LiveBoardMode", store: LCUtils.appGroupUserDefault) private var mode = "switchboard"
     @AppStorage("StrataSwitchboardAMOLEDDark", store: LCUtils.appGroupUserDefault) private var switchboardDark = false
+    @AppStorage("ZNHomeScreenMode", store: LCUtils.appGroupUserDefault) private var homeScreenMode = "landscape"
     @State private var settingsPresented = false
     @State private var settingsInitialDestination: String? = nil
     @State private var destinationPresented = false
@@ -15,7 +16,7 @@ struct LiveBoardRootView: View {
             if mode != "switchboard" { mode = "switchboard" }
         }
         .preferredColorScheme(switchboardDark ? .dark : .light)
-        .background(LiveBoardOrientationLock(mask: .landscape, active: true))
+        .background(LiveBoardOrientationLock(mask: homeScreenMode == "portrait" ? .portrait : .landscape, active: true))
         .sheet(isPresented: $destinationPresented, onDismiss: { sharedModel.selectedTab = .apps; NotificationCenter.default.post(name: LiveBoardControllerInput.resumeNotification, object: nil) }) {
             VStack(spacing: 0) {
                 HStack { Spacer(); Button("Done") { destinationPresented = false }.padding() }
