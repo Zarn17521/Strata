@@ -203,82 +203,125 @@ struct StrataSettingsApp: View {
     }
 
     private var dashboard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                StrataSettingsIcon.image.resizable()
-                    .frame(width: 42, height: 42)
-                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Settings").font(.title2.weight(.bold))
-                    Text("ZN’s Library · " + StrataVersion.display)
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.primary.opacity(0.78))
-                }
-                Spacer()
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(Color.black)
-                    TextField("Search settings", text: $query)
-                        .autocapitalization(.none)
-                        .disableAutocorrection(true)
-                        .submitLabel(.search)
-                        .accessibilityIdentifier("settings.search")
-                        .frame(maxWidth: 250)
-                }
-                .padding(.horizontal, 12).padding(.vertical, 9)
-                .strataLiquidGlass(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                Button { close() } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.black)
-                        .frame(width: 34, height: 34)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityLabel("Done")
-                .accessibilityIdentifier("settings.done")
-            }
-            .padding(.horizontal, 22)
-            .padding(.top, 16)
+        GeometryReader { geometry in
+            let compact = geometry.size.width < 600
+            VStack(alignment: .leading, spacing: 12) {
+                settingsHeader(compact: compact)
 
-            HStack(spacing: 10) {
-                ForEach(sectionNames, id: \.self) { section in
-                    let active = selectedSection == section
-                    Button {
-                        selectedSection = section
-                        query = ""
-                        controllerFocus = "dashboard"
-                    } label: {
-                        Text(section)
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(active ? Color.white : Color(red: 0.06, green: 0.13, blue: 0.22))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(active ? Color(red: 0.08, green: 0.30, blue: 0.53).opacity(0.76) : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(active ? 0.72 : 0.48), lineWidth: 1))
-                            .shadow(color: .black.opacity(active ? 0.16 : 0.07), radius: 7, x: 0, y: 3)
+                if compact {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(sectionNames, id: \\.self) { section in
+                                settingsCategoryTab(section, compact: true)
+                            }
+                        }
+                        .padding(.horizontal, 16)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("settings.category." + section.lowercased())
+                } else {
+                    HStack(spacing: 10) {
+                        ForEach(sectionNames, id: \\.self) { section in
+                            settingsCategoryTab(section, compact: false)
+                        }
+                    }
+                    .padding(.horizontal, 22)
+                }
+
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        ForEach(matches.filter { query.isEmpty ? $0.section == selectedSection : true }) { entry in
+                            dashboardRow(entry)
+                        }
+                        if matches.filter({ query.isEmpty ? $0.section == selectedSection : true }).isEmpty {
+                            Text(query.isEmpty ? "No settings in this category." : "No settings match “\\(query)”.")
+                                .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.primary.opacity(0.78))
+                                .frame(maxWidth: .infinity).padding(28)
+                        }
+                    }
+                    .padding(.horizontal, compact ? 16 : 22)
+                    .padding(.top, 4)
+                    .padding(.bottom, 18)
                 }
             }
-            .padding(.horizontal, 22)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.bottom, 8)
+        }
+    }
 
-            ScrollView {
-                LazyVStack(spacing: 8) {
-                    ForEach(matches.filter { query.isEmpty ? $0.section == selectedSection : true }) { entry in
-                        dashboardRow(entry)
-                    }
-                    if matches.filter({ query.isEmpty ? $0.section == selectedSection : true }).isEmpty {
-                        Text(query.isEmpty ? "No settings in this category." : "No settings match “\\(query)”.")
-                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.primary.opacity(0.78))
-                            .frame(maxWidth: .infinity).padding(28)
-                    }
-                }
-                .padding(.horizontal, 22)
-                .padding(.top, 4)
-                .padding(.bottom, 18)
+    private func settingsHeader(compact: Bool) -> some View {
+        let identity = HStack(spacing: 12) {
+            StrataSettingsIcon.image.resizable()
+                .frame(width: 42, height: 42)
+                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Settings").font(.title2.weight(.bold))
+                Text("ZN’s Library · " + StrataVersion.display)
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.primary.opacity(0.78))
             }
         }
-        .padding(.bottom, 8)
+        let search = HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Color.black)
+            TextField("Search settings", text: $query)
+                .autocapitalization(.none)
+                .disableAutocorrection(true)
+                .submitLabel(.search)
+                .accessibilityIdentifier("settings.search")
+                .frame(maxWidth: compact ? .infinity : 250)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .strataLiquidGlass(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        let done = Button { close() } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.black)
+                .frame(width: 34, height: 34)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel("Done")
+        .accessibilityIdentifier("settings.done")
+
+        return Group {
+            if compact {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        identity
+                        Spacer(minLength: 4)
+                        done
+                    }
+                    search.frame(maxWidth: .infinity)
+                }
+            } else {
+                HStack(spacing: 12) {
+                    identity
+                    Spacer(minLength: 8)
+                    search.frame(maxWidth: 300)
+                    done
+                }
+            }
+        }
+        .padding(.horizontal, compact ? 16 : 22)
+        .padding(.top, compact ? 10 : 16)
+    }
+
+    private func settingsCategoryTab(_ section: String, compact: Bool) -> some View {
+        let active = selectedSection == section
+        return Button {
+            selectedSection = section
+            query = ""
+            controllerFocus = "dashboard"
+        } label: {
+            Text(section)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(active ? Color.white : Color(red: 0.06, green: 0.13, blue: 0.22))
+                .frame(maxWidth: compact ? nil : .infinity)
+                .frame(minWidth: compact ? 92 : 0)
+                .padding(.vertical, 10)
+                .background(active ? Color(red: 0.08, green: 0.30, blue: 0.53).opacity(0.76) : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(active ? 0.72 : 0.48), lineWidth: 1))
+                .shadow(color: .black.opacity(active ? 0.16 : 0.07), radius: 7, x: 0, y: 3)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings.category." + section.lowercased())
     }
 
     private var sectionNames: [String] { ["General", "Gaming", "System", "About"] }
