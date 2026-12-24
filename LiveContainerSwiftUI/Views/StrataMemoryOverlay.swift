@@ -375,10 +375,10 @@ struct StrataHUDSettingsView: View {
         }
         .onChange(of: enabled) { _ in
             LCUtils.appGroupUserDefault.synchronize()
+            let notificationName = "com.zarn17521.znlibrary.znhud.changed" as CFString
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.zarn17521.znlibrary.znhud.changed" as CFString),
-                nil, nil, true
+                notificationName, nil, nil, true
             )
         }
     }
