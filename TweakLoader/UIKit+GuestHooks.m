@@ -313,6 +313,7 @@ static void ZNGuestHUDPreferenceDidChange(CFNotificationCenterRef center,
                                           CFDictionaryRef userInfo) {
     (void)center; (void)observer; (void)name; (void)object; (void)userInfo;
     dispatch_async(dispatch_get_main_queue(), ^{
+        [NSUserDefaults.lcSharedDefaults synchronize];
         if (ZNGuestHUDEnabled()) {
             ZNGuestHUDStart();
         } else {
