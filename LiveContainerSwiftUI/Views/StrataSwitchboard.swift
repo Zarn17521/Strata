@@ -430,8 +430,8 @@ struct StrataSwitchboard: View {
     private func switchboardMainView(_ geo: GeometryProxy) -> AnyView {
             // Nintendo Switch-style horizontal game shelf. Swipe to navigate games.
             // Derive layout metrics from the actual available window size.
-            // The launcher remains landscape-locked, but these values also adapt
-            // to different iPhone display sizes and narrower multitasking windows.
+            // The selected orientation controls the host; derive layout from the
+            // actual window size so both phone orientations and multitasking widths adapt.
             let compactHeight = geo.size.height < 390
             let portrait = geo.size.height > geo.size.width
             let margin = min(20, max(10, geo.size.width * 0.022))
@@ -935,7 +935,26 @@ struct StrataSwitchboard: View {
             }
         } else {
             HStack(spacing: 11) {
-                libraryBrand
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(.white.opacity(0.14))
+                    Image("ZNLibraryLogo")
+                        .resizable()
+                        .scaledToFit()
+                        .padding(4)
+                }
+                .frame(width: 40, height: 40)
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.45), lineWidth: 1))
+                .accessibilityHidden(true)
+                .accessibilityIdentifier("switchboard.currentAppIcon")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("ZN’s Library")
+                        .font(.system(size: 25, weight: .bold, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.65).foregroundStyle(.white)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("switchboard.libraryWordmark")
+                    Text("Your Library, Your Game").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(1.4).foregroundStyle(.white.opacity(0.76))
+                }
                 Spacer(minLength: 0)
                 statusIndicators
             }
