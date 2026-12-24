@@ -438,7 +438,8 @@ struct StrataMemorySettings: View {
     private func runDonorDiagnostics(deep: Bool) -> String? {
         let fileManager = FileManager.default
         let expectedFiles = ["donor-provider-status.json", "donor-bootstrap-status.json",
-                             "donor-runtime-status.json", "ram-donor-test.json"]
+                             "donor-runtime-status.json", "ram-donor-test.json",
+                             "universal-allocator.json"]
         var collected: [String: Any] = [:]
         var fileStates: [String: String] = [:]
         var missing = expectedFiles
