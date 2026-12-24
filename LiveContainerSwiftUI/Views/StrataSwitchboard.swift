@@ -34,7 +34,6 @@ struct StrataSwitchboard: View {
     @State private var selectedKey = ""
     @State private var selectionHighlightVisible = true
     @State private var selectionHighlightToken = UUID()
-    @State private var gridPage = 0
     @AppStorage(StrataLauncherOrder.key, store: LCUtils.appGroupUserDefault) private var launcherOrder = "[]"
     @State private var category = "Game"
     @State private var editingLibrary = false
@@ -268,51 +267,25 @@ struct StrataSwitchboard: View {
     }
 
     private var portraitStatusIndicators: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                HStack(spacing: 10) {
-                    Image(systemName: networkStatus.wifiAvailable ? "wifi" : "wifi.slash")
-                        .font(.system(size: 13, weight: .semibold))
-                    ZStack {
-                        Image(systemName: "battery.100percent")
-                            .font(.system(size: 22, weight: .medium))
-                            .foregroundStyle((statusBatteryState == .charging || statusBatteryState == .full) ? Color.green : Color.white)
-                        Text(statusBatteryLevel >= 0 ? "\(Int((statusBatteryLevel * 100).rounded()))" : "--")
-                            .font(.system(size: 7, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(.white)
-                            .offset(x: -1)
-                    }
-                    .frame(width: 27, height: 16)
-                    Image(systemName: controller.connected ? "gamecontroller.fill" : "gamecontroller")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(controller.connected ? Color.green : Color.white.opacity(0.85))
-                    Spacer(minLength: 8)
-                    Text(clockLabel(timeline.date))
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                }
-                .foregroundStyle(.white)
+        Button {
+            withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) { donorStatusExpanded.toggle() }
+            refreshDonorProviderStatus()
+        } label: {
+            HStack(spacing: 6) {
+                Text("Donor Status").fontWeight(.semibold)
+                Text(donorProviderConnected ? "CONNECTED" : "DISCONNECTED").fontWeight(.bold)
+                Image(systemName: donorStatusExpanded ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 7, weight: .bold))
             }
-            Button {
-                withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) { donorStatusExpanded.toggle() }
-                refreshDonorProviderStatus()
-            } label: {
-                HStack(spacing: 6) {
-                    Text("Donor Status").fontWeight(.semibold)
-                    Text(donorProviderConnected ? "CONNECTED" : "DISCONNECTED").fontWeight(.bold)
-                    Image(systemName: donorStatusExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 7, weight: .bold))
-                }
-                .font(.system(size: 9, weight: .semibold, design: .rounded))
-                .foregroundStyle(donorProviderConnected ? Color.green : Color.red)
-                .fixedSize(horizontal: true, vertical: false)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("switchboard.donorStatusToggle")
+            .font(.system(size: 9, weight: .semibold, design: .rounded))
+            .foregroundStyle(donorProviderConnected ? Color.green : Color.red)
+            .fixedSize(horizontal: true, vertical: false)
+            .contentShape(Rectangle())
         }
-        .overlay(alignment: .topLeading) {
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("switchboard.donorStatusToggle")
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .overlay(alignment: .topTrailing) {
             if donorStatusExpanded {
                 VStack(alignment: .leading, spacing: 5) {
                     ForEach(Array(donorDiagnosticRows.enumerated()), id: \.offset) { item in
@@ -330,7 +303,7 @@ struct StrataSwitchboard: View {
                 .background(Color.white.opacity(0.97), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.black.opacity(0.14), lineWidth: 1))
                 .shadow(color: .black.opacity(0.24), radius: 12, y: 6)
-                .offset(y: 48)
+                .offset(y: 34)
                 .transition(.opacity.combined(with: .move(edge: .top)))
                 .zIndex(40)
                 .accessibilityIdentifier("switchboard.donorDiagnosticsPanel")
@@ -339,11 +312,10 @@ struct StrataSwitchboard: View {
         .padding(.horizontal, 9).padding(.vertical, 6)
         .background(Color.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
-        .onAppear { refreshStatusBattery(); refreshDonorProviderStatus() }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in refreshStatusBattery() }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in refreshStatusBattery() }
+        .onAppear { refreshDonorProviderStatus() }
         .onReceive(donorStatusTimer) { _ in refreshDonorProviderStatus() }
     }
+
 
     private var foreground: Color { darkMode ? .white : .black }
     private var background: Color { darkMode ? .black : .white }
@@ -416,7 +388,6 @@ struct StrataSwitchboard: View {
     private func addGame() {
         guard canAddGame, !busy else { return }
         selectedKey = addGameKey
-        gridPage = max(0, (filtered.count - 1) / 8)
         let defaults = LCUtils.appGroupUserDefault
         defaults.set(category, forKey: "StrataPendingInstallCategory")
         defaults.set(apps.map(liveBoardAppKey), forKey: "StrataPendingInstallBaseline")
@@ -513,8 +484,6 @@ struct StrataSwitchboard: View {
         .onChange(of: selectedKey) { key in
             scheduleSelectionHighlight(for: key)
             if sounds && phase == .active && visible && !busy { audio.play() }
-            if let index = filtered.firstIndex(where: { liveBoardAppKey($0) == key }) { gridPage = index / 8 }
-            else if key == addGameKey { gridPage = max(0, (filtered.count - 1) / 8) }
         }
         .onAppear {
             // The launcher now uses the permanent light appearance.
@@ -546,7 +515,6 @@ struct StrataSwitchboard: View {
         .onChange(of: lowMemory) { _ in trimPresentationCaches(pause: busy || !visible || phase != .active) }
         .onChange(of: filtered.map(liveBoardAppKey)) { keys in
             reconcileSelection(keys)
-            gridPage = min(gridPage, max(0, (keys.count + 7) / 8 - 1))
         }
         .onReceive(Timer.publish(every: 5, tolerance: 1, on: .main, in: .common).autoconnect()) { _ in
             // Poll only while the launcher is foregrounded; guest-game RAM is not controlled here.
@@ -665,29 +633,18 @@ struct StrataSwitchboard: View {
             : min(148, max(84, min(width * 0.24, tile)))
         if portrait {
             let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
-            VStack(spacing: 10) {
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVGrid(columns: columns, spacing: 18) {
-                        ForEach(items, id: \.self) { app in
-                            appTile(app, iconSide: iconSide)
-                        }
-                        if canAddGame {
-                            addGameTile(iconSide: iconSide)
-                        }
+            ScrollView(.vertical, showsIndicators: false) {
+                LazyVGrid(columns: columns, spacing: 18) {
+                    ForEach(items, id: \.self) { app in
+                        appTile(app, iconSide: iconSide)
                     }
-                    .padding(.horizontal, 4)
-                    .padding(.top, 12)
-                    .padding(.bottom, 18)
-                }
-                HStack(spacing: 6) {
-                    ForEach(0..<max(1, (items.count + 7) / 8), id: \.self) { page in
-                        Capsule().fill(gridPage == page ? Color.accentColor : foreground.opacity(0.30))
-                            .frame(width: gridPage == page ? 22 : 6, height: 6)
-                            .accessibilityLabel("Page \(page + 1)")
+                    if canAddGame {
+                        addGameTile(iconSide: iconSide)
                     }
                 }
-                .padding(.bottom, 4)
-                .accessibilityIdentifier("switchboard.portraitPageIndicators")
+                .padding(.horizontal, 4)
+                .padding(.top, 12)
+                .padding(.bottom, 18)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityIdentifier("switchboard.portraitGrid")
@@ -732,23 +689,6 @@ struct StrataSwitchboard: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
-            Button {
-                guard !busy else { return }
-                playHaptic(.light)
-                controller.stop()
-                appOptionsApp = LiveBoardAppearanceSelection(app: app)
-            } label: {
-                Label("Option", systemImage: "slider.horizontal.3")
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 13)
-                    .padding(.vertical, 9)
-                    .background(Color.white.opacity(0.12), in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.30), lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .disabled(busy)
-            .accessibilityIdentifier("switchboard.selectedAppOption")
             Button {
                 activate(app)
             } label: {
@@ -803,58 +743,46 @@ struct StrataSwitchboard: View {
 
         // App names are shown only in the Bottom App Info Panel.
         // Keep the artwork row label-free to avoid duplicate titles beneath icons.
-        return VStack(spacing: 8) {
-            // Use mutually exclusive tap/hold recognition so a long press
-            // opens options without also firing the launch action.
-            Button {} label: {
-                ZStack {
-                    tilePlaceholder
-                    LiveBoardCoverImage(store: artwork, key: key, app: app, darkMode: darkMode)
-                }
-                .frame(width: tile, height: tile)
-                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(highlightSelected ? Color.blue : .clear, lineWidth: highlightSelected ? 2 : 0)
-                )
-                .padding(5)
-                .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
-                .scaleEffect(highlightSelected ? 1.06 : 0.93)
-                .offset(y: highlightSelected ? -4 : 0)
-                .opacity(isSelected ? 1.0 : 0.80)
-                .animation((reduceMotion || lowMemory || thermalConstrained) ? nil : .spring(response: 0.38, dampingFraction: 0.86), value: isSelected)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(customization.name(app))
-            .accessibilityIdentifier("switchboard.tile." + key)
-            .onTapGesture {
-                guard !busy else { return }
-                playHaptic(.light)
-                selectTile(key)
-            }
-            .accessibilityHint("Tap to select this app. Long-press for options.")
-            .contextMenu {
-                appOptions(app, perform: { action in action() })
-            }
-
-            // Compact v0.1.1-style page HUD below the selected app artwork.
-            let pageIndex = (filtered.firstIndex(where: { liveBoardAppKey($0) == key }) ?? 0) + 1
-            let pageTotal = max(1, filtered.count + (canAddGame ? 1 : 0))
-            HStack(spacing: 5) {
-                Circle()
-                    .fill(isSelected ? Color.accentColor : foreground.opacity(0.35))
-                    .frame(width: 4, height: 4)
-                Text("PAGE \(String(format: "%02d", pageIndex)) / \(String(format: "%02d", pageTotal))")
-            }
-            .font(.system(size: 9, weight: .semibold, design: .rounded))
-            .monospacedDigit()
-            .foregroundStyle(foreground.opacity(isSelected ? 0.9 : 0.55))
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(buttonSurface.opacity(0.75), in: Capsule())
-            .accessibilityIdentifier("switchboard.pageHUD." + key)
+        return ZStack {
+            tilePlaceholder
+            LiveBoardCoverImage(store: artwork, key: key, app: app, darkMode: darkMode)
         }
-        .frame(width: tile + 10)
+        .frame(width: tile, height: tile)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(highlightSelected ? Color.blue : .clear, lineWidth: highlightSelected ? 2 : 0)
+        )
+        .padding(5)
+        .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
+        .scaleEffect(highlightSelected ? 1.06 : 0.93)
+        .offset(y: highlightSelected ? -4 : 0)
+        .opacity(isSelected ? 1.0 : 0.80)
+        .animation((reduceMotion || lowMemory || thermalConstrained) ? nil : .spring(response: 0.38, dampingFraction: 0.86), value: isSelected)
+        .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .accessibilityLabel(customization.name(app))
+        .accessibilityIdentifier("switchboard.tile." + key)
+        .accessibilityHint("Tap to select this app. Long-press to open Options.")
+        .gesture(
+            LongPressGesture(minimumDuration: 0.45)
+                .exclusively(before: TapGesture())
+                .onEnded { gesture in
+                    switch gesture {
+                    case .first(true):
+                        guard !busy else { return }
+                        playHaptic(.light)
+                        controller.stop()
+                        appOptionsApp = LiveBoardAppearanceSelection(app: app)
+                    case .second(_):
+                        guard !busy else { return }
+                        playHaptic(.light)
+                        selectTile(key)
+                    default:
+                        break
+                    }
+                }
+        )
+
     }
 
     @ViewBuilder private func appOptions(_ app: LCAppModel, perform: @escaping (@escaping () -> Void) -> Void) -> some View {
@@ -1036,7 +964,6 @@ struct StrataSwitchboard: View {
                     guard category != value else { return }
                     withAnimation(.easeInOut(duration: 0.18)) {
                         category = value
-                        gridPage = 0
                         reconcileSelection(filtered.map(liveBoardAppKey))
                     }
                 } label: {
