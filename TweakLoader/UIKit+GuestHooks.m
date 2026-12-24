@@ -219,6 +219,11 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
 
 static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
     if (!window || !window.rootViewController) return;
+    if (!ZNGuestHUDEnabled()) {
+        UILabel *existingLabel = objc_getAssociatedObject(window, &ZNGuestHUDLabelKey);
+        if (existingLabel) ZNGuestRefreshHUD(window, existingLabel);
+        return;
+    }
     UIView *root = window.rootViewController.viewIfLoaded;
     __block BOOL foundGameView = NO;
     __block void (^scan)(UIView *, NSUInteger);
@@ -283,17 +288,39 @@ static void ZNGuestTryInstallHUD(UIWindow *window, NSUInteger attempt) {
 }
 
 static void ZNGuestHUDStart(void) {
-    // Do not depend on a guessed NxNative bundle-ID prefix. Imported guest IDs
-    // can vary; only attach the HUD after the actual NxNative DmGameView exists.
-    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-    [center addObserverForName:UIWindowDidBecomeVisibleNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
-        if ([note.object isKindOfClass:UIWindow.class]) ZNGuestTryInstallHUD(note.object, 0);
-    }];
-    [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
-        for (UIWindow *window in UIApplication.sharedApplication.windows) ZNGuestTryInstallHUD(window, 0);
-    }];
+    // Register once. The host toggles this HUD through a Darwin notification,
+    // so disabled guest apps do not repeatedly scan their view hierarchies.
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        [center addObserverForName:UIWindowDidBecomeVisibleNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            if ([note.object isKindOfClass:UIWindow.class]) ZNGuestTryInstallHUD(note.object, 0);
+        }];
+        [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+            for (UIWindow *window in UIApplication.sharedApplication.windows) ZNGuestTryInstallHUD(window, 0);
+        }];
+    });
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (!ZNGuestHUDEnabled()) return;
         for (UIWindow *window in UIApplication.sharedApplication.windows) ZNGuestTryInstallHUD(window, 0);
+    });
+}
+
+static void ZNGuestHUDPreferenceDidChange(CFNotificationCenterRef center,
+                                          void *observer,
+                                          CFStringRef name,
+                                          const void *object,
+                                          CFDictionaryRef userInfo) {
+    (void)center; (void)observer; (void)name; (void)object; (void)userInfo;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (ZNGuestHUDEnabled()) {
+            ZNGuestHUDStart();
+        } else {
+            for (UIWindow *window in UIApplication.sharedApplication.windows) {
+                UILabel *label = objc_getAssociatedObject(window, &ZNGuestHUDLabelKey);
+                if (label) ZNGuestRefreshHUD(window, label);
+            }
+        }
     });
 }
 
@@ -305,8 +332,11 @@ BOOL launchURLProcessed = NO;
 __attribute__((constructor))
 static void UIKitGuestHooksInit() {
     if(!NSUserDefaults.lcGuestAppId) return;
-    // Register foreground/window hooks even when initially disabled so a later HUD toggle takes effect when the guest returns to the foreground.
-    ZNGuestHUDStart();
+    CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
+                                    ZNGuestHUDPreferenceDidChange,
+                                    CFSTR("com.zarn17521.znlibrary.znhud.changed"),
+                                    NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+    if (ZNGuestHUDEnabled()) ZNGuestHUDStart();
     swizzle(UIApplication.class, @selector(_applicationOpenURLAction:payload:origin:), @selector(hook__applicationOpenURLAction:payload:origin:));
     swizzle(UIApplication.class, @selector(_connectUISceneFromFBSScene:transitionContext:), @selector(hook__connectUISceneFromFBSScene:transitionContext:));
     swizzle(UIApplication.class, @selector(openURL:options:completionHandler:), @selector(hook_openURL:options:completionHandler:));
