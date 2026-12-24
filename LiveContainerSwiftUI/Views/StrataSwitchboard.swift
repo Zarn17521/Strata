@@ -898,7 +898,7 @@ struct StrataSwitchboard: View {
                 }
     }
 
-    private func libraryHeader(portrait: Bool) -> some View {
+    private var libraryBrand: some View {
         HStack(spacing: 11) {
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -920,8 +920,25 @@ struct StrataSwitchboard: View {
                     .accessibilityIdentifier("switchboard.libraryWordmark")
                 Text("Your Library, Your Game").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(1.4).foregroundStyle(.white.opacity(0.76))
             }
-            Spacer(minLength: 0)
-            if portrait { portraitStatusIndicators } else { statusIndicators }
+        }
+    }
+
+    @ViewBuilder private func libraryHeader(portrait: Bool) -> some View {
+        if portrait {
+            VStack(alignment: .leading, spacing: 7) {
+                portraitStatusIndicators
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack {
+                    libraryBrand
+                    Spacer(minLength: 0)
+                }
+            }
+        } else {
+            HStack(spacing: 11) {
+                libraryBrand
+                Spacer(minLength: 0)
+                statusIndicators
+            }
         }
     }
 
