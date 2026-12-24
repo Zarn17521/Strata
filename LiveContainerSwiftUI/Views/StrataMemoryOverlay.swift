@@ -92,7 +92,7 @@ struct StrataMemoryOverlayView: View {
     @AppStorage("StrataMemoryOverlayOffsetX", store: LCUtils.appGroupUserDefault) private var offsetX = 12.0
     @AppStorage("StrataMemoryOverlayOffsetY", store: LCUtils.appGroupUserDefault) private var offsetY = 54.0
     @AppStorage("ZN_RAM_DONOR_AUTO", store: LCUtils.appGroupUserDefault) private var donorAuto = true
-    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var donorLimitMiB = 2048
+    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var donorLimitMiB = 768
     @State private var dragOrigin = CGPoint.zero
     @State private var displayOffset = CGPoint(x: 12, y: 54)
     @State private var isDragging = false
