@@ -10,6 +10,7 @@ helper_entitlements = (ROOT / "LiveProcess/LiveProcess.entitlements").read_text(
 package_script = (ROOT / ".github/build_github.sh").read_text()
 entitlement_audit = (ROOT / ".github/scripts/audit_ios_entitlements.sh").read_text()
 settings = (ROOT / "LiveContainerSwiftUI/Views/StrataSettingsApp.swift").read_text()
+settings_view = (ROOT / "LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift").read_text()
 app_settings = (ROOT / "LiveContainerSwiftUI/Views/AppList/AppSettings/LCAppSettingsView.swift").read_text()
 guest = (ROOT / "LiveContainer/StrataGuestControls.m").read_text()
 artwork = (ROOT / "LiveContainerSwiftUI/Views/LiveBoardArtworkStore.swift").read_text()
@@ -102,7 +103,7 @@ checks = {
     "Game and App stay protected while custom categories can be added and renamed; All is absent": 'var categories = ["Game", "App"]' in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardModeLibrary.swift").read_text() and 'func renameCategory' in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardModeLibrary.swift").read_text() and 'ForEach(library.categories' in switchboard and 'Text("All")' not in switchboard and 'Button("All")' not in switchboard and 'case "game", "games", "port", "ports": assignments[key] = "Game"' in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardModeLibrary.swift").read_text() and 'case "app", "apps", "tool", "tools": assignments[key] = "App"' in (ROOT / "LiveContainerSwiftUI/Views/LiveBoardModeLibrary.swift").read_text(),
     "Switchboard app tap selects with spring and haptic feedback": '.onTapGesture { selectTile(key) }' in switchboard and 'withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.78))' in switchboard and 'playHaptic(.light)' in switchboard,
     "Launcher buttons use restrained iOS press feedback": 'private struct StrataPressButtonStyle: ButtonStyle' in switchboard and '.buttonStyle(StrataPressButtonStyle())' in switchboard and '.scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)' in switchboard,
-    "Settings screen enters with a reduced-motion-aware fade and lift": 'settingsHasAppeared ? 1 : 0' in settings and 'settingsHasAppeared ? 0 : 7' in settings and '.animation(.easeOut(duration: 0.26), value: settingsHasAppeared)' in settings,
+    "Settings screen enters with a reduced-motion-aware fade and lift": 'settingsHasAppeared ? 1 : 0' in settings_view and 'settingsHasAppeared ? 0 : 7' in settings_view and '.animation(.easeOut(duration: 0.26), value: settingsHasAppeared)' in settings_view,
     "Switchboard uses haptic feedback for app icon selection": "UIImpactFeedbackGenerator" in switchboard and "playHaptic(.light)" in switchboard,
     "Selected App Info removes the separate Option button and keeps white Play":
         'private func selectedAppInfoPanel(_ app: LCAppModel)' in switchboard and 'switchboard.selectedAppOption' not in switchboard and 'Label("Option", systemImage: "slider.horizontal.3")' not in switchboard and 'Label("Play", systemImage: "play.fill")' in switchboard and '.background(Color.white, in: Capsule())' in switchboard[switchboard.index('private func selectedAppInfoPanel(_ app: LCAppModel)'):switchboard.index('private func addGameTile(iconSide: CGFloat)')] and 'activate(app)' in switchboard[switchboard.index('private func selectedAppInfoPanel(_ app: LCAppModel)'):switchboard.index('private func addGameTile(iconSide: CGFloat)')],
