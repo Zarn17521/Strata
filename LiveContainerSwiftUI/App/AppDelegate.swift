@@ -5,11 +5,11 @@ import Intents
 @objc class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         if #available(iOS 16.0, *), MultitaskDockManager.shared.hasRunningGuestWindows {
-            // Permit device rotation while a Multitask guest is active. The
-            // Home Screen and Settings retain their own Landscape view locks.
+            // Multitask guests may follow device rotation. When no guest is
+            // active, the Library and Settings use the user's saved Home Screen Mode.
             return .allButUpsideDown
         }
-        return .landscape
+        return LiveBoardOrientation.libraryMask
     }
 
         
