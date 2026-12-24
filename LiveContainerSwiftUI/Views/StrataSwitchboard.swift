@@ -660,7 +660,9 @@ struct StrataSwitchboard: View {
     /// Portrait launcher uses a vertical scrolling grid; Landscape keeps its horizontal game shelf.
     @ViewBuilder private func libraryContent(items: [LCAppModel], tile: CGFloat, width: CGFloat, portrait: Bool) -> some View {
         let iconSide = portrait
-            ? min(148, max(112, (width - 30) / 2))
+            // Three flexible columns, 10pt inter-column spacing, 4pt grid insets,
+            // and 5pt tile padding on each side. Keep the artwork inside its cell.
+            ? min(112, max(76, (width - 58) / 3))
             : min(148, max(84, min(width * 0.24, tile)))
         if portrait {
             let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
