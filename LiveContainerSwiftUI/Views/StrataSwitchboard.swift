@@ -780,46 +780,55 @@ struct StrataSwitchboard: View {
         .accessibilityIdentifier("switchboard.tile." + key)
         .accessibilityHint("Tap to select this app. Long-press to open Options.")
         .contextMenu {
-            Button("Launch", systemImage: "play.fill") { activate(app) }
             if !(app.appInfo is StrataPhoneAppInfo) && !(app.appInfo is BuiltInSideStoreAppInfo) {
+                Button("App Settings", systemImage: "gearshape.fill") {
+                    controller.stop()
+                    appSettingsApp = LiveBoardAppearanceSelection(app: app)
+                }
                 if let launchWithJIT {
                     Button("Launch with JIT", systemImage: "bolt.fill") {
-                        controller.stop(); launchWithJIT(app)
+                        controller.stop()
+                        prepareForLaunch(app, using: launchWithJIT)
                     }
                 }
                 if let launchMultitask {
-                    Button("Multitask", systemImage: "rectangle.on.rectangle") {
-                        controller.stop(); launchMultitask(app)
+                    Button("Launch with Multitask", systemImage: "rectangle.on.rectangle") {
+                        controller.stop()
+                        prepareForLaunch(app, using: launchMultitask)
                     }
                 }
                 if let launchInGameMode {
                     Button("Request Game Mode", systemImage: "gamecontroller.fill") {
-                        controller.stop(); launchInGameMode(app)
+                        controller.stop()
+                        prepareForLaunch(app, using: launchInGameMode)
                     }
                 }
                 if let launchInGameModeWithJIT {
                     Button("Request Game Mode + JIT", systemImage: "bolt.circle.fill") {
-                        controller.stop(); launchInGameModeWithJIT(app)
+                        controller.stop()
+                        prepareForLaunch(app, using: launchInGameModeWithJIT)
                     }
                 }
                 if let launchWithMetalHUD {
                     Button("Launch with Metal HUD", systemImage: "gauge.with.dots.needle.67percent") {
-                        controller.stop(); launchWithMetalHUD(app)
+                        controller.stop()
+                        prepareForLaunch(app, using: launchWithMetalHUD)
                     }
                 }
-            }
-            Button("App settings", systemImage: "gearshape") {
-                controller.stop(); manage(app)
-            }
-            Button("Choose cover artwork", systemImage: "photo") {
-                coverKey = key; choosingCover = true; controller.stop()
-            }
-            StrataArrangeMenus(
-                app: app, visible: filtered, all: launcherApps,
-                categories: library.categories, current: library.assignments[key]
-            ) { value in update { $0.assignments[key] = value } }
-            Button("Hide", systemImage: "eye.slash") {
-                update { _ = $0.hidden.insert(key) }
+                Menu("Move App Icon", systemImage: "arrow.left.and.right") {
+                    Button("Move to First", systemImage: "arrow.left.to.line") {
+                        StrataLauncherOrder.move(app, by: Int.min, visible: filtered, all: launcherApps)
+                    }
+                    Button("Move Earlier", systemImage: "arrow.left") {
+                        StrataLauncherOrder.move(app, by: -1, visible: filtered, all: launcherApps)
+                    }
+                    Button("Move Later", systemImage: "arrow.right") {
+                        StrataLauncherOrder.move(app, by: 1, visible: filtered, all: launcherApps)
+                    }
+                    Button("Move to Last", systemImage: "arrow.right.to.line") {
+                        StrataLauncherOrder.move(app, by: Int.max, visible: filtered, all: launcherApps)
+                    }
+                }
             }
         }
     }
