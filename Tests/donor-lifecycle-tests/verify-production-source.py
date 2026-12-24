@@ -9,6 +9,13 @@ guest_memory_impl = Path("LiveProcess/StrataGuestMemory.m").read_text()
 assert '#import "../Shared/ZNDonorRegionLifecycle.h"' in host
 assert '#import "../Shared/ZNDonorRegionLifecycle.h"' in provider
 assert "newConnection.processIdentifier != expectedPID" in host
+# Scene creation must fail closed if PID or RunningBoard's process handle is unavailable.
+assert "if (self.pid <= 0)" in host
+assert "if (!processHandle || !manager)" in host
+assert "handleForPredicate:predicate" in host
+assert "error:&processHandleError" in host
+assert host.index("if (!processHandle || !manager)") < host.index("[manager registerProcessForAuditToken:processHandle.auditToken]")
+assert "refusing to create a scene or start RAM Donor" in host
 assert "self.znRAMDonorHost.expectedGuestPID = self.pid;" in host
 assert "self.znRAMDonorHost.expectedGuestPID = ownPID;" in host
 assert "ZNDonorRegionEventDisconnected" in host
