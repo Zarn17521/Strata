@@ -143,12 +143,19 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     NSDictionary *runtime = ZNGuestReadDiagnostics(@"donor-runtime-status.json");
     BOOL guestSessionFresh = ZNGuestRecordIsFresh(runtime, @"timestamp", 35);
     BOOL heapMapped = guestSessionFresh && [runtime[@"guestHeapBackingAttached"] boolValue];
+    BOOL mapAcknowledged = guestSessionFresh && [runtime[@"guestHeapBackingMapAcknowledged"] boolValue];
     BOOL regionMapped = guestSessionFresh && [runtime[@"regionMapped"] boolValue];
     NSNumber *mappedBytes = heapMapped
         ? (runtime[@"guestHeapBackingBytes"] ?: runtime[@"mappedBytes"])
-        : (regionMapped ? runtime[@"mappedBytes"] : nil);
-    NSString *gameMapped = mappedBytes.unsignedLongLongValue > 0
-        ? ZNGuestMetricBytes(mappedBytes) : @"Not mapped";
+        : (runtime[@"mappedBytes"] ?: runtime[@"guestHeapBackingClaimedBytes"]);
+    NSString *gameMapped = @"Not mapped";
+    if (heapMapped && mappedBytes.unsignedLongLongValue > 0) {
+        gameMapped = [@"Heap attached · " stringByAppendingString:ZNGuestMetricBytes(mappedBytes)];
+    } else if (mapAcknowledged && mappedBytes.unsignedLongLongValue > 0) {
+        gameMapped = [@"Map ACK only · " stringByAppendingString:ZNGuestMetricBytes(mappedBytes)];
+    } else if (regionMapped && mappedBytes.unsignedLongLongValue > 0) {
+        gameMapped = @"Region mapped · unverified";
+    }
 
     NSDictionary *guest = ZNGuestReadDiagnostics(@"guest-memory.json");
     BOOL guestFresh = ZNGuestRecordIsFresh(guest, @"sampledAt", 35);
