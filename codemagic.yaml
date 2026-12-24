@@ -127,7 +127,7 @@ workflows:
       - build/codemagic-xcodebuild.log
 
   zn-library-sidestore-ipa:
-    name: ZN's Library - SideStore IPA (Xcode 27.2)
+    name: ZN's Library + SideStore - Dual IPA ZIP (Xcode 27.2)
     max_build_duration: 120
     instance_type: mac_mini_m2
 
@@ -228,27 +228,43 @@ workflows:
           echo "=== Package standalone and SideStore IPAs ==="
           bash .github/build_github.sh
 
-          echo "=== Audit signed entitlements in archive and IPAs ==="
+          echo "=== Rename both IPA outputs to the requested filenames ==="
+          mv "$scheme.ipa" "Zn's Library.ipa"
+          mv "$scheme+SideStore.ipa" "SideStore+Zn's Library.ipa"
+          test -s "Zn's Library.ipa"
+          test -s "SideStore+Zn's Library.ipa"
+
+          echo "=== Audit signed entitlements in archive and both IPAs ==="
           bash .github/scripts/audit_signed_entitlements.sh \
             "$archive_path.xcarchive/Products/Applications/LiveContainer.app" \
-            "$scheme.ipa" \
-            "$scheme+SideStore.ipa"
+            "Zn's Library.ipa" \
+            "SideStore+Zn's Library.ipa"
           test -s "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
 
           echo "=== Create combined IPA ZIP artifact ==="
           command -v zip >/dev/null 2>&1 || { echo "ERROR: zip utility is unavailable"; exit 1; }
-          zip -j -9 "ZNs-Library-IPAs.zip" "$scheme.ipa" "$scheme+SideStore.ipa"
+          zip -j -9 "ZNs-Library-IPAs.zip" "SideStore+Zn's Library.ipa" "Zn's Library.ipa"
           unzip -t "ZNs-Library-IPAs.zip"
           test -s "ZNs-Library-IPAs.zip"
 
+          echo "=== Verify ZIP contains exactly the two requested IPAs ==="
+          python3 - <<'PY'
+          import zipfile
+          expected = {"SideStore+Zn's Library.ipa", "Zn's Library.ipa"}
+          with zipfile.ZipFile("ZNs-Library-IPAs.zip") as archive:
+              actual = set(archive.namelist())
+              assert actual == expected, f"ZIP contents mismatch: {actual!r}"
+          print("PASS: ZIP contains both requested IPA files and no extras.")
+          PY
+
           echo "=== Build outputs ==="
-          ls -lh "$scheme.ipa" "$scheme+SideStore.ipa" "ZNs-Library-IPAs.zip" "$archive_path.xcarchive.tar" \
+          ls -lh "SideStore+Zn's Library.ipa" "Zn's Library.ipa" "ZNs-Library-IPAs.zip" "$archive_path.xcarchive.tar" \
             "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
 
     artifacts:
       - ZNs-Library-IPAs.zip
-      - LiveContainer.ipa
-      - LiveContainer+SideStore.ipa
+      - "Zn's Library.ipa"
+      - "SideStore+Zn's Library.ipa"
       - archive.xcarchive.tar
       - zn-signed-entitlements-audit.txt
       - .codemagic-tmp/strata-xcodebuild.log
