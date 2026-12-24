@@ -278,7 +278,7 @@ struct StrataSwitchboard: View {
                     HStack(spacing: 2) {
                         Image(systemName: (statusBatteryState == .charging || statusBatteryState == .full) ? "battery.100percent.bolt" : statusBatteryLevel < 0 ? "battery.0percent" : statusBatteryLevel < 0.2 ? "battery.25percent" : statusBatteryLevel < 0.5 ? "battery.50percent" : statusBatteryLevel < 0.8 ? "battery.75percent" : "battery.100percent")
                             .foregroundStyle((statusBatteryState == .charging || statusBatteryState == .full) ? Color.green : Color.white)
-                        Text(statusBatteryLevel >= 0 ? "\\(Int((statusBatteryLevel * 100).rounded()))%" : "--%")
+                        Text(statusBatteryLevel >= 0 ? "\(Int((statusBatteryLevel * 100).rounded()))%" : "--%")
                             .font(.system(size: 8, weight: .semibold, design: .rounded))
                             .monospacedDigit()
                     }
@@ -310,7 +310,7 @@ struct StrataSwitchboard: View {
             .overlay(alignment: .topTrailing) {
                 if donorStatusExpanded {
                     VStack(alignment: .leading, spacing: 5) {
-                        ForEach(Array(donorDiagnosticRows.enumerated()), id: \\.offset) { item in
+                        ForEach(Array(donorDiagnosticRows.enumerated()), id: \.offset) { item in
                             HStack(spacing: 8) {
                                 Text(item.element.0).frame(width: 91, alignment: .leading).lineLimit(1)
                                 Text(item.element.1).fontWeight(.bold).lineLimit(1).minimumScaleFactor(0.75)
