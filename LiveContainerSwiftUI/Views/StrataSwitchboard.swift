@@ -1190,7 +1190,7 @@ struct StrataSwitchboard: View {
                 else if let app = selected { activate(app) }
             case .details:
                 audio.play(.confirm)
-                if let app = selected { appOptionsApp = LiveBoardAppearanceSelection(app: app) }
+                if let app = selected { controller.stop(); manage(app) }
             case .previousSection: changeCategory(-1)
             case .nextSection: changeCategory(1)
             case .back: audio.play(.back); openInterface()
