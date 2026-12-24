@@ -900,10 +900,9 @@ struct StrataSwitchboard: View {
 
     @ViewBuilder private func libraryHeader(portrait: Bool) -> some View {
         if portrait {
-            HStack(alignment: .top, spacing: 8) {
-                libraryBrand
-                Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 7) {
                 portraitStatusIndicators
+                libraryBrand
             }
         } else {
             HStack(spacing: 11) {
