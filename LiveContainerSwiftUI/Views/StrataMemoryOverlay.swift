@@ -85,7 +85,7 @@ struct StrataMemoryOverlayView: View {
     @State private var bridgeSnapshot: ZNMemorySnapshot?
     @State private var donorConnected = false
     @State private var providerLimitBytes: UInt64?
-    @State private var guestMappedBytes: UInt64?
+    @State private var guestMappedStatus: String?
     @State private var donorUsedBytes: UInt64?
     private let timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
 
@@ -108,7 +108,7 @@ struct StrataMemoryOverlayView: View {
                         .foregroundStyle(donorConnected ? Color.green : Color.red)
                 }
                 metric("Provider Limit", providerLimitBytes.map { mb($0) } ?? "Not reported")
-                metric("Game Mapped", guestMappedBytes.map { mb($0) } ?? "Not mapped")
+                metric("Game Mapped", guestMappedStatus ?? "Not mapped")
                 metric("Game RAM Used", primarySample?.footprint.map { mb($0) } ?? "Not reported")
                 metric("Donor Dirty", donorUsedBytes.map { mb($0) } ?? "Not reported")
                 metric("Available RAM", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
@@ -198,7 +198,7 @@ struct StrataMemoryOverlayView: View {
         guard let group = LCSharedUtils.appGroupID(), let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
             donorConnected = false
             providerLimitBytes = nil
-            guestMappedBytes = nil
+            guestMappedStatus = nil
             donorUsedBytes = nil
             return
         }
@@ -227,12 +227,22 @@ struct StrataMemoryOverlayView: View {
            let timestamp = (value["timestamp"] as? NSNumber)?.doubleValue,
            now >= timestamp && now - timestamp <= 35 {
             let heapAttached = (value["guestHeapBackingAttached"] as? Bool) == true
-            let regionAttached = (value["regionMapped"] as? Bool) == true
-            guestMappedBytes = heapAttached
-                ? ((value["guestHeapBackingBytes"] as? NSNumber)?.uint64Value ?? (value["mappedBytes"] as? NSNumber)?.uint64Value)
-                : (regionAttached ? (value["mappedBytes"] as? NSNumber)?.uint64Value : nil)
+            let mapAcknowledged = (value["guestHeapBackingMapAcknowledged"] as? Bool) == true
+            let regionMapped = (value["regionMapped"] as? Bool) == true
+            let bytes = heapAttached
+                ? ((value["guestHeapBackingBytes"] as? NSNumber)?.uint64Value ?? (value["mappedBytes"] as? NSNumber)?.uint64Value ?? 0)
+                : ((value["mappedBytes"] as? NSNumber)?.uint64Value ?? (value["guestHeapBackingClaimedBytes"] as? NSNumber)?.uint64Value ?? 0)
+            if heapAttached && bytes > 0 {
+                guestMappedStatus = "Heap attached · " + mb(bytes)
+            } else if mapAcknowledged && bytes > 0 {
+                guestMappedStatus = "Map ACK only · " + mb(bytes)
+            } else if regionMapped && bytes > 0 {
+                guestMappedStatus = "Region mapped · unverified"
+            } else {
+                guestMappedStatus = nil
+            }
         } else {
-            guestMappedBytes = nil
+            guestMappedStatus = nil
         }
 
         // This field is populated only by verified Guest-side dirty-page telemetry.
