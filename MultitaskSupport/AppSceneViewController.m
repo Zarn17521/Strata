@@ -926,10 +926,31 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 }
 
 - (void)setUpAppPresenter {
+    if (self.pid <= 0) {
+        NSError *identityError = [NSError errorWithDomain:@"StrataGuestIdentity"
+                                                     code:1
+                                                 userInfo:@{NSLocalizedDescriptionKey:
+                                                                @"Guest PID is unavailable; refusing to create a scene or start RAM Donor."}];
+        [self appTerminationCleanUp];
+        [self.delegate appSceneVC:self didInitializeWithError:identityError];
+        return;
+    }
     RBSProcessPredicate* predicate = [PrivClass(RBSProcessPredicate) predicateMatchingIdentifier:@(self.pid)];
     FBProcessManager *manager = [PrivClass(FBProcessManager) sharedInstance];
-    // At this point, the process is spawned and we're ready to create a scene to render in our app
-    RBSProcessHandle* processHandle = [PrivClass(RBSProcessHandle) handleForPredicate:predicate error:nil];
+    NSError *processHandleError = nil;
+    // Snapshot the process handle before using its identity or audit token.
+    // A missing handle must fail closed rather than dereference nil.
+    RBSProcessHandle* processHandle = [PrivClass(RBSProcessHandle) handleForPredicate:predicate
+                                                                                error:&processHandleError];
+    if (!processHandle || !manager) {
+        NSError *identityError = processHandleError ?: [NSError errorWithDomain:@"StrataGuestIdentity"
+                                                                            code:2
+                                                                        userInfo:@{NSLocalizedDescriptionKey:
+                                                                                       @"RunningBoard could not resolve the Guest process identity; refusing to create a scene or start RAM Donor."}];
+        [self appTerminationCleanUp];
+        [self.delegate appSceneVC:self didInitializeWithError:identityError];
+        return;
+    }
     [manager registerProcessForAuditToken:processHandle.auditToken];
     UIApplicationSceneSpecification *specification = [UIApplicationSceneSpecification specification];
     
