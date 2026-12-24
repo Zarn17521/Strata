@@ -296,7 +296,8 @@ BOOL launchURLProcessed = NO;
 __attribute__((constructor))
 static void UIKitGuestHooksInit() {
     if(!NSUserDefaults.lcGuestAppId) return;
-    if (ZNGuestHUDEnabled()) ZNGuestHUDStart();
+    // Register foreground/window hooks even when initially disabled so a later HUD toggle takes effect when the guest returns to the foreground.
+    ZNGuestHUDStart();
     swizzle(UIApplication.class, @selector(_applicationOpenURLAction:payload:origin:), @selector(hook__applicationOpenURLAction:payload:origin:));
     swizzle(UIApplication.class, @selector(_connectUISceneFromFBSScene:transitionContext:), @selector(hook__connectUISceneFromFBSScene:transitionContext:));
     swizzle(UIApplication.class, @selector(openURL:options:completionHandler:), @selector(hook_openURL:options:completionHandler:));
