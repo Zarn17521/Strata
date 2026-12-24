@@ -232,7 +232,7 @@ struct StrataSettingsApp: View {
                             dashboardRow(entry)
                         }
                         if matches.filter({ query.isEmpty ? $0.section == selectedSection : true }).isEmpty {
-                            Text(query.isEmpty ? "No settings in this category." : "No settings match “\\(query)”.")
+                            Text(query.isEmpty ? "No settings in this category." : "No settings match “\(query)”.")
                                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.primary.opacity(0.78))
                                 .frame(maxWidth: .infinity).padding(28)
                         }
