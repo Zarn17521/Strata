@@ -4,6 +4,9 @@ import UIKit
 @MainActor enum LiveBoardOrientation {
     static var mask: UIInterfaceOrientationMask = .landscape
     static var owner: UUID?
+    static var libraryMask: UIInterfaceOrientationMask {
+        LCUtils.appGroupUserDefault.string(forKey: "ZNHomeScreenMode") == "portrait" ? .portrait : .landscape
+    }
     // Global guest orientation selected in the Strata dock. Applied whenever
     // any LiveContainer app is handed the shared window, not only NxNative.
     static var guestMask: UIInterfaceOrientationMask = .landscape
@@ -24,7 +27,8 @@ import UIKit
         case "auto": guestMask = .allButUpsideDown
         case "portrait": guestMask = .portrait
         case "landscape": guestMask = .landscape
-        default: guestMask = .landscape
+        case "library": guestMask = libraryMask
+        default: guestMask = libraryMask
         }
         handoffGeneration &+= 1
         apply(guestMask, window: window)
@@ -38,11 +42,11 @@ import UIKit
     static func releaseForManagement(window: UIWindow?) {
         handoffGeneration &+= 1
         owner = nil
-        // LiveBoard management stays in the enforced Landscape orientation.
-        apply(.landscape, window: window)
+        // Return to the user's selected Library orientation after guest handoff.
+        apply(libraryMask, window: window)
     }
     static func apply(_ requestedMask: UIInterfaceOrientationMask, window: UIWindow?) {
-        // Home, Settings, and Multitask guests all use the Library Landscape lock.
+        // Home, Settings, and Multitask follow the persistent Library orientation policy.
         let next = requestedMask
         let changed = mask != next
         mask = next
