@@ -157,7 +157,7 @@ struct StrataMemoryOverlayView: View {
         HStack(spacing: 6) {
             Text(title)
             Spacer(minLength: 4)
-            Text(value).multilineTextAlignment(.trailing)
+            Text(value).lineLimit(1).minimumScaleFactor(0.65).multilineTextAlignment(.trailing)
         }
     }
 
