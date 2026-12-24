@@ -255,10 +255,10 @@ struct StrataMemorySettings: View {
                     let status = provider["status"] as? String ?? "UNKNOWN"
                     let ready = provider["providerListenerReady"] as? Bool == true
                     let limit = (provider["providerLimitBytes"] as? NSNumber)?.uint64Value ?? 0
-                    let limitText = limit > 0 ? "\\(limit / 1_048_576) MiB" : "not reported"
+                    let limitText = limit > 0 ? "\(limit / 1_048_576) MiB" : "not reported"
                     ramDonorStatus = fresh && status == "REGISTERED_WITH_LIBRARY" && ready
-                        ? "Provider CONNECTED · Limit: \\(limitText) · Fresh status."
-                        : "Provider not confirmed · State: \\(status) · Fresh: \\(fresh ? "Yes" : "No") · Limit: \\(limitText)."
+                        ? "Provider CONNECTED · Limit: \(limitText) · Fresh status."
+                        : "Provider not confirmed · State: \(status) · Fresh: \(fresh ? "Yes" : "No") · Limit: \(limitText)."
                 } label: {
                     Label("Refresh Provider Status", systemImage: "arrow.clockwise")
                 }
