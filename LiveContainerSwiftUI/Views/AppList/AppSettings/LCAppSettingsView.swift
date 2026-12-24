@@ -200,7 +200,7 @@ struct LCAppSettingsView: View {
                 }
                 Label("Guest heap integration", systemImage: "info.circle")
                     .foregroundStyle(.secondary)
-                Text("The shared-memory bridge and lifecycle tests pass, but BOTW/NxNative guest-heap backing and real donor-backed allocations are not yet verified.")
+                Text("Transport checks are separate from game-heap proof. A mapped-region acknowledgement or heap-attach log alone does not verify live allocator use or physical RAM residency.")
                     .font(.footnote).foregroundStyle(.secondary)
             } header: {
                 Text("ZN Universal RAM Donor")
