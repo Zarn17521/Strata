@@ -30,6 +30,7 @@ struct StrataSwitchboard: View {
     @ObservedObject private var customization = LiveBoardAppCustomization.shared
     @AppStorage("LiveBoardModeLibraries", store: LCUtils.appGroupUserDefault) private var savedLibrary = "{}"
     @AppStorage("ZNLibraryPresentation", store: LCUtils.appGroupUserDefault) private var presentation = "Switchboard"
+    @AppStorage("ZNHomeScreenMode", store: LCUtils.appGroupUserDefault) private var homeScreenMode = "landscape"
     @State private var selectedKey = ""
     @State private var selectionHighlightVisible = true
     @State private var selectionHighlightToken = UUID()
@@ -266,6 +267,84 @@ struct StrataSwitchboard: View {
         .onReceive(donorStatusTimer) { _ in refreshDonorProviderStatus() }
     }
 
+    private var portraitStatusIndicators: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                HStack(spacing: 10) {
+                    Image(systemName: networkStatus.wifiAvailable ? "wifi" : "wifi.slash")
+                        .font(.system(size: 13, weight: .semibold))
+                    ZStack {
+                        Image(systemName: "battery.100percent")
+                            .font(.system(size: 22, weight: .medium))
+                            .foregroundStyle((statusBatteryState == .charging || statusBatteryState == .full) ? Color.green : Color.white)
+                        Text(statusBatteryLevel >= 0 ? "\(Int((statusBatteryLevel * 100).rounded()))" : "--")
+                            .font(.system(size: 7, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                            .offset(x: -1)
+                    }
+                    .frame(width: 27, height: 16)
+                    Image(systemName: controller.connected ? "gamecontroller.fill" : "gamecontroller")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(controller.connected ? Color.green : Color.white.opacity(0.85))
+                    Spacer(minLength: 8)
+                    Text(clockLabel(timeline.date))
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                }
+                .foregroundStyle(.white)
+            }
+            Button {
+                withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) { donorStatusExpanded.toggle() }
+                refreshDonorProviderStatus()
+            } label: {
+                HStack(spacing: 6) {
+                    Text("Donor Status").fontWeight(.semibold)
+                    Text(donorProviderConnected ? "CONNECTED" : "DISCONNECTED").fontWeight(.bold)
+                    Image(systemName: donorStatusExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 7, weight: .bold))
+                }
+                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                .foregroundStyle(donorProviderConnected ? Color.green : Color.red)
+                .fixedSize(horizontal: true, vertical: false)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("switchboard.donorStatusToggle")
+        }
+        .overlay(alignment: .topLeading) {
+            if donorStatusExpanded {
+                VStack(alignment: .leading, spacing: 5) {
+                    ForEach(Array(donorDiagnosticRows.enumerated()), id: \.offset) { item in
+                        HStack(spacing: 8) {
+                            Text(item.element.0).frame(width: 91, alignment: .leading).lineLimit(1)
+                            Text(item.element.1).fontWeight(.bold).lineLimit(1).minimumScaleFactor(0.75)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Color.black)
+                    }
+                }
+                .padding(.horizontal, 11).padding(.vertical, 9)
+                .frame(width: 224, alignment: .leading)
+                .background(Color.white.opacity(0.97), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.black.opacity(0.14), lineWidth: 1))
+                .shadow(color: .black.opacity(0.24), radius: 12, y: 6)
+                .offset(y: 48)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+                .zIndex(40)
+                .accessibilityIdentifier("switchboard.donorDiagnosticsPanel")
+            }
+        }
+        .padding(.horizontal, 9).padding(.vertical, 6)
+        .background(Color.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
+        .onAppear { refreshStatusBattery(); refreshDonorProviderStatus() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in refreshStatusBattery() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in refreshStatusBattery() }
+        .onReceive(donorStatusTimer) { _ in refreshDonorProviderStatus() }
+    }
+
     private var foreground: Color { darkMode ? .white : .black }
     private var background: Color { darkMode ? .black : .white }
     private var buttonSurface: Color { darkMode ? Color(white: 0.13) : Color(white: 0.92) }
@@ -364,7 +443,7 @@ struct StrataSwitchboard: View {
                 // Pure black OLED pixels in dark mode, pure white in light mode.
                 wiiUWallpaper
                 VStack(alignment: .leading, spacing: 0) {
-                    libraryHeader.padding(.horizontal, margin).padding(.top, 6).zIndex(20)
+                    libraryHeader(portrait: portrait).padding(.horizontal, margin).padding(.top, 6).zIndex(20)
                     categoryStrip
                         .padding(.horizontal, margin)
                         .padding(.top, 8)
@@ -429,7 +508,7 @@ struct StrataSwitchboard: View {
         // The Switchboard is always Landscape-locked. The same Landscape policy
         // is applied to guest scenes launched in Multitask mode.
         .background(
-            LiveBoardOrientationLock(mask: .landscape, active: orientationActive)
+            LiveBoardOrientationLock(mask: homeScreenMode == "portrait" ? .portrait : .landscape, active: orientationActive)
         )
         .onChange(of: selectedKey) { key in
             scheduleSelectionHighlight(for: key)
@@ -818,7 +897,7 @@ struct StrataSwitchboard: View {
                 }
     }
 
-    private var libraryHeader: some View {
+    private func libraryHeader(portrait: Bool) -> some View {
         HStack(spacing: 11) {
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -841,7 +920,7 @@ struct StrataSwitchboard: View {
                 Text("Your Library, Your Game").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(1.4).foregroundStyle(.white.opacity(0.76))
             }
             Spacer(minLength: 0)
-            statusIndicators
+            if portrait { portraitStatusIndicators } else { statusIndicators }
         }
     }
 
@@ -1051,7 +1130,7 @@ struct StrataSwitchboard: View {
         guard !busy, visible, phase == .active else { return }
         // The launcher has no per-game or universal rotation controls.
         // Release the host's forced landscape mask so each guest follows its own policy.
-        LiveBoardOrientation.setGuestOrientation(mode: "auto", window: nil)
+        LiveBoardOrientation.setGuestOrientation(mode: "library", window: nil)
         if app.bundleIdentifier.localizedCaseInsensitiveContains("nxnative") {
             unsetenv("DM_ROTATION")
         }
