@@ -74,6 +74,7 @@ struct LCSettingsView: View {
     @EnvironmentObject private var sharedModel : SharedModel
     
     @State private var isViewAppeared = false
+    @State private var settingsHasAppeared = false
     
     let storeName = LCUtils.getStoreName()
     
@@ -452,8 +453,12 @@ struct LCSettingsView: View {
                 }
             )
         }
+        .opacity(settingsHasAppeared ? 1 : 0)
+        .offset(y: settingsHasAppeared ? 0 : 7)
+        .animation(.easeOut(duration: 0.26), value: settingsHasAppeared)
         .navigationViewStyle(StackNavigationViewStyle())
         .onAppear() {
+            if !settingsHasAppeared { settingsHasAppeared = true }
             if !isViewAppeared {
                 guard sharedModel.selectedTab == .settings, let link = sharedModel.deepLink else { return }
                 sharedModel.deepLink = nil

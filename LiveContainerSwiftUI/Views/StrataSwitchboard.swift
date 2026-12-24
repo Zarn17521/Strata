@@ -178,8 +178,11 @@ struct StrataSwitchboard: View {
     }
 
     private func selectTile(_ key: String) {
-        selectionHighlightVisible = true
-        selectedKey = key
+        withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.78)) {
+            selectionHighlightVisible = true
+            selectedKey = key
+        }
+        playHaptic(.light)
         scheduleSelectionHighlight(for: key)
     }
 
@@ -716,7 +719,7 @@ struct StrataSwitchboard: View {
                     .background(Color.white, in: Capsule())
                     .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(StrataPressButtonStyle())
             .disabled(busy)
             .accessibilityIdentifier("switchboard.selectedAppPlay")
         }
@@ -781,6 +784,7 @@ struct StrataSwitchboard: View {
         .accessibilityLabel(customization.name(app))
         .accessibilityIdentifier("switchboard.tile." + key)
         .accessibilityHint("Tap to select this app. Long-press to open Options.")
+        .onTapGesture { selectTile(key) }
         .contextMenu {
             if !(app.appInfo is StrataPhoneAppInfo) && !(app.appInfo is BuiltInSideStoreAppInfo) {
                 Button("App Settings", systemImage: "gearshape.fill") {
@@ -1026,7 +1030,7 @@ struct StrataSwitchboard: View {
                     .background { if isSelected { Capsule().fill(Color.white).shadow(color: .black.opacity(0.10), radius: 5, y: 2) } }
                     .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(StrataPressButtonStyle())
                 .accessibilityIdentifier("switchboard.category.\(value.lowercased())")
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
@@ -1400,4 +1404,16 @@ final class LiveBoardNetworkStatus: ObservableObject {
         monitor.start(queue: queue)
     }
     deinit { monitor.cancel() }
+}
+
+/// A restrained iOS-like press response shared by launcher controls.
+private struct StrataPressButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
+            .opacity(configuration.isPressed ? 0.84 : 1)
+            .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.68), value: configuration.isPressed)
+    }
 }
