@@ -211,7 +211,7 @@ struct StrataSettingsApp: View {
                 if compact {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 10) {
-                            ForEach(sectionNames, id: \\.self) { section in
+                            ForEach(sectionNames, id: \.self) { section in
                                 settingsCategoryTab(section, compact: true)
                             }
                         }
@@ -219,7 +219,7 @@ struct StrataSettingsApp: View {
                     }
                 } else {
                     HStack(spacing: 10) {
-                        ForEach(sectionNames, id: \\.self) { section in
+                        ForEach(sectionNames, id: \.self) { section in
                             settingsCategoryTab(section, compact: false)
                         }
                     }
