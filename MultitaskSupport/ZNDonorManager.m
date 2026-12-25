@@ -120,10 +120,15 @@ static const uint64_t ZNManagerMaximumCapacityMiB = 1024ull;
 - (void)cleanupLocalRegionRecord:(NSDictionary *)record {
     void *mapping = [record[@"mapping"] pointerValue];
     size_t size = [record[@"size"] unsignedLongLongValue];
-    int fd = [record[@"fd"] intValue];
+    NSNumber *fdNumber = record[@"fd"];
     NSString *path = record[@"path"];
     if (mapping && mapping != MAP_FAILED && size) munmap(mapping, size);
-    if (fd >= 0) close(fd);
+    // Recovered metadata deliberately has no fd or mapping. Never interpret a
+    // missing fd as descriptor 0 (stdin) during post-restart cleanup.
+    if (fdNumber) {
+        int fd = fdNumber.intValue;
+        if (fd >= 0) close(fd);
+    }
     if (path.length) unlink(path.fileSystemRepresentation);
 }
 
@@ -281,7 +286,7 @@ static const uint64_t ZNManagerMaximumCapacityMiB = 1024ull;
                          sceneOwnerID:(NSString *)sceneOwnerID
                     connectionOwnerID:(NSString *)connectionOwnerID {
     if (!guestUnmapConfirmed) return NO;
-    __block NSDictionary *record = nil;
+    __block BOOL released = NO;
     dispatch_sync(self.stateQueue, ^{
         NSMutableDictionary *candidate = [self.regions[regionID] mutableCopy];
         if (![candidate[@"sessionToken"] isEqualToString:sessionToken] ||
@@ -292,15 +297,19 @@ static const uint64_t ZNManagerMaximumCapacityMiB = 1024ull;
             ZNDonorRegionEventGuestUnmapAcknowledged, 0);
         if (!ZNDonorRegionMayRelease(next)) return;
         candidate[@"lifecycleState"] = @(next);
-        record = [candidate copy];
+        self.regions[regionID] = candidate;
+        // Persist SafeToRelease before touching the backing object. If the app
+        // exits during cleanup, restart recovery still knows this region existed.
+        [self persistRegionsLocked];
+        [self cleanupLocalRegionRecord:candidate];
+        candidate[@"lifecycleState"] = @(ZNDonorRegionLifecycleApply(
+            next, ZNDonorRegionEventReleaseCompleted, 0));
         [self.regions removeObjectForKey:regionID];
         [self persistRegionsLocked];
+        released = YES;
     });
-    if (!record) return NO;
-    [self cleanupLocalRegionRecord:record];
-    return YES;
+    return released;
 }
-
 - (BOOL)closeLocalSession:(NSString *)sessionToken
              sceneOwnerID:(NSString *)sceneOwnerID
         connectionOwnerID:(NSString *)connectionOwnerID {
