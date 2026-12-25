@@ -520,8 +520,17 @@ static const uint64_t ZNManagerMaximumCapacityMiB = 1024ull;
         [self.providerConnections removeObjectForKey:key];
         for (NSString *token in [self.localSessions.allKeys copy]) {
             NSDictionary *session = self.localSessions[token];
-            if ([session[@"sceneOwnerID"] isEqualToString:sceneOwnerID] &&
-                [session[@"connectionOwnerID"] isEqualToString:connectionOwnerID]) {
+            if (![session[@"sceneOwnerID"] isEqualToString:sceneOwnerID] ||
+                ![session[@"connectionOwnerID"] isEqualToString:connectionOwnerID]) continue;
+            BOOL hasOwnedRegion = NO;
+            for (NSDictionary *region in self.regions.allValues) {
+                if ([region[@"sessionToken"] isEqualToString:token]) { hasOwnedRegion = YES; break; }
+            }
+            if (hasOwnedRegion) {
+                NSMutableDictionary *orphanSession = [session mutableCopy];
+                orphanSession[@"disconnected"] = @YES;
+                self.localSessions[token] = orphanSession;
+            } else {
                 [self.localSessions removeObjectForKey:token];
             }
         }
@@ -559,7 +568,17 @@ static const uint64_t ZNManagerMaximumCapacityMiB = 1024ull;
         }
         [self.scenes removeObjectForKey:sceneOwnerID];
         for (NSString *token in [self.localSessions.allKeys copy]) {
-            if ([self.localSessions[token][@"sceneOwnerID"] isEqualToString:sceneOwnerID]) {
+            NSDictionary *session = self.localSessions[token];
+            if (![session[@"sceneOwnerID"] isEqualToString:sceneOwnerID]) continue;
+            BOOL hasOwnedRegion = NO;
+            for (NSDictionary *region in self.regions.allValues) {
+                if ([region[@"sessionToken"] isEqualToString:token]) { hasOwnedRegion = YES; break; }
+            }
+            if (hasOwnedRegion) {
+                NSMutableDictionary *orphanSession = [session mutableCopy];
+                orphanSession[@"sceneInterrupted"] = @YES;
+                self.localSessions[token] = orphanSession;
+            } else {
                 [self.localSessions removeObjectForKey:token];
             }
         }
