@@ -10,7 +10,6 @@
 #import "StrataGuestMemory.h"
 #import "StrataRAMDonorTest.h"
 #import "ZNDonorBootstrap.h"
-#import "ZNDonorProvider.h"
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../LiveContainer/StrataRuntimePath.h"
 #import <UIKit/UIKit.h>
@@ -285,9 +284,8 @@ int LiveProcessMain(int argc, char *argv[]) {
     // Ensure app info is delivered
     NSDictionary *appInfo = LiveProcessHandler.retrievedAppInfo;
     NSCAssert(appInfo, @"Failed to retrieve app info");
-    // SideStore owns the upstream Provider endpoint; the Library host receives
-    // it over the separate nonce-validated rendezvous channel.
-    ZNStartDonorProviderFromAppInfo(appInfo);
+    // RAM Donor Provider authority now lives in the Zn's Library process.
+    // LiveProcess remains the Guest runtime and does not start a SideStore Provider.
     ZNStartLiveProcessMemoryHeartbeat();
     ZNWriteAppGroupEntitlementDiagnostic();
     // The opt-in test must run before the guest extension is entered. The old
