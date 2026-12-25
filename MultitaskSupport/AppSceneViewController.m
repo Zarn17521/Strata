@@ -38,6 +38,12 @@ static NSString *ZNHostBridgeConnectionKey(NSXPCConnection *connection) {
         return identity;
     }
 }
+static NSString *ZNDonorCurrentProcessGenerationID(void) {
+    static NSString *generationID;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{ generationID = NSUUID.UUID.UUIDString.lowercaseString; });
+    return generationID;
+}
 static const uint64_t ZNDonorMiB = 1024ull * 1024ull;
 static const uint64_t ZNSharedStageMaximumBytes = 64ull * ZNDonorMiB;
 
@@ -197,7 +203,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     if (self) {
         _sharedStages = [NSMutableDictionary dictionary];
         _sceneOwnerID = NSUUID.UUID.UUIDString.lowercaseString;
-        _processGenerationID = NSUUID.UUID.UUIDString.lowercaseString;
+        _processGenerationID = ZNDonorCurrentProcessGenerationID();
         [[ZNDonorManager sharedManager] configureWithAppGroupID:[LCSharedUtils appGroupID]];
     }
     return self;
@@ -526,7 +532,6 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 }
 - (void)cleanupAllSharedStages {
     NSArray<NSDictionary *> *records = nil;
-    NSArray<NSXPCConnection *> *providers = nil;
     @synchronized (self) {
         records = self.sharedStages.allValues;
         [self.sharedStages removeAllObjects];
