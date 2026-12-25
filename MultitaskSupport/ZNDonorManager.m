@@ -239,6 +239,7 @@
                            sceneOwnerID:(NSString *)sceneOwnerID {
     if (!connectionOwnerID.length || !sceneOwnerID.length) return 0;
     __block NSUInteger changed = 0;
+    __block NSXPCConnection *connection = nil;
     dispatch_sync(self.stateQueue, ^{
         for (NSString *regionID in [self.regions.allKeys copy]) {
             NSMutableDictionary *record = [self.regions[regionID] mutableCopy];
@@ -251,9 +252,11 @@
             changed++;
         }
         NSString *key = [self connectionKeyForScene:sceneOwnerID connection:connectionOwnerID];
+        connection = self.providerConnections[key];
         [self.providerConnections removeObjectForKey:key];
         [self persistRegionsLocked];
     });
+    [connection invalidate];
     return changed;
 }
 
