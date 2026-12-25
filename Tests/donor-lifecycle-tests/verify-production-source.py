@@ -78,5 +78,7 @@ assert "ZNDonorRegionMayRelease(state)" in manager_impl
 assert "region-ownership.json" in manager_impl
 assert "completeReleaseForRegionID:" in manager_header
 assert "markConnectionDisconnected:" in manager_header
+assert "markProviderConnectionInvalidatedForSceneOwnerID:" in manager_header
+assert "markProviderConnectionInvalidatedForSceneOwnerID:sceneOwnerID" in host
 
 print("PASS: Donor lifecycle and guest heap telemetry production-source invariants")
