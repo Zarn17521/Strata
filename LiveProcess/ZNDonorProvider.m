@@ -164,7 +164,31 @@ static uint64_t ZNProviderEffectiveCapacity(NSString *groupID) {
     if (!minimumBytes || preferredBytes < minimumBytes || minimumBytes > limit ||
         alignment < page || alignment > ZNProviderMiB ||
         (alignment & (alignment - 1)) != 0 || !purpose.length || purpose.length > 96) {
-        reply(NO, nil, nil, 0, @"Provider Auto capacity is unavailable or the region request is invalid.");
+        NSString *reason = @"Provider region request is invalid.";
+        if (minimumBytes > limit) {
+            NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:self.groupID];
+            id autoValue = [shared objectForKey:@"ZN_RAM_DONOR_AUTO"];
+            BOOL autoEnabled = autoValue ? [autoValue boolValue] : YES;
+            uint64_t configuredPhysicalCeiling = ZNProviderConfiguredCapacity(shared);
+            uint64_t processAvailable = os_proc_available_memory();
+            uint64_t autoBudget = processAvailable > ZNProviderSystemReserve
+                ? ((processAvailable - ZNProviderSystemReserve) / 2ull / ZNProviderMiB) * ZNProviderMiB
+                : 0;
+            reason = [NSString stringWithFormat:
+                @"Requested minimum %llu bytes exceeds effective Provider capacity %llu bytes (configured/physical ceiling=%llu, Auto=%@, process-available=%llu, reserve=%llu, Auto budget=%llu).",
+                minimumBytes, limit, configuredPhysicalCeiling,
+                autoEnabled ? @"ON" : @"OFF", processAvailable,
+                ZNProviderSystemReserve, autoBudget];
+            NSLog(@"[ZN Donor Provider] Capacity request blocked: minimum=%llu preferred=%llu effective=%llu configuredPhysicalCeiling=%llu auto=%@ processAvailable=%llu reserve=%llu autoBudget=%llu.",
+                  minimumBytes, preferredBytes, limit, configuredPhysicalCeiling,
+                  autoEnabled ? @"ON" : @"OFF", processAvailable,
+                  ZNProviderSystemReserve, autoBudget);
+        } else {
+            reason = [NSString stringWithFormat:
+                @"Provider region request is invalid (minimum=%llu preferred=%llu alignment=%llu purposeLength=%lu).",
+                minimumBytes, preferredBytes, alignment, (unsigned long)purpose.length];
+        }
+        reply(NO, nil, nil, 0, reason);
         return;
     }
     // A caller using UINT64_MAX asks for as much capacity as is currently
