@@ -12,6 +12,8 @@ Status: partial implementation committed; static source assertions updated; buil
 - Moved Provider XPC connection ownership out of the scene Host and into the Manager, keyed by scene owner plus authenticated Guest connection owner.
 - Moved Host-side region metadata and lifecycle state into the Manager.
 - Added per-connection invalidation handling and per-scene interruption handling. Scene A cleanup targets only Scene A records and Provider connections.
+- Provider XPC interruption now quarantines only that Guest connection's regions while preserving the scene's ability to establish a replacement connection.
+- The asynchronous map-acknowledgement callback captures the authenticated Guest connection key before leaving the NSXPC callback context.
 - Added App Group metadata persistence at `Library/StrataDonor/Manager/region-ownership.json`.
 - On Manager restart, recovered records are changed to `Unknown` using the existing fail-closed lifecycle contract. Metadata is preserved; uncertain backing files are not automatically deleted.
 - Changed `ZNRAMDonorHost` into a scene-scoped Guest Bridge frontend for the Manager-owned connection and region records.
@@ -30,7 +32,7 @@ Status: partial implementation committed; static source assertions updated; buil
 ## Verification status
 
 - Source changes: committed.
-- Static verifier: updated, but not executed in this environment.
+- Static verifier: updated, but not executed in this environment. A separate source-level sanity pass checked Manager integration, owner scoping, restart quarantine, and Codemagic verifier wiring; those checks passed.
 - Codemagic build/test: not run.
 - iPhone on-device tests: not run.
 - Guest heap attachment, allocator activity, physical residency and Jetsam stability: NOT VERIFIED.
