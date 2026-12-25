@@ -895,7 +895,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             disconnects == 0 && unexpectedInterruptions == 0 && reconnectPassed &&
             stagesPassed && lifecycleChecksPassed && (sameProcessProof || crossProcessVerified);
         NSDictionary *report = @{
-            @"schemaVersion":@4,
+            @"schemaVersion":@5,
             @"testName":@"ZN Shared Memory Read Write Proof",
             @"startedAt":@(startedAt.timeIntervalSince1970),
             @"finishedAt":@(NSDate.date.timeIntervalSince1970),
@@ -905,6 +905,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             @"crossProcessVerified":@(crossProcessVerified),
             @"xpc":xpc, @"stages":stages,
             @"virtualMappingCapacityTest":@{@"description":@"Sparse virtual mapping probe only; not extra physical RAM and not production Donor capacity.", @"requestedStagesMB":@[@128, @256, @384, @512, @768, @1024], @"allStagesPassed":@(virtualMappingTestsPassed), @"stages":virtualMappingStages},
+            @"fullCapacity1024MiB":fullCapacity1024,
             @"lifecycle":@{@"repeatedCyclesAttempted":@5, @"repeatedCyclesPassed":@(repeatedCyclesPassed), @"managerCapacity":managerCapacity,
                            @"repeatedCycles":repeatedCycles, @"disconnectCleanup":disconnectCleanup,
                            @"connectionIsolation":connectionIsolation, @"bridgeSession":bridgeSession,
