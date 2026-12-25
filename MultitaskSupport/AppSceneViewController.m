@@ -412,6 +412,10 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                                   regionID:(NSString *)regionID
                            guestMappedBytes:(uint64_t)guestMappedBytes
                                       reply:(void (^)(BOOL, NSString *))reply {
+    // Capture the authenticated caller identity before the asynchronous Provider RPC.
+    // NSXPCConnection.currentConnection is not guaranteed on the reply queue.
+    NSString *owner = [self currentConnectionKey];
+    if (!owner.length) { reply(NO, @"Guest connection identity is unavailable."); return; }
     NSXPCConnection *connection = [self providerConnectionForCurrentGuest];
     if (!connection) { reply(NO, @"SideStore Provider session is not connected."); return; }
     id<ZNDonorProviderV1> provider = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
@@ -422,12 +426,12 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                                              reply:^(BOOL accepted, NSString *errorMessage) {
         NSDictionary *record = [[ZNDonorManager sharedManager]
             regionRecordForID:regionID sceneOwnerID:self.sceneOwnerID
-            connectionOwnerID:[self currentConnectionKey]];
+            connectionOwnerID:owner];
         BOOL recordMatchesSession = [record[@"sessionToken"] isEqualToString:sessionToken];
         if (accepted && recordMatchesSession) {
             [[ZNDonorManager sharedManager] applyLifecycleEvent:ZNDonorRegionEventMapAcknowledged
                 regionID:regionID sceneOwnerID:self.sceneOwnerID
-                connectionOwnerID:[self currentConnectionKey] exactProcessExitProof:NO];
+                connectionOwnerID:owner exactProcessExitProof:NO];
             // NxNative requests its current Auto capacity on the first guest
             // SetHeapSize. The Provider may return less if pressure changes between
             // session open and region allocation; verify the acknowledged size
