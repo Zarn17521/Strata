@@ -303,10 +303,9 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         BOOL providerWasActive = [manager providerConnectionForSceneOwnerID:sceneOwnerID
                                                           connectionOwnerID:owner] == invalidatedConnection;
         if (providerWasActive) {
-            [manager removeProviderConnectionForSceneOwnerID:sceneOwnerID
-                                          connectionOwnerID:owner
-                                                invalidate:NO];
-            if (weakSelf) ZNWriteDonorRuntimeStatus(weakSelf.expectedGuestBundleID, @"PROVIDER_DISCONNECTED", YES, NO, NO, 0, @"SideStore Provider XPC connection ended.");
+            [manager markProviderConnectionInvalidatedForSceneOwnerID:sceneOwnerID
+                                                   connectionOwnerID:owner];
+            if (weakSelf) ZNWriteDonorRuntimeStatus(weakSelf.expectedGuestBundleID, @"PROVIDER_DISCONNECTED", YES, NO, NO, 0, @"SideStore Provider XPC connection ended; owned regions are quarantined.");
         }
     };
     // Reserve this exact scene + authenticated Guest connection before issuing
