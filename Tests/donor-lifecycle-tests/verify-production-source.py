@@ -84,6 +84,9 @@ for call in ("openLocalSessionForGuestBundleID:", "allocateLocalRegionForSession
              "closeLocalSession:"):
     assert call in host
 assert "ZNGetDonorProviderEndpoint()" not in host
+live_process_main = Path("LiveProcess/main.m").read_text()
+assert "ZNStartDonorProviderFromAppInfo(appInfo)" not in live_process_main
+assert '#import "ZNDonorProvider.h"' not in live_process_main
 assert "SideStore RAM Donor Provider is unavailable" not in host
 # Library-local Provider authority owns session, quota, App Group region files and mappings.
 for api in ("openLocalSessionForGuestBundleID:", "allocateLocalRegionForSession:",
