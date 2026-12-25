@@ -80,6 +80,26 @@ assert "completeReleaseForRegionID:" in manager_header
 assert "markConnectionDisconnected:" in manager_header
 assert "markProviderConnectionInvalidatedForSceneOwnerID:" in manager_header
 assert "markProviderConnectionInvalidatedForSceneOwnerID:sceneOwnerID" in host
+
+# Library-local Provider authority owns session, quota, App Group region files and mappings.
+for api in ("openLocalSessionForGuestBundleID:", "allocateLocalRegionForSession:",
+            "confirmLocalRegionMappedForSession:", "releaseLocalRegionForSession:",
+            "closeLocalSession:"):
+    assert api in manager_header and api in manager_impl
+assert "localSessions" in manager_impl
+assert "effectiveLocalCapacityLocked" in manager_impl
+assert "os_proc_available_memory()" in manager_impl
+assert "ZNManagerSystemReserve" in manager_impl
+assert "O_CREAT | O_EXCL | O_NOFOLLOW" in manager_impl
+assert "ftruncate(fd, (off_t)size)" in manager_impl
+assert "MAP_SHARED" in manager_impl
+assert "activeBytes > limit - size" in manager_impl
+assert "UINT64_MAX - activeBytes" in manager_impl
+assert "ZNDonorRegionEventGuestUnmapAcknowledged" in manager_impl
+assert "if (!ZNDonorRegionMayRelease(next)) return;" in manager_impl
+assert "cleanupLocalRegionRecord:record" in manager_impl
+assert 'if ([session[@"sceneOwnerID"] isEqualToString:sceneOwnerID] &&' in manager_impl
+assert 'if ([self.localSessions[token][@"sceneOwnerID"] isEqualToString:sceneOwnerID])' in manager_impl
 scene_cleanup = manager_impl.split("- (NSUInteger)interruptSceneOwnerID:", 1)[1].split("- (NSArray<NSDictionary<NSString *,id> *> *)regionSnapshotForSceneOwnerID:", 1)[0]
 assert 'if (![record[@"sceneOwnerID"] isEqualToString:sceneOwnerID]) continue;' in scene_cleanup
 assert 'hasPrefix:prefix' in scene_cleanup
