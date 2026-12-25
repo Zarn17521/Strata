@@ -155,6 +155,29 @@
     if (invalidate) [connection invalidate];
 }
 
+- (NSUInteger)markProviderConnectionInvalidatedForSceneOwnerID:(NSString *)sceneOwnerID
+                                             connectionOwnerID:(NSString *)connectionOwnerID {
+    if (!sceneOwnerID.length || !connectionOwnerID.length) return 0;
+    __block NSUInteger changed = 0;
+    dispatch_sync(self.stateQueue, ^{
+        for (NSString *regionID in [self.regions.allKeys copy]) {
+            NSMutableDictionary *record = [self.regions[regionID] mutableCopy];
+            if (![record[@"sceneOwnerID"] isEqualToString:sceneOwnerID] ||
+                ![record[@"connectionOwnerID"] isEqualToString:connectionOwnerID]) continue;
+            record[@"lifecycleState"] = @(ZNDonorRegionLifecycleApply(
+                (ZNDonorRegionState)[record[@"lifecycleState"] integerValue],
+                ZNDonorRegionEventDisconnected, 0));
+            record[@"providerConnectionInvalidated"] = @YES;
+            self.regions[regionID] = record;
+            changed++;
+        }
+        NSString *key = [self connectionKeyForScene:sceneOwnerID connection:connectionOwnerID];
+        [self.providerConnections removeObjectForKey:key];
+        [self persistRegionsLocked];
+    });
+    return changed;
+}
+
 - (BOOL)upsertRegionRecord:(NSDictionary<NSString *,id> *)record
              sceneOwnerID:(NSString *)sceneOwnerID
         connectionOwnerID:(NSString *)connectionOwnerID
