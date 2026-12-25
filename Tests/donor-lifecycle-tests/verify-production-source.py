@@ -13,8 +13,8 @@ assert '#import "../Shared/ZNDonorRegionLifecycle.h"' in provider
 assert "newConnection.processIdentifier != expectedPID" in host
 assert "self.znRAMDonorHost.expectedGuestPID = self.pid;" in host
 assert "self.znRAMDonorHost.expectedGuestPID = ownPID;" in host
-assert "ZNDonorRegionEventDisconnected" in host
-assert "ZNDonorRegionEventHostInterrupted" in host
+assert "ZNDonorRegionEventDisconnected" in manager_impl
+assert "ZNDonorRegionEventHostInterrupted" in manager_impl
 assert "ZNDonorRegionEventDisconnected" in provider
 assert "ZNDonorRegionEventGuestUnmapAcknowledged" in provider
 assert "if (ZNDonorRegionMayRelease(state))" in provider
