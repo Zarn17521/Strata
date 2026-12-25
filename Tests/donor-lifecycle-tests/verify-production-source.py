@@ -105,8 +105,14 @@ assert "UINT64_MAX - activeBytes" in manager_impl
 assert "ZNDonorRegionEventGuestUnmapAcknowledged" in manager_impl
 assert "if (!ZNDonorRegionMayRelease(next)) return;" in manager_impl
 assert "cleanupLocalRegionRecord:record" in manager_impl
+assert "if (fdNumber)" in manager_impl
+release_method = manager_impl.split("- (BOOL)releaseLocalRegionForSession:", 1)[1].split("- (BOOL)closeLocalSession:", 1)[0]
+assert release_method.index("[self persistRegionsLocked]") < release_method.index("[self cleanupLocalRegionRecord:candidate]")
+assert release_method.index("[self cleanupLocalRegionRecord:candidate]") < release_method.rindex("[self persistRegionsLocked]")
 assert 'if ([session[@"sceneOwnerID"] isEqualToString:sceneOwnerID] &&' in manager_impl
-assert 'if ([self.localSessions[token][@"sceneOwnerID"] isEqualToString:sceneOwnerID])' in manager_impl
+assert 'orphanSession[@"sceneInterrupted"] = @YES' in manager_impl
+assert 'orphanSession[@"disconnected"] = @YES' in manager_impl
+assert "if (hasOwnedRegion)" in manager_impl
 scene_cleanup = manager_impl.split("- (NSUInteger)interruptSceneOwnerID:", 1)[1].split("- (NSArray<NSDictionary<NSString *,id> *> *)regionSnapshotForSceneOwnerID:", 1)[0]
 assert 'if (![record[@"sceneOwnerID"] isEqualToString:sceneOwnerID]) continue;' in scene_cleanup
 assert 'hasPrefix:prefix' in scene_cleanup
