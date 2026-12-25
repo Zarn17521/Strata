@@ -600,7 +600,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                         }
                     }
                     fullCapacity1024[@"guestSparseMapPassed"] = @(fullMapped);
-                    BOOL fullAck = NO;
+                    __block BOOL fullAck = NO;
                     if (fullMapped) {
                         dispatch_semaphore_t fullAcknowledged = dispatch_semaphore_create(0);
                         [fullBridge confirmDonorRegionMappedForSession:fullSessionToken
@@ -618,7 +618,7 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                         munmap(fullMapping, (size_t)fullRegionBytes) == 0;
                     if (fullFD >= 0) close(fullFD);
                     fullCapacity1024[@"guestUnmapPassed"] = @(fullUnmapped);
-                    BOOL fullReleased = NO;
+                    __block BOOL fullReleased = NO;
                     if (fullUnmapped) {
                         dispatch_semaphore_t fullReleasedSignal = dispatch_semaphore_create(0);
                         [fullBridge releaseDonorRegionForSession:fullSessionToken
