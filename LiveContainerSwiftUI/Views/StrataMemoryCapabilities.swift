@@ -131,6 +131,7 @@ struct StrataMemorySettings: View {
     @AppStorage("ZN_RAM_DONOR_AUTO", store: LCUtils.appGroupUserDefault) private var ramDonorAuto = true
     @AppStorage("ZN_RAM_DONOR_TEST_ARMED", store: LCUtils.appGroupUserDefault) private var donorRuntimeTestArmed = false
     @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var ramDonorLimitMiB = 1024
+    @AppStorage("ZN_RAM_DONOR_LIMIT_1024_MIGRATED", store: LCUtils.appGroupUserDefault) private var donorLimit1024Migrated = false
     private var deviceDonorCeilingMiB: Int { Int(ProcessInfo.processInfo.physicalMemory / 6 / 1_048_576) }
     private var systemAvailableMiB: UInt64 {
         (snapshot["availableMB"] as? NSNumber)?.uint64Value ?? 0
@@ -437,6 +438,10 @@ struct StrataMemorySettings: View {
         }
         .navigationTitle("Memory").navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            if !donorLimit1024Migrated {
+                if ramDonorLimitMiB == 768 { ramDonorLimitMiB = 1024 }
+                donorLimit1024Migrated = true
+            }
             snapshot = LCUtils.strataMemoryStatus() as? [String: Any] ?? [:]
             StrataMemoryOverlay.shared.apply()
         }
