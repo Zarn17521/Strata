@@ -80,5 +80,15 @@ assert "completeReleaseForRegionID:" in manager_header
 assert "markConnectionDisconnected:" in manager_header
 assert "markProviderConnectionInvalidatedForSceneOwnerID:" in manager_header
 assert "markProviderConnectionInvalidatedForSceneOwnerID:sceneOwnerID" in host
+scene_cleanup = manager_impl.split("- (NSUInteger)interruptSceneOwnerID:", 1)[1].split("- (NSArray<NSDictionary<NSString *,id> *> *)regionSnapshotForSceneOwnerID:", 1)[0]
+assert 'if (![record[@"sceneOwnerID"] isEqualToString:sceneOwnerID]) continue;' in scene_cleanup
+assert 'hasPrefix:prefix' in scene_cleanup
+connection_cleanup = manager_impl.split("- (NSUInteger)markConnectionDisconnected:", 1)[1].split("- (NSUInteger)interruptSceneOwnerID:", 1)[0]
+assert 'record[@"connectionOwnerID"]' in connection_cleanup
+assert 'record[@"sceneOwnerID"]' in connection_cleanup
+provider_disconnect = manager_impl.split("- (NSUInteger)markProviderConnectionInvalidatedForSceneOwnerID:", 1)[1].split("- (BOOL)upsertRegionRecord:", 1)[0]
+assert "ZNDonorRegionEventDisconnected" in provider_disconnect
+assert 'record[@"providerConnectionInvalidated"] = @YES' in provider_disconnect
+
 
 print("PASS: Donor lifecycle and guest heap telemetry production-source invariants")
