@@ -65,8 +65,6 @@ assert "sceneOwnerID" in host and "processGenerationID" in host
 assert "ZNDonorCurrentProcessGenerationID" in host
 assert "interruptSceneOwnerID:self.sceneOwnerID" in host
 assert "markConnectionDisconnected:connectionKey sceneOwnerID:self.sceneOwnerID" in host
-assert "providerConnectionForSceneOwnerID:self.sceneOwnerID" in host
-assert "upsertRegionRecord:" in host
 assert "regionRecordForID:regionID sceneOwnerID:self.sceneOwnerID" in host
 assert "dispatch_queue_create(\"com.zn.ramdonor.manager.state\", DISPATCH_QUEUE_SERIAL)" in manager_impl
 assert "ZNDonorRegionEventProviderRestarted" in manager_impl
@@ -79,8 +77,14 @@ assert "region-ownership.json" in manager_impl
 assert "completeReleaseForRegionID:" in manager_header
 assert "markConnectionDisconnected:" in manager_header
 assert "markProviderConnectionInvalidatedForSceneOwnerID:" in manager_header
-assert "markProviderConnectionInvalidatedForSceneOwnerID:sceneOwnerID" in host
 
+# The Guest Bridge now talks directly to the Library-local Provider; SideStore rendezvous is not on the runtime RAM path.
+for call in ("openLocalSessionForGuestBundleID:", "allocateLocalRegionForSession:",
+             "confirmLocalRegionMappedForSession:", "releaseLocalRegionForSession:",
+             "closeLocalSession:"):
+    assert call in host
+assert "ZNGetDonorProviderEndpoint()" not in host
+assert "SideStore RAM Donor Provider is unavailable" not in host
 # Library-local Provider authority owns session, quota, App Group region files and mappings.
 for api in ("openLocalSessionForGuestBundleID:", "allocateLocalRegionForSession:",
             "confirmLocalRegionMappedForSession:", "releaseLocalRegionForSession:",
