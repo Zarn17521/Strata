@@ -541,13 +541,17 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
             dispatch_semaphore_t fullOpened = dispatch_semaphore_create(0);
             __block BOOL fullSessionOK = NO;
             __block NSString *fullSessionToken = nil;
+            __block uint64_t fullNegotiatedCapacityBytes = 0;
             [fullBridge openDonorSessionForGuestBundleID:guestBundleID
                                         protocolVersion:ZNDonorGuestBridgeProtocolVersion
                                      requestedFeatures:@[@"shared-region-v1", @"explicit-map-ack", @"explicit-release-ack"]
                                                  reply:^(BOOL accepted, NSString *token, NSUInteger version, uint64_t maxBytes, NSArray<NSString *> *features, NSString *errorMessage) {
-                (void)maxBytes; (void)features;
+                (void)features;
                 fullSessionOK = accepted && version == ZNDonorGuestBridgeProtocolVersion;
                 fullSessionToken = token;
+                fullNegotiatedCapacityBytes = maxBytes;
+                fullCapacity1024[@"negotiatedCapacityBytes"] = @(maxBytes);
+                fullCapacity1024[@"negotiatedCapacityMiB"] = @(maxBytes / (1024ull * 1024ull));
                 if (errorMessage.length) fullCapacity1024[@"error"] = errorMessage;
                 dispatch_semaphore_signal(fullOpened);
             }];
