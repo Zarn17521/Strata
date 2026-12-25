@@ -107,8 +107,10 @@
     dispatch_sync(self.stateQueue, ^{
         NSMutableDictionary *scene = [self.scenes[sceneOwnerID] mutableCopy];
         if (!scene) return;
+        NSMutableDictionary *owners = [scene[@"connectionOwners"] mutableCopy] ?: [NSMutableDictionary dictionary];
+        owners[connectionOwnerID] = @{@"guestPID":@(guestPID), @"connected":@YES};
         scene[@"guestPID"] = @(guestPID);
-        scene[@"connectionOwnerID"] = [connectionOwnerID copy];
+        scene[@"connectionOwners"] = owners;
         self.scenes[sceneOwnerID] = scene;
     });
 }
@@ -119,7 +121,10 @@
     if (!connection || !sceneOwnerID.length || !connectionOwnerID.length) return NO;
     __block BOOL stored = NO;
     dispatch_sync(self.stateQueue, ^{
-        if (!self.scenes[sceneOwnerID]) return;
+        NSDictionary *scene = self.scenes[sceneOwnerID];
+        NSDictionary *owner = scene[@"connectionOwners"][connectionOwnerID];
+        if (!owner || ![owner[@"connected"] boolValue] ||
+            [owner[@"guestPID"] intValue] != [scene[@"guestPID"] intValue]) return;
         NSString *key = [self connectionKeyForScene:sceneOwnerID connection:connectionOwnerID];
         if (self.providerConnections[key]) return;
         self.providerConnections[key] = connection;
@@ -163,9 +168,12 @@
     __block BOOL stored = NO;
     dispatch_sync(self.stateQueue, ^{
         NSDictionary *scene = self.scenes[sceneOwnerID];
+        NSDictionary *connectionOwner = scene[@"connectionOwners"][connectionOwnerID];
         if (!scene || ![scene[@"guestBundleID"] isEqualToString:guestBundleID] ||
             [scene[@"guestPID"] intValue] != guestPID ||
             ![scene[@"processGenerationID"] isEqualToString:processGenerationID] ||
+            ![connectionOwner[@"connected"] boolValue] ||
+            [connectionOwner[@"guestPID"] intValue] != guestPID ||
             self.regions[regionID]) return;
         NSMutableDictionary *owned = [record mutableCopy];
         owned[@"regionID"] = regionID;
@@ -254,6 +262,11 @@
         NSString *key = [self connectionKeyForScene:sceneOwnerID connection:connectionOwnerID];
         connection = self.providerConnections[key];
         [self.providerConnections removeObjectForKey:key];
+        NSMutableDictionary *scene = [self.scenes[sceneOwnerID] mutableCopy];
+        NSMutableDictionary *owners = [scene[@"connectionOwners"] mutableCopy];
+        [owners removeObjectForKey:connectionOwnerID];
+        scene[@"connectionOwners"] = owners ?: @{};
+        if (scene) self.scenes[sceneOwnerID] = scene;
         [self persistRegionsLocked];
     });
     [connection invalidate];
