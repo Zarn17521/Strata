@@ -2,7 +2,8 @@
 #import "ZNDonorRegionLifecycle.h"
 
 @interface ZNDonorManager ()
-@property(nonatomic) dispatch_queue_t stateQueue;
+- (instancetype)initPrivate;
+@property(nonatomic, strong) dispatch_queue_t stateQueue;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSXPCConnection *> *providerConnections;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSMutableDictionary<NSString *, id> *> *regions;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary<NSString *, id> *> *scenes;
