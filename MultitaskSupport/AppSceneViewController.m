@@ -101,7 +101,7 @@ static void ZNWriteDonorRuntimeStatus(NSString *guestBundleID,
         @"guestHeapBackingBytes": @(guestHeapBackingVerified ? mappedBytes : 0),
         @"guestAllocatedBytes": @0,
         @"guestAllocationTelemetryAvailable": @NO,
-        @"guestHeapBackingEvidence": guestHeapBackingVerified ? @"GUEST_ALLOCATOR_HOOKS" : @"MAP_ACK_ONLY_UNVERIFIED",
+        @"guestHeapBackingEvidence": guestHeapBackingVerified ? @"GUEST_ALLOCATOR_HOOKS" : (guestHeapBackingMapAcknowledged ? @"MAP_ACK_ONLY_UNVERIFIED" : @"NO_MAP_ACKNOWLEDGEMENT"),
         @"note": guestHeapBackingMapAcknowledged
             ? @"The Guest acknowledged MAP_SHARED mapping of the requested heap-backing region. Real heap ownership and allocator use are not independently verified."
             : @"Host/bridge lifecycle only. A mapped region is not proof of guest heap allocation use."
