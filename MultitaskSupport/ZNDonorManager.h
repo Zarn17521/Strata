@@ -30,6 +30,36 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSUInteger)markProviderConnectionInvalidatedForSceneOwnerID:(NSString *)sceneOwnerID
                                              connectionOwnerID:(NSString *)connectionOwnerID;
 
+
+/// Library-local Provider authority. Caller identity must come from an authenticated Guest Bridge connection.
+- (nullable NSDictionary<NSString *, id> *)openLocalSessionForGuestBundleID:(NSString *)guestBundleID
+                                                            protocolVersion:(NSUInteger)protocolVersion
+                                                         requestedFeatures:(NSArray<NSString *> *)requestedFeatures
+                                                              sceneOwnerID:(NSString *)sceneOwnerID
+                                                         connectionOwnerID:(NSString *)connectionOwnerID
+                                                                  guestPID:(int32_t)guestPID
+                                                      processGenerationID:(NSString *)processGenerationID;
+- (nullable NSDictionary<NSString *, id> *)allocateLocalRegionForSession:(NSString *)sessionToken
+                                                             minimumBytes:(uint64_t)minimumBytes
+                                                            preferredBytes:(uint64_t)preferredBytes
+                                                                alignment:(uint64_t)alignment
+                                                                   purpose:(NSString *)purpose
+                                                              sceneOwnerID:(NSString *)sceneOwnerID
+                                                         connectionOwnerID:(NSString *)connectionOwnerID;
+- (BOOL)confirmLocalRegionMappedForSession:(NSString *)sessionToken
+                                  regionID:(NSString *)regionID
+                           guestMappedBytes:(uint64_t)guestMappedBytes
+                              sceneOwnerID:(NSString *)sceneOwnerID
+                         connectionOwnerID:(NSString *)connectionOwnerID;
+- (BOOL)releaseLocalRegionForSession:(NSString *)sessionToken
+                            regionID:(NSString *)regionID
+                   guestUnmapConfirmed:(BOOL)guestUnmapConfirmed
+                         sceneOwnerID:(NSString *)sceneOwnerID
+                    connectionOwnerID:(NSString *)connectionOwnerID;
+- (BOOL)closeLocalSession:(NSString *)sessionToken
+             sceneOwnerID:(NSString *)sceneOwnerID
+        connectionOwnerID:(NSString *)connectionOwnerID;
+
 - (BOOL)upsertRegionRecord:(NSDictionary<NSString *, id> *)record
              sceneOwnerID:(NSString *)sceneOwnerID
         connectionOwnerID:(NSString *)connectionOwnerID
