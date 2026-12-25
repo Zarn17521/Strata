@@ -90,3 +90,29 @@ A guest-provided acknowledgement is protocol evidence, not independent proof of 
 ## Current implementation status
 
 No v2 source implementation, IPA build, Codemagic run, or device runtime test is included in this design commit. Provider v1 and the current NxNative file-backed mmap bridge remain the only implementation baseline.
+
+
+## Source audit addendum (2026-12-26)
+
+The current source confirms that the transport has two distinct XPC hops; v2 must be designed for both rather than adding an envelope only to NxNative:
+
+1. **SideStore Provider endpoint → Library broker.** `LiveProcess/ZNDonorProvider.m` exports `ZNDonorProviderV1` from `listener:shouldAcceptNewConnection:`. It restricts the connecting process to the expected Library host PID. The current Provider API returns an App Group relative file path and byte count; it does not transfer an `xpc_shmem` object.
+2. **Library broker / LiveProcess guest endpoint → NxNative guest.** `LiveProcess/StrataRAMDonorTest.h` defines `ZNDonorGuestBridgeV1`; `LiveProcess/StrataRAMDonorTest.m` connects with `interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)`. The current guest-facing contract likewise returns an App Group relative path. The diagnostic bridge is not itself a production allocator transport.
+3. **NxNative consumer.** `dm/ios/Sources/zn_donor_bridge.m` connects to the bootstrap listener endpoint with `DMZNRAMDonorGuestBridgeV1`, then opens a session, requests a region, opens the App Group file, maps it with `mmap(MAP_SHARED)`, and sends a byte-count mapping acknowledgement. This remains v1 file-backed transport.
+
+### Required v2 boundary work
+
+- Define one versioned, typed transfer envelope and a narrow v2 method at each hop that actually carries the region. Do not add the envelope to unrelated rendezvous methods.
+- Add the secure-coding class allowlist to the exact interface selector and argument/reply direction on each receiving NSXPCInterface. Verify the concrete wrapper class and XPC object type; reject all other classes/types.
+- Keep the v1 selectors and path-based behavior intact. Negotiate v2 explicitly and use v1 only as an explicit fallback.
+- Treat the Library broker as a security boundary: validate Provider grant/session, guest identity, byte length, region ID/generation, and lifecycle before forwarding the object. Never trust a Guest-reported PID or mapping acknowledgement as independent proof.
+- A successful Provider→Library transfer does not prove Library→Guest transfer. Record separate transfer/mapping evidence for both hops, then separately record allocator attachment and game-path use.
+
+### Current source-audit result
+
+- Confirmed: both current XPC contracts are v1 and path-based; NxNative maps the shared App Group file.
+- Confirmed: the Provider endpoint is PID-restricted to the Library host.
+- Not implemented: v2 methods, per-hop secure class allowlists, shmem forwarding, or production integration.
+- Not verified: Xcode compilation, Codemagic build, real two-hop XPC shmem round-trip, iPhone runtime behavior, physical residency, or Jetsam stability.
+
+This addendum is a source audit only. It does not change runtime code or claim a build/test pass.
