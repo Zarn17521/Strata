@@ -26,7 +26,7 @@ static NSString *ZNProviderConnectionKey(NSXPCConnection *connection) {
 }
 static const uint64_t ZNProviderMiB = 1024ull * 1024ull;
 static const uint64_t ZNProviderSystemReserve = 768ull * ZNProviderMiB;
-static const NSInteger ZNProviderMaximumCapacityMiB = 768;
+static const NSInteger ZNProviderMaximumCapacityMiB = 1024;
 
 static uint64_t ZNProviderConfiguredCapacity(NSUserDefaults *shared) {
     NSInteger configured = [shared integerForKey:@"ZN_RAM_DONOR_MAX_MIB"];
