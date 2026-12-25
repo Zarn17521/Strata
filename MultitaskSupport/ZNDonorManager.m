@@ -1,5 +1,12 @@
 #import "ZNDonorManager.h"
 #import "ZNDonorRegionLifecycle.h"
+#import <os/proc.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <errno.h>
+#include <stdint.h>
 
 @interface ZNDonorManager ()
 - (instancetype)initPrivate;
@@ -7,6 +14,7 @@
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSXPCConnection *> *providerConnections;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSMutableDictionary<NSString *, id> *> *regions;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary<NSString *, id> *> *scenes;
+@property(nonatomic, strong) NSMutableDictionary<NSString *, NSMutableDictionary<NSString *, id> *> *localSessions;
 @property(nonatomic, copy) NSString *appGroupID;
 @property(nonatomic, strong) NSURL *metadataURL;
 @end
@@ -27,6 +35,7 @@
         _providerConnections = [NSMutableDictionary dictionary];
         _regions = [NSMutableDictionary dictionary];
         _scenes = [NSMutableDictionary dictionary];
+        _localSessions = [NSMutableDictionary dictionary];
     }
     return self;
 }
@@ -85,6 +94,228 @@
     }
     NSData *data = [NSJSONSerialization dataWithJSONObject:snapshot options:0 error:nil];
     if (data) [data writeToURL:self.metadataURL options:NSDataWritingAtomic error:nil];
+}
+
+
+static const uint64_t ZNManagerMiB = 1024ull * 1024ull;
+static const uint64_t ZNManagerSystemReserve = 768ull * ZNManagerMiB;
+static const uint64_t ZNManagerMaximumCapacityMiB = 1024ull;
+
+- (uint64_t)effectiveLocalCapacityLocked {
+    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:self.appGroupID];
+    NSInteger configured = [shared integerForKey:@"ZN_RAM_DONOR_MAX_MIB"];
+    if (configured <= 0) configured = (NSInteger)ZNManagerMaximumCapacityMiB;
+    configured = MAX(128, MIN(configured, (NSInteger)ZNManagerMaximumCapacityMiB));
+    uint64_t physicalCeiling = (NSProcessInfo.processInfo.physicalMemory / 6ull / ZNManagerMiB) * ZNManagerMiB;
+    uint64_t ceiling = MIN((uint64_t)configured * ZNManagerMiB, physicalCeiling);
+    id autoValue = [shared objectForKey:@"ZN_RAM_DONOR_AUTO"];
+    BOOL autoEnabled = autoValue ? [autoValue boolValue] : YES;
+    if (!autoEnabled) return ceiling;
+    uint64_t available = os_proc_available_memory();
+    if (available <= ZNManagerSystemReserve) return 0;
+    uint64_t budget = ((available - ZNManagerSystemReserve) / 2ull / ZNManagerMiB) * ZNManagerMiB;
+    return MIN(ceiling, budget);
+}
+
+- (void)cleanupLocalRegionRecord:(NSDictionary *)record {
+    void *mapping = [record[@"mapping"] pointerValue];
+    size_t size = [record[@"size"] unsignedLongLongValue];
+    int fd = [record[@"fd"] intValue];
+    NSString *path = record[@"path"];
+    if (mapping && mapping != MAP_FAILED && size) munmap(mapping, size);
+    if (fd >= 0) close(fd);
+    if (path.length) unlink(path.fileSystemRepresentation);
+}
+
+- (NSDictionary<NSString *, id> *)openLocalSessionForGuestBundleID:(NSString *)guestBundleID
+                                                     protocolVersion:(NSUInteger)protocolVersion
+                                                  requestedFeatures:(NSArray<NSString *> *)requestedFeatures
+                                                       sceneOwnerID:(NSString *)sceneOwnerID
+                                                  connectionOwnerID:(NSString *)connectionOwnerID
+                                                           guestPID:(int32_t)guestPID
+                                               processGenerationID:(NSString *)processGenerationID {
+    if (!guestBundleID.length || guestBundleID.length > 256 || protocolVersion != 1 ||
+        !sceneOwnerID.length || !connectionOwnerID.length || guestPID <= 0 || !processGenerationID.length) return nil;
+    __block NSDictionary *result = nil;
+    dispatch_sync(self.stateQueue, ^{
+        NSDictionary *scene = self.scenes[sceneOwnerID];
+        NSDictionary *owner = scene[@"connectionOwners"][connectionOwnerID];
+        if (![scene[@"guestBundleID"] isEqualToString:guestBundleID] ||
+            [scene[@"guestPID"] intValue] != guestPID ||
+            ![scene[@"processGenerationID"] isEqualToString:processGenerationID] ||
+            ![owner[@"connected"] boolValue] || [owner[@"guestPID"] intValue] != guestPID) return;
+        for (NSString *token in self.localSessions) {
+            NSDictionary *existing = self.localSessions[token];
+            if (![existing[@"sceneOwnerID"] isEqualToString:sceneOwnerID] ||
+                ![existing[@"connectionOwnerID"] isEqualToString:connectionOwnerID]) continue;
+            if ([existing[@"guestBundleID"] isEqualToString:guestBundleID]) {
+                result = @{@"sessionToken":token, @"protocolVersion":@1,
+                           @"maximumBytes":@([self effectiveLocalCapacityLocked]),
+                           @"features":existing[@"features"] ?: @[]};
+            }
+            return;
+        }
+        NSSet *supported = [NSSet setWithArray:@[@"shared-region-v1", @"explicit-map-ack", @"explicit-release-ack"]];
+        NSMutableArray *features = [NSMutableArray array];
+        for (id feature in requestedFeatures ?: @[]) {
+            if ([feature isKindOfClass:NSString.class] && [supported containsObject:feature]) [features addObject:feature];
+        }
+        NSString *token = NSUUID.UUID.UUIDString.lowercaseString;
+        self.localSessions[token] = [@{@"sceneOwnerID":sceneOwnerID, @"connectionOwnerID":connectionOwnerID,
+            @"guestBundleID":guestBundleID, @"guestPID":@(guestPID),
+            @"processGenerationID":processGenerationID, @"features":[features copy],
+            @"created":@(NSDate.date.timeIntervalSince1970)} mutableCopy];
+        result = @{@"sessionToken":token, @"protocolVersion":@1,
+                   @"maximumBytes":@([self effectiveLocalCapacityLocked]), @"features":[features copy]};
+    });
+    return result;
+}
+
+- (NSDictionary<NSString *, id> *)allocateLocalRegionForSession:(NSString *)sessionToken
+                                                   minimumBytes:(uint64_t)minimumBytes
+                                                  preferredBytes:(uint64_t)preferredBytes
+                                                      alignment:(uint64_t)alignment
+                                                         purpose:(NSString *)purpose
+                                                    sceneOwnerID:(NSString *)sceneOwnerID
+                                               connectionOwnerID:(NSString *)connectionOwnerID {
+    if (!sessionToken.length || !sceneOwnerID.length || !connectionOwnerID.length) return nil;
+    __block NSDictionary *result = nil;
+    dispatch_sync(self.stateQueue, ^{
+        NSDictionary *session = self.localSessions[sessionToken];
+        if (![session[@"sceneOwnerID"] isEqualToString:sceneOwnerID] ||
+            ![session[@"connectionOwnerID"] isEqualToString:connectionOwnerID]) return;
+        const uint64_t page = 4096;
+        uint64_t limit = [self effectiveLocalCapacityLocked];
+        if (!minimumBytes || preferredBytes < minimumBytes || minimumBytes > limit ||
+            alignment < page || alignment > ZNManagerMiB || (alignment & (alignment - 1)) != 0 ||
+            !purpose.length || purpose.length > 96) return;
+        uint64_t activeBytes = 0;
+        for (NSDictionary *region in self.regions.allValues) {
+            uint64_t bytes = [region[@"size"] unsignedLongLongValue];
+            if (bytes > UINT64_MAX - activeBytes) return;
+            activeBytes += bytes;
+        }
+        uint64_t available = activeBytes < limit ? limit - activeBytes : 0;
+        uint64_t size = (MIN(preferredBytes, available) / alignment) * alignment;
+        if (size < minimumBytes || size > SIZE_MAX) return;
+
+        NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:self.appGroupID];
+        NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDonor/Regions" isDirectory:YES];
+        NSError *directoryError = nil;
+        if (!root || ![NSFileManager.defaultManager createDirectoryAtURL:directory
+                                              withIntermediateDirectories:YES
+                                                               attributes:@{NSFilePosixPermissions:@0700}
+                                                                    error:&directoryError]) return;
+        NSString *regionID = NSUUID.UUID.UUIDString.lowercaseString;
+        NSString *filename = [regionID stringByAppendingString:@".region"];
+        int dirFD = open(directory.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+        if (dirFD < 0) return;
+        int fd = openat(dirFD, filename.fileSystemRepresentation, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+        int saved = errno;
+        close(dirFD);
+        if (fd < 0) return;
+        if (ftruncate(fd, (off_t)size) != 0) {
+            saved = errno; close(fd); unlink([[directory URLByAppendingPathComponent:filename].path fileSystemRepresentation]); return;
+        }
+        void *mapping = mmap(NULL, (size_t)size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+        if (mapping == MAP_FAILED) {
+            saved = errno; close(fd); unlink([[directory URLByAppendingPathComponent:filename].path fileSystemRepresentation]); return;
+        }
+        NSString *path = [[directory URLByAppendingPathComponent:filename] path];
+        // Re-read live headroom before committing the reservation. The serial
+        // queue prevents another allocation from racing this reservation.
+        limit = [self effectiveLocalCapacityLocked];
+        activeBytes = 0;
+        BOOL overflow = NO;
+        for (NSDictionary *region in self.regions.allValues) {
+            uint64_t bytes = [region[@"size"] unsignedLongLongValue];
+            if (bytes > UINT64_MAX - activeBytes) { overflow = YES; break; }
+            activeBytes += bytes;
+        }
+        if (overflow || size > limit || activeBytes > limit - size) {
+            [self cleanupLocalRegionRecord:@{@"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd), @"size":@(size), @"path":path}];
+            return;
+        }
+        NSMutableDictionary *record = [@{@"regionID":regionID, @"sessionToken":sessionToken,
+            @"sceneOwnerID":sceneOwnerID, @"connectionOwnerID":connectionOwnerID,
+            @"guestBundleID":session[@"guestBundleID"], @"guestPID":session[@"guestPID"],
+            @"processGenerationID":session[@"processGenerationID"], @"path":path,
+            @"size":@(size), @"purpose":[purpose copy],
+            @"lifecycleState":@(ZNDonorRegionStateActive),
+            @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)} mutableCopy];
+        self.regions[regionID] = record;
+        [self persistRegionsLocked];
+        result = @{@"regionID":regionID,
+                   @"relativePath":[NSString stringWithFormat:@"Library/StrataDonor/Regions/%@", filename],
+                   @"size":@(size)};
+    });
+    return result;
+}
+
+- (BOOL)confirmLocalRegionMappedForSession:(NSString *)sessionToken
+                                  regionID:(NSString *)regionID
+                           guestMappedBytes:(uint64_t)guestMappedBytes
+                              sceneOwnerID:(NSString *)sceneOwnerID
+                         connectionOwnerID:(NSString *)connectionOwnerID {
+    __block BOOL accepted = NO;
+    dispatch_sync(self.stateQueue, ^{
+        NSMutableDictionary *record = [self.regions[regionID] mutableCopy];
+        if (![record[@"sessionToken"] isEqualToString:sessionToken] ||
+            ![record[@"sceneOwnerID"] isEqualToString:sceneOwnerID] ||
+            ![record[@"connectionOwnerID"] isEqualToString:connectionOwnerID] ||
+            [record[@"size"] unsignedLongLongValue] != guestMappedBytes) return;
+        ZNDonorRegionState state = (ZNDonorRegionState)[record[@"lifecycleState"] integerValue];
+        if (state != ZNDonorRegionStateActive) return;
+        record[@"mapped"] = @YES;
+        record[@"lifecycleState"] = @(ZNDonorRegionLifecycleApply(state, ZNDonorRegionEventMapAcknowledged, 0));
+        self.regions[regionID] = record;
+        [self persistRegionsLocked];
+        accepted = YES;
+    });
+    return accepted;
+}
+
+- (BOOL)releaseLocalRegionForSession:(NSString *)sessionToken
+                            regionID:(NSString *)regionID
+                   guestUnmapConfirmed:(BOOL)guestUnmapConfirmed
+                         sceneOwnerID:(NSString *)sceneOwnerID
+                    connectionOwnerID:(NSString *)connectionOwnerID {
+    if (!guestUnmapConfirmed) return NO;
+    __block NSDictionary *record = nil;
+    dispatch_sync(self.stateQueue, ^{
+        NSMutableDictionary *candidate = [self.regions[regionID] mutableCopy];
+        if (![candidate[@"sessionToken"] isEqualToString:sessionToken] ||
+            ![candidate[@"sceneOwnerID"] isEqualToString:sceneOwnerID] ||
+            ![candidate[@"connectionOwnerID"] isEqualToString:connectionOwnerID]) return;
+        ZNDonorRegionState next = ZNDonorRegionLifecycleApply(
+            (ZNDonorRegionState)[candidate[@"lifecycleState"] integerValue],
+            ZNDonorRegionEventGuestUnmapAcknowledged, 0);
+        if (!ZNDonorRegionMayRelease(next)) return;
+        candidate[@"lifecycleState"] = @(next);
+        record = [candidate copy];
+        [self.regions removeObjectForKey:regionID];
+        [self persistRegionsLocked];
+    });
+    if (!record) return NO;
+    [self cleanupLocalRegionRecord:record];
+    return YES;
+}
+
+- (BOOL)closeLocalSession:(NSString *)sessionToken
+             sceneOwnerID:(NSString *)sceneOwnerID
+        connectionOwnerID:(NSString *)connectionOwnerID {
+    __block BOOL closed = NO;
+    dispatch_sync(self.stateQueue, ^{
+        NSDictionary *session = self.localSessions[sessionToken];
+        if (![session[@"sceneOwnerID"] isEqualToString:sceneOwnerID] ||
+            ![session[@"connectionOwnerID"] isEqualToString:connectionOwnerID]) return;
+        for (NSDictionary *region in self.regions.allValues) {
+            if ([region[@"sessionToken"] isEqualToString:sessionToken]) return;
+        }
+        [self.localSessions removeObjectForKey:sessionToken];
+        closed = YES;
+    });
+    return closed;
 }
 
 - (void)registerSceneOwnerID:(NSString *)sceneOwnerID
