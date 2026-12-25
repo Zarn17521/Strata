@@ -518,6 +518,13 @@ static const uint64_t ZNManagerMaximumCapacityMiB = 1024ull;
         NSString *key = [self connectionKeyForScene:sceneOwnerID connection:connectionOwnerID];
         connection = self.providerConnections[key];
         [self.providerConnections removeObjectForKey:key];
+        for (NSString *token in [self.localSessions.allKeys copy]) {
+            NSDictionary *session = self.localSessions[token];
+            if ([session[@"sceneOwnerID"] isEqualToString:sceneOwnerID] &&
+                [session[@"connectionOwnerID"] isEqualToString:connectionOwnerID]) {
+                [self.localSessions removeObjectForKey:token];
+            }
+        }
         NSMutableDictionary *scene = [self.scenes[sceneOwnerID] mutableCopy];
         NSMutableDictionary *owners = [scene[@"connectionOwners"] mutableCopy];
         [owners removeObjectForKey:connectionOwnerID];
@@ -551,6 +558,11 @@ static const uint64_t ZNManagerMaximumCapacityMiB = 1024ull;
             [self.providerConnections removeObjectForKey:key];
         }
         [self.scenes removeObjectForKey:sceneOwnerID];
+        for (NSString *token in [self.localSessions.allKeys copy]) {
+            if ([self.localSessions[token][@"sceneOwnerID"] isEqualToString:sceneOwnerID]) {
+                [self.localSessions removeObjectForKey:token];
+            }
+        }
         connections = [toInvalidate copy];
         [self persistRegionsLocked];
     });
