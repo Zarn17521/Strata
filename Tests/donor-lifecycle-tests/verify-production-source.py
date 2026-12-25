@@ -113,6 +113,8 @@ assert 'if ([session[@"sceneOwnerID"] isEqualToString:sceneOwnerID] &&' in manag
 assert 'orphanSession[@"sceneInterrupted"] = @YES' in manager_impl
 assert 'orphanSession[@"disconnected"] = @YES' in manager_impl
 assert "if (hasOwnedRegion)" in manager_impl
+assert "orphanSession[@\"sceneInterrupted\"] = @YES" in manager_impl
+assert "orphanSession[@\"disconnected\"] = @YES" in manager_impl
 scene_cleanup = manager_impl.split("- (NSUInteger)interruptSceneOwnerID:", 1)[1].split("- (NSArray<NSDictionary<NSString *,id> *> *)regionSnapshotForSceneOwnerID:", 1)[0]
 assert 'if (![record[@"sceneOwnerID"] isEqualToString:sceneOwnerID]) continue;' in scene_cleanup
 assert 'hasPrefix:prefix' in scene_cleanup
