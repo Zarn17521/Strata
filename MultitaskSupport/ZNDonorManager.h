@@ -27,6 +27,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)removeProviderConnectionForSceneOwnerID:(NSString *)sceneOwnerID
                              connectionOwnerID:(NSString *)connectionOwnerID
                                    invalidate:(BOOL)invalidate;
+- (NSUInteger)markProviderConnectionInvalidatedForSceneOwnerID:(NSString *)sceneOwnerID
+                                             connectionOwnerID:(NSString *)connectionOwnerID;
 
 - (BOOL)upsertRegionRecord:(NSDictionary<NSString *, id> *)record
              sceneOwnerID:(NSString *)sceneOwnerID
