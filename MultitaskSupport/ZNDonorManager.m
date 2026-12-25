@@ -93,11 +93,12 @@
        processGenerationID:(NSString *)processGenerationID {
     if (!sceneOwnerID.length || !guestBundleID.length || guestPID <= 0 || !processGenerationID.length) return;
     dispatch_sync(self.stateQueue, ^{
-        self.scenes[sceneOwnerID] = @{
-            @"guestBundleID": [guestBundleID copy],
-            @"guestPID": @(guestPID),
-            @"processGenerationID": [processGenerationID copy]
-        };
+        NSMutableDictionary *scene = [self.scenes[sceneOwnerID] mutableCopy] ?: [NSMutableDictionary dictionary];
+        scene[@"guestBundleID"] = [guestBundleID copy];
+        scene[@"guestPID"] = @(guestPID);
+        scene[@"processGenerationID"] = [processGenerationID copy];
+        if (!scene[@"connectionOwners"]) scene[@"connectionOwners"] = [NSMutableDictionary dictionary];
+        self.scenes[sceneOwnerID] = scene;
     });
 }
 
