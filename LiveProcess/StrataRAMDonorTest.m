@@ -521,6 +521,147 @@ void ZNRunRAMDonorRuntimeTest(NSXPCListenerEndpoint *endpoint, NSString *appGrou
                 overLimitRejected && firstReleased && backingFileRemoved && sessionClosed);
             [capacityConnection invalidate];
         }
+        // Request the full configured 1024 MiB target independently of the
+        // Auto-capacity smoke test. A smaller live Provider quota is recorded as
+        // BLOCKED_CAPACITY, not mislabeled as a successful 1 GiB test. If granted,
+        // touch only three pages to prove the full virtual region maps without
+        // intentionally committing or memset-filling 1 GiB of physical memory.
+        NSMutableDictionary *fullCapacity1024 = [@{
+            @"requestedMiB": @1024, @"requestedBytes": @(1024ull * 1024ull * 1024ull),
+            @"status": @"NOT_RUN", @"requestAccepted": @NO, @"regionBytes": @0,
+            @"guestSparseMapPassed": @NO, @"mapAcknowledged": @NO,
+            @"guestUnmapPassed": @NO, @"regionReleased": @NO,
+            @"sessionClosed": @NO, @"passed": @NO, @"error": @""
+        } mutableCopy];
+        if (endpoint && appGroupID.length && guestBundleID.length) {
+            NSXPCConnection *fullConnection = makeConnection();
+            id<ZNDonorGuestBridgeV1> fullBridge = [fullConnection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+                fullCapacity1024[@"error"] = error.localizedDescription ?: @"1024 MiB test XPC error.";
+            }];
+            dispatch_semaphore_t fullOpened = dispatch_semaphore_create(0);
+            __block BOOL fullSessionOK = NO;
+            __block NSString *fullSessionToken = nil;
+            [fullBridge openDonorSessionForGuestBundleID:guestBundleID
+                                        protocolVersion:ZNDonorGuestBridgeProtocolVersion
+                                     requestedFeatures:@[@"shared-region-v1", @"explicit-map-ack", @"explicit-release-ack"]
+                                                 reply:^(BOOL accepted, NSString *token, NSUInteger version, uint64_t maxBytes, NSArray<NSString *> *features, NSString *errorMessage) {
+                (void)maxBytes; (void)features;
+                fullSessionOK = accepted && version == ZNDonorGuestBridgeProtocolVersion;
+                fullSessionToken = token;
+                if (errorMessage.length) fullCapacity1024[@"error"] = errorMessage;
+                dispatch_semaphore_signal(fullOpened);
+            }];
+            BOOL fullOpenReply = ZNWaitForReply(fullOpened, 15.0);
+            if (fullOpenReply && fullSessionOK && fullSessionToken.length) {
+                dispatch_semaphore_t fullRequested = dispatch_semaphore_create(0);
+                __block BOOL fullRequestOK = NO;
+                __block NSString *fullRegionID = nil;
+                __block NSString *fullRelativePath = nil;
+                __block uint64_t fullRegionBytes = 0;
+                [fullBridge requestDonorRegionForSession:fullSessionToken
+                                            minimumBytes:1024ull * 1024ull * 1024ull
+                                           preferredBytes:1024ull * 1024ull * 1024ull
+                                               alignment:4096
+                                                  purpose:@"full-capacity-1024mib-test"
+                                                    reply:^(BOOL accepted, NSString *regionID, NSString *relativePath, uint64_t bytes, NSString *errorMessage) {
+                    fullRequestOK = accepted; fullRegionID = regionID;
+                    fullRelativePath = relativePath; fullRegionBytes = bytes;
+                    if (errorMessage.length) fullCapacity1024[@"error"] = errorMessage;
+                    dispatch_semaphore_signal(fullRequested);
+                }];
+                BOOL fullRequestReply = ZNWaitForReply(fullRequested, 20.0);
+                fullRequestOK = fullRequestReply && fullRequestOK && fullRegionID.length &&
+                    fullRegionBytes == 1024ull * 1024ull * 1024ull &&
+                    [fullRelativePath hasPrefix:@"Library/StrataDonor/Regions/"] &&
+                    ![fullRelativePath containsString:@".."] && ![fullRelativePath hasPrefix:@"/"];
+                fullCapacity1024[@"requestAccepted"] = @(fullRequestOK);
+                fullCapacity1024[@"regionBytes"] = @(fullRegionBytes);
+                if (fullRequestOK) {
+                    NSURL *fullRoot = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:appGroupID];
+                    NSString *fullPath = [fullRoot URLByAppendingPathComponent:fullRelativePath].path;
+                    int fullFD = open(fullPath.fileSystemRepresentation, O_RDWR | O_NOFOLLOW);
+                    struct stat fullStat = {0};
+                    BOOL fullFileOK = fullFD >= 0 && fstat(fullFD, &fullStat) == 0 &&
+                        S_ISREG(fullStat.st_mode) && (uint64_t)fullStat.st_size == fullRegionBytes;
+                    void *fullMapping = fullFileOK
+                        ? mmap(NULL, (size_t)fullRegionBytes, PROT_READ | PROT_WRITE, MAP_SHARED, fullFD, 0)
+                        : MAP_FAILED;
+                    BOOL fullMapped = fullMapping != MAP_FAILED;
+                    if (fullMapped) {
+                        volatile uint8_t *fullBytes = (volatile uint8_t *)fullMapping;
+                        size_t pageSize = (size_t)getpagesize();
+                        size_t offsets[] = {0, (size_t)(fullRegionBytes / 2u), (size_t)fullRegionBytes - pageSize};
+                        fullMapped = YES;
+                        for (NSUInteger pageIndex = 0; pageIndex < 3; pageIndex++) {
+                            size_t offset = (offsets[pageIndex] / pageSize) * pageSize;
+                            uint8_t expected = (uint8_t)(0xA1u + pageIndex);
+                            fullBytes[offset] = expected;
+                            if (fullBytes[offset] != expected) fullMapped = NO;
+                        }
+                    }
+                    fullCapacity1024[@"guestSparseMapPassed"] = @(fullMapped);
+                    BOOL fullAck = NO;
+                    if (fullMapped) {
+                        dispatch_semaphore_t fullAcknowledged = dispatch_semaphore_create(0);
+                        [fullBridge confirmDonorRegionMappedForSession:fullSessionToken
+                                                               regionID:fullRegionID
+                                                        guestMappedBytes:fullRegionBytes
+                                                                   reply:^(BOOL accepted, NSString *errorMessage) {
+                            fullAck = accepted;
+                            if (errorMessage.length) fullCapacity1024[@"error"] = errorMessage;
+                            dispatch_semaphore_signal(fullAcknowledged);
+                        }];
+                        fullAck = ZNWaitForReply(fullAcknowledged, 15.0) && fullAck;
+                    }
+                    fullCapacity1024[@"mapAcknowledged"] = @(fullAck);
+                    BOOL fullUnmapped = fullMapping == MAP_FAILED ||
+                        munmap(fullMapping, (size_t)fullRegionBytes) == 0;
+                    if (fullFD >= 0) close(fullFD);
+                    fullCapacity1024[@"guestUnmapPassed"] = @(fullUnmapped);
+                    BOOL fullReleased = NO;
+                    if (fullUnmapped) {
+                        dispatch_semaphore_t fullReleasedSignal = dispatch_semaphore_create(0);
+                        [fullBridge releaseDonorRegionForSession:fullSessionToken
+                                                       regionID:fullRegionID
+                                              guestUnmapConfirmed:YES
+                                                            reply:^(BOOL releasedOK, NSString *errorMessage) {
+                            fullReleased = releasedOK;
+                            if (errorMessage.length) fullCapacity1024[@"error"] = errorMessage;
+                            dispatch_semaphore_signal(fullReleasedSignal);
+                        }];
+                        fullReleased = ZNWaitForReply(fullReleasedSignal, 15.0) && fullReleased;
+                    }
+                    fullCapacity1024[@"regionReleased"] = @(fullReleased);
+                    fullCapacity1024[@"passed"] = @(fullMapped && fullAck && fullUnmapped && fullReleased);
+                    fullCapacity1024[@"status"] = [fullCapacity1024[@"passed"] boolValue] ? @"PASS" : @"FAIL";
+                } else {
+                    fullCapacity1024[@"status"] = @"BLOCKED_CAPACITY";
+                    if (![fullCapacity1024[@"error"] length]) {
+                        fullCapacity1024[@"error"] = fullRequestReply
+                            ? @"Provider did not grant the exact 1024 MiB request under its current configured/physical/Auto quota."
+                            : @"Timed out waiting for the exact 1024 MiB Provider request.";
+                    }
+                }
+                dispatch_semaphore_t fullClosed = dispatch_semaphore_create(0);
+                __block BOOL fullCloseOK = NO;
+                [fullBridge closeDonorSession:fullSessionToken reply:^(BOOL closedOK, NSString *errorMessage) {
+                    fullCloseOK = closedOK;
+                    if (errorMessage.length) fullCapacity1024[@"error"] = errorMessage;
+                    dispatch_semaphore_signal(fullClosed);
+                }];
+                fullCloseOK = ZNWaitForReply(fullClosed, 15.0) && fullCloseOK;
+                fullCapacity1024[@"sessionClosed"] = @(fullCloseOK);
+                if ([fullCapacity1024[@"status"] isEqualToString:@"PASS"] && !fullCloseOK) {
+                    fullCapacity1024[@"status"] = @"FAIL";
+                    fullCapacity1024[@"passed"] = @NO;
+                }
+            } else {
+                fullCapacity1024[@"status"] = @"BLOCKED_SESSION";
+                fullCapacity1024[@"error"] = @"Could not open the production Guest Bridge session for the 1024 MiB test.";
+            }
+            [fullConnection invalidate];
+        }
+
         // Simulate Guest disappearance while a Host mapping is live. Invalidate
         // the Guest XPC connection without finish(); the Host invalidation handler
         // must unmap, close, and unlink the backing file.
