@@ -3,6 +3,8 @@ from pathlib import Path
 host = Path("MultitaskSupport/AppSceneViewController.m").read_text()
 provider = Path("LiveProcess/ZNDonorProvider.m").read_text()
 contract = Path("Shared/ZNDonorRegionLifecycle.h").read_text()
+manager_header = Path("MultitaskSupport/ZNDonorManager.h").read_text()
+manager_impl = Path("MultitaskSupport/ZNDonorManager.m").read_text()
 guest_memory_header = Path("LiveProcess/StrataGuestMemory.h").read_text()
 guest_memory_impl = Path("LiveProcess/StrataGuestMemory.m").read_text()
 
@@ -55,5 +57,26 @@ for field in ("allocationTelemetryAvailable", "donorRegionBytes", "donorAllocate
 assert "usableBytes <= znHeapRegionBytes - offset" in guest_memory_impl
 assert "usableBytes <= UINT64_MAX - znHeapAllocatedBytes" in guest_memory_impl
 assert "Counts only allocations/frees explicitly reported by the guest allocator hooks" in guest_memory_impl
+
+# Process-lifetime Manager must own donor connection and region state, with per-scene/per-connection isolation.
+assert '#import "ZNDonorManager.h"' in host
+assert "self.providerConnections" not in host and "self.providerRegions" not in host
+assert "sceneOwnerID" in host and "processGenerationID" in host
+assert "ZNDonorCurrentProcessGenerationID" in host
+assert "interruptSceneOwnerID:self.sceneOwnerID" in host
+assert "markConnectionDisconnected:connectionKey sceneOwnerID:self.sceneOwnerID" in host
+assert "providerConnectionForSceneOwnerID:self.sceneOwnerID" in host
+assert "upsertRegionRecord:" in host
+assert "regionRecordForID:regionID sceneOwnerID:self.sceneOwnerID" in host
+assert "dispatch_queue_create(\"com.zn.ramdonor.manager.state\", DISPATCH_QUEUE_SERIAL)" in manager_impl
+assert "ZNDonorRegionEventProviderRestarted" in manager_impl
+assert "recoveredAfterManagerRestart" in manager_impl
+assert "connectionOwners" in manager_impl
+assert "sceneOwnerID" in manager_impl and "connectionOwnerID" in manager_impl
+assert "[connection invalidate]" in manager_impl
+assert "ZNDonorRegionMayRelease(state)" in manager_impl
+assert "region-ownership.json" in manager_impl
+assert "completeReleaseForRegionID:" in manager_header
+assert "markConnectionDisconnected:" in manager_header
 
 print("PASS: Donor lifecycle and guest heap telemetry production-source invariants")
