@@ -1,5 +1,5 @@
 #import "ZNDonorManager.h"
-#import "ZNDonorRegionLifecycle.h"
+#import "../Shared/ZNDonorRegionLifecycle.h"
 #import <os/proc.h>
 #include <fcntl.h>
 #include <unistd.h>
