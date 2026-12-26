@@ -393,11 +393,11 @@ struct LiveBoardHomeScreen: View {
 
     private var controllerPageIndex: Int { min(max(0, page - 2), max(0, layout.pages.count - 1)) }
     private var controllerFocusedKey: String? {
-        guard layout.pages.indices.contains(controllerPageIndex) else { return nil }
+        guard page >= 2, layout.pages.indices.contains(controllerPageIndex) else { return nil }
         return layout.occupyingKey(page: controllerPageIndex, slot: controllerFocusSlot)
     }
     private var controllerPageItems: [(slot: Int, key: String)] {
-        guard layout.pages.indices.contains(controllerPageIndex) else { return [] }
+        guard page >= 2, layout.pages.indices.contains(controllerPageIndex) else { return [] }
         return layout.pages[controllerPageIndex].enumerated().compactMap { slot, key in
             guard let key else { return nil }
             return (slot: slot, key: key)
