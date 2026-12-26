@@ -97,6 +97,8 @@ struct LiveBoardHomeScreen: View {
     @State private var controllerFocusSlot = 0
     @State private var selectedHomeAppKey: String?
     @State private var donorProviderConnected = false
+    @State private var homeBatteryLevel: Float = -1
+    @State private var homeBatteryCharging = false
     private let donorStatusTimer = Timer.publish(every: 5, tolerance: 1, on: .main, in: .common).autoconnect()
 
     private func refreshDonorProviderStatus() {
@@ -117,6 +119,17 @@ struct LiveBoardHomeScreen: View {
         donorProviderConnected = fresh &&
             (value["status"] as? String) == "REGISTERED_WITH_LIBRARY" &&
             (value["providerListenerReady"] as? Bool) == true
+    }
+
+    private func refreshHomeBattery() {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        homeBatteryLevel = UIDevice.current.batteryLevel
+        homeBatteryCharging = UIDevice.current.batteryState == .charging || UIDevice.current.batteryState == .full
+    }
+
+    private var homeBatteryText: String {
+        guard homeBatteryLevel >= 0 else { return "—" }
+        return "\(Int((homeBatteryLevel * 100).rounded()))%"
     }
 
     private var appKeys: [String] { apps.map(liveBoardAppKey) }
@@ -146,23 +159,36 @@ struct LiveBoardHomeScreen: View {
                 .accessibilityHidden(searching || expandedCategory != nil || openFolder != nil)
                 if !searching && openFolder == nil && expandedCategory == nil {
                     VStack {
-                        HStack(spacing: 10) {
-                            Button {
-                                refreshDonorProviderStatus()
-                            } label: {
-                                ZStack(alignment: .topTrailing) {
-                                    Image(systemName: "memorychip")
-                                        .font(.system(size: 17, weight: .semibold))
-                                        .frame(width: 38, height: 38)
-                                    Circle()
-                                        .fill(donorProviderConnected ? Color.green : Color.red)
-                                        .frame(width: 9, height: 9)
-                                        .overlay(Circle().stroke(Color.black.opacity(0.65), lineWidth: 1))
-                                        .offset(x: -5, y: 5)
+                        HStack(alignment: .top, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack(spacing: 12) {
+                                    TimelineView(.periodic(from: .now, by: 30)) { timeline in
+                                        Text(timeline.date, style: .time)
+                                            .font(.system(size: 21, weight: .semibold, design: .rounded))
+                                            .monospacedDigit()
+                                    }
+                                    Rectangle().fill(.white.opacity(0.28)).frame(width: 1, height: 18)
+                                    HStack(spacing: 5) {
+                                        Image(systemName: homeBatteryCharging ? "battery.100percent.bolt" : "battery.100percent")
+                                            .font(.system(size: 13, weight: .semibold))
+                                        Text(homeBatteryText)
+                                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                                            .monospacedDigit()
+                                    }
                                 }
+                                HStack(spacing: 7) {
+                                    Circle().fill(donorProviderConnected ? Color.green : Color.red).frame(width: 7, height: 7)
+                                    Text(donorProviderConnected ? "Donor Connected" : "Donor Disconnected")
+                                        .font(.system(size: 11, weight: .semibold))
+                                }
+                                .accessibilityIdentifier("home.top.donorStatus")
                             }
-                            .accessibilityLabel(donorProviderConnected ? "Donor connected. Refresh status." : "Donor disconnected. Refresh status.")
-                            .accessibilityIdentifier("home.top.donorStatus")
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 9)
+                            .liveBoardGlass(radius: 18)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityLabel("Time, battery \(homeBatteryText), Donor \(donorProviderConnected ? "connected" : "disconnected")")
+                            Spacer(minLength: 4)
                             Button {
                                 NotificationCenter.default.post(name: .strataOpenSettings, object: nil)
                             } label: {
@@ -186,8 +212,6 @@ struct LiveBoardHomeScreen: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .liveBoardGlass(radius: 22)
-                        .padding(.trailing, 18)
                         .padding(.top, 8)
                         Spacer()
                     }
@@ -227,6 +251,8 @@ struct LiveBoardHomeScreen: View {
                 }
             })
             .onReceive(donorStatusTimer) { _ in refreshDonorProviderStatus() }
+            .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in refreshHomeBattery() }
+            .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in refreshHomeBattery() }
             .onChange(of: appKeys) { _ in reconcile() }
             .onChange(of: layout) { savedLayout = $0.encoded; page = min(page, layout.pages.count + 1) }
             .onAppear {
@@ -235,6 +261,7 @@ struct LiveBoardHomeScreen: View {
                 wallpaper = UIImage(contentsOfFile: wallpaperURL.path)
                 wallpapers.reload()
                 refreshDonorProviderStatus()
+                refreshHomeBattery()
             }
         }
         .onChange(of: scenePhase) { phase in if phase == .active { wallpapers.reload() } }
