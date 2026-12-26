@@ -107,7 +107,7 @@ workflows:
           make -C "$nxnative_dir/dm/host/tests" donor-pool
 
           echo "--- Unreal FMallocBinned3 discovery regression tests ---"
-          python3 -m unittest -v "$nxnative_dir/dm/tools/tests/test_ue_malloc.py"
+          python3 "$nxnative_dir/dm/tools/tests/test_ue_malloc.py"
 
           echo "PASS: pinned NxNative donor-pool and UE allocator regression tests completed."
           echo "NxNative test commit: $actual_nxnative_commit"
