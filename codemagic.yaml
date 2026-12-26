@@ -1,112 +1,18 @@
 workflows:
-  zn-library-donor-settings-check:
-    name: ZN's Library - RAM Donor Settings Build
+  zn-universal-ram-donor-ci:
+    name: ZN's Library - Universal RAM Donor CI + Dual IPA Package
     max_build_duration: 120
     instance_type: mac_mini_m2
 
     environment:
       xcode: 27.2
-      vars:
-        XCODE_PROJECT: LiveContainer.xcodeproj
-        XCODE_SCHEME: LiveContainer
-        DERIVED_DATA: $CM_BUILD_DIR/build/DerivedData
 
     triggering:
       events:
         - push
         - pull_request
       branch_patterns:
-        - pattern: codex/sidestore-donor-provider-v1
-          include: true
-          source: true
-
-    scripts:
-      - name: Initialize recursive submodules
-        script: |
-          set -euo pipefail
-          git submodule update --init --recursive
-
-      - name: Restore pinned StikJIT idevice FFI archive
-        script: |
-          set -euo pipefail
-          archive="Vendor/StikJIT/idevice/libidevice_ffi.a"
-          mkdir -p "$(dirname "$archive")"
-          curl --fail --location --retry 5 --retry-delay 3 --show-error --silent \
-            "https://raw.githubusercontent.com/StikDebug/StikJIT/32287268fa5824f9edce4cb359f5833ce0cf7b00/idevice/libidevice_ffi.a" \
-            --output "$archive"
-          expected="3fb7e2dbfdb9db3d47bd6364a435bbc10d5581f9"
-          actual="$(git hash-object "$archive")"
-          test "$actual" = "$expected" || {
-            echo "ERROR: pinned idevice FFI archive checksum mismatch"
-            exit 1
-          }
-          test "$(stat -f %z "$archive")" -gt 50000000
-          xcrun lipo -verify_arch arm64 "$archive"
-
-      - name: Verify RAM Donor test UI remains removed
-        script: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          source = Path("LiveContainerSwiftUI/Views/StrataMemoryCapabilities.swift").read_text()
-          body_start = source.index("var body: some View")
-          body_end = source.index("private func runDonorDiagnostics", body_start)
-          settings_ui = source[body_start:body_end]
-          retired_ui = (
-              'Section("RAM Donor Deep Search Report")',
-              'Label("Enable RAM Donor Diagnostics"',
-              'Label("Live Monitor · 5-second polling"',
-              'Label("Deep Diagnostic / Search Report"',
-              'Label("Export Full Report JSON"',
-              'Button("Copy full report"',
-          )
-          for marker in retired_ui:
-              assert marker not in settings_ui, f"Retired Settings UI returned: {marker}"
-          assert '"Auto Adjust Donor Capacity"' in settings_ui, "Auto donor capacity control is missing"
-          print("PASS: retired diagnostic controls remain absent; Auto capacity control remains.")
-          PY
-          plutil -lint LiveContainer/Info.plist
-
-      - name: Run complete Strata launcher regression suite
-        script: |
-          set -euo pipefail
-          python3 Tests/launcher-stability-tests.py
-          python3 -m unittest discover -s .github/scripts -p 'test_validate_entitlements.py' -v
-          plutil -lint LiveContainer/Info.plist
-
-      - name: Build iOS app (unsigned compile validation)
-        script: |
-          set -euo pipefail
-          mkdir -p "$CM_BUILD_DIR/build"
-          set -o pipefail
-          xcodebuild \
-            -project "$XCODE_PROJECT" \
-            -scheme "$XCODE_SCHEME" \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath "$DERIVED_DATA" \
-            CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee "$CM_BUILD_DIR/build/codemagic-xcodebuild.log"
-
-    artifacts:
-      - build/DerivedData/Build/Products/Release-iphoneos/*.app
-      - build/DerivedData/Build/Products/Release-iphoneos/*.appex
-      - build/codemagic-xcodebuild.log
-
-  zn-library-sidestore-ipa:
-    name: ZN's Library + SideStore - Dual IPA ZIP (Xcode 27.2)
-    max_build_duration: 120
-    instance_type: mac_mini_m2
-
-    environment:
-      xcode: 27.2
-
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: codex/sidestore-donor-provider-v1
+        - pattern: codex/universal-ram-donor-codemagic
           include: true
           source: true
       cancel_previous_builds: false
@@ -132,6 +38,29 @@ workflows:
           echo "=== Initialize submodules ==="
           git submodule update --init --recursive
 
+
+          echo "=== Stage 1: Settings and source regression audit ==="
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("LiveContainerSwiftUI/Views/StrataMemoryCapabilities.swift").read_text()
+          body_start = source.index("var body: some View")
+          body_end = source.index("private func runDonorDiagnostics", body_start)
+          settings_ui = source[body_start:body_end]
+          retired_ui = (
+              'Section("RAM Donor Deep Search Report")',
+              'Label("Enable RAM Donor Diagnostics"',
+              'Label("Live Monitor · 5-second polling"',
+              'Label("Deep Diagnostic / Search Report"',
+              'Label("Export Full Report JSON"',
+              'Button("Copy full report"',
+          )
+          for marker in retired_ui:
+              assert marker not in settings_ui, f"Retired Settings UI returned: {marker}"
+          assert '"Auto Adjust Donor Capacity"' in settings_ui, "Auto donor capacity control is missing"
+          print("PASS: retired diagnostic controls remain absent; Auto capacity control remains.")
+          PY
+          plutil -lint LiveContainer/Info.plist
+
           echo "=== Restore pinned StikJIT idevice FFI archive ==="
           ffi_archive="Vendor/StikJIT/idevice/libidevice_ffi.a"
           mkdir -p "$(dirname "$ffi_archive")"
@@ -147,17 +76,24 @@ workflows:
           test "$(stat -f %z "$ffi_archive")" -gt 50000000
           xcrun lipo -verify_arch arm64 "$ffi_archive"
 
-          echo "=== Entitlement source audit and unit tests ==="
+          echo "=== Stage 2: Entitlement and signing source audit ==="
           python3 -m unittest discover -s .github/scripts -p 'test_validate_entitlements.py' -v
           python3 .github/scripts/audit_entitlement_sources.py
 
-          echo "=== Strata regression checks ==="
+          echo "=== Stage 3: Donor lifecycle and runtime-contract source checks ==="
           python3 Tests/launcher-stability-tests.py
           clang -std=c11 -Wall -Wextra -Werror Tests/donor-lifecycle-tests/main.c -o "$RUNNER_TEMP/strata-donor-lifecycle-check"
           "$RUNNER_TEMP/strata-donor-lifecycle-check"
           python3 Tests/donor-lifecycle-tests/verify-production-source.py
           python3 .github/scripts/verify_ram_donor_harness.py
           plutil -lint LiveContainer/Info.plist
+
+          echo "=== Stage 4: Optional XPC shared-memory prototype source check ==="
+          if [ -f Tests/xpc-shmem-prototype/verify-source.py ]; then
+            python3 Tests/xpc-shmem-prototype/verify-source.py
+          else
+            echo "NOT PRESENT: XPC shmem prototype remains isolated on its research branch; production donor CI does not claim it passed."
+          fi
 
           echo "=== Locate Xcode project/workspace ==="
           file_to_build="$(find . -maxdepth 1 \( -name '*.xcworkspace' -o -name '*.xcodeproj' \) -print | sort | head -n 1)"
@@ -175,7 +111,7 @@ workflows:
             brew install xcbeautify
           fi
 
-          echo "=== Xcode archive ==="
+          echo "=== Stage 5: Xcode archive / iOS compile ==="
           set -o pipefail
           xcodebuild archive \
             -archivePath "$archive_path" \
@@ -193,7 +129,11 @@ workflows:
           echo "=== Preserve Xcode archive ==="
           tar -cvf "$archive_path.xcarchive.tar" "$archive_path.xcarchive"
 
-          echo "=== Package standalone and SideStore IPAs ==="
+          echo "=== Stage 6: Runtime evidence boundary ==="
+          echo "NOT VERIFIED: CI cannot prove guest allocator use, physical page residency, or Jetsam stability."
+          echo "These require a fresh on-device donor runtime report; build success is not runtime PASS."
+
+          echo "=== Stage 7: IPA packaging ==="
           bash .github/build_github.sh
 
           echo "=== Rename both IPA outputs to the requested filenames ==="
@@ -202,7 +142,7 @@ workflows:
           test -s "Zn's Library.ipa"
           test -s "SideStore+Zn's Library.ipa"
 
-          echo "=== Audit signed entitlements in archive and both IPAs ==="
+          echo "=== Stage 8: Signed entitlement and package integrity audit ==="
           bash .github/scripts/audit_signed_entitlements.sh \
             "$archive_path.xcarchive/Products/Applications/LiveContainer.app" \
             "Zn's Library.ipa" \
