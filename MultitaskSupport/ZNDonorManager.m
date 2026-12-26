@@ -1,5 +1,6 @@
 #import "ZNDonorManager.h"
 #import "../Shared/ZNDonorRegionLifecycle.h"
+#import "../Shared/ZNDonorProcessExit.h"
 #import <os/proc.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -79,6 +80,42 @@
             oldState, ZNDonorRegionEventProviderRestarted, 0));
         record[@"recoveredAfterManagerRestart"] = @YES;
         self.regions[regionID] = record;
+    }
+    [self reclaimExitedGuestRegionsLocked];
+    [self persistRegionsLocked];
+}
+
+// Games are normally killed without releasing their regions. Without this,
+// those quarantined regions consume the quota forever (also across restarts).
+- (void)reclaimExitedGuestRegionsLocked {
+    BOOL changed = NO;
+    for (NSString *regionID in [self.regions.allKeys copy]) {
+        NSDictionary *record = self.regions[regionID];
+        if (!ZNDonorGuestProcessHasExited([record[@"guestPID"] intValue])) continue;
+        ZNDonorRegionState next = ZNDonorRegionLifecycleApply(
+            (ZNDonorRegionState)[record[@"lifecycleState"] integerValue],
+            ZNDonorRegionEventGuestProcessExitConfirmed, 1);
+        if (!ZNDonorRegionMayRelease(next)) continue;
+        NSMutableDictionary *cleanup = [record mutableCopy];
+        // Recovered metadata lives in the App Group, so never unlink its stored
+        // path. Rebuild it from a validated region ID instead.
+        if (!record[@"fd"]) {
+            [cleanup removeObjectForKey:@"path"];
+            NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:self.appGroupID];
+            if (root && [[NSUUID alloc] initWithUUIDString:regionID]) {
+                cleanup[@"path"] = [root URLByAppendingPathComponent:
+                    [NSString stringWithFormat:@"Library/StrataDonor/Regions/%@.region", regionID]].path;
+            }
+        }
+        [self cleanupLocalRegionRecord:cleanup];
+        [self.regions removeObjectForKey:regionID];
+        changed = YES;
+    }
+    if (!changed) return;
+    for (NSString *token in [self.localSessions.allKeys copy]) {
+        NSDictionary *session = self.localSessions[token];
+        if (ZNDonorGuestProcessHasExited([session[@"guestPID"] intValue]))
+            [self.localSessions removeObjectForKey:token];
     }
     [self persistRegionsLocked];
 }
@@ -190,19 +227,11 @@ static const uint64_t ZNManagerMaximumCapacityMiB = 1024ull;
         if (![session[@"sceneOwnerID"] isEqualToString:sceneOwnerID] ||
             ![session[@"connectionOwnerID"] isEqualToString:connectionOwnerID]) return;
         const uint64_t page = 4096;
+        [self reclaimExitedGuestRegionsLocked];
         uint64_t limit = [self effectiveLocalCapacityLocked];
         if (!minimumBytes || preferredBytes < minimumBytes || minimumBytes > limit ||
             alignment < page || alignment > ZNManagerMiB || (alignment & (alignment - 1)) != 0 ||
             !purpose.length || purpose.length > 96) return;
-        uint64_t activeBytes = 0;
-        for (NSDictionary *region in self.regions.allValues) {
-            uint64_t bytes = [region[@"size"] unsignedLongLongValue];
-            if (bytes > UINT64_MAX - activeBytes) return;
-            activeBytes += bytes;
-        }
-        uint64_t available = activeBytes < limit ? limit - activeBytes : 0;
-        uint64_t size = (MIN(preferredBytes, available) / alignment) * alignment;
-        if (size < minimumBytes || size > SIZE_MAX) return;
 
         NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:self.appGroupID];
         NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDonor/Regions" isDirectory:YES];
@@ -219,6 +248,21 @@ static const uint64_t ZNManagerMaximumCapacityMiB = 1024ull;
         int saved = errno;
         close(dirFD);
         if (fd < 0) return;
+        // Size the region from one live reading. Comparing two readings rejected
+        // the whole request whenever headroom dipped in between.
+        limit = [self effectiveLocalCapacityLocked];
+        uint64_t activeBytes = 0;
+        BOOL overflow = NO;
+        for (NSDictionary *region in self.regions.allValues) {
+            uint64_t bytes = [region[@"size"] unsignedLongLongValue];
+            if (bytes > UINT64_MAX - activeBytes) { overflow = YES; break; }
+            activeBytes += bytes;
+        }
+        uint64_t available = (!overflow && activeBytes < limit) ? limit - activeBytes : 0;
+        uint64_t size = (MIN(preferredBytes, available) / alignment) * alignment;
+        if (size < minimumBytes || size > SIZE_MAX) {
+            close(fd); unlink([[directory URLByAppendingPathComponent:filename].path fileSystemRepresentation]); return;
+        }
         if (ftruncate(fd, (off_t)size) != 0) {
             saved = errno; close(fd); unlink([[directory URLByAppendingPathComponent:filename].path fileSystemRepresentation]); return;
         }
@@ -227,20 +271,6 @@ static const uint64_t ZNManagerMaximumCapacityMiB = 1024ull;
             saved = errno; close(fd); unlink([[directory URLByAppendingPathComponent:filename].path fileSystemRepresentation]); return;
         }
         NSString *path = [[directory URLByAppendingPathComponent:filename] path];
-        // Re-read live headroom before committing the reservation. The serial
-        // queue prevents another allocation from racing this reservation.
-        limit = [self effectiveLocalCapacityLocked];
-        activeBytes = 0;
-        BOOL overflow = NO;
-        for (NSDictionary *region in self.regions.allValues) {
-            uint64_t bytes = [region[@"size"] unsignedLongLongValue];
-            if (bytes > UINT64_MAX - activeBytes) { overflow = YES; break; }
-            activeBytes += bytes;
-        }
-        if (overflow || size > limit || activeBytes > limit - size) {
-            [self cleanupLocalRegionRecord:@{@"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd), @"size":@(size), @"path":path}];
-            return;
-        }
         NSMutableDictionary *record = [@{@"regionID":regionID, @"sessionToken":sessionToken,
             @"sceneOwnerID":sceneOwnerID, @"connectionOwnerID":connectionOwnerID,
             @"guestBundleID":session[@"guestBundleID"], @"guestPID":session[@"guestPID"],

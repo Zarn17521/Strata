@@ -103,7 +103,9 @@ assert "ZNManagerSystemReserve" in manager_impl
 assert "O_CREAT | O_EXCL | O_NOFOLLOW" in manager_impl
 assert "ftruncate(fd, (off_t)size)" in manager_impl
 assert "MAP_SHARED" in manager_impl
-assert "activeBytes > limit - size" in manager_impl
+assert "activeBytes < limit) ? limit - activeBytes : 0" in manager_impl
+assert "ZNDonorGuestProcessHasExited" in manager_impl
+assert "ZNDonorRegionEventGuestProcessExitConfirmed" in manager_impl
 assert "UINT64_MAX - activeBytes" in manager_impl
 assert "ZNDonorRegionEventGuestUnmapAcknowledged" in manager_impl
 assert "if (!ZNDonorRegionMayRelease(next)) return;" in manager_impl
