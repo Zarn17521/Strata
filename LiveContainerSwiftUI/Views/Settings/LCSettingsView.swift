@@ -106,7 +106,15 @@ struct LCSettingsView: View {
                         }
                         Slider(value: $liveBoardCustomIconSize, in: 48...88, step: 2)
                             .accessibilityLabel("Home screen app icon size")
+                            .accessibilityValue("\(Int(liveBoardCustomIconSize)) points")
                             .accessibilityIdentifier("settings.home.iconSize")
+                        HStack {
+                            Text("48 pt")
+                            Spacer()
+                            Text("88 pt")
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                     }
                     Text("Adjusts app and folder icon sizes on the Home Screen and in the library.")
                         .font(.footnote)
