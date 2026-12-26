@@ -111,7 +111,7 @@ workflows:
             brew install xcbeautify
           fi
 
-          echo "=== Stage 4: Xcode archive / iOS compile ==="
+          echo "=== Stage 5: Xcode archive / iOS compile ==="
           set -o pipefail
           xcodebuild archive \
             -archivePath "$archive_path" \
@@ -129,11 +129,11 @@ workflows:
           echo "=== Preserve Xcode archive ==="
           tar -cvf "$archive_path.xcarchive.tar" "$archive_path.xcarchive"
 
-          echo "=== Stage 5: Runtime evidence boundary ==="
+          echo "=== Stage 6: Runtime evidence boundary ==="
           echo "NOT VERIFIED: CI cannot prove guest allocator use, physical page residency, or Jetsam stability."
           echo "These require a fresh on-device donor runtime report; build success is not runtime PASS."
 
-          echo "=== Stage 6: IPA packaging ==="
+          echo "=== Stage 7: IPA packaging ==="
           bash .github/build_github.sh
 
           echo "=== Rename both IPA outputs to the requested filenames ==="
@@ -142,7 +142,7 @@ workflows:
           test -s "Zn's Library.ipa"
           test -s "SideStore+Zn's Library.ipa"
 
-          echo "=== Stage 7: Signed entitlement and package integrity audit ==="
+          echo "=== Stage 8: Signed entitlement and package integrity audit ==="
           bash .github/scripts/audit_signed_entitlements.sh \
             "$archive_path.xcarchive/Products/Applications/LiveContainer.app" \
             "Zn's Library.ipa" \
