@@ -56,6 +56,7 @@ struct LCSettingsView: View {
     @AppStorage("LCStrictHiding", store: LCUtils.appGroupUserDefault) var strictHiding = false
     @AppStorage("dynamicColors", store: LCUtils.appGroupUserDefault) var dynamicColors = true
     @AppStorage("darkModeIcon", store: LCUtils.appGroupUserDefault) var darkModeIcon = false
+    @AppStorage("LiveBoardCustomIconSize", store: LCUtils.appGroupUserDefault) var liveBoardCustomIconSize = 64.0
     
     @AppStorage("LCSideJITServerAddress", store: LCUtils.appGroupUserDefault) var sideJITServerAddress : String = ""
     @AppStorage("LCDeviceUDID", store: LCUtils.appGroupUserDefault) var deviceUDID: String = ""
@@ -93,6 +94,23 @@ struct LCSettingsView: View {
                     if #available(iOS 16.0, *) {
                     NavigationLink("LocalSigner · Signing Identity") { StrataIdentitySettings() }
                     }
+                }
+                Section("Zn’s Library") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("App icon size")
+                            Spacer()
+                            Text("\(Int(liveBoardCustomIconSize)) pt")
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                        Slider(value: $liveBoardCustomIconSize, in: 48...88, step: 2)
+                            .accessibilityLabel("Home screen app icon size")
+                            .accessibilityIdentifier("settings.home.iconSize")
+                    }
+                    Text("Adjusts app and folder icon sizes on the Home Screen and in the library.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
                 if sharedModel.multiLCStatus != 2 {
                     Section{
