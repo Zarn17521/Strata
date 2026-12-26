@@ -69,25 +69,31 @@ workflows:
 
           home_checks = {
               "Zn's Library heading": 'Text("Zn’s Library")',
-              "Game/App category selector": 'ForEach(["Game", "App"]',
-              "compact add-app icon": 'Image(systemName: "plus.app.fill")',
+              "compact Game/App text selector": 'Text("|")',
+              "Game category selector": 'home.library.filter.Game',
+              "App category selector": 'home.library.filter.App',
+              "iOS-style plus-only add icon": 'Image(systemName: "plus")',
               "add-app accessibility identifier": 'home.library.addApp',
               "shared icon-size preference": 'LiveBoardCustomIconSize',
+              "library placed immediately after Controls": '[AnyView(controls), AnyView(appLibrary)]',
+              "library icon size follows shared setting": 'let desiredSize = CGFloat(customIconSize)',
           }
           settings_checks = {
               "Zn's Library settings section": 'Section("Zn’s Library")',
               "App icon size label": 'Text("App icon size")',
               "icon-size slider range": 'in: 48...88, step: 2',
               "shared icon-size preference": 'LiveBoardCustomIconSize',
+              "slider live accessible value": '.accessibilityValue("\\(Int(liveBoardCustomIconSize)) points")',
           }
 
           for label, marker in home_checks.items():
               assert marker in home, f"FAIL: Home Screen missing {label}: {marker}"
               print(f"PASS: Home Screen {label}")
+          assert 'ForEach(["Game", "App"]' not in home, "FAIL: legacy large category selector returned"
+          assert 'plus.app.fill' not in home, "FAIL: legacy oversized add icon returned"
           for label, marker in settings_checks.items():
               assert marker in settings, f"FAIL: Settings missing {label}: {marker}"
               print(f"PASS: Settings {label}")
-          PY
           plutil -lint LiveContainer/Info.plist
 
           echo "=== Restore pinned StikJIT idevice FFI archive ==="
