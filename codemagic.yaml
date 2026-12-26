@@ -1,4 +1,5 @@
 workflows:
+  zn-universal-ram-donor-ci:
     name: ZN's Library - Universal RAM Donor CI + Dual IPA Package
     max_build_duration: 120
     instance_type: mac_mini_m2
@@ -87,6 +88,13 @@ workflows:
           python3 .github/scripts/verify_ram_donor_harness.py
           plutil -lint LiveContainer/Info.plist
 
+          echo "=== Stage 4: Optional XPC shared-memory prototype source check ==="
+          if [ -f Tests/xpc-shmem-prototype/verify-source.py ]; then
+            python3 Tests/xpc-shmem-prototype/verify-source.py
+          else
+            echo "NOT PRESENT: XPC shmem prototype remains isolated on its research branch; production donor CI does not claim it passed."
+          fi
+
           echo "=== Locate Xcode project/workspace ==="
           file_to_build="$(find . -maxdepth 1 \( -name '*.xcworkspace' -o -name '*.xcodeproj' \) -print | sort | head -n 1)"
           if [ -z "$file_to_build" ]; then
@@ -121,7 +129,11 @@ workflows:
           echo "=== Preserve Xcode archive ==="
           tar -cvf "$archive_path.xcarchive.tar" "$archive_path.xcarchive"
 
-          echo "=== Stage 5: IPA packaging ==="
+          echo "=== Stage 5: Runtime evidence boundary ==="
+          echo "NOT VERIFIED: CI cannot prove guest allocator use, physical page residency, or Jetsam stability."
+          echo "These require a fresh on-device donor runtime report; build success is not runtime PASS."
+
+          echo "=== Stage 6: IPA packaging ==="
           bash .github/build_github.sh
 
           echo "=== Rename both IPA outputs to the requested filenames ==="
@@ -130,7 +142,7 @@ workflows:
           test -s "Zn's Library.ipa"
           test -s "SideStore+Zn's Library.ipa"
 
-          echo "=== Stage 6: Signed entitlement and package integrity audit ==="
+          echo "=== Stage 7: Signed entitlement and package integrity audit ==="
           bash .github/scripts/audit_signed_entitlements.sh \
             "$archive_path.xcarchive/Products/Applications/LiveContainer.app" \
             "Zn's Library.ipa" \
