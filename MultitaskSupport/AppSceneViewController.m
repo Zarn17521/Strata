@@ -194,6 +194,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 - (void)cleanupAllSharedStages;
 - (void)cleanupSharedStagesForConnectionKey:(NSString *)connectionKey;
 - (void)cleanupRecord:(NSDictionary *)record;
+- (void)cleanupExpiredSharedStage:(NSString *)stageToken expectedRecord:(NSDictionary *)expectedRecord;
 - (void)cleanupDonorResourcesForConnectionKey:(NSString *)connectionKey;
 @end
 
@@ -371,6 +372,67 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     reply(closed, closed ? nil :
         @"Release every Library-owned region before closing its local session.");
 }
+- (void)cleanupRecord:(NSDictionary *)record {
+    if (![record isKindOfClass:NSDictionary.class]) return;
+    void *mapping = [record[@"mapping"] pointerValue];
+    size_t size = [record[@"size"] unsignedLongLongValue];
+    int fd = [record[@"fd"] intValue];
+    NSString *path = [record[@"path"] isKindOfClass:NSString.class] ? record[@"path"] : nil;
+
+    // The caller must first detach the record from sharedStages while holding
+    // @synchronized(self). That makes this resource teardown one-shot.
+    if (mapping && size) munmap(mapping, size);
+    if (fd >= 0) close(fd);
+    if (path.length) unlink(path.fileSystemRepresentation);
+}
+
+- (void)cleanupExpiredSharedStage:(NSString *)stageToken expectedRecord:(NSDictionary *)expectedRecord {
+    if (!stageToken.length || !expectedRecord) return;
+    NSDictionary *expiredRecord = nil;
+    @synchronized (self) {
+        NSDictionary *currentRecord = self.sharedStages[stageToken];
+        // A delayed timeout may only remove the exact generation it scheduled
+        // for. Reusing a stage token must never let an old timer tear down the
+        // replacement record, even if both records belong to the same peer.
+        BOOL sameGeneration =
+            currentRecord &&
+            [currentRecord[@"stageRecordID"] isEqualToString:expectedRecord[@"stageRecordID"]];
+        BOOL sameOwner =
+            [currentRecord[@"connectionOwnerID"] isEqualToString:expectedRecord[@"connectionOwnerID"]];
+        if (sameGeneration && sameOwner) {
+            expiredRecord = currentRecord;
+            [self.sharedStages removeObjectForKey:stageToken];
+        }
+    }
+    if (expiredRecord) [self cleanupRecord:expiredRecord];
+}
+
+- (void)cleanupSharedStagesForConnectionKey:(NSString *)connectionKey {
+    if (!connectionKey.length) return;
+    NSMutableArray<NSDictionary *> *ownedRecords = [NSMutableArray array];
+    @synchronized (self) {
+        for (NSString *token in self.sharedStages.allKeys) {
+            NSDictionary *record = self.sharedStages[token];
+            if ([record[@"connectionOwnerID"] isEqualToString:connectionKey]) {
+                [ownedRecords addObject:record];
+                [self.sharedStages removeObjectForKey:token];
+            }
+        }
+    }
+    // Detach under the lock, then unmap/close/unlink outside it. Other peers'
+    // diagnostic stages remain registered and usable.
+    for (NSDictionary *record in ownedRecords) [self cleanupRecord:record];
+}
+
+- (void)cleanupAllSharedStages {
+    NSArray<NSDictionary *> *records = nil;
+    @synchronized (self) {
+        records = self.sharedStages.allValues.copy ?: @[];
+        [self.sharedStages removeAllObjects];
+    }
+    for (NSDictionary *record in records) [self cleanupRecord:record];
+}
+
 - (void)prepareSharedMemoryStage:(NSString *)stageToken sizeMB:(NSUInteger)sizeMB
                            reply:(void (^)(BOOL, uint64_t, uint64_t, uint64_t, NSString *))reply {
     NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:stageToken ?: @""];
@@ -428,7 +490,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         reply(NO, getpid(), 0, 0, @"Shared-memory stage requires an active Host connection.");
         return;
     }
-    NSDictionary *record = @{@"owner":owner, @"path":filePath, @"size":@(size),
+    NSDictionary *record = @{@"connectionOwnerID":owner, @"stageRecordID":NSUUID.UUID.UUIDString.lowercaseString,
+                             @"path":filePath, @"size":@(size),
                              @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
     BOOL managerAccepted = NO;
     uint64_t activeBytes = 0;
@@ -468,7 +531,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     @synchronized (self) {
         NSDictionary *record = self.sharedStages[stageToken];
         size_t expectedSize = (size_t)sizeMB * 1024u * 1024u;
-        found = record && owner.length && [record[@"owner"] isEqualToString:owner] &&
+        found = record && owner.length && [record[@"connectionOwnerID"] isEqualToString:owner] &&
                 [record[@"size"] unsignedLongLongValue] == expectedSize;
         if (found) {
             // Hold the manager lock while reading so finish/disconnect cannot unmap concurrently.
