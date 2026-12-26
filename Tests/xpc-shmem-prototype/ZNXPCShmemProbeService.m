@@ -23,21 +23,22 @@ NSXPCInterface *ZNXPCShmemProbeInterface(void) {
 @implementation ZNXPCShmemProbeService
 
 - (void)roundTripEnvelope:(ZNXPCShmemEnvelope *)envelope
-                withReply:(void (^)(BOOL, uint64_t, NSString *, NSString *, NSString *))reply {
+                withReply:(void (^)(BOOL, BOOL, uint64_t, NSString *, NSString *, NSString *))reply {
     if (![envelope isKindOfClass:[ZNXPCShmemEnvelope class]] ||
         envelope.byteLength != ZNXPCShmemProbeBytes ||
         xpc_get_type(envelope.sharedMemoryObject) != XPC_TYPE_SHMEM) {
-        reply(NO, 0, envelope.regionID.UUIDString ?: @"", envelope.generationID.UUIDString ?: @"", @"REJECTED_INVALID_ENVELOPE");
+        reply(NO, YES, 0, envelope.regionID.UUIDString ?: @"", envelope.generationID.UUIDString ?: @"", @"REJECTED_INVALID_ENVELOPE");
         return;
     }
 
     void *mappedRegion = NULL;
     size_t mappedLength = xpc_shmem_map(envelope.sharedMemoryObject, &mappedRegion);
-    if (mappedLength != ZNXPCShmemProbeBytes || !mappedRegion) {
+    if (!mappedRegion || mappedLength != ZNXPCShmemProbeBytes) {
+        BOOL unmapped = YES; // No receiver mapping remains when xpc_shmem_map returns no region.
         if (mappedRegion && mappedLength > 0) {
-            munmap(mappedRegion, mappedLength);
+            unmapped = (munmap(mappedRegion, mappedLength) == 0);
         }
-        reply(NO, (uint64_t)mappedLength, envelope.regionID.UUIDString, envelope.generationID.UUIDString, @"MAP_FAILED_OR_WRONG_LENGTH");
+        reply(NO, unmapped, (uint64_t)mappedLength, envelope.regionID.UUIDString, envelope.generationID.UUIDString, @"MAP_FAILED_OR_WRONG_LENGTH");
         return;
     }
 
@@ -49,11 +50,12 @@ NSXPCInterface *ZNXPCShmemProbeInterface(void) {
                sizeof(ZNXPCShmemProbeOutput));
     }
 
-    // Unmap before acknowledging success. The sender verifies the shared write
-    // only after receiving this reply, so the acknowledgement follows munmap.
+    // The receiver's unmap result is reported separately from content validation.
     int unmapResult = munmap(mappedRegion, mappedLength);
-    BOOL success = inputMatches && (unmapResult == 0);
+    BOOL receiverUnmapped = (unmapResult == 0);
+    BOOL success = inputMatches && receiverUnmapped;
     reply(success,
+          receiverUnmapped,
           (uint64_t)mappedLength,
           envelope.regionID.UUIDString,
           envelope.generationID.UUIDString,
