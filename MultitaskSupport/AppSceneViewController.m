@@ -998,6 +998,9 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     // Tear down the diagnostic listener and outstanding proof mappings on
     // explicit Guest scene termination or interruption.
     [self.znRAMDonorHost cleanupAllSharedStages];
+    if (self.znRAMDonorHost.sceneOwnerID.length) {
+        [[ZNDonorManager sharedManager] interruptSceneOwnerID:self.znRAMDonorHost.sceneOwnerID];
+    }
     [self.znRAMDonorListener invalidate];
     self.znRAMDonorListener = nil;
     // The rendezvous listener is process-owned in XPCServer.m, not scene-owned.
