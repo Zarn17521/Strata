@@ -197,14 +197,21 @@ audit_app() {
   done
   log ""
   log "AUDIT SUMMARY: FAILURES=$FAILURES; NOT_VERIFIED=$NOT_VERIFIED"
-  log "- Missing embedded profiles are NOT VERIFIED, not PASS."
-  log "- A profile CMS decode error, unauthorized entitlement, App Group mismatch or invalid code signature is FAIL."
+  log "- PASS: each individual successful source, signature, App Group and bundle-ID check is recorded above."
+  log "- NOT VERIFIED: missing embedded profiles are not PASS; profile authorization cannot be confirmed."
+  log "- FAIL: profile CMS decode errors, unauthorized entitlements, App Group mismatches or invalid code signatures."
   log "- Runtime memory behavior and entitlement authorization are separate checks."
   log "- In-process Guest code uses the Host process signature entitlements."
 }
 log "REPORT PATH: $REPORT"
 if [[ "$FAILURES" -gt 0 ]]; then
-  log "FINAL RESULT: FAIL"
+  log "FINAL STATUS: FAIL"
+  log "CI RESULT: FAILED — one or more validation checks failed."
   exit 1
+elif [[ "$NOT_VERIFIED" -gt 0 ]]; then
+  log "FINAL STATUS: NOT VERIFIED"
+  log "CI RESULT: NON-FAIL — $NOT_VERIFIED item(s) require device/profile evidence; this is not an overall PASS."
+else
+  log "FINAL STATUS: PASS"
+  log "CI RESULT: all configured entitlement and package checks passed."
 fi
-log "FINAL RESULT: NO VALIDATION FAILURES; $NOT_VERIFIED item(s) remain NOT VERIFIED."
