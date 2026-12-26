@@ -66,6 +66,7 @@ struct StrataSwitchboard: View {
     @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var jitProvider = JITEnablerType.BuiltIn.rawValue
     @AppStorage("StrataFrameGenApps", store: LCUtils.appGroupUserDefault) private var frameGenSettings = "{}"
     @AppStorage("ZN_GAME_MODE_ENABLED", store: LCUtils.appGroupUserDefault) private var gameModeEnabled = false
+    @AppStorage("LiveBoardCustomIconSize", store: LCUtils.appGroupUserDefault) private var liveBoardCustomIconSize = 64.0
     private var builtInJITEnabled: Bool { _ = dockRefreshToken; return jitProvider == JITEnablerType.BuiltIn.rawValue && (selected?.uiIsJITNeeded ?? false) }
     private var frameGenEnabled: Bool {
         guard let app = selected else { return false }
@@ -444,10 +445,6 @@ struct StrataSwitchboard: View {
                 wiiUWallpaper
                 VStack(alignment: .leading, spacing: 0) {
                     libraryHeader(portrait: portrait).padding(.horizontal, margin).padding(.top, 6).zIndex(20)
-                    categoryStrip
-                        .padding(.horizontal, margin)
-                        .padding(.top, 8)
-                        .padding(.bottom, 4)
                     libraryContent(items: items, tile: tile, width: geo.size.width - margin * 2, portrait: portrait)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .layoutPriority(0)
@@ -648,8 +645,8 @@ struct StrataSwitchboard: View {
         let iconSide = portrait
             // Three flexible columns, 10pt inter-column spacing, 4pt grid insets,
             // and 5pt tile padding on each side. Keep the artwork inside its cell.
-            ? min(112, max(76, (width - 58) / 3))
-            : min(148, max(84, min(width * 0.24, tile)))
+            ? min(CGFloat(liveBoardCustomIconSize), max(48, (width - 58) / 3))
+            : min(CGFloat(liveBoardCustomIconSize), max(48, min(width * 0.24, tile)))
         if portrait {
             let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
             ScrollView(.vertical, showsIndicators: false) {
@@ -732,21 +729,18 @@ struct StrataSwitchboard: View {
     }
 
     private func addGameTile(iconSide: CGFloat) -> some View {
-        VStack(spacing: 9) {
-            Button(action: addGame) {
-                Image(systemName: "plus")
-                    .font(.system(size: 30, weight: .medium))
-                    .foregroundStyle(foreground)
-                    .frame(width: iconSide, height: iconSide)
-                    .background(buttonSurface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(foreground.opacity(0.16), lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            Text("Add")
-                .font(.system(size: 13, weight: .medium))
+        Button(action: addGame) {
+            Image(systemName: "plus")
+                .font(.system(size: 30, weight: .medium))
                 .foregroundStyle(foreground)
-                .lineLimit(1)
+                .frame(width: iconSide, height: iconSide)
+                .background(buttonSurface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(foreground.opacity(0.16), lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Add app")
+        .accessibilityIdentifier("switchboard.addApp")
     }
 
     /// Portrait and landscape share the same label-free app artwork tile.
@@ -911,12 +905,12 @@ struct StrataSwitchboard: View {
             .accessibilityHidden(true)
             .accessibilityIdentifier("switchboard.currentAppIcon")
             VStack(alignment: .leading, spacing: 1) {
-                Text("ZN’s Library")
+                Text("Zn’s Library")
                     .font(.system(size: 25, weight: .bold, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.65).foregroundStyle(.white)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("switchboard.libraryWordmark")
-                Text("Your Library, Your Game").font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(1.4).foregroundStyle(.white.opacity(0.76))
+                categoryStrip
             }
         }
     }
@@ -1010,7 +1004,7 @@ struct StrataSwitchboard: View {
     }
 
     private var categoryStrip: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 12) {
             ForEach(library.categories, id: \.self) { value in
                 let isSelected = category == value
                 Button {
@@ -1020,26 +1014,20 @@ struct StrataSwitchboard: View {
                         reconcileSelection(filtered.map(liveBoardAppKey))
                     }
                 } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: value.lowercased() == "game" ? "gamecontroller.fill" : "square.grid.2x2.fill")
-                            .font(.system(size: 15, weight: .semibold))
-                        Text(value).font(.system(size: 15, weight: .semibold, design: .rounded))
-                    }
-                    .foregroundStyle(isSelected ? wiiUAccent : Color.white.opacity(0.94))
-                    .frame(maxWidth: .infinity).frame(height: 42)
-                    .background { if isSelected { Capsule().fill(Color.white).shadow(color: .black.opacity(0.10), radius: 5, y: 2) } }
-                    .contentShape(Capsule())
+                    Text(value)
+                        .font(.system(size: 11, weight: isSelected ? .bold : .medium, design: .rounded))
+                        .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.72))
+                        .padding(.vertical, 2)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(StrataPressButtonStyle())
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("switchboard.category.\(value.lowercased())")
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(5)
-        .background(Color.white.opacity(darkMode ? 0.10 : 0.19), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.26), lineWidth: 1))
         .accessibilityIdentifier("switchboard.categorySelector")
     }
+
     private func toggleBuiltInJIT() {
         guard let app = selected else { openJITSettings(); return }
         if builtInJITEnabled {
