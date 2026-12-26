@@ -195,70 +195,88 @@ workflows:
             "SideStore+Zn's Library.ipa"
           test -s "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
 
-          echo "=== Stage 9B: Verify packaged IPA executables match the archived build ==="
+          echo "=== Stage 9B: Verify packaged IPA executables match the archived build (excluding re-signing) ==="
           python3 - "$archive_path.xcarchive/Products/Applications/LiveContainer.app" "Zn's Library.ipa" "SideStore+Zn's Library.ipa" <<'PY'
           import hashlib
+          import os
           import plistlib
+          import shutil
+          import subprocess
           import sys
+          import tempfile
           import zipfile
-          from pathlib import PurePosixPath
 
           archived_app = sys.argv[1]
           ipas = sys.argv[2:]
           with open(f"{archived_app}/Info.plist", "rb") as handle:
               archived_info = plistlib.load(handle)
-          archived_executable = archived_info.get("CFBundleExecutable")
-          assert archived_executable, "FAIL: archived app has no CFBundleExecutable"
-          archived_binary_path = f"{archived_app}/{archived_executable}"
-          with open(archived_binary_path, "rb") as handle:
-              archived_binary = handle.read()
-          archived_digest = hashlib.sha256(archived_binary).hexdigest()
-          archived_bundle_id = archived_info.get("CFBundleIdentifier")
-          assert archived_bundle_id, "FAIL: archived app has no CFBundleIdentifier"
-          print(f"Archive executable SHA-256: {archived_digest}")
-          print(f"Archive bundle ID: {archived_bundle_id}")
+          executable = archived_info.get("CFBundleExecutable")
+          bundle_id = archived_info.get("CFBundleIdentifier")
+          assert executable and bundle_id, "FAIL: archived app identity is incomplete"
+          archived_binary = f"{archived_app}/{executable}"
 
-          for ipa in ipas:
-              with zipfile.ZipFile(ipa) as package:
-                  names = set(package.namelist())
-                  app_info_paths = [
-                      name for name in names
-                      if name.startswith("Payload/") and name.endswith(".app/Info.plist")
-                      and "/PlugIns/" not in name
-                  ]
-                  assert len(app_info_paths) == 1, (
-                      f"FAIL: {ipa} expected exactly one top-level app Info.plist; "
-                      f"found {app_info_paths}"
+          def unsigned_digest(source_path, label, temp_dir):
+              normalized_path = os.path.join(temp_dir, label.replace("/", "_"))
+              shutil.copy2(source_path, normalized_path)
+              result = subprocess.run(
+                  ["codesign", "--remove-signature", normalized_path],
+                  text=True, capture_output=True
+              )
+              if result.returncode != 0:
+                  raise AssertionError(
+                      f"FAIL: could not remove code signature from {label}: "
+                      f"{result.stderr.strip() or result.stdout.strip()}"
                   )
-                  info_path = app_info_paths[0]
-                  info = plistlib.loads(package.read(info_path))
-                  executable = info.get("CFBundleExecutable")
-                  bundle_id = info.get("CFBundleIdentifier")
-                  assert executable, f"FAIL: {ipa} has no CFBundleExecutable"
-                  assert bundle_id == archived_bundle_id, (
-                      f"FAIL: {ipa} bundle ID {bundle_id!r} does not match archive "
-                      f"{archived_bundle_id!r}"
-                  )
-                  app_dir = str(PurePosixPath(info_path).parent)
-                  executable_path = f"{app_dir}/{executable}"
-                  assert executable_path in names, (
-                      f"FAIL: {ipa} missing app executable {executable_path}"
-                  )
-                  packaged_binary = package.read(executable_path)
-                  packaged_digest = hashlib.sha256(packaged_binary).hexdigest()
-                  assert packaged_digest == archived_digest, (
-                      f"FAIL: {ipa} executable differs from the Xcode archive "
-                      f"(archive={archived_digest}, package={packaged_digest})"
-                  )
-                  print(
-                      f"PASS: {ipa} contains the exact archived executable "
-                      f"({executable_path}; SHA-256 {packaged_digest})"
-                  )
+              with open(normalized_path, "rb") as handle:
+                  return hashlib.sha256(handle.read()).hexdigest()
+
+          with tempfile.TemporaryDirectory(prefix="zn-ipa-parity-") as temp_dir:
+              archive_digest = unsigned_digest(archived_binary, "archive-" + executable, temp_dir)
+              print(f"Archive unsigned executable SHA-256: {archive_digest}")
+              print(f"Archive bundle ID: {bundle_id}")
+              for index, ipa in enumerate(ipas):
+                  with zipfile.ZipFile(ipa) as package:
+                      app_plists = [
+                          name for name in package.namelist()
+                          if name.startswith("Payload/") and name.endswith(".app/Info.plist")
+                          and "/PlugIns/" not in name
+                      ]
+                      assert len(app_plists) == 1, (
+                          f"FAIL: {ipa} expected exactly one top-level app Info.plist; "
+                          f"found {app_plists}"
+                      )
+                      app_root = app_plists[0][:-len("Info.plist")]
+                      with package.open(app_plists[0]) as handle:
+                          packaged_info = plistlib.load(handle)
+                      packaged_executable = packaged_info.get("CFBundleExecutable")
+                      packaged_bundle_id = packaged_info.get("CFBundleIdentifier")
+                      assert packaged_bundle_id == bundle_id, (
+                          f"FAIL: {ipa} bundle ID {packaged_bundle_id!r} "
+                          f"does not match archive {bundle_id!r}"
+                      )
+                      assert packaged_executable == executable, (
+                          f"FAIL: {ipa} executable name {packaged_executable!r} "
+                          f"does not match archive {executable!r}"
+                      )
+                      executable_path = app_root + packaged_executable
+                      try:
+                          package.extract(executable_path, temp_dir)
+                      except KeyError:
+                          raise AssertionError(f"FAIL: {ipa} missing app executable {executable_path}")
+                      extracted_path = os.path.join(temp_dir, executable_path)
+                      packaged_digest = unsigned_digest(
+                          extracted_path, f"ipa-{index}-{packaged_executable}", temp_dir
+                      )
+                      assert packaged_digest == archive_digest, (
+                          f"FAIL: {ipa} unsigned executable differs from the Xcode archive "
+                          f"(archive={archive_digest}, package={packaged_digest})"
+                      )
+                      print(
+                          f"PASS: {ipa} executable matches the archive after removing "
+                          f"the expected ad-hoc re-signature (SHA-256 {packaged_digest})"
+                      )
           print("PASS: both IPA host executables match the archived Xcode build.")
           PY
-
-          echo "=== Create combined IPA ZIP artifact ==="
-          command -v zip >/dev/null 2>&1 || { echo "ERROR: zip utility is unavailable"; exit 1; }
           zip -j -9 "ZNs-Library-IPAs.zip" "SideStore+Zn's Library.ipa" "Zn's Library.ipa"
           unzip -t "ZNs-Library-IPAs.zip"
           test -s "ZNs-Library-IPAs.zip"
