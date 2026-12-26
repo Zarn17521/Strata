@@ -556,7 +556,7 @@ struct LiveBoardHomeScreen: View {
 
     private func homeItem(_ key: String, showLabel: Bool, iconSize: CGFloat? = nil) -> some View {
         let resolvedIconSize = iconSize ?? CGFloat(customIconSize)
-        Group {
+        return Group {
             if let folder = layout.folders.first(where: { $0.id == key }) {
                 folderIcon(folder, showLabel: showLabel, iconSize: resolvedIconSize)
             } else if let app = appMap[key] {
