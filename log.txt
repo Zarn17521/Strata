@@ -1,0 +1,919 @@
+boot: env DM_NO_BC_ASTC=all (env.txt)
+boot: game language en-US
+boot: game files /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/romfs.img
+2026-12-26 13:48:50.406 DmIOS[5004:443600] [ZN Donor Bootstrap] {
+    appInfoPresent = 1;
+    bootstrapReady = 1;
+    donorEnabled = 1;
+    endpointPresent = 1;
+    groupPresent = 1;
+    guestBundleID = "org.nxnative.01007ef00011e000.app";
+    pid = 5004;
+    schemaVersion = 1;
+    status = "BOOTSTRAP_READY";
+    testArmed = 0;
+    testName = "ZN RAM Donor Guest Bootstrap";
+    timestamp = "1798269530.406158";
+}
+2026-12-26 13:48:50.406 DmIOS[5004:443600] [ZN Donor] Enabled DM_GUEST_FILE before host preload so on-demand Donor heap backing has safe file-backed release and disk-pressure monitoring.
+2026-12-26 13:48:50.407 DmIOS[5004:443600] [ZN Donor Bootstrap] {
+    appInfoPresent = 1;
+    bootstrapReady = 1;
+    donorEnabled = 1;
+    endpointPresent = 1;
+    groupPresent = 1;
+    guestBundleID = "org.nxnative.01007ef00011e000.app";
+    pid = 5004;
+    schemaVersion = 1;
+    status = "BOOTSTRAP_READY";
+    testArmed = 0;
+    testName = "ZN RAM Donor Guest Bootstrap";
+    timestamp = "1798269530.406984";
+}
+2026-12-26 13:48:50.408 DmIOS[5004:443600] [ZN Donor] Provider session ready; capacity 993001472 bytes. Region request is deferred until the guest first grows its heap.
+[dm] build: commit 1f5681733a4e, shader chain 31ff7f2a2b2f, profile 01007EF00011E000
+[dm] key numbers K18=275 KTLS=276 KTLR=277 KGATE=278
+[dm] main: gates 404 patch_off 0x1ea0000 keys 275/276/277/278
+[dm] main: base 0x108370000 size 0x1f28000
+[dm] subsdk0: gates 10 patch_off 0x670000 keys 275/276/277/278
+[dm] subsdk0: base 0x10a298000 size 0x6d4000
+[dm] sdk: gates 109 patch_off 0xc60000 keys 275/276/277/278
+[dm] sdk: base 0x10a96c000 size 0xd04000
+[dm] main: undefined weak glslcCompilePreSpecialized bound to 0
+[dm] main: undefined weak glslcCompileSpecialized bound to 0
+[dm] main: undefined weak glslcInitialize bound to 0
+[dm] main: undefined weak glslcFinalize bound to 0
+[dm] main: undefined weak glslcGetVersion bound to 0
+[dm] main: undefined weak glslcSetAllocator bound to 0
+[dm] main: undefined weak glslcGetDefaultOptions bound to 0
+[dm] main: reloc relative=0 relr=223994 abs/glob=1162 jump=459
+[dm] subsdk0: reloc relative=0 relr=3424 abs/glob=11832 jump=3817
+[dm] sdk: _ZTCNSt3__118basic_stringstreamIcNS_11char_traitsIcEENS_9allocatorIcEEEE0_NS_14basic_iostreamIcS2_EE bound to an earlier module's definition (subsdk0)
+[dm] sdk: _ZTCNSt3__118basic_stringstreamIcNS_11char_traitsIcEENS_9allocatorIcEEEE0_NS_14basic_iostreamIcS2_EE bound to an earlier module's definition (subsdk0)
+[dm] sdk: _ZTCNSt3__118basic_stringstreamIcNS_11char_traitsIcEENS_9allocatorIcEEEE0_NS_14basic_iostreamIcS2_EE bound to an earlier module's definition (subsdk0)
+[dm] sdk: _ZTIN2nn2sf4impl6detail22ServiceObjectImplBase2E bound to an earlier module's definition (subsdk0)
+[dm] sdk: _ZTIN2nn2sf4impl6detail22ServiceObjectImplBase2E bound to an earlier module's definition (subsdk0)
+[dm] sdk: _ZTIN2nn2sf4impl6detail22ServiceObjectImplBase2E bound to an earlier module's definition (subsdk0)
+[dm] sdk: _ZTIN2nn2sf4impl6detail22ServiceObjectImplBase2E bound to an earlier module's definition (subsdk0)
+[dm] sdk: _ZTIN2nn2sf4impl6detail22ServiceObjectImplBase2E bound to an earlier module's definition (subsdk0)
+[dm] sdk: reloc relative=0 relr=15013 abs/glob=11214 jump=7832 (some bound to an earlier module's definition)
+[dm] sdk: 778 bound to an earlier module's definition in all
+[dm] force: 365 entries hit, 1069 not referenced by this game
+[dm] cheats: off (neither DM_CHEATS nor DM_ROOT is set)
+[dm] sdk: NintendoSDK nnSdk-20_5_22-Release (major 20, in sdk)
+[dm] stubs=0
+[dm] front end: thermal state 1, brightness 0.30, Low Power Mode off, screen 60 Hz
+launcher: 31 settings shown
+[dm] front end: rotation portrait (DM_ROTATION)
+launcher: DM_FPS_TARGET=30 (changed)
+launcher: DM_VARIABLE_STEP=1 (changed)
+launcher: DM_FRAMEGEN=0
+launcher: DM_RENDER_SCALE=1.0
+launcher: DM_OPMODE=1
+launcher: DM_PRESENT_UPSCALE=metalfx (changed)
+launcher: DM_HDR=1 (changed)
+launcher: DM_LANG=en-US
+launcher: DM_VIEWPORT_CUSTOM=1 (changed)
+launcher: DM_VIEWPORT_SCALE=1.00
+launcher: DM_VIEWPORT_X=0
+launcher: DM_VIEWPORT_Y=0
+launcher: DM_ROTATION=portrait (changed)
+launcher: DM_SHOW_FPS=1
+launcher: DM_TOUCH_HAPTICS=1
+launcher: DM_MENU_BUTTON=dim
+launcher: DM_MOTION=1
+launcher: DM_RUMBLE=1
+launcher: DM_RUMBLE_GAIN=1.0
+launcher: DM_RUMBLE_MIN=0
+launcher: DM_PAD_PRESS_TO_JOIN=0
+launcher: DM_SW2=0
+launcher: DM_NETWORK=off
+launcher: DM_SCREEN_ASPECT=auto
+launcher: DM_PRESENT_SNAP=1
+launcher: DM_PSO_MTL4=1
+launcher: DM_PSO_PREBUILD=1
+launcher: DM_PSO_WARM_MAX=0
+launcher: DM_NVN_ENC_THREAD=1
+launcher: DM_FPS_HOLD=on
+launcher: DM_METAL_HUD=1 (changed)
+[dm] front end: picture shape auto: window 786x640 points (1.228:1) → DM_SCREEN_ASPECT=0
+[dm] front end: Metal performance HUD on (DM_METAL_HUD)
+[dm] front end: each controller is a player of its own, the touch gamepad plays with player 1
+[dm] front end: motion controls: the phone is the controller's six-axis sensor (hold both sticks 1 s to recenter) (axis flip xy, reference frame xArbitraryCorrectedZVertical); shaking the phone shakes the controller (threshold 1.50 G)
+[dm] front end: frame-rate counter on
+[dm] front end: layout overlay, Custom, hinge 0, divisions (
+), picture {{0, 98.9375}, {786, 442.125}}, controls {{0, 0}, {786, 640}}
+[dm] audio session: sample rate 48000 Hz, I/O buffer 5.00 ms (asked for 5 ms)
+[dm] audio session: route Speaker, output channels 2 (route maximum 2)
+[dm] host loading already finished early in the background (dm_host_preload_start)
+[dm] main: 3D views rendered at 1.00 of the game's size (DM_RENDER_SCALE)
+[dm] main: frame step in whole vsyncs decided by the host, capped at 30 fps (DM_FPS_TARGET)
+[dm] main guest thread QoS 0x21 (priority 44)
+[dm] >>> nnosInitialize
+[dm] [mem] guest memory: memory pool 3.21 GB and the host's margin 1.60 GB (half the pool), room to the memory limit 3.97 GB, DM_GUEST_FILE 1: in files
+[dm] [mem] guest memory: 4 files of 1.00 GB in /private/var/mobile/Containers/Data/PluginKitPlugin/0D1C7A3A-A2E2-4E24-8E42-247DE86F93C4/tmp/ (unlinked, sparse, shared), 4.00 GB in all, on the apfs volume, 32.2 GB free on it (39.6 with what the system can purge); holes punched where the game gives memory back: on
+[dm] guest AS 0x7000000000 +0x100000000  heap 0x7010000000 +0xd0000000 alias 0x70f0000000 +0x10000000 (0.25 GB) stack 0x70e0000000 +0x10000000
+[dm] >>> nninitInitializeSdkModule
+[dm] init takeover: nndiagStartup (no-op)
+[dm] init takeover: oe::Initialize (no-op)
+[dm] init takeover: aoc::Initialize (no-op)
+[dm] init takeover: err::InitializeContextWriterApi (no-op)
+[dm] init takeover: fs::InitializeForApplication (no-op)
+[dm] init takeover: pctl::Initialize (no-op)
+[dm] init takeover: diag::InitializeApplicationAbortObserver (no-op)
+[dm] >>> nninitStartup
+[dm] [mem] ZN Donor shared heap backing attached: 947 MiB at 0x7010000000; SetHeapSize commits pages on demand
+2026-12-26 13:48:59.629 DmIOS[5004:443731] [ZN Donor] On-demand heap backing attached: 947 MiB for first SetHeapSize request 3271557120 bytes at 0x7010000000.
+[dm] [mem] heap 3.05 GB (heap region 3.25 GB)
+[dm] sdk: DT_INIT +0x400 (init_array 83 entries)
+[dm] subsdk0: DT_INIT +0x20 (init_array 45 entries)
+[dm] main: DT_INIT +0xe8e0 (init_array 1040 entries)
+[dm] >>> nnMain
+[dm] [game] 0000002e
+[dm] init takeover: oe::Initialize (no-op)
+[dm] oe::SetPerformanceConfiguration mode=0 cfg=0x92220008 (ignored)
+[dm] oe::SetFocusHandlingMode 2 (focus notifications)
+[dm] fs RomFS image /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/romfs.img: 41935 entries
+[dm] fs mount content: → /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/romfs.img (read-only)
+[dm] init takeover: oe::Initialize (no-op)
+[dm] oe::SetPerformanceConfiguration mode=0 cfg=0x92220008 (ignored)
+[dm] nv::InitializeGraphics: pool 16.00 MB, recorded (the host's graphics layer allocates its own)
+[dm] vi::GetDisplayVsyncEvent: 0x70120027f8 signalled by the host at 60 Hz
+[dm] [nvn-mtl] window origin: lower left (GL)
+[dm] [nvn] device API 55.15 (SDK 20)
+[dm] [nvn-mtl] window origin: upper left
+[dm] [nvn] window origin upper left (as D3D / Metal)
+[dm] [nvn-mtl] Metal encoding runs on its own thread (DM_NVN_ENC_THREAD=0 turns it off)
+[dm] [msl] host shader libraries: 20, compiled for iphoneos by Apple metal version 32023.922 (metalfe-32023.922.4)
+[dm] [nvn-mtl] Metal device Apple A16 GPU
+[dm] [nvn-mtl] f16 ROP probe: hardware converts float32 -> RGBA16F not toward zero (DMSH_ROUND_F16 enabled) (got 0x3c01 0x400 0x1 0x7c00)
+[dm] [nvn] WindowInitialize swap chain 2 textures (2 active), interval 1, first 1920x1080 format 0x25
+[dm] [nvn] present tick 60 Hz, interval mode game (original semantics) (game profile present_interval; present interval set by the game 1; window)
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 2.000 ms) set
+[dm] hid supported controller ids 0x1ff (bit n: No n+1, bit 8 Handheld, bit 9 Other)
+[dm] hid supported controller styles 0x1f
+[dm] [nvn] the game sets present interval 1 → 2 (from main+0x11267c4)
+[dm] aoc: reporting 0 add-on contents {} (no DM_AOC_DIR)
+[dm] [nvn] the game sets present interval 2 → 1 (from main+0x11267c4)
+[dm] [nvn] acquire thread 443731 has not acquired for 319 ms: back to the standard policy until it acquires again
+[dm] [nvn] TextureBuilderSetSwizzle not identity (2 0 0 1): remapped with a Metal view when sampling
+[dm] [nvn] MapVirtual: the storage of virtual pool 0x70a389f088 (0x7300000 bytes) points at physical pool 0x709c59e1c8 + 0
+[dm] [nvn-mtl] CPU-written texture ser=4 4x1x1 format 0x25 target 0 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=5 4x1x1 format 0x25 target 3 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=6 4x4x1 format 0x25 target 1 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=7 4x4x1 format 0x25 target 4 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=8 4x4x1 format 0x25 target 2 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=9 4x4x6 format 0x25 target 8 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=10 4x4x6 format 0x25 target 8 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=11 4x4x1 format 0x25 target 1 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=12 4x4x6 format 0x25 target 8 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=13 4x4x1 format 0x25 target 1 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=14 4x1x1 format 0x25 target 0 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=15 4x1x1 format 0x25 target 3 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=16 4x4x1 format 0x25 target 4 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=17 4x4x1 format 0x25 target 2 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=18 4x4x1 format 0x25 target 1 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] CPU-written texture ser=19 4x4x1 format 0x25 target 1 levels 1: uploaded / re-uploaded like a swizzled texture
+[dm] [nvn-mtl] memory pool 0x7078fce000+499 MB: in chunks, wired as far as lookups reach
+[dm] [nvn-mtl] shader prefetch at program creation: off while shader libraries are copied into memory (DM_NVN_PREFETCH=1 turns it on)
+[dm] [nvn] TextureViewSetSwizzle not identity (2 2 2 1): remapped with a Metal view when sampling
+[dm] audren: work buffer guest 0x5c000, local CPU/manual renderer 0x68000
+[dm] audren: OpenAudioRenderer rate 48000 samples per frame 240 mix buffers 30 submixes 1 voices 96 sinks 1 effects 14 splitters 0 (original device 0 mode 0 → CPU / manual) work buffer 0x70ad414000+0x5c000
+[dm] audren: host backs local renderer work buffer 0x12e204000+0x68000
+[dm] audren: renderer 0 opened from main+0x766f0
+[dm] audio #0 OpenAudioOut AudioRenderer channels 8 real output, no release event (the game polls) (call site host)
+[dm] audio #0 Start (call site host)
+[dm] audren: render thread 0 started (4 buffers in flight, paced by the output)
+[dm] audren: render thread time-constraint policy (requested period 5 ms, computation 1 ms) set (0)
+[dm] audren: AudioRenderSystem in the SDK 20 layout (update lock SdkMutexType at +0x2d0)
+[dm] audren: first-frame commands 34, by command ID:  7×6 11×24 15×2 20×1 25×1
+[dm] audren: DeviceSink inputs 6 (24 25 …) rate 48000 samples per frame 240 mix buffer 0x12e204000 upsample buffer 0x12e204000
+[dm] hid supported controller styles 0x7
+[dm] hid Joy-Con hold type 1
+[dm] nfp::Initialize: one NFC device, which finds a scanned amiibo file
+[dm] save backup: removed 1 old start backup
+[dm] save backup: the save as the game starts from it (28 files) is kept in /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/save-backups/2026-12-26 13.49.00 start
+[dm] fs mount save: → /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/save.work (transactional save: work directory, swapped in atomically on Commit)
+[dm] ToCalendarTime: first conversion 1798269540 → 2026-12-26 13:49 (time zone +0630, offset 23400 s)
+[dm] [nvn-mtl] shader libraries: one file, /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Applications/org.nxnative.01007ef00011e000.app/msl/b-31ff7f2a2b2f.img
+[dm] [nvn-mtl] shader library stamp: game 01007EF00011E000, inputs 05bf5e7325d7
+[dm] [nvn-mtl] uniform read extents: 19036 shaders (cb_extent.tsv)
+[dm] [nvn-mtl] shader route B (translated Switch originals): shader map 19592 entries (/var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Applications/org.nxnative.01007ef00011e000.app/dm/shader_map.tsv), metallib directory /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Applications/org.nxnative.01007ef00011e000.app/msl/b-31ff7f2a2b2f
+[dm] [nvn-mtl] render pipelines from Metal 4 bases and the pipeline archive (Metal cannot capture GPU frames in this run)
+[dm] [nvn-mtl] archive admission: 29 files, 2813.2 MiB; free address space 62664.0 MiB, largest gap 61440.0 MiB, runtime reserve 2048.0 MiB: Metal 4
+[dm] nfp::Initialize: one NFC device, which finds a scanned amiibo file
+[dm] front end: device motion at 100 Hz
+[dm] [nvn-mtl] pipeline archive /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/pso_archive: 29 files (13 of bases without a vertex layout, 29 with an index of 25545 pipelines), 2813.0 MB, opened in 1571.1 ms
+[dm] [nvn-mtl] pipeline prewarm list /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/pso_user.tsv: 1 lines
+[dm] [nvn-mtl] pipeline prewarm list /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Applications/org.nxnative.01007ef00011e000.app/dm/pso_manifest.tsv.gz: 29618 lines
+[dm] [nvn-mtl] pipeline prewarm list /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/pso_manifest.tsv.gz: 35515 lines
+[dm] [nvn-mtl] shader library image: mapped whole (1355.2 MiB; largest gap 59723.5 MiB, reserve 2048.0 MiB): libraries are slices of it
+[dm] [nvn-mtl] alpha test: side library of e6a88e12dbae9743_b loaded (1 shaders so far)
+[dm] [nvn-mtl] alpha test: side library of 87d900168952ea49_b loaded (2 shaders so far)
+[dm] [nvn-mtl] pipeline prepare: 3867 of 20296 lines done after 0.5 s, the progress screen shows
+[dm] [nvn-mtl] alpha test: side library of 8a8ff7f89e3d786a_b loaded (3 shaders so far)
+[dm] [nvn-mtl] alpha test: side library of af07227eeb90304b_b loaded (4 shaders so far)
+[dm] [nvn-mtl] typed outputs: side library of 8e2cc2671cae6020_b loaded for target classes 0x1 (1 shaders so far)
+[dm] [nvn-mtl] typed outputs: side library of 93aa5e22a8202409_b loaded for target classes 0x1 (2 shaders so far)
+[dm] oe focus state → 2
+[dm] [nvn-mtl] typed outputs: side library of 1c60d8b87aed28b4_b loaded for target classes 0x1 (3 shaders so far)
+[dm] front end: layout overlay, Custom, hinge 0, divisions (
+), picture {{0, 54.9375}, {786, 442.125}}, controls {{0, 0}, {786, 552}}
+[dm] front end: layout overlay, Custom, hinge 0, divisions (
+), picture {{0, 98.9375}, {786, 442.125}}, controls {{0, 0}, {786, 640}}
+AGX: exceeded compiled variants footprint limit
+[dm] oe focus state → 1
+[dm] front end: layout overlay, Custom, hinge 0, divisions (
+), picture {{0, 54.9375}, {786, 442.125}}, controls {{0, 0}, {786, 552}}
+[dm] front end: layout overlay, Custom, hinge 0, divisions (
+), picture {{0, 98.9375}, {786, 442.125}}, controls {{0, 0}, {786, 640}}
+[dm] [nvn-mtl] pipeline prepare: 20296 lines (11599 shaders, 20198 render pipelines, 98 compute pipelines) in 4.55 s on 6 workers before the first frame, progress screen shown; bases 0 compiled, 12180 from the archive, 8017 reused; 20197 specializations
+[dm] [nvn-mtl] pipeline prewarm done: shaders 11599 / render pipelines 20198 (specialized fragment skipped 0) / compute pipelines 98, background time 4837.0 ms; shader keys not in the shader map (another game version) 3984
+[dm] [nvn-mtl] pipeline bases so far: 0 compiled, 12180 from the archive, 8017 reused (7705.5 ms for the bases); 20197 specializations (their descriptors returned retained), 1 pipelines without a base (MTLDevice)
+[dm] [nvn-mtl] compute pipelines so far: 0 from the archive bundled with the app, 98 from this device's archive, 0 built (192.3 ms looking up, 0.0 ms building)
+[dm] [nvn-mtl] uploaded textures nothing used for 30 s are freed every 10 s, not only at memory pressure (Metal's working set under 6 GB)
+[dm] [nvn] frame step cap 0 → 30 fps at present 1: hold at most 2 vsyncs, the 30 fps cap's display link runs at 30 Hz, where a hold of 3 would take 66.7 ms; late frames are shown at the next vsync of a 60 Hz link instead
+[dm] [nvn-mtl] present snapshots (DM_PRESENT_SNAP=1): each present is copied into a ring of 2 host textures, so the screen never samples the game's texture
+[dm] [nvn] call counts off (DM_NVN_COUNT=1 turns them on)
+[dm] [nvn-mtl] present: without the display link the acquire waits until at most 1 present(s) queued are not yet on screen (DM_PRESENT_DEPTH; DM_PRESENT_SCREEN on)
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 2.000 ms) set
+[dm] [nvn-mtl] counter timestamps: GPU start / end time of their segment, without the GPU's idle time the host's translation caused (between command buffers and between submissions) (DM_NVN_GPU_TS=segment / segment_submit_gaps / segment_gaps / submission)
+[dm] [nvn-mtl] segmented submission: a segment is submitted between passes every 64 draws (DM_NVN_CUT, 0 = off)
+[dm] [nvn-mtl] the GPU has no BC compressed formats: BC textures are stored as ASTC 4x4 (BC1–3) or decompressed (see the DM_NO_BC_ASTC line)
+[dm] [nvn-mtl] DM_NVN_BC_ALIAS=0: textures aliasing compressed ones are written alone (diagnostic)
+[dm] [nvn-mtl] no BC: DM_NO_BC_ASTC=all: BC1, BC2 and BC3 are stored as ASTC 4x4 (8 bits per texel), BC4 / BC5 / BC6H / BC7 and 3D textures decompressed
+[dm] [nvn-mtl] new-texture zeroing: on (new Metal textures are undefined; new Switch memory reads 0)
+[dm] [nvn-mtl] vertex conversion of the draw's vertices only: off
+[dm] [nvn-mtl] upload staging blocks: 0 created in total, swapped within a batch 0 times (0 MB of old blocks swapped out); swapped-out blocks still alive now 0, 0 MB, still in the residency set 0; GPU allocated 458 MB, residency set 16 objects, deferred-release queue 1
+[dm] [nvn-mtl] display link: frames standing in the present queue are left standing (DM_PRESENT_DRAIN)
+[dm] [nvn-mtl] game SyncWaits wake on the GPU's signal of the fence (DM_NVN_FAST_WAKE)
+[dm] [nvn-mtl] present snapshots: ring slot 0 1920x1080 format 70
+[dm] [nvn-mtl] display link: frame latency 1 (window)
+[dm] [nvn] WindowCrop 0,0 1920x1080
+[dm] [nvn] the game sets present interval 1 → 2 (from main+0x11267c4)
+[dm] oe notification popped by the game: 15
+[dm] [nvn-mtl] present pacing mode 0 → 3 (frame 1)
+[dm] [nvn-mtl] present snapshots: ring slot 1 1920x1080 format 70
+[dm] [nvn-mtl] display link: each callback takes the frame already queued (DM_PRESENT_LATCH)
+[dm] [nvn-mtl] display link: frames in order, at most one behind
+[dm] [nvn-mtl] present: picture shape 1920x1080 (1.778:1) for the front end's layout
+[dm] [nvn-mtl] HDR: the game does not import nn::vi::QueryDisplayHdrStatus: Game's HDR runs as BT.2446
+[dm] [nvn-mtl] HDR: the window (format 70) takes the BT.2446 inverse tone map
+[dm] [nvn-mtl] present upscaling (DM_PRESENT_UPSCALE): metalfx, MetalFX's spatial scaler where the picture is shown larger than the game renders it
+[dm] [nvn-mtl] present upscaling: MetalFX spatial scaler 1920x1080 → 2358x1326 (format 70 → 80, scaler #1, made in 9.9 ms)
+[dm] [nvn-mtl] present upscaling: MetalFX reads the presented texture itself (1920x1080), no copy (DM_FX_INPLACE=0 copies it)
+[dm] [nvn-mtl] present upscaling: MetalFX writes the drawable itself (2358x1326), no present pass after it (DM_FX_DIRECT=0 keeps the pass)
+[dm] [nvn-mtl] HDR: the layer RGBA16Float, extended range, extended linear sRGB (window format 70)
+[dm] front end: HDR layer (RGBA16Float, extended linear), in kCGColorSpaceExtendedLinearSRGB
+[dm] [nvn-mtl] HDR: a drawable of format 80 after the layer changed to 115: not presented
+[dm] [nvn] the game sets present interval 2 → 3 (from main+0x11267c4)
+[dm] [nvn-mtl] no BC: BC1–5 decompressed on the GPU
+[dm] [nvn-mtl] same-target continuation: first case pass 7
+[dm] [nvn-mtl] same-target continuation refused (color) pass 7
+[dm] [nvn-mtl] HDR: headroom taken as 1.16 (the screen's now 1.20)
+[dm] [nvn-mtl] HDR: BT.2446 inverse tone map, L_HDR 235 nits (white at 1.16 x SDR white; the screen's headroom x 203)
+[dm] [nvn-mtl] same-target continuation refused (color) pass 9
+[dm] [nvn-mtl] same-target continuation refused (color) pass 11
+[dm] [nvn-mtl] same-target continuation refused (color) pass 13
+[dm] [nvn] the game sets present interval 3 → 2 (from main+0x11267c4)
+[dm] [nvn-mtl] same-target continuation refused (color) pass 15
+[dm] [nvn-mtl] same-target continuation refused (color) pass 17
+[dm] [longframe] frame 1 (17.27 s) whole frame 73.6 ms, submit+present 105.1 ms, GPU 0.5 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] same-target continuation refused (color) pass 19
+[dm] [longframe] frame 2 (17.31 s) whole frame 42.2 ms, submit+present 1.3 ms, GPU 0.5 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] same-target continuation refused (color) pass 21
+[dm] [longframe] frame 4 (17.36 s) whole frame 35.8 ms, submit+present 16.9 ms, GPU 0.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 1 first + 0 re-uploads, 0.0 MB / 1.9 ms; draws with a hybrid pipeline 0
+[dm] audren: renderer 0 rendered 200 frames, 0 of them not silent
+[dm] [longframe] frame 5 (17.39 s) whole frame 31.1 ms, submit+present 0.2 ms, GPU 8.5 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 6 (17.42 s) whole frame 34.0 ms, submit+present 0.2 ms, GPU 3.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 7 (17.45 s) whole frame 30.3 ms, submit+present 0.2 ms, GPU 0.7 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 8 (17.49 s) whole frame 32.7 ms, submit+present 0.1 ms, GPU 0.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 9 (17.52 s) whole frame 34.2 ms, submit+present 0.1 ms, GPU 5.4 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 10 (17.55 s) whole frame 33.4 ms, submit+present 0.1 ms, GPU 5.6 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] present upscaling: MetalFX spatial scaler 1920x1080 → 2358x1326 (format 70 → 115, scaler #2, made in 5.5 ms)
+[dm] [nvn-mtl] present upscaling: the present pass draws MetalFX's output into the drawable: the HDR route converts it (drawable 2358x1326 format 115 usage 0x17, picture 2358x1326)
+[dm] [nvn] the game sets present interval 2 → 3 (from main+0x11267c4)
+[dm] [nvn] the game sets present interval 3 → 2 (from main+0x11267c4)
+[dm] [nvn-mtl] HDR: headroom taken as 1.89 (the screen's now 3.00)
+[dm] [nvn-mtl] HDR: BT.2446 inverse tone map, L_HDR 383 nits (white at 1.89 x SDR white; the screen's headroom x 203)
+[dm] [longframe] frame 32 (18.31 s) whole frame 58.0 ms, submit+present 0.7 ms, GPU 1.4 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] no BC: BC1–3 transcoded to ASTC on the GPU
+[dm] [nvn-mtl] HDR: headroom taken as 4.12 (the screen's now 8.00)
+[dm] [nvn-mtl] HDR: BT.2446 inverse tone map, L_HDR 836 nits (white at 4.12 x SDR white; the screen's headroom x 203)
+[dm] [mem] guest file: 0.51 GB allocated on disk, 0.48 GB dirty in memory (86 ms to count, every 10 s), 0.00 GB given back as holes; process read 2.86 GB, 189412 page-ins, logical writes 0.51 GB; footprint 1.13 GB (internal 0.41, compressed 0.52, peak so far 1.13), file pages mapped (external) 1.27 GB; 31.7 GB free on its disk (39.1 with what the system can purge)
+[dm] audio #0 device callbacks 2000: 240–240 frames each, 1.4 blocks queued on average at callback; in these 2000, 2626 underruns, 6565.0 ms zero-padded
+[dm] [nvn-mtl] HDR: headroom taken as 7.76 (the screen's now 8.00)
+[dm] [nvn-mtl] HDR: BT.2446 inverse tone map, L_HDR 1576 nits (white at 7.76 x SDR white; the screen's headroom x 203)
+[dm] [nvn-mtl] segmented submission: first segment submitted at frame 101 pass 1625
+[dm] save commit #1: /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/save.work swapped atomically into /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/save (1 save writes so far) (clone + swap 10727 us, since this transaction's first write 11147 us)
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 1.000 ms) set
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 24.452 ms) set
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 4.272 ms) set
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 3.569 ms) set
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 6.667 ms) set
+[dm] [nvn-mtl] upload staging blocks (settled): 3 created in total, swapped within a batch 0 times (0 MB of old blocks swapped out); swapped-out blocks still alive now 0, 0 MB, still in the residency set 0; GPU allocated 733 MB, residency set 94 objects, deferred-release queue 64
+[dm] [nvn] frame step: frames late at hold 2, the longest the 30 fps cap allows (cost 0.59, GPU 0.59 vsyncs): each is shown at the next vsync (a 60 Hz display link: 50 ms) instead of a 30 Hz link's next tick (66.7 ms), at present 270
+[dm] [nvn-mtl] display link: frame latency 2 (late frames of a 30 fps cap at the next vsync; frame 269)
+[dm] [nvn-mtl] present pacing mode 3 → 1 (frame 269)
+[dm] audren: render time mean 3.35 ms / max 6583.57 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn-mtl] memory up to frame 300: resident 1220 MB, GPU allocated 765 MB, deferred-release queue 30, residency set 133, serial objects 58, memory pools 688 (resident 8; peak 722 / tracking table capacity 262144; freed but alive 0, 0 MB), shared textures 45 (2 kept by the sharing table alone, 0 MB, 0 MB of it drawn into or shader-written, the oldest idle 1 submissions; evicted with pools 0 (serial entries that went with them 0), on storage takeover 0 in total), texture re-uploads 0 in total, per-frame arena blocks created 2 in total (alive 2, 8 MB; released when idle 0, 0 MB in total), finalized textures still referenced 512 (small table, 3485 put in total), retired but held by a serial 0, recycled texture heaps made 35, reused 0, freed 0, waiting 0 (0 MB), shader library data 17733 (879 MB sliced; failed 0 / 0 KB); headroom to the system memory limit 2875 MB
+[dm] [nvn-mtl] system memory at frame 300: free 69 MB, wired 1360 MB, compressed 1463 MB, file-backed 2141 MB, purgeable 1 MB, of 5687 MB; residency set 112 MB; memory pressure events warn 0, critical 0, back to normal 0; trims 0, 0 MB given back; idle uploaded textures freed without pressure 0, 0 MB
+[dm] [nvn-mtl] memory caches: render pipelines 20198, compute pipelines 98, shaders 11599, BC keep decisions 0; unreferenced shared textures 2: 0 over a pool buffer, 2 with own memory (0 MB)
+[dm] [nvn-mtl] memory by texture format: live textures 6 MB: non-BC as is 9 tex 2.7 MB; BC1 ASTC 1 tex 1.0 MB; BC3 ASTC 2 tex 1.4 MB; BC4 decompressed 15 tex 1.0 MB; untagged 0.0 MB
+[dm] [nvn-mtl] texture views by Metal texture (vc_get): 6 textures hold cached views; 0 views reused, 27 made in total (0 could not be cached); texture buffers bound as 2D rows for wrapped 1D fetches 0 times, 0 made, 0 failed, 0 copied into aligned rows (0 MB) (tbuf_as_2d); texture type mismatches no view bridges 0 in total (tex_mis_note)
+[dm] [nvn] timing up to frame 300: frame time p50 33.42 / p95 35.86 / max 73.62 ms (299 frames); frame work p50 33.40 / p95 35.84 / max 73.43 ms (299 frames); NVN submit+present p50 2.52 / p95 5.19 / max 105.07 ms (299 frames); GPU p50 9.90 / p95 12.08 / max 15.98 ms (292 frames);
+[dm] [nvn] present interval up to frame 300: the game changed it 7 times (7 since the start)
+[dm] [nvn] pipelines up to frame 300: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 12180 / 7703.2 ms, found none 0 / 0.0 ms, specializations 20197 / 384.7 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:; compute pipelines from the archive bundled with the app 0, from this device's archive 98, built 0 (192.3 ms looking up, 0.0 ms building)
+[dm] [nvn] frame interval up to frame 300: >33.3ms 174 / 299 frames, p99 44.62 ms
+[dm] [nvn] on-screen up to frame 300: 262 frames, dropped 33 (discarded 33), p99 33.29 ms; intervals at the hold / one vsync longer / two or more 229 / 0 / 0; footprint 1220 MiB; brightness 0.30; thermal 1
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.00 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 298 frames, CPU 0.27 ms a frame at 0.84 GHz; queue replay thread time-constraint computation 6.67 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 298 frames, CPU 2.46 ms a frame at 0.90 GHz; encode thread time-constraint computation 3.57 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 298 frames, CPU 1.45 ms a frame at 0.95 GHz; 36 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 27, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 5, edge snapshots 35 (212 KB, peak 212 KB, failed 0 / 0 KB); write-protection faults 5, pages unprotected before host writes 0, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 82
+[dm] [nvn-mtl] display link up to tick 331: ticks 300, presents 300, empty ticks 0 (held for the present interval 31), old frames dropped by merging 0; submission ahead of target display p50 65.820 ms / min 49.116 ms; game enqueue to target display p50 115.795 ms / min 88.079 / max 131.193 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 3.209 ms) set
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 385: 4 textures, 0 MB (0 serial entries with them; 0 kept by a pin), 0 made again; 38 covered now; 13 passes, 9.21 ms in all
+[dm] audio #0 device callbacks 4000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [nvn-mtl] present: game enqueue to screen p50 115.5 ms, p95 128.6, max 131.1 over 300 frames shown (ticket 391); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.5 ms (p50) / 2.2 (p95) after the frame reached the screen
+[dm] [mem] guest file: 0.51 GB allocated on disk, 0.29 GB dirty in memory (104 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.04 GB, 222141 page-ins, logical writes 0.86 GB; footprint 1.19 GB (internal 0.37, compressed 0.58, peak so far 1.19), file pages mapped (external) 1.43 GB; 31.7 GB free on its disk (39.1 with what the system can purge)
+[dm] [nvn] SetPointSize: the point size comes from the shader
+[dm] [nvn-mtl] texture in storage the CPU can read ser=7986 1x1x2 format 0x25: what the GPU wrote is written into its storage on the GPU (bytes 0-4 of 1 rows from 0, 1 images)
+[dm] [nvn-mtl] texture in storage the CPU can read ser=7986 1x1x2 format 0x25: what the GPU wrote is written into its storage on the GPU (bytes 0-4 of 1 rows from 0, 1 images)
+[dm] [nvn-mtl] texture in storage the CPU can read ser=7987 1x1x2 format 0x25: what the GPU wrote is written into its storage on the GPU (bytes 0-4 of 1 rows from 0, 1 images)
+[dm] [nvn-mtl] texture in storage the CPU can read ser=7987 1x1x2 format 0x25: what the GPU wrote is written into its storage on the GPU (bytes 0-4 of 1 rows from 0, 1 images)
+[dm] [nvn-mtl] same-pass feedback sampling: shader 7ae747c2f813eb6f_b renders level 1 of a view of levels 0+6; its sampler pins level 0, which it samples alone
+[dm] [nvn-mtl] texture upgraded to allow render-target use ser=257 base format 10 → view format 10 (upgrades=1)
+[dm] [nvn-mtl] [RED] render target in a compressed texture stored decompressed (no BC: Metal format 10 32x32, view format change 1 → NVN 0x2c): not attached, its draws are dropped
+[dm] [nvn-mtl] [RED] no render target could get an MTLTexture
+[dm] [nvn-mtl] texture written by the CPU before its first use ser=213 256x32x16 format 0x29 pool flags 0x24: uploaded from its storage, re-uploaded when it changes (1 so far)
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (1 passes or states so far)
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (2 passes or states so far)
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (3 passes or states so far)
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (4 passes or states so far)
+[dm] [nvn-mtl] slice-merged pass: draws into layers 0-5 of one texture level run as one layered pass (first case pass 21189; DM_NVN_SLICE_MERGE)
+[dm] [nvn-mtl] face-split draw: a draw into 6 layers of one texture level draws once per layer, one colour output each (first case pass 21232; DM_NVN_FACE_SPLIT)
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (8 passes or states so far)
+[dm] [nvn] the game sets present interval 2 → 3 (from main+0x11267c4)
+[dm] [nvn-mtl] same-pass feedback sampling: shader b7193064f1aa1bdb_b renders level 0 layer 6 of a view of levels 0+1, layers 0+8; it samples a snapshot of the view (levels 0..0 copied)
+[dm] [nvn-mtl] same-pass feedback sampling: snapshot #1, 0 draws reused one, 0 read the tile (0 waited for their pipeline), 0 passes ended before a write to an attachment read directly (frame 458 pass 21337, shader b7193064f1aa1bdb_b slot 1 samples attachment 0 ser=32423 512x512 format 70)
+[dm] [nvn-mtl] same-pass feedback sampling: snapshot #10, 135 draws reused one, 0 read the tile (0 waited for their pipeline), 0 passes ended before a write to an attachment read directly (frame 458 pass 21383, shader 9a08f70c2775ebe7_b slot 0 samples attachment 0 ser=32424 64x64 format 70)
+[dm] [nvn-mtl] sampler ID 366: border colour 0.132375,0.5,0.5,0.0273442, which Metal lacks: Metal colour 0, corrected in the shaders through a twin of colour 2
+[dm] [nvn-mtl] sampler ID 368: border colour 0.5,0.5,0.5,0.5, which Metal lacks: Metal colour 0, corrected in the shaders through a twin of colour 2
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (16 passes or states so far)
+[dm] [longframe] frame 456 (32.54 s) whole frame 160.2 ms, submit+present 149.2 ms, GPU 5.1 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 11 first + 0 re-uploads, 112.4 MB / 63.2 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 458 (32.56 s) whole frame 12.8 ms, submit+present 0.4 ms, GPU 17.1 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 459 (32.63 s) whole frame 67.2 ms, submit+present 44.8 ms, GPU 4.4 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 2 first + 0 re-uploads, 27.7 MB / 2.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (32 passes or states so far)
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 1.000 ms) set
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 8.370 ms) set
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 30.000 ms) set
+[dm] [longframe] frame 483 (33.46 s) whole frame 70.2 ms, submit+present 1.7 ms, GPU 6.7 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 494 (33.81 s) whole frame 33.6 ms, submit+present 0.3 ms, GPU 20.3 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (64 passes or states so far)
+[dm] [nvn-mtl] upload staging blocks: 9 created in total, swapped within a batch 2 times (36 MB of old blocks swapped out); swapped-out blocks still alive now 0, 0 MB, still in the residency set 0; GPU allocated 1382 MB, residency set 768 objects, deferred-release queue 12
+[dm] [nvn-mtl] pass split: a long render pass was ended and its segment committed while the GPU had nothing to do (DM_NVN_PASS_SPLIT=256, frame 558 pass 23656)
+[dm] [nvn] acquire thread 443807 has not acquired for 300 ms: back to the standard policy until it acquires again
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 1.000 ms) set
+[dm] [nvn-mtl] same-pass feedback sampling: draw #1 reads its attachments from the tile, 58 snapshots so far (frame 560, shader 217fcfcabf17fa70_b, attachments 0xa)
+[dm] audren: render time mean 0.07 ms / max 0.58 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn] acquire thread 443807 has not acquired for 285 ms: back to the standard policy until it acquires again
+[dm] [nvn-mtl] raw global memory: pool table of 2044 ranges (pool generation 6332), rebuilt whenever a pool comes or goes
+[dm] [nvn-mtl] storage buffer 0x70ae8a5a00 bound with 1872 bytes, first Metal buffer covers 9728 bytes (first such binding)
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 1.000 ms) set
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (128 passes or states so far)
+[dm] [nvn-mtl] same-pass feedback sampling: draw #1000 reads its attachments from the tile, 65 snapshots so far (frame 563, shader 753d0169ae3ce4f0_b, attachments 0x1)
+[dm] [longframe] frame 558 (35.99 s) whole frame 85.5 ms, submit+present 2.7 ms, GPU 13.6 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 559 (36.08 s) whole frame 92.4 ms, submit+present 87.5 ms, GPU 4.3 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 41 first + 0 re-uploads, 28.9 MB / 10.2 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 560 (36.52 s) whole frame 434.9 ms, submit+present 22.5 ms, GPU 26.0 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 24 first + 0 re-uploads, 22.0 MB / 1.4 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 561 (36.99 s) whole frame 474.5 ms, submit+present 458.5 ms, GPU 18.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 236 first + 0 re-uploads, 60.3 MB / 42.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 562 (37.03 s) whole frame 35.5 ms, submit+present 17.8 ms, GPU 17.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 17 first + 0 re-uploads, 1.3 MB / 7.3 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 563 (37.05 s) whole frame 25.4 ms, submit+present 10.7 ms, GPU 17.6 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 4 first + 0 re-uploads, 0.3 MB / 0.9 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 564 (37.09 s) whole frame 33.2 ms, submit+present 11.2 ms, GPU 18.0 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 3 first + 0 re-uploads, 2.8 MB / 0.3 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 565 (37.12 s) whole frame 33.4 ms, submit+present 8.9 ms, GPU 17.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 566 (37.15 s) whole frame 33.4 ms, submit+present 10.6 ms, GPU 19.2 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (256 passes or states so far)
+[dm] [longframe] frame 567 (37.19 s) whole frame 33.3 ms, submit+present 13.5 ms, GPU 17.7 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 568 (37.22 s) whole frame 33.2 ms, submit+present 8.0 ms, GPU 17.7 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 569 (37.25 s) whole frame 33.3 ms, submit+present 6.8 ms, GPU 17.6 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 570 (37.29 s) whole frame 33.3 ms, submit+present 9.1 ms, GPU 17.7 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 571 (37.32 s) whole frame 33.1 ms, submit+present 8.4 ms, GPU 18.2 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 572 (37.35 s) whole frame 33.4 ms, submit+present 5.0 ms, GPU 18.0 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 573 (37.39 s) whole frame 33.4 ms, submit+present 5.7 ms, GPU 18.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 574 (37.42 s) whole frame 33.3 ms, submit+present 6.0 ms, GPU 17.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 575 (37.45 s) whole frame 33.1 ms, submit+present 4.7 ms, GPU 18.0 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 576 (37.49 s) whole frame 33.3 ms, submit+present 4.2 ms, GPU 18.5 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 577 (37.52 s) whole frame 33.2 ms, submit+present 6.2 ms, GPU 18.2 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 578 (37.55 s) whole frame 33.6 ms, submit+present 4.7 ms, GPU 18.2 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 1 first + 0 re-uploads, 0.1 MB / 0.7 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 579 (37.59 s) whole frame 33.8 ms, submit+present 5.9 ms, GPU 20.2 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 580 (37.63 s) whole frame 43.7 ms, submit+present 23.3 ms, GPU 17.7 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 76 first + 0 re-uploads, 8.3 MB / 12.7 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 581 (37.68 s) whole frame 44.6 ms, submit+present 24.4 ms, GPU 18.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 94 first + 0 re-uploads, 20.3 MB / 10.3 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 583 (37.72 s) whole frame 23.2 ms, submit+present 7.8 ms, GPU 18.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (512 passes or states so far)
+[dm] [longframe] frame 589 (37.92 s) whole frame 33.3 ms, submit+present 3.6 ms, GPU 20.3 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 590 (37.95 s) whole frame 33.3 ms, submit+present 4.0 ms, GPU 21.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 591 (37.99 s) whole frame 33.2 ms, submit+present 4.0 ms, GPU 24.0 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] memory up to frame 600: resident 2006 MB, GPU allocated 1615 MB, deferred-release queue 99, residency set 3361, serial objects 1064, memory pools 3518 (resident 2061; peak 3530 / tracking table capacity 262144; freed but alive 0, 0 MB), shared textures 557 (360 kept by the sharing table alone, 21240 MB, 21240 MB of it drawn into or shader-written, the oldest idle 141 submissions; evicted with pools 1 (serial entries that went with them 6), on storage takeover 32 in total), texture re-uploads 0 in total, per-frame arena blocks created 17 in total (alive 17, 68 MB; released when idle 0, 0 MB in total), finalized textures still referenced 512 (small table, 6083 put in total), retired but held by a serial 22, recycled texture heaps made 146, reused 8, freed 12, waiting 0 (0 MB), shader library data 17733 (879 MB sliced; failed 0 / 0 KB); headroom to the system memory limit 2089 MB
+[dm] [nvn-mtl] system memory at frame 600: free 204 MB, wired 2385 MB, compressed 1551 MB, file-backed 1497 MB, purgeable 0 MB, of 5687 MB; residency set 1046 MB; memory pressure events warn 0, critical 0, back to normal 0; trims 0, 0 MB given back; idle uploaded textures freed without pressure 0, 0 MB
+[dm] [nvn-mtl] memory caches: render pipelines 20207, compute pipelines 98, shaders 11599, BC keep decisions 0; unreferenced shared textures 360: 360 over a pool buffer, 0 with own memory (0 MB)
+[dm] [nvn-mtl] memory by texture format: live textures 304 MB: non-BC as is 21 tex 2.5 MB; BC1 ASTC 377 tex 262.4 MB; BC3 ASTC 13 tex 6.4 MB; BC4 decompressed 86 tex 19.7 MB; BC5 decompressed 41 tex 13.9 MB; untagged 0.1 MB
+[dm] [nvn-mtl] texture views by Metal texture (vc_get): 243 textures hold cached views; 3156 views reused, 812 made in total (5 could not be cached); texture buffers bound as 2D rows for wrapped 1D fetches 0 times, 0 made, 0 failed, 0 copied into aligned rows (0 MB) (tbuf_as_2d); texture type mismatches no view bridges 0 in total (tex_mis_note)
+[dm] [nvn-mtl] raw pool table words at commit: 623, of them 0 held an older table than the current one and 9 the current one behind the pools
+[dm] [nvn] timing up to frame 600: frame time p50 33.30 / p95 34.90 / max 474.53 ms (300 frames); frame work p50 33.29 / p95 34.89 / max 474.52 ms (300 frames); NVN submit+present p50 2.22 / p95 10.58 / max 458.51 ms (300 frames); GPU p50 8.53 / p95 18.16 / max 25.96 ms (300 frames);
+[dm] [nvn] present interval up to frame 600: the game changed it 6 times (13 since the start)
+[dm] [nvn] pipelines up to frame 600: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 3 / 12.2 ms, found none 0 / 0.0 ms, specializations 3 / 0.2 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 600: >33.3ms 136 / 300 frames, p99 160.23 ms
+[dm] [nvn] on-screen up to frame 600: 277 frames, dropped 15 (discarded 13), p99 49.93 ms; intervals at the hold / one vsync longer / two or more 260 / 2 / 2; footprint 2007 MiB; brightness 0.30; thermal 1
+[dm] [nvn] power up to frame 600: CPU energy 0.80 W, 29.6 mJ per frame (27.1 fps); CPU 85% (100 = one core), 57% of it on performance cores; wakeups 496/s (out of platform idle 18); GPU 0.0 ms/s; thermal 1; top yielders: 0x1008 'Worker' 1663 times (back-off sleeps 16; clock waits 2, 0 of them slept to a predicted end; spin passes 539655, last at main+0xef635c), 0x1009 'Worker' 1238 times (back-off sleeps 3; c
+[dm] [nvn] compute dispatches up to frame 600: 0 after a barrier of the game's, 0 after a copy's range, 114 in the full order (a binding with no range), 509 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 600: commits 457 / 109.0 ms, added 3871, 23662 MB (line 8119: 422, 22087 MB, line 5556: 534, 303 MB, line 5227: 3, 240 MB, line 5496: 534, 218 MB), removed 643, 3361 allocations in the set (1047 MB), named on 1733 command buffers in 27.08 ms, longest 20.86 ms, file-backed buffers wired before their commit 2593, 477 MB, 209.1 ms (refused 0); draw-pass entry barriers full 28846 / saved 0; split submits 990 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 81071, passes ended to land them for a read 114, partly covered blocks read from memory 29863 (cached 29862, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 546, landed in passes of their own 464; slice-merged passes 510 (layer switches taken in 2436, waits for an amplified pipeline 62); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 0, a dispatch 117, a read of its writes 0, depth written before it 0, another op 25079); attachments per frame load 67 MB / store 73 MB, load-all store-all passes 42, saved by not storing unwritten attachments 9.9 MB
+[dm] [nvn] same-pass feedback up to frame 600, per frame: 0.4 snapshots taken, 1.8 draws reused one, 37.6 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 600, per frame: 2.5 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 600: 834 regions, 188.8 MB written into their storage on the GPU (2.78 regions, 0.63 MB per frame)
+[dm] [nvn] threads up to frame 600: CPU by guest priority ≤44 199 / 45–59 295 / ≥60 0 ms/s; top: 0x1020 'NavMeshSystemThread' priority 48 115 ms/s, 0x1001 'main thread' priority 44 87 ms/s, 0x100b 'DecompThread' priority 47 55 ms/s
+[dm] [nvn] vertex bindings up to frame 600: per frame address lookups 55 / reused 170, vertex table writes 697 / skipped 554, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 600: 46093 instructions per draw, submit per frame 23.84 M instructions / CPU 3.878 ms, 517 draws per frame
+[dm] [nvn] translation detail up to frame 600: submit per frame 9.28 M cycles (0.39 cycles per instruction), CPU 3.878 ms of which kernel 1.699 ms, wall clock 5.212 ms; mean clock 2.39 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 1.00 ms; main thread yields per frame 6 / 0.042 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.00 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 298 frames, CPU 0.31 ms a frame at 1.89 GHz; queue replay thread time-constraint computation 30.00 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 3.72 ms a frame at 2.40 GHz; encode thread time-constraint computation 8.37 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 301 frames, CPU 1.31 ms a frame at 1.85 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 561, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 102, edge snapshots 762 (5494 KB, peak 5494 KB, failed 0 / 0 KB); write-protection faults 83, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 82
+[dm] [longframe] frame 592 (38.02 s) whole frame 33.4 ms, submit+present 4.0 ms, GPU 25.5 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 12.024 ms) set
+[dm] [nvn-mtl] display link up to tick 996: ticks 300, presents 600, empty ticks 74 (held for the present interval 322), old frames dropped by merging 0; submission ahead of target display p50 49.582 ms / min 28.837 ms; game enqueue to target display p50 95.322 ms / min 59.034 / max 112.262 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [longframe] frame 593 (38.05 s) whole frame 33.3 ms, submit+present 4.0 ms, GPU 24.5 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 2.112 ms) set
+[dm] [longframe] frame 598 (38.22 s) whole frame 33.3 ms, submit+present 4.0 ms, GPU 25.1 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 603 (38.39 s) whole frame 33.4 ms, submit+present 3.7 ms, GPU 26.2 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] present command buffer GPU time over 600 presents through MetalFX: p50 10.652 ms, p95 14.403 ms, max 33.271 ms
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (1024 passes or states so far)
+[dm] audio #0 device callbacks 6000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [mem] guest file: 0.77 GB allocated on disk, 0.39 GB dirty in memory (130 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.59 GB, 283932 page-ins, logical writes 1.72 GB; footprint 1.96 GB (internal 0.15, compressed 0.87, peak so far 1.96), file pages mapped (external) 1.13 GB; 31.4 GB free on its disk (38.9 with what the system can purge)
+[dm] [nvn-mtl] present: game enqueue to screen p50 95.7 ms, p95 103.2, max 116.2 over 300 frames shown (ticket 693); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.4 ms (p50) / 2.0 (p95) after the frame reached the screen
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 713: 29 textures, 2 MB (137 serial entries with them; 0 kept by a pin), 0 made again; 60 covered now; 25 passes, 19.91 ms in all
+[dm] [nvn-mtl] upload staging blocks (settled): 10 created in total, swapped within a batch 2 times (36 MB of old blocks swapped out); swapped-out blocks still alive now 0, 0 MB, still in the residency set 0; GPU allocated 1616 MB, residency set 3345 objects, deferred-release queue 96
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 2.230 ms) set
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 7.890 ms) set
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 1.111 ms) set
+[dm] save commit #2: /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/save.work swapped atomically into /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/save (2 save writes so far) (clone + swap 13329 us, since this transaction's first write 13480 us)
+[dm] [nvn] frame step: no late frame for 8 s: the 30 fps cap's own 30 Hz display link again at present 734
+[dm] [nvn-mtl] display link: frame latency 1 (window; frame 733)
+[dm] [nvn-mtl] present pacing mode 1 → 3 (frame 733)
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (2048 passes or states so far)
+[dm] [nvn-mtl] wide lines: width 3 (vertex 9ceababdbd96e5e1_b, fragment 34b6c5644f80cf2f_b), 127 segments drawn as quads, indexed
+[dm] [nvn-mtl] wide lines: width 2 (vertex 9ceababdbd96e5e1_b, fragment 34b6c5644f80cf2f_b), 127 segments drawn as quads, indexed
+[dm] [nvn-mtl] wide lines: width 3 (vertex 9ceababdbd96e5e1_b, fragment 34b6c5644f80cf2f_b), 127 segments drawn as quads, indexed
+[dm] [nvn] the game sets present interval 2 → 3 (from main+0x11267c4, change 16)
+[dm] [longframe] frame 756 (43.49 s) whole frame 74.3 ms, submit+present 4.8 ms, GPU 30.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 2 first + 0 re-uploads, 0.0 MB / 0.4 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 758 (43.59 s) whole frame 54.8 ms, submit+present 52.8 ms, GPU 23.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 42 first + 0 re-uploads, 0.3 MB / 43.1 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] wide lines up to frame 770: 30 draws, 3810 segments drawn as quads
+[dm] [longframe] frame 796 (44.85 s) whole frame 33.4 ms, submit+present 6.4 ms, GPU 35.6 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 1 first + 0 re-uploads, 0.0 MB / 1.3 ms; draws with a hybrid pipeline 0
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 6.306 ms) set
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 10.277 ms) set
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 1.314 ms) set
+[dm] audren: render time mean 0.04 ms / max 3.37 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn] frame step: frames late at hold 2, the longest the 30 fps cap allows (cost 1.31, GPU 1.31 vsyncs): each is shown at the next vsync (a 60 Hz display link: 50 ms) instead of a 30 Hz link's next tick (66.7 ms), at present 854
+[dm] [nvn-mtl] display link: frame latency 2 (late frames of a 30 fps cap at the next vsync; frame 853)
+[dm] [nvn-mtl] present pacing mode 3 → 1 (frame 853)
+[dm] [longframe] frame 874 (47.49 s) whole frame 68.4 ms, submit+present 15.7 ms, GPU 24.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (4096 passes or states so far)
+[dm] [nvn-mtl] same-pass feedback sampling: draw #100000 reads its attachments from the tile, 732 snapshots so far (frame 895, shader 7636e1d2542c221a_b, attachments 0x8a)
+[dm] [nvn] timing up to frame 900: frame time p50 33.29 / p95 34.11 / max 74.35 ms (300 frames); frame work p50 33.29 / p95 34.11 / max 74.34 ms (300 frames); NVN submit+present p50 4.56 / p95 7.69 / max 52.77 ms (300 frames); GPU p50 21.97 / p95 25.22 / max 35.60 ms (300 frames);
+[dm] [nvn] present interval up to frame 900: the game changed it 6 times (19 since the start)
+[dm] [nvn] pipelines up to frame 900: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 1 / 1.1 ms, found none 0 / 0.0 ms, specializations 1 / 0.0 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 900: >33.3ms 127 / 300 frames, p99 54.82 ms
+[dm] [nvn] on-screen up to frame 900: 266 frames, dropped 30 (discarded 28), p99 49.92 ms; intervals at the hold / one vsync longer / two or more 235 / 1 / 2; footprint 2063 MiB; brightness 0.30; thermal 1
+[dm] [nvn] power up to frame 900: CPU energy 1.35 W, 45.4 mJ per frame (29.8 fps); CPU 127% (100 = one core), 68% of it on performance cores; wakeups 1964/s (out of platform idle 98); GPU 0.0 ms/s; thermal 1; top yielders: 0x1031 'PlacementMgr' 740127 times (back-off sleeps 0), 0x1034 'RadarMgr' 470335 times (back-off sleeps 0)
+[dm] [nvn] compute dispatches up to frame 900: 0 after a barrier of the game's, 0 after a copy's range, 792 in the full order (a binding with no range), 5879 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 900: commits 185 / 8.5 ms, added 552, 126 MB (line 8110: 114, 46 MB, line 3490: 31, 31 MB, line 5556: 175, 24 MB, line 5496: 175, 15 MB), removed 335, 3578 allocations in the set (1088 MB), named on 4388 command buffers in 2.77 ms, longest 0.06 ms, file-backed buffers wired before their commit 205, 17 MB, 80.6 ms (refused 0); draw-pass entry barriers full 39077 / saved 0; split submits 3452 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 124743, passes ended to land them for a read 792, partly covered blocks read from memory 152743 (cached 152743, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 3000, landed in passes of their own 443; slice-merged passes 960 (layer switches taken in 3900, waits for an amplified pipeline 0); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 0, a dispatch 1312, a read of its writes 0, depth written before it 0, another op 32591); attachments per frame load 362 MB / store 339 MB, load-all store-all passes 104, saved by not storing unwritten attachments 81.5 MB
+[dm] [nvn] same-pass feedback up to frame 900, per frame: 2.1 snapshots taken, 0.2 draws reused one, 299.6 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 900, per frame: 36.0 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 900: 2657 regions, 377.5 MB written into their storage on the GPU (8.86 regions, 1.26 MB per frame)
+[dm] [nvn] threads up to frame 900: CPU by guest priority ≤44 370 / 45–59 547 / ≥60 0 ms/s; top: 0x1020 'NavMeshSystemThread' priority 48 374 ms/s, 0x1001 'main thread' priority 44 114 ms/s, 0x100c 'Resource Loading' priority 47 97 ms/s
+[dm] [nvn] vertex bindings up to frame 900: per frame address lookups 462 / reused 1268, vertex table writes 4743 / skipped 4001, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 900: 12207 instructions per draw, submit per frame 43.06 M instructions / CPU 4.735 ms, 3527 draws per frame
+[dm] [nvn] translation detail up to frame 900: submit per frame 14.87 M cycles (0.35 cycles per instruction), CPU 4.735 ms of which kernel 0.206 ms, wall clock 5.087 ms; mean clock 3.14 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 1.31 ms; main thread yields per frame 14 / 0.020 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.31 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 0.82 ms a frame at 3.13 GHz; queue replay thread time-constraint computation 10.28 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 4.02 ms a frame at 3.14 GHz; encode thread time-constraint computation 6.30 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 299 frames, CPU 1.81 ms a frame at 3.16 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 736, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 1377, edge snapshots 952 (6679 KB, peak 6679 KB, failed 0 / 0 KB); write-protection faults 1092, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 82
+[dm] [nvn-mtl] display link up to tick 1478: ticks 300, presents 900, empty ticks 78 (held for the present interval 500), old frames dropped by merging 0; submission ahead of target display p50 49.739 ms / min 49.349 ms; game enqueue to target display p50 96.135 ms / min 58.881 / max 122.888 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [nvn-mtl] wide lines up to frame 905: 300 draws, 38100 segments drawn as quads
+[dm] audio #0 device callbacks 8000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 3.113 ms) set
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 12.722 ms) set
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 2.006 ms) set
+[dm] [mem] guest file: 1.48 GB allocated on disk, 1.03 GB dirty in memory (411 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.65 GB, 286972 page-ins, logical writes 1.75 GB; footprint 2.00 GB (internal 0.20, compressed 0.85, peak so far 2.01), file pages mapped (external) 0.98 GB; 30.7 GB free on its disk (38.2 with what the system can purge)
+[dm] [nvn-mtl] same-pass feedback sampling: snapshot #1000, 590 draws reused one, 141454 read the tile (0 waited for their pipeline), 0 passes ended before a write to an attachment read directly (frame 1028 pass 86328, shader 37285644b942f8b9_b slot 1 samples attachment 1 ser=39993 800x450 format 92)
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 1042: 65 textures, 13 MB (139 serial entries with them; 0 kept by a pin), 0 made again; 69 covered now; 36 passes, 28.34 ms in all
+[dm] [longframe] frame 1059 (53.63 s) whole frame 33.3 ms, submit+present 6.3 ms, GPU 32.0 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 1060 (53.67 s) whole frame 37.3 ms, submit+present 6.4 ms, GPU 32.1 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 1.679 ms) set
+[dm] [longframe] frame 1126 (55.86 s) whole frame 33.3 ms, submit+present 6.2 ms, GPU 31.2 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] audren: render time mean 0.07 ms / max 18.80 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn-mtl] present: game enqueue to screen p50 77.1 ms, p95 121.5, max 122.8 over 300 frames shown (ticket 1155); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.5 ms (p50) / 2.0 (p95) after the frame reached the screen
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (8192 passes or states so far)
+[dm] [longframe] frame 1186 (57.86 s) whole frame 33.8 ms, submit+present 6.1 ms, GPU 39.4 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] memory up to frame 1200: resident 2072 MB, GPU allocated 1668 MB, deferred-release queue 236, residency set 3775, serial objects 1514, memory pools 3806 (resident 2229; peak 3806 / tracking table capacity 262144; freed but alive 0, 0 MB), shared textures 582 (378 kept by the sharing table alone, 21248 MB, 21248 MB of it drawn into or shader-written, the oldest idle 911 submissions; evicted with pools 1 (serial entries that went with them 6), on storage takeover 32 in total), texture re-uploads 0 in total, per-frame arena blocks created 19 in total (alive 19, 76 MB; released when idle 0, 0 MB in total), finalized textures still referenced 512 (small table, 11115 put in total), retired but held by a serial 0, recycled texture heaps made 206, reused 8, freed 74, waiting 0 (0 MB), shader library data 17733 (879 MB sliced; failed 0 / 0 KB); headroom to the system memory limit 2023 MB
+[dm] [nvn-mtl] system memory at frame 1200: free 136 MB, wired 2455 MB, compressed 1423 MB, file-backed 1164 MB, purgeable 2 MB, of 5687 MB; residency set 1093 MB; memory pressure events warn 0, critical 0, back to normal 0; trims 0, 0 MB given back; idle uploaded textures freed without pressure 0, 0 MB
+[dm] [nvn-mtl] memory caches: render pipelines 20207, compute pipelines 98, shaders 11599, BC keep decisions 0; unreferenced shared textures 378: 376 over a pool buffer, 2 with own memory (0 MB)
+[dm] [nvn-mtl] memory by texture format: live textures 339 MB: non-BC as is 29 tex 3.1 MB; BC1 ASTC 533 tex 290.1 MB; BC3 ASTC 25 tex 7.3 MB; BC4 decompressed 132 tex 23.1 MB; BC5 decompressed 63 tex 15.8 MB; untagged 0.1 MB
+[dm] [nvn-mtl] texture views by Metal texture (vc_get): 250 textures hold cached views; 17228 views reused, 1092 made in total (5 could not be cached); texture buffers bound as 2D rows for wrapped 1D fetches 0 times, 0 made, 0 failed, 0 copied into aligned rows (0 MB) (tbuf_as_2d); texture type mismatches no view bridges 0 in total (tex_mis_note)
+[dm] [nvn-mtl] raw pool table words at commit: 15102, of them 8 held an older table than the current one and 11 the current one behind the pools
+[dm] [nvn] timing up to frame 1200: frame time p50 33.28 / p95 33.62 / max 46.39 ms (300 frames); frame work p50 33.28 / p95 33.61 / max 46.39 ms (300 frames); NVN submit+present p50 6.56 / p95 8.16 / max 29.28 ms (300 frames); GPU p50 20.83 / p95 25.33 / max 39.40 ms (300 frames);
+[dm] [nvn] pipelines up to frame 1200: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 0 / 0.0 ms, found none 0 / 0.0 ms, specializations 0 / 0.0 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 1200: >33.3ms 119 / 300 frames, p99 40.95 ms
+[dm] [nvn] on-screen up to frame 1200: 269 frames, dropped 72 (discarded 72), p99 33.29 ms; intervals at the hold / one vsync longer / two or more 197 / 0 / 0; footprint 2073 MiB; brightness 0.30; thermal 1
+[dm] [nvn] power up to frame 1200: CPU energy 0.84 W, 27.9 mJ per frame (30.0 fps); CPU 95% (100 = one core), 58% of it on performance cores; wakeups 2932/s (out of platform idle 27); GPU 0.0 ms/s; thermal 1; top yielders: 0x1031 'PlacementMgr' 732729 times (back-off sleeps 0), 0x1034 'RadarMgr' 470335 times (back-off sleeps 0)
+[dm] [nvn] compute dispatches up to frame 1200: 0 after a barrier of the game's, 0 after a copy's range, 689 in the full order (a binding with no range), 7119 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 1200: commits 155 / 6.8 ms, added 375, 125 MB (line 8119: 1, 59 MB, line 3490: 33, 33 MB, line 5556: 82, 11 MB, line 5496: 82, 7 MB), removed 178, 3775 allocations in the set (1094 MB), named on 4701 command buffers in 3.79 ms, longest 0.32 ms, file-backed buffers wired before their commit 222, 11 MB, 9.7 ms (refused 0); draw-pass entry barriers full 45416 / saved 0; split submits 3776 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 134336, passes ended to land them for a read 686, partly covered blocks read from memory 152836 (cached 152836, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 3000, landed in passes of their own 600; slice-merged passes 960 (layer switches taken in 3900, waits for an amplified pipeline 0); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 0, a dispatch 2766, a read of its writes 0, depth written before it 0, another op 36417); attachments per frame load 488 MB / store 465 MB, load-all store-all passes 121, saved by not storing unwritten attachments 82.7 MB
+[dm] [nvn] same-pass feedback up to frame 1200, per frame: 2.3 snapshots taken, 1.1 draws reused one, 318.5 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 1200, per frame: 54.9 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 1200: 3538 regions, 620.5 MB written into their storage on the GPU (11.79 regions, 2.07 MB per frame)
+[dm] [nvn] threads up to frame 1200: CPU by guest priority ≤44 422 / 45–59 100 / ≥60 0 ms/s; top: 0x1001 'main thread' priority 44 145 ms/s, 0x1008 'Worker' priority 44 107 ms/s, 0x1009 'Worker' priority 44 103 ms/s
+[dm] [nvn] vertex bindings up to frame 1200: per frame address lookups 510 / reused 1470, vertex table writes 5316 / skipped 4642, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 1200: 12502 instructions per draw, submit per frame 50.14 M instructions / CPU 6.344 ms, 4011 draws per frame
+[dm] [nvn] translation detail up to frame 1200: submit per frame 18.25 M cycles (0.36 cycles per instruction), CPU 6.344 ms of which kernel 0.418 ms, wall clock 6.670 ms; mean clock 2.88 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 1.68 ms; main thread yields per frame 15 / 0.014 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.68 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 1.21 ms a frame at 2.83 GHz; queue replay thread time-constraint computation 12.72 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 5.27 ms a frame at 2.89 GHz; encode thread time-constraint computation 3.11 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 2.27 ms a frame at 2.91 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 818, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 2771, edge snapshots 1050 (7431 KB, peak 7431 KB, failed 0 / 0 KB); write-protection faults 2189, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 84
+[dm] [nvn-mtl] display link up to tick 2078: ticks 300, presents 1200, empty ticks 84 (held for the present interval 794), old frames dropped by merging 0; submission ahead of target display p50 49.648 ms / min 49.020 ms; game enqueue to target display p50 76.185 ms / min 53.289 / max 78.103 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 4.293 ms) set
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 28.702 ms) set
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 3.673 ms) set
+[dm] [longframe] frame 1196 (58.19 s) whole frame 33.6 ms, submit+present 7.3 ms, GPU 33.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 1 first + 0 re-uploads, 0.0 MB / 0.4 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] same-pass feedback sampling: draw #200000 reads its attachments from the tile, 1471 snapshots so far (frame 1209, shader 753d0169ae3ce4f0_b, attachments 0x1)
+[dm] [longframe] frame 1206 (58.52 s) whole frame 33.4 ms, submit+present 8.2 ms, GPU 31.6 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] present command buffer GPU time over 600 presents through MetalFX: p50 5.344 ms, p95 6.865 ms, max 12.102 ms
+[dm] audio #0 device callbacks 10000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 3.083 ms) set
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 13.451 ms) set
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 1.954 ms) set
+[dm] [longframe] frame 1318 (62.28 s) whole frame 62.7 ms, submit+present 31.7 ms, GPU 24.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 37 first + 0 re-uploads, 22.7 MB / 21.0 ms; draws with a hybrid pipeline 0
+[dm] [mem] guest file: 1.48 GB allocated on disk, 0.33 GB dirty in memory (96 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.73 GB, 291852 page-ins, logical writes 1.78 GB; footprint 2.07 GB (internal 0.24, compressed 0.83, peak so far 2.07), file pages mapped (external) 0.90 GB; 30.7 GB free on its disk (38.2 with what the system can purge)
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 1402: 70 textures, 14 MB (139 serial entries with them; 0 kept by a pin), 0 made again; 74 covered now; 48 passes, 37.84 ms in all
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 8.657 ms) set
+[dm] audren: render time mean 0.06 ms / max 0.22 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn-mtl] present: game enqueue to screen p50 76.3 ms, p95 77.5, max 78.7 over 300 frames shown (ticket 1455); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.4 ms (p50) / 0.6 (p95) after the frame reached the screen
+[dm] [nvn-mtl] [mem] idle uploaded textures freed: 10, 2 MB, 3.4 ms (in all 10, 2 MB)
+[dm] [nvn-mtl] memory up to frame 1500: resident 2144 MB, GPU allocated 1735 MB, deferred-release queue 133, residency set 3977, serial objects 1781, memory pools 3786 (resident 2222; peak 3808 / tracking table capacity 262144; freed but alive 0, 0 MB), shared textures 590 (387 kept by the sharing table alone, 21545 MB, 21545 MB of it drawn into or shader-written, the oldest idle 1211 submissions; evicted with pools 1 (serial entries that went with them 6), on storage takeover 32 in total), texture re-uploads 0 in total, per-frame arena blocks created 19 in total (alive 19, 76 MB; released when idle 0, 0 MB in total), finalized textures still referenced 512 (small table, 14117 put in total), retired but held by a serial 0, recycled texture heaps made 208, reused 10, freed 76, waiting 0 (0 MB), shader library data 17733 (879 MB sliced; failed 0 / 0 KB); headroom to the system memory limit 1951 MB
+[dm] [nvn-mtl] system memory at frame 1500: free 194 MB, wired 2484 MB, compressed 1353 MB, file-backed 1138 MB, purgeable 2 MB, of 5687 MB; residency set 1161 MB; memory pressure events warn 0, critical 0, back to normal 0; trims 0, 0 MB given back; idle uploaded textures freed without pressure 10, 2 MB
+[dm] [nvn-mtl] memory caches: render pipelines 20207, compute pipelines 98, shaders 11599, BC keep decisions 0; unreferenced shared textures 387: 385 over a pool buffer, 2 with own memory (0 MB)
+[dm] [nvn-mtl] memory by texture format: live textures 407 MB: non-BC as is 27 tex 3.0 MB; BC1 ASTC 721 tex 356.2 MB; BC3 ASTC 28 tex 9.3 MB; BC4 decompressed 141 tex 22.1 MB; BC5 decompressed 66 tex 16.7 MB; untagged 0.1 MB
+[dm] [nvn-mtl] texture views by Metal texture (vc_get): 254 textures hold cached views; 25957 views reused, 1309 made in total (5 could not be cached); texture buffers bound as 2D rows for wrapped 1D fetches 0 times, 0 made, 0 failed, 0 copied into aligned rows (0 MB) (tbuf_as_2d); texture type mismatches no view bridges 0 in total (tex_mis_note)
+[dm] [nvn-mtl] raw pool table words at commit: 23218, of them 16 held an older table than the current one and 11 the current one behind the pools
+[dm] [nvn] timing up to frame 1500: frame time p50 33.27 / p95 33.82 / max 62.73 ms (300 frames); frame work p50 33.26 / p95 33.81 / max 62.72 ms (300 frames); NVN submit+present p50 6.16 / p95 8.84 / max 31.69 ms (300 frames); GPU p50 23.40 / p95 26.27 / max 33.87 ms (300 frames);
+[dm] [nvn] pipelines up to frame 1500: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 0 / 0.0 ms, found none 0 / 0.0 ms, specializations 0 / 0.0 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 1500: >33.3ms 112 / 300 frames, p99 42.27 ms
+[dm] [nvn] on-screen up to frame 1500: 300 frames, dropped 0 (discarded 0), p99 33.29 ms; intervals at the hold / one vsync longer / two or more 299 / 1 / 0; footprint 2144 MiB; brightness 0.30; thermal 1
+[dm] [nvn] power up to frame 1500: CPU energy 0.85 W, 28.3 mJ per frame (30.0 fps); CPU 92% (100 = one core), 59% of it on performance cores; wakeups 2774/s (out of platform idle 26); GPU 0.0 ms/s; thermal 1; top yielders: 0x1031 'PlacementMgr' 722703 times (back-off sleeps 0), 0x1034 'RadarMgr' 470335 times (back-off sleeps 0)
+[dm] [nvn] compute dispatches up to frame 1500: 0 after a barrier of the game's, 0 after a copy's range, 692 in the full order (a binding with no range), 7424 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 1500: commits 224 / 14.5 ms, added 524, 624 MB (line 8119: 8, 472 MB, line 5556: 211, 71 MB, line 5496: 211, 39 MB, line 3490: 34, 34 MB), removed 322, 3977 allocations in the set (1162 MB), named on 4681 command buffers in 3.53 ms, longest 0.06 ms, file-backed buffers wired before their commit 232, 40 MB, 64.0 ms (refused 0); draw-pass entry barriers full 44854 / saved 0; split submits 3730 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 139768, passes ended to land them for a read 692, partly covered blocks read from memory 152964 (cached 152964, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 3000, landed in passes of their own 600; slice-merged passes 960 (layer switches taken in 3900, waits for an amplified pipeline 0); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 0, a dispatch 1855, a read of its writes 0, depth written before it 0, another op 36797); attachments per frame load 416 MB / store 398 MB, load-all store-all passes 119, saved by not storing unwritten attachments 78.2 MB
+[dm] [nvn] same-pass feedback up to frame 1500, per frame: 2.4 snapshots taken, 1.7 draws reused one, 293.1 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 1500, per frame: 41.6 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 1500: 3814 regions, 715.1 MB written into their storage on the GPU (12.71 regions, 2.38 MB per frame)
+[dm] [nvn] threads up to frame 1500: CPU by guest priority ≤44 411 / 45–59 96 / ≥60 0 ms/s; top: 0x1001 'main thread' priority 44 142 ms/s, 0x1008 'Worker' priority 44 104 ms/s, 0x1009 'Worker' priority 44 98 ms/s
+[dm] [nvn] vertex bindings up to frame 1500: per frame address lookups 451 / reused 1358, vertex table writes 4914 / skipped 4464, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 1500: 12543 instructions per draw, submit per frame 47.74 M instructions / CPU 5.992 ms, 3806 draws per frame
+[dm] [nvn] translation detail up to frame 1500: submit per frame 17.83 M cycles (0.37 cycles per instruction), CPU 5.992 ms of which kernel 0.372 ms, wall clock 6.479 ms; mean clock 2.98 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 1.95 ms; main thread yields per frame 14 / 0.013 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.95 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 1.21 ms a frame at 2.94 GHz; queue replay thread time-constraint computation 8.66 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 4.92 ms a frame at 2.99 GHz; encode thread time-constraint computation 3.08 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 2.15 ms a frame at 3.00 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 1029, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 4336, edge snapshots 1345 (9584 KB, peak 9652 KB, failed 0 / 0 KB); write-protection faults 3452, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 83
+[dm] [nvn-mtl] display link up to tick 2679: ticks 300, presents 1500, empty ticks 95 (held for the present interval 1084), old frames dropped by merging 0; submission ahead of target display p50 49.615 ms / min 48.682 ms; game enqueue to target display p50 76.543 ms / min 49.138 / max 78.755 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [longframe] frame 1546 (69.86 s) whole frame 33.3 ms, submit+present 6.6 ms, GPU 39.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] audio #0 device callbacks 12000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [longframe] frame 1547 (69.90 s) whole frame 48.8 ms, submit+present 7.8 ms, GPU 22.0 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] same-pass feedback sampling: draw #300000 reads its attachments from the tile, 2333 snapshots so far (frame 1558, shader 753d0169ae3ce4f0_b, attachments 0x1)
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 4.743 ms) set
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 11.013 ms) set
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 3.983 ms) set
+[dm] [longframe] frame 1556 (70.19 s) whole frame 33.2 ms, submit+present 7.4 ms, GPU 32.1 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 4 first + 0 re-uploads, 0.2 MB / 1.1 ms; draws with a hybrid pipeline 0
+[dm] [nvn] frame step: no late frame for 8 s: the 30 fps cap's own 30 Hz display link again at present 1567
+[dm] [nvn-mtl] display link: frame latency 1 (window; frame 1566)
+[dm] [nvn-mtl] present pacing mode 1 → 3 (frame 1566)
+[dm] [longframe] frame 1567 (70.57 s) whole frame 50.3 ms, submit+present 7.5 ms, GPU 23.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn] frame step: frames late at hold 2, the longest the 30 fps cap allows (cost 1.74, GPU 1.50 vsyncs): each is shown at the next vsync (a 60 Hz display link: 50 ms) instead of a 30 Hz link's next tick (66.7 ms), at present 1578
+[dm] [longframe] frame 1569 (70.68 s) whole frame 73.7 ms, submit+present 4.9 ms, GPU 35.3 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] display link: frame latency 2 (late frames of a 30 fps cap at the next vsync; frame 1577)
+[dm] [nvn-mtl] present pacing mode 3 → 1 (frame 1577)
+[dm] [longframe] frame 1570 (70.73 s) whole frame 50.5 ms, submit+present 6.1 ms, GPU 31.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [mem] guest file: 1.48 GB allocated on disk, 0.38 GB dirty in memory (106 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.76 GB, 293704 page-ins, logical writes 1.79 GB; footprint 2.07 GB (internal 0.25, compressed 0.83, peak so far 2.10), file pages mapped (external) 0.93 GB; 30.7 GB free on its disk (38.2 with what the system can purge)
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 3.356 ms) set
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 1.692 ms) set
+[dm] [longframe] frame 1676 (74.27 s) whole frame 32.0 ms, submit+present 4.9 ms, GPU 31.6 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 1706 (75.27 s) whole frame 29.6 ms, submit+present 6.3 ms, GPU 32.3 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 1716 (75.60 s) whole frame 32.2 ms, submit+present 6.6 ms, GPU 30.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] audren: renderer 0 rendered 12000 frames, 8686 of them not silent
+[dm] audren: render time mean 0.06 ms / max 0.15 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn-mtl] present: game enqueue to screen p50 76.5 ms, p95 78.0, max 127.7 over 300 frames shown (ticket 1755); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.4 ms (p50) / 0.6 (p95) after the frame reached the screen
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 1760: 72 textures, 16 MB (141 serial entries with them; 0 kept by a pin), 0 made again; 76 covered now; 60 passes, 48.04 ms in all
+[dm] [nvn-mtl] [mem] idle uploaded textures freed: 9, 0 MB, 3.3 ms (in all 19, 3 MB)
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (16384 passes or states so far)
+[dm] [nvn] timing up to frame 1800: frame time p50 33.24 / p95 38.35 / max 73.71 ms (300 frames); frame work p50 33.24 / p95 38.34 / max 73.71 ms (300 frames); NVN submit+present p50 6.08 / p95 9.12 / max 11.47 ms (300 frames); GPU p50 23.57 / p95 27.49 / max 39.86 ms (300 frames);
+[dm] [nvn] present interval up to frame 1800: the game changed it 2 times (21 since the start)
+[dm] [nvn] pipelines up to frame 1800: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 0 / 0.0 ms, found none 0 / 0.0 ms, specializations 0 / 0.0 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 1800: >33.3ms 126 / 300 frames, p99 50.34 ms
+[dm] [nvn] on-screen up to frame 1800: 300 frames, dropped 1 (discarded 0), p99 49.93 ms; intervals at the hold / one vsync longer / two or more 296 / 3 / 1; footprint 2143 MiB; brightness 0.30; thermal 1
+[dm] [nvn] power up to frame 1800: CPU energy 0.80 W, 26.7 mJ per frame (29.8 fps); CPU 91% (100 = one core), 59% of it on performance cores; wakeups 2678/s (out of platform idle 15); GPU 0.0 ms/s; thermal 1; top yielders: 0x1031 'PlacementMgr' 725223 times (back-off sleeps 0), 0x1034 'RadarMgr' 470335 times (back-off sleeps 0)
+[dm] [nvn] compute dispatches up to frame 1800: 0 after a barrier of the game's, 0 after a copy's range, 816 in the full order (a binding with no range), 6576 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 1800: commits 211 / 9.8 ms, added 309, 87 MB (line 3490: 35, 35 MB, line 18506: 67, 17 MB, line 21431: 2, 12 MB, line 5556: 48, 7 MB), removed 210, 4076 allocations in the set (1183 MB), named on 4527 command buffers in 3.37 ms, longest 0.15 ms, file-backed buffers wired before their commit 147, 7 MB, 4.3 ms (refused 0); draw-pass entry barriers full 46199 / saved 0; split submits 3617 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 143926, passes ended to land them for a read 816, partly covered blocks read from memory 153028 (cached 153028, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 3000, landed in passes of their own 600; slice-merged passes 960 (layer switches taken in 3900, waits for an amplified pipeline 0); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 0, a dispatch 1344, a read of its writes 0, depth written before it 0, another op 38021); attachments per frame load 385 MB / store 368 MB, load-all store-all passes 122, saved by not storing unwritten attachments 77.4 MB
+[dm] [nvn] same-pass feedback up to frame 1800, per frame: 2.5 snapshots taken, 2.0 draws reused one, 266.5 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 1800, per frame: 41.8 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 1800: 3697 regions, 740.3 MB written into their storage on the GPU (12.32 regions, 2.47 MB per frame)
+[dm] [nvn] threads up to frame 1800: CPU by guest priority ≤44 384 / 45–59 106 / ≥60 0 ms/s; top: 0x1001 'main thread' priority 44 135 ms/s, 0x1008 'Worker' priority 44 99 ms/s, 0x1009 'Worker' priority 44 92 ms/s
+[dm] [nvn] vertex bindings up to frame 1800: per frame address lookups 427 / reused 1351, vertex table writes 4731 / skipped 4241, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 1800: 12822 instructions per draw, submit per frame 46.41 M instructions / CPU 5.951 ms, 3620 draws per frame
+[dm] [nvn] translation detail up to frame 1800: submit per frame 16.99 M cycles (0.37 cycles per instruction), CPU 5.951 ms of which kernel 0.405 ms, wall clock 6.364 ms; mean clock 2.86 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 1.69 ms; main thread yields per frame 13 / 0.014 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.69 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 1.07 ms a frame at 2.83 GHz; queue replay thread time-constraint computation 11.01 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 5.03 ms a frame at 2.86 GHz; encode thread time-constraint computation 3.35 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 2.19 ms a frame at 2.88 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 1077, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 5876, edge snapshots 1394 (9990 KB, peak 10040 KB, failed 0 / 0 KB); write-protection faults 4689, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 83
+[dm] [nvn-mtl] display link up to tick 3268: ticks 300, presents 1800, empty ticks 98 (held for the present interval 1370), old frames dropped by merging 0; submission ahead of target display p50 33.110 ms / min 32.161 ms; game enqueue to target display p50 76.043 ms / min 55.946 / max 111.062 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [nvn-mtl] present command buffer GPU time over 600 presents through MetalFX: p50 6.055 ms, p95 8.052 ms, max 11.576 ms
+[dm] audio #0 device callbacks 14000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 6 underruns, 15.0 ms zero-padded
+[dm] [nvn] frame step: no late frame for 8 s: the 30 fps cap's own 30 Hz display link again at present 1873
+[dm] [nvn-mtl] display link: frame latency 1 (window; frame 1872)
+[dm] [nvn-mtl] present pacing mode 1 → 3 (frame 1872)
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 12.686 ms) set
+[dm] [nvn-mtl] same-pass feedback sampling: draw #400000 reads its attachments from the tile, 3235 snapshots so far (frame 1935, shader 753d0169ae3ce4f0_b, attachments 0x1)
+[dm] [longframe] frame 1936 (82.92 s) whole frame 33.0 ms, submit+present 7.5 ms, GPU 34.0 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [mem] guest file: 1.51 GB allocated on disk, 0.40 GB dirty in memory (99 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.77 GB, 294660 page-ins, logical writes 1.80 GB; footprint 2.07 GB (internal 0.26, compressed 0.83, peak so far 2.10), file pages mapped (external) 0.93 GB; 30.7 GB free on its disk (38.1 with what the system can purge)
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 4.038 ms) set
+[dm] [longframe] frame 2033 (86.14 s) whole frame 33.5 ms, submit+present 4.5 ms, GPU 31.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 2034 (86.19 s) whole frame 52.7 ms, submit+present 5.0 ms, GPU 26.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] audren: render time mean 0.08 ms / max 30.34 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn-mtl] present: game enqueue to screen p50 76.2 ms, p95 108.3, max 138.7 over 300 frames shown (ticket 2055); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.5 ms (p50) / 0.6 (p95) after the frame reached the screen
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 2060: 79 textures, 18 MB (143 serial entries with them; 0 kept by a pin), 0 made again; 73 covered now; 70 passes, 57.89 ms in all
+[dm] [nvn-mtl] [mem] idle uploaded textures freed: 2, 2 MB, 4.0 ms (in all 21, 5 MB)
+[dm] [nvn] timing up to frame 2100: frame time p50 33.30 / p95 37.00 / max 52.68 ms (300 frames); frame work p50 33.29 / p95 36.99 / max 52.68 ms (300 frames); NVN submit+present p50 6.73 / p95 8.98 / max 11.82 ms (300 frames); GPU p50 24.14 / p95 27.90 / max 34.02 ms (300 frames);
+[dm] [nvn] present interval up to frame 2100: the game changed it 2 times (23 since the start)
+[dm] [nvn] pipelines up to frame 2100: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 0 / 0.0 ms, found none 0 / 0.0 ms, specializations 0 / 0.0 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 2100: >33.3ms 145 / 300 frames, p99 40.58 ms
+[dm] [nvn] on-screen up to frame 2100: 300 frames, dropped 1 (discarded 0), p99 33.29 ms; intervals at the hold / one vsync longer / two or more 298 / 1 / 1; footprint 2137 MiB; brightness 0.30; thermal 1
+[dm] [nvn] power up to frame 2100: CPU energy 0.63 W, 20.9 mJ per frame (30.0 fps); CPU 94% (100 = one core), 59% of it on performance cores; wakeups 1884/s (out of platform idle 7); GPU 0.0 ms/s; thermal 1; top yielders: 0x1031 'PlacementMgr' 727727 times (back-off sleeps 0), 0x1034 'RadarMgr' 470335 times (back-off sleeps 0)
+[dm] [nvn] compute dispatches up to frame 2100: 0 after a barrier of the game's, 0 after a copy's range, 705 in the full order (a binding with no range), 6378 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 2100: commits 133 / 5.8 ms, added 149, 44 MB (line 3490: 32, 32 MB, line 18506: 20, 5 MB, line 8110: 8, 2 MB, line 7729: 3, 2 MB), removed 95, 4130 allocations in the set (1179 MB), named on 4677 command buffers in 3.80 ms, longest 0.18 ms, file-backed buffers wired before their commit 67, 2 MB, 2.8 ms (refused 0); draw-pass entry barriers full 43267 / saved 0; split submits 3763 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 133347, passes ended to land them for a read 705, partly covered blocks read from memory 152828 (cached 152828, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 3000, landed in passes of their own 600; slice-merged passes 960 (layer switches taken in 3900, waits for an amplified pipeline 0); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 0, a dispatch 1198, a read of its writes 0, depth written before it 0, another op 35987); attachments per frame load 364 MB / store 347 MB, load-all store-all passes 115, saved by not storing unwritten attachments 77.3 MB
+[dm] [nvn] same-pass feedback up to frame 2100, per frame: 2.3 snapshots taken, 1.0 draws reused one, 286.2 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 2100, per frame: 37.2 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 2100: 3515 regions, 606.1 MB written into their storage on the GPU (11.72 regions, 2.02 MB per frame)
+[dm] [nvn] threads up to frame 2100: CPU by guest priority ≤44 404 / 45–59 90 / ≥60 0 ms/s; top: 0x1001 'main thread' priority 44 139 ms/s, 0x1008 'Worker' priority 44 105 ms/s, 0x1009 'Worker' priority 44 99 ms/s
+[dm] [nvn] vertex bindings up to frame 2100: per frame address lookups 390 / reused 1229, vertex table writes 4589 / skipped 4427, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 2100: 12125 instructions per draw, submit per frame 45.11 M instructions / CPU 6.356 ms, 3720 draws per frame
+[dm] [nvn] translation detail up to frame 2100: submit per frame 14.94 M cycles (0.33 cycles per instruction), CPU 6.356 ms of which kernel 0.370 ms, wall clock 6.707 ms; mean clock 2.35 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 1.69 ms; main thread yields per frame 13 / 0.012 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.69 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 1.01 ms a frame at 2.35 GHz; queue replay thread time-constraint computation 12.69 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 301 frames, CPU 5.48 ms a frame at 2.35 GHz; encode thread time-constraint computation 4.04 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 2.36 ms a frame at 2.38 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 1096, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 7570, edge snapshots 1407 (10050 KB, peak 10057 KB, failed 0 / 0 KB); write-protection faults 6076, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 83
+[dm] [nvn-mtl] display link up to tick 3640: ticks 300, presents 2100, empty ticks 98 (held for the present interval 1442), old frames dropped by merging 0; submission ahead of target display p50 33.082 ms / min 32.603 ms; game enqueue to target display p50 76.854 ms / min 66.004 / max 138.707 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] audio #0 device callbacks 16000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 17.048 ms) set
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 2.370 ms) set
+[dm] [nvn] frame step: frames late at hold 2, the longest the 30 fps cap allows (cost 1.40, GPU 1.40 vsyncs): each is shown at the next vsync (a 60 Hz display link: 50 ms) instead of a 30 Hz link's next tick (66.7 ms), at present 2230
+[dm] [nvn-mtl] display link: frame latency 2 (late frames of a 30 fps cap at the next vsync; frame 2229)
+[dm] [nvn-mtl] present pacing mode 3 → 1 (frame 2229)
+[dm] [nvn-mtl] wide lines up to frame 2255: 3000 draws, 381000 segments drawn as quads
+[dm] front end: thermal state → 2 (94 s after launch)
+[dm] [mem] guest file: 1.51 GB allocated on disk, 0.35 GB dirty in memory (95 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.80 GB, 295661 page-ins, logical writes 1.82 GB; footprint 2.10 GB (internal 0.25, compressed 0.82, peak so far 2.10), file pages mapped (external) 0.90 GB; 30.7 GB free on its disk (38.1 with what the system can purge)
+[dm] [longframe] frame 2266 (93.91 s) whole frame 35.0 ms, submit+present 7.1 ms, GPU 34.5 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn] thermal state 2: the frame step holds 30 fps until the device is fair again for 30 s (DM_THERMAL_CAP=0 turns this off)
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 1.901 ms) set
+[dm] [nvn-mtl] same-pass feedback sampling: draw #500000 reads its attachments from the tile, 3995 snapshots so far (frame 2294, shader 7636e1d2542c221a_b, attachments 0x8a)
+[dm] audren: render time mean 0.08 ms / max 1.09 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 2360: 83 textures, 18 MB (143 serial entries with them; 0 kept by a pin), 0 made again; 75 covered now; 80 passes, 68.84 ms in all
+[dm] [nvn-mtl] [mem] idle uploaded textures freed: 154, 53 MB, 5.8 ms (in all 175, 58 MB)
+[dm] [nvn] timing up to frame 2400: frame time p50 33.18 / p95 36.89 / max 44.29 ms (300 frames); frame work p50 33.18 / p95 36.88 / max 44.29 ms (300 frames); NVN submit+present p50 7.35 / p95 9.64 / max 14.23 ms (300 frames); GPU p50 24.05 / p95 27.13 / max 34.51 ms (300 frames);
+[dm] [nvn] pipelines up to frame 2400: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 0 / 0.0 ms, found none 0 / 0.0 ms, specializations 0 / 0.0 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 2400: >33.3ms 138 / 300 frames, p99 40.42 ms
+[dm] [nvn] on-screen up to frame 2400: 249 frames, dropped 27 (discarded 27), p99 33.29 ms; intervals at the hold / one vsync longer / two or more 222 / 0 / 0; footprint 2086 MiB; brightness 0.30; thermal 2
+[dm] [nvn] power up to frame 2400: CPU energy 0.49 W, 16.4 mJ per frame (30.1 fps); CPU 102% (100 = one core), 58% of it on performance cores; wakeups 1291/s (out of platform idle 3); GPU 0.0 ms/s; thermal 2; top yielders: 0x1031 'PlacementMgr' 742620 times (back-off sleeps 0), 0x1034 'RadarMgr' 470335 times (back-off sleeps 0)
+[dm] [nvn] compute dispatches up to frame 2400: 0 after a barrier of the game's, 0 after a copy's range, 600 in the full order (a binding with no range), 5818 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 2400: commits 106 / 5.9 ms, added 89, 41 MB (line 3490: 31, 31 MB, line 8110: 8, 2 MB, line 7729: 3, 2 MB, line 18506: 9, 2 MB), removed 225, 3994 allocations in the set (1107 MB), named on 4810 command buffers in 5.03 ms, longest 0.33 ms, file-backed buffers wired before their commit 25, 2 MB, 1.8 ms (refused 0); draw-pass entry barriers full 41940 / saved 0; split submits 3900 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 126600, passes ended to land them for a read 600, partly covered blocks read from memory 152750 (cached 152750, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 3000, landed in passes of their own 600; slice-merged passes 960 (layer switches taken in 3900, waits for an amplified pipeline 0); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 0, a dispatch 1338, a read of its writes 0, depth written before it 0, another op 34825); attachments per frame load 358 MB / store 346 MB, load-all store-all passes 111, saved by not storing unwritten attachments 72.3 MB
+[dm] [nvn] same-pass feedback up to frame 2400, per frame: 1.6 snapshots taken, 0.2 draws reused one, 237.2 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 2400, per frame: 50.2 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 2400: 3130 regions, 446.3 MB written into their storage on the GPU (10.43 regions, 1.49 MB per frame)
+[dm] [nvn] threads up to frame 2400: CPU by guest priority ≤44 434 / 45–59 83 / ≥60 0 ms/s; top: 0x1001 'main thread' priority 44 152 ms/s, 0x1008 'Worker' priority 44 111 ms/s, 0x1009 'Worker' priority 44 104 ms/s
+[dm] [nvn] vertex bindings up to frame 2400: per frame address lookups 329 / reused 1158, vertex table writes 3893 / skipped 3889, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 2400: 12672 instructions per draw, submit per frame 40.15 M instructions / CPU 6.909 ms, 3169 draws per frame
+[dm] [nvn] translation detail up to frame 2400: submit per frame 12.80 M cycles (0.32 cycles per instruction), CPU 6.909 ms of which kernel 0.367 ms, wall clock 7.276 ms; mean clock 1.85 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 1.90 ms; main thread yields per frame 13 / 0.019 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.90 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 1.03 ms a frame at 1.84 GHz; queue replay thread time-constraint computation 17.05 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 299 frames, CPU 6.05 ms a frame at 1.86 GHz; encode thread time-constraint computation 4.04 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 2.61 ms a frame at 1.88 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 1109, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 9371, edge snapshots 1194 (8411 KB, peak 10057 KB, failed 0 / 0 KB); write-protection faults 7580, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 83
+[dm] [nvn-mtl] display link up to tick 4111: ticks 300, presents 2400, empty ticks 98 (held for the present interval 1613), old frames dropped by merging 0; submission ahead of target display p50 49.749 ms / min 49.453 ms; game enqueue to target display p50 93.470 ms / min 71.954 / max 116.820 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [nvn-mtl] present command buffer GPU time over 600 presents through MetalFX: p50 5.369 ms, p95 6.731 ms, max 8.652 ms
+[dm] [nvn-mtl] present: game enqueue to screen p50 94.5 ms, p95 113.6, max 119.2 over 300 frames shown (ticket 2429); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.6 ms (p50) / 1.4 (p95) after the frame reached the screen
+[dm] audio #0 device callbacks 18000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [longframe] frame 2446 (99.90 s) whole frame 32.0 ms, submit+present 8.3 ms, GPU 32.7 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [mem] guest file: 1.51 GB allocated on disk, 0.38 GB dirty in memory (111 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.81 GB, 296335 page-ins, logical writes 1.82 GB; footprint 2.03 GB (internal 0.23, compressed 0.82, peak so far 2.10), file pages mapped (external) 0.91 GB; 30.7 GB free on its disk (38.1 with what the system can purge)
+[dm] [nvn] frame step: no late frame for 8 s: the 30 fps cap's own 30 Hz display link again at present 2592
+[dm] [nvn-mtl] display link: frame latency 1 (window; frame 2591)
+[dm] [nvn-mtl] present pacing mode 1 → 3 (frame 2591)
+[dm] audren: render time mean 0.08 ms / max 0.17 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn-mtl] same-pass feedback sampling: draw #600000 reads its attachments from the tile, 4623 snapshots so far (frame 2655, shader 14af5a4f8966d0d7_b, attachments 0xa)
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 2661: 92 textures, 21 MB (145 serial entries with them; 0 kept by a pin), 0 made again; 74 covered now; 90 passes, 78.49 ms in all
+[dm] [longframe] frame 2656 (106.90 s) whole frame 36.7 ms, submit+present 6.6 ms, GPU 41.3 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn-mtl] [mem] idle uploaded textures freed: 71, 18 MB, 3.5 ms (in all 246, 77 MB)
+[dm] [nvn-mtl] memory up to frame 2700: resident 2065 MB, GPU allocated 1660 MB, deferred-release queue 107, residency set 3948, serial objects 1823, memory pools 3916 (resident 2302; peak 3967 / tracking table capacity 262144; freed but alive 0, 0 MB), shared textures 595 (388 kept by the sharing table alone, 21372 MB, 21372 MB of it drawn into or shader-written, the oldest idle 2411 submissions; evicted with pools 1 (serial entries that went with them 6), on storage takeover 33 in total), texture re-uploads 0 in total, per-frame arena blocks created 26 in total (alive 18, 72 MB; released when idle 8, 32 MB in total), finalized textures still referenced 512 (small table, 27209 put in total), retired but held by a serial 0, recycled texture heaps made 231, reused 10, freed 96, waiting 0 (0 MB), shader library data 17733 (879 MB sliced; failed 0 / 0 KB); headroom to the system memory limit 2030 MB
+[dm] [nvn-mtl] system memory at frame 2700: free 233 MB, wired 2400 MB, compressed 1243 MB, file-backed 1194 MB, purgeable 16 MB, of 5687 MB; residency set 1109 MB; memory pressure events warn 0, critical 0, back to normal 0; trims 0, 0 MB given back; idle uploaded textures freed without pressure 246, 77 MB
+[dm] [nvn-mtl] memory caches: render pipelines 20207, compute pipelines 98, shaders 11599, BC keep decisions 0; unreferenced shared textures 388: 386 over a pool buffer, 2 with own memory (0 MB)
+[dm] [nvn-mtl] memory by texture format: live textures 348 MB: non-BC as is 29 tex 2.9 MB; BC1 ASTC 603 tex 302.1 MB; BC3 ASTC 28 tex 7.4 MB; BC4 decompressed 139 tex 19.2 MB; BC5 decompressed 68 tex 17.1 MB; untagged 0.1 MB
+[dm] [nvn-mtl] texture views by Metal texture (vc_get): 257 textures hold cached views; 57536 views reused, 1448 made in total (5 could not be cached); texture buffers bound as 2D rows for wrapped 1D fetches 0 times, 0 made, 0 failed, 0 copied into aligned rows (0 MB) (tbuf_as_2d); texture type mismatches no view bridges 0 in total (tex_mis_note)
+[dm] [nvn-mtl] raw pool table words at commit: 51427, of them 66 held an older table than the current one and 47 the current one behind the pools
+[dm] [nvn] timing up to frame 2700: frame time p50 33.10 / p95 38.57 / max 45.13 ms (300 frames); frame work p50 33.09 / p95 38.57 / max 45.12 ms (300 frames); NVN submit+present p50 7.74 / p95 9.41 / max 20.48 ms (300 frames); GPU p50 24.28 / p95 27.13 / max 41.31 ms (300 frames);
+[dm] [nvn] present interval up to frame 2700: the game changed it 6 times (29 since the start)
+[dm] [nvn] pipelines up to frame 2700: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 0 / 0.0 ms, found none 0 / 0.0 ms, specializations 0 / 0.0 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 2700: >33.3ms 132 / 300 frames, p99 45.03 ms
+[dm] [nvn] on-screen up to frame 2700: 300 frames, dropped 0 (discarded 0), p99 33.29 ms; intervals at the hold / one vsync longer / two or more 299 / 1 / 0; footprint 2065 MiB; brightness 0.30; thermal 2
+[dm] [nvn] power up to frame 2700: CPU energy 0.70 W, 23.3 mJ per frame (30.0 fps); CPU 102% (100 = one core), 60% of it on performance cores; wakeups 1338/s (out of platform idle 1); GPU 0.0 ms/s; thermal 2; top yielders: 0x1031 'PlacementMgr' 725184 times (back-off sleeps 0), 0x1034 'RadarMgr' 490625 times (back-off sleeps 0)
+[dm] [nvn] compute dispatches up to frame 2700: 0 after a barrier of the game's, 0 after a copy's range, 732 in the full order (a binding with no range), 6584 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 2700: commits 190 / 8.5 ms, added 211, 81 MB (line 3490: 33, 33 MB, line 11785: 6, 24 MB, line 18506: 36, 9 MB, line 5556: 51, 8 MB), removed 257, 3948 allocations in the set (1109 MB), named on 4968 command buffers in 4.39 ms, longest 0.53 ms, file-backed buffers wired before their commit 64, 5 MB, 2.4 ms (refused 0); draw-pass entry barriers full 45311 / saved 0; split submits 4048 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 133865, passes ended to land them for a read 729, partly covered blocks read from memory 152856 (cached 152856, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 3000, landed in passes of their own 600; slice-merged passes 960 (layer switches taken in 3900, waits for an amplified pipeline 0); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 78, a dispatch 2812, a read of its writes 0, depth written before it 0, another op 36316); attachments per frame load 485 MB / store 463 MB, load-all store-all passes 121, saved by not storing unwritten attachments 82.0 MB
+[dm] [nvn] same-pass feedback up to frame 2700, per frame: 2.1 snapshots taken, 0.9 draws reused one, 299.2 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 2700, per frame: 80.6 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 2700: 3385 regions, 586.9 MB written into their storage on the GPU (11.28 regions, 1.96 MB per frame)
+[dm] [nvn] threads up to frame 2700: CPU by guest priority ≤44 442 / 45–59 91 / ≥60 0 ms/s; top: 0x1001 'main thread' priority 44 149 ms/s, 0x1008 'Worker' priority 44 116 ms/s, 0x1009 'Worker' priority 44 108 ms/s
+[dm] [nvn] vertex bindings up to frame 2700: per frame address lookups 518 / reused 1578, vertex table writes 5631 / skipped 4961, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 2700: 12064 instructions per draw, submit per frame 51.50 M instructions / CPU 7.155 ms, 4269 draws per frame
+[dm] [nvn] translation detail up to frame 2700: submit per frame 17.11 M cycles (0.33 cycles per instruction), CPU 7.155 ms of which kernel 0.383 ms, wall clock 7.621 ms; mean clock 2.39 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 1.90 ms; main thread yields per frame 14 / 0.026 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.90 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 1.14 ms a frame at 2.35 GHz; queue replay thread time-constraint computation 17.05 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 6.18 ms a frame at 2.40 GHz; encode thread time-constraint computation 4.04 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 2.56 ms a frame at 2.42 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 1160, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 10928, edge snapshots 1153 (8124 KB, peak 10057 KB, failed 0 / 0 KB); write-protection faults 8842, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 83
+[dm] [nvn-mtl] display link up to tick 4602: ticks 300, presents 2700, empty ticks 98 (held for the present interval 1804), old frames dropped by merging 0; submission ahead of target display p50 49.733 ms / min 49.560 ms; game enqueue to target display p50 96.837 ms / min 85.191 / max 132.323 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [nvn-mtl] present: game enqueue to screen p50 95.8 ms, p95 126.2, max 132.3 over 300 frames shown (ticket 2729); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.5 ms (p50) / 2.3 (p95) after the frame reached the screen
+[dm] audio #0 device callbacks 20000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 4.747 ms) set
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 1.713 ms) set
+[dm] [nvn] the game sets present interval 2 → 3 (from main+0x11267c4, change 32)
+[dm] [mem] guest file: 1.53 GB allocated on disk, 0.39 GB dirty in memory (98 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.82 GB, 296675 page-ins, logical writes 1.83 GB; footprint 2.11 GB (internal 0.25, compressed 0.82, peak so far 2.11), file pages mapped (external) 0.91 GB; 30.7 GB free on its disk (38.1 with what the system can purge)
+[dm] [longframe] frame 2886 (114.62 s) whole frame 35.8 ms, submit+present 8.5 ms, GPU 37.1 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn] frame step: frames late at hold 2, the longest the 30 fps cap allows (cost 1.90, GPU 1.56 vsyncs): each is shown at the next vsync (a 60 Hz display link: 50 ms) instead of a 30 Hz link's next tick (66.7 ms), at present 2938
+[dm] [nvn-mtl] display link: frame latency 2 (late frames of a 30 fps cap at the next vsync; frame 2937)
+[dm] [nvn-mtl] present pacing mode 3 → 1 (frame 2937)
+[dm] audren: render time mean 0.08 ms / max 16.75 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn-mtl] [mem] idle uploaded textures freed: 25, 4 MB, 3.6 ms (in all 271, 81 MB)
+[dm] [nvn] BufferInitialize: a buffer reaches past the end of its pool (offset 0 size 0x40000 pool 0x24000); only an access that leaves the pool is an error, and it is reported where it happens
+[dm] [nvn-mtl] blend: a zero source weight on a floating-point target (outputs 0x1): a non-finite colour is blended as 0 there, as NVIDIA's blender does (32768 passes or states so far)
+[dm] save commit #3: /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/save.work swapped atomically into /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/save (7 save writes so far) (clone + swap 12245 us, since this transaction's first write 112171 us)
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 2989: 122 textures, 67 MB (146 serial entries with them; 0 kept by a pin), 0 made again; 148 covered now; 101 passes, 87.98 ms in all
+[dm] [nvn-mtl] memory up to frame 3000: resident 2284 MB, GPU allocated 1833 MB, deferred-release queue 106, residency set 4118, serial objects 1822, memory pools 3916 (resident 2302; peak 3967 / tracking table capacity 262144; freed but alive 0, 0 MB), shared textures 681 (418 kept by the sharing table alone, 21267 MB, 21267 MB of it drawn into or shader-written, the oldest idle 2712 submissions; evicted with pools 1 (serial entries that went with them 6), on storage takeover 61 in total), texture re-uploads 0 in total, per-frame arena blocks created 26 in total (alive 18, 72 MB; released when idle 8, 32 MB in total), finalized textures still referenced 512 (small table, 31234 put in total), retired but held by a serial 0, recycled texture heaps made 354, reused 28, freed 113, waiting 32 (100 MB), shader library data 17733 (879 MB sliced; failed 0 / 0 KB); headroom to the system memory limit 1811 MB
+[dm] [nvn-mtl] system memory at frame 3000: free 70 MB, wired 2616 MB, compressed 1256 MB, file-backed 1033 MB, purgeable 16 MB, of 5687 MB; residency set 1260 MB; memory pressure events warn 0, critical 0, back to normal 0; trims 0, 0 MB given back; idle uploaded textures freed without pressure 271, 81 MB
+[dm] [nvn-mtl] memory caches: render pipelines 20207, compute pipelines 98, shaders 11599, BC keep decisions 0; unreferenced shared textures 418: 379 over a pool buffer, 39 with own memory (17 MB)
+[dm] [nvn-mtl] memory by texture format: live textures 344 MB: non-BC as is 29 tex 2.9 MB; BC1 ASTC 585 tex 299.4 MB; BC3 ASTC 28 tex 7.4 MB; BC4 decompressed 134 tex 18.5 MB; BC5 decompressed 68 tex 16.6 MB; untagged 0.1 MB
+[dm] [nvn-mtl] texture views by Metal texture (vc_get): 313 textures hold cached views; 65151 views reused, 1552 made in total (5 could not be cached); texture buffers bound as 2D rows for wrapped 1D fetches 0 times, 0 made, 0 failed, 0 copied into aligned rows (0 MB) (tbuf_as_2d); texture type mismatches no view bridges 0 in total (tex_mis_note)
+[dm] [nvn-mtl] raw pool table words at commit: 58368, of them 70 held an older table than the current one and 62 the current one behind the pools
+[dm] [nvn] timing up to frame 3000: frame time p50 33.33 / p95 35.67 / max 45.30 ms (300 frames); frame work p50 33.30 / p95 35.52 / max 45.29 ms (300 frames); NVN submit+present p50 7.66 / p95 9.35 / max 31.05 ms (300 frames); GPU p50 25.24 / p95 28.56 / max 37.09 ms (300 frames);
+[dm] [nvn] present interval up to frame 3000: the game changed it 8 times (37 since the start)
+[dm] [nvn] pipelines up to frame 3000: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 0 / 0.0 ms, found none 0 / 0.0 ms, specializations 0 / 0.0 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 3000: >33.3ms 148 / 300 frames, p99 41.17 ms
+[dm] [nvn] on-screen up to frame 3000: 265 frames, dropped 12 (discarded 10), p99 33.29 ms; intervals at the hold / one vsync longer / two or more 253 / 0 / 2; footprint 2284 MiB; brightness 0.30; thermal 2
+[dm] [nvn] power up to frame 3000: CPU energy 0.64 W, 21.5 mJ per frame (29.8 fps); CPU 100% (100 = one core), 60% of it on performance cores; wakeups 1368/s (out of platform idle 1); GPU 0.0 ms/s; thermal 2; top yielders: 0x1031 'PlacementMgr' 732657 times (back-off sleeps 0), 0x1034 'RadarMgr' 470335 times (back-off sleeps 0)
+[dm] [nvn] compute dispatches up to frame 3000: 0 after a barrier of the game's, 0 after a copy's range, 625 in the full order (a binding with no range), 6316 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 3000: commits 161 / 14.5 ms, added 383, 441 MB (line 8110: 233, 237 MB, line 21431: 25, 134 MB, line 3490: 32, 32 MB, line 7729: 26, 29 MB), removed 213, 4118 allocations in the set (1261 MB), named on 4700 command buffers in 4.80 ms, longest 0.67 ms, file-backed buffers wired before their commit 36, 3 MB, 1.0 ms (refused 0); draw-pass entry barriers full 44301 / saved 0; split submits 3769 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 131757, passes ended to land them for a read 625, partly covered blocks read from memory 152848 (cached 152848, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 2997, landed in passes of their own 613; slice-merged passes 960 (layer switches taken in 3900, waits for an amplified pipeline 0); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 0, a dispatch 2312, a read of its writes 0, depth written before it 0, another op 35856); attachments per frame load 429 MB / store 410 MB, load-all store-all passes 118, saved by not storing unwritten attachments 76.1 MB
+[dm] [nvn] same-pass feedback up to frame 3000, per frame: 2.2 snapshots taken, 0.7 draws reused one, 269.4 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 3000, per frame: 50.6 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 3000: 3319 regions, 537.0 MB written into their storage on the GPU (11.06 regions, 1.79 MB per frame)
+[dm] [nvn] threads up to frame 3000: CPU by guest priority ≤44 430 / 45–59 88 / ≥60 0 ms/s; top: 0x1001 'main thread' priority 44 146 ms/s, 0x1008 'Worker' priority 44 110 ms/s, 0x1009 'Worker' priority 44 107 ms/s
+[dm] [nvn] vertex bindings up to frame 3000: per frame address lookups 513 / reused 1461, vertex table writes 5554 / skipped 4803, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 3000: 11904 instructions per draw, submit per frame 50.15 M instructions / CPU 7.152 ms, 4213 draws per frame
+[dm] [nvn] translation detail up to frame 3000: submit per frame 16.39 M cycles (0.33 cycles per instruction), CPU 7.152 ms of which kernel 0.422 ms, wall clock 7.710 ms; mean clock 2.29 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 1.71 ms; main thread yields per frame 14 / 0.024 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.71 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 1.14 ms a frame at 2.23 GHz; queue replay thread time-constraint computation 17.05 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 6.18 ms a frame at 2.31 GHz; encode thread time-constraint computation 4.04 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 2.58 ms a frame at 2.32 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 1169, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 12471, edge snapshots 1125 (7879 KB, peak 10057 KB, failed 0 / 0 KB); write-protection faults 10083, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 83
+[dm] [nvn-mtl] display link up to tick 4966: ticks 300, presents 3000, empty ticks 118 (held for the present interval 1848), old frames dropped by merging 0; submission ahead of target display p50 66.155 ms / min 49.445 ms; game enqueue to target display p50 90.014 ms / min 56.481 / max 99.575 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 9.734 ms) set
+[dm] [nvn] acquire thread time-constraint policy (period 33.333 ms, computation 5.048 ms) set; further declarations of this thread only in the thread policy line
+[dm] [nvn-mtl] same-pass feedback sampling: draw #700000 reads its attachments from the tile, 5460 snapshots so far (frame 3026, shader 4d3d5a4408c2e8d9_b, attachments 0xa)
+[dm] [nvn-mtl] present command buffer GPU time over 600 presents through MetalFX: p50 6.095 ms, p95 7.658 ms, max 8.117 ms
+[dm] audio #0 device callbacks 22000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 3.656 ms) set
+[dm] [nvn-mtl] present: game enqueue to screen p50 82.4 ms, p95 96.6, max 99.5 over 300 frames shown (ticket 3187); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.5 ms (p50) / 1.9 (p95) after the frame reached the screen
+[dm] [mem] guest file: 1.53 GB allocated on disk, 0.36 GB dirty in memory (101 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.82 GB, 296944 page-ins, logical writes 1.83 GB; footprint 2.10 GB (internal 0.26, compressed 0.82, peak so far 2.26), file pages mapped (external) 0.80 GB; 30.7 GB free on its disk (38.1 with what the system can purge)
+[dm] audren: render time mean 0.08 ms / max 0.17 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn-mtl] [mem] idle uploaded textures freed: 2, 0 MB, 3.4 ms (in all 273, 81 MB)
+[dm] [nvn] timing up to frame 3300: frame time p50 33.36 / p95 36.02 / max 45.87 ms (300 frames); frame work p50 33.35 / p95 36.02 / max 45.87 ms (300 frames); NVN submit+present p50 7.95 / p95 9.27 / max 31.99 ms (300 frames); GPU p50 26.20 / p95 29.34 / max 36.36 ms (300 frames);
+[dm] [nvn] present interval up to frame 3300: the game changed it 12 times (49 since the start)
+[dm] [nvn] pipelines up to frame 3300: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 0 / 0.0 ms, found none 0 / 0.0 ms, specializations 0 / 0.0 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 3300: >33.3ms 154 / 300 frames, p99 39.06 ms
+[dm] [nvn] on-screen up to frame 3300: 218 frames, dropped 40 (discarded 40), p99 49.93 ms; intervals at the hold / one vsync longer / two or more 172 / 6 / 0; footprint 2313 MiB; brightness 0.30; thermal 2
+[dm] [nvn] power up to frame 3300: CPU energy 0.60 W, 20.3 mJ per frame (29.7 fps); CPU 97% (100 = one core), 62% of it on performance cores; wakeups 1372/s (out of platform idle 2); GPU 0.0 ms/s; thermal 2; top yielders: 0x1031 'PlacementMgr' 740124 times (back-off sleeps 0), 0x1034 'RadarMgr' 470335 times (back-off sleeps 0)
+[dm] [nvn] compute dispatches up to frame 3300: 0 after a barrier of the game's, 0 after a copy's range, 619 in the full order (a binding with no range), 7592 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 3300: commits 145 / 17.8 ms, added 554, 658 MB (line 8110: 367, 359 MB, line 21431: 32, 204 MB, line 7729: 53, 58 MB, line 3490: 31, 31 MB), removed 362, 4310 allocations in the set (1313 MB), named on 4769 command buffers in 4.21 ms, longest 0.01 ms, file-backed buffers wired before their commit 37, 2 MB, 5.5 ms (refused 0); draw-pass entry barriers full 45008 / saved 0; split submits 3826 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 126892, passes ended to land them for a read 600, partly covered blocks read from memory 152750 (cached 152750, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 2995, landed in passes of their own 618; slice-merged passes 960 (layer switches taken in 3900, waits for an amplified pipeline 0); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 0, a dispatch 2970, a read of its writes 0, depth written before it 0, another op 35735); attachments per frame load 464 MB / store 445 MB, load-all store-all passes 120, saved by not storing unwritten attachments 75.3 MB
+[dm] [nvn] same-pass feedback up to frame 3300, per frame: 2.1 snapshots taken, 0.1 draws reused one, 302.3 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 3300, per frame: 63.4 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 3300: 3093 regions, 423.5 MB written into their storage on the GPU (10.31 regions, 1.41 MB per frame)
+[dm] [nvn] threads up to frame 3300: CPU by guest priority ≤44 422 / 45–59 68 / ≥60 0 ms/s; top: 0x1001 'main thread' priority 44 147 ms/s, 0x1008 'Worker' priority 44 104 ms/s, 0x1009 'Worker' priority 44 102 ms/s
+[dm] [nvn] vertex bindings up to frame 3300: per frame address lookups 497 / reused 1510, vertex table writes 5460 / skipped 4896, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 3300: 11984 instructions per draw, submit per frame 50.29 M instructions / CPU 7.402 ms, 4196 draws per frame
+[dm] [nvn] translation detail up to frame 3300: submit per frame 16.10 M cycles (0.32 cycles per instruction), CPU 7.402 ms of which kernel 0.428 ms, wall clock 8.056 ms; mean clock 2.17 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 1.77 ms; main thread yields per frame 14 / 0.009 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.77 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 1.16 ms a frame at 2.12 GHz; queue replay thread time-constraint computation 17.05 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 6.41 ms a frame at 2.19 GHz; encode thread time-constraint computation 3.65 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 2.61 ms a frame at 2.21 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 1200, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 14006, edge snapshots 1163 (8228 KB, peak 10057 KB, failed 0 / 0 KB); write-protection faults 11374, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 83
+[dm] [nvn-mtl] display link up to tick 5573: ticks 300, presents 3300, empty ticks 203 (held for the present interval 2070), old frames dropped by merging 0; submission ahead of target display p50 49.648 ms / min 32.836 ms; game enqueue to target display p50 71.934 ms / min 33.761 / max 76.962 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 3316: 200 textures, 182 MB (194 serial entries with them; 0 kept by a pin), 0 made again; 189 covered now; 112 passes, 97.53 ms in all
+[dm] audio #0 device callbacks 24000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [nvn-mtl] same-pass feedback sampling: draw #800000 reads its attachments from the tile, 6165 snapshots so far (frame 3355, shader 7636e1d2542c221a_b, attachments 0x8a)
+[dm] save commit #4: /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/save.work swapped atomically into /var/mobile/Containers/Data/Application/879C239A-F8F1-41B3-A122-18417D0DA6D2/Documents/Data/Application/1A3DAB4A-C982-44E7-8C31-5E9FD6D76D3A/Documents/save (12 save writes so far) (clone + swap 12662 us, since this transaction's first write 111832 us)
+[dm] [nvn-mtl] present: game enqueue to screen p50 57.6 ms, p95 59.9, max 75.2 over 300 frames shown (ticket 3489); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.5 ms (p50) / 0.7 (p95) after the frame reached the screen
+[dm] [mem] guest file: 1.53 GB allocated on disk, 0.36 GB dirty in memory (102 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.83 GB, 297177 page-ins, logical writes 1.83 GB; footprint 2.14 GB (internal 0.24, compressed 0.82, peak so far 2.28), file pages mapped (external) 0.80 GB; 30.7 GB free on its disk (38.1 with what the system can purge)
+[dm] audren: renderer 0 rendered 24000 frames, 20686 of them not silent
+[dm] audren: render time mean 0.08 ms / max 0.13 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn-mtl] [mem] idle uploaded textures freed: 35, 3 MB, 3.4 ms (in all 308, 84 MB)
+[dm] [nvn] frame step: game time 60.23 s in 60.15 s (1.001 of real time); held 1 / 2 / 3 vsyncs 0 / 1800 / 0 frames, 264 late, 51 vsyncs paid back, 39 dropped, 0 up / 0 down (0 probes, 0 failed trials), 2 stalls; standing-frame drains taken out of 0 frames (0.0 vsyncs); cap 30 fps, hold at most 2 vsyncs: the 30 fps cap's display link runs at 30 Hz, where a hold of 3 would take 66.7 ms; late frames are shown at the next vsync of a 60 Hz link instead, now at the next vsync (switched to the next vsync 5× so far)
+[dm] [nvn-mtl] memory up to frame 3600: resident 2076 MB, GPU allocated 1623 MB, deferred-release queue 100, residency set 3991, serial objects 1837, memory pools 3928 (resident 2310; peak 3967 / tracking table capacity 262144; freed but alive 0, 0 MB), shared textures 630 (396 kept by the sharing table alone, 21315 MB, 21315 MB of it drawn into or shader-written, the oldest idle 3313 submissions; evicted with pools 1 (serial entries that went with them 6), on storage takeover 277 in total), texture re-uploads 0 in total, per-frame arena blocks created 26 in total (alive 12, 48 MB; released when idle 14, 56 MB in total), finalized textures still referenced 512 (small table, 40671 put in total), retired but held by a serial 0, recycled texture heaps made 561, reused 139, freed 390, waiting 4 (0 MB), shader library data 17733 (879 MB sliced; failed 0 / 0 KB); headroom to the system memory limit 2019 MB
+[dm] [nvn-mtl] system memory at frame 3600: free 323 MB, wired 2353 MB, compressed 1217 MB, file-backed 1037 MB, purgeable 12 MB, of 5687 MB; residency set 1074 MB; memory pressure events warn 0, critical 0, back to normal 0; trims 0, 0 MB given back; idle uploaded textures freed without pressure 308, 84 MB
+[dm] [nvn-mtl] memory caches: render pipelines 20207, compute pipelines 98, shaders 11599, BC keep decisions 0; unreferenced shared textures 396: 385 over a pool buffer, 11 with own memory (2 MB)
+[dm] [nvn-mtl] memory by texture format: live textures 344 MB: non-BC as is 26 tex 2.9 MB; BC1 ASTC 583 tex 298.0 MB; BC3 ASTC 24 tex 7.3 MB; BC4 decompressed 135 tex 19.0 MB; BC5 decompressed 69 tex 17.5 MB; untagged 0.1 MB
+[dm] [nvn-mtl] texture views by Metal texture (vc_get): 293 textures hold cached views; 78873 views reused, 1819 made in total (5 could not be cached); texture buffers bound as 2D rows for wrapped 1D fetches 0 times, 0 made, 0 failed, 0 copied into aligned rows (0 MB) (tbuf_as_2d); texture type mismatches no view bridges 0 in total (tex_mis_note)
+[dm] [nvn-mtl] raw pool table words at commit: 74054, of them 70 held an older table than the current one and 62 the current one behind the pools
+[dm] [nvn] timing up to frame 3600: frame time p50 33.32 / p95 34.72 / max 39.28 ms (300 frames); frame work p50 33.31 / p95 34.72 / max 39.28 ms (300 frames); NVN submit+present p50 8.10 / p95 9.09 / max 25.86 ms (300 frames); GPU p50 25.69 / p95 27.48 / max 29.62 ms (300 frames);
+[dm] [nvn] pipelines up to frame 3600: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 0 / 0.0 ms, found none 0 / 0.0 ms, specializations 0 / 0.0 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 3600: >33.3ms 146 / 300 frames, p99 36.45 ms
+[dm] [nvn] on-screen up to frame 3600: 300 frames, dropped 0 (discarded 0), p99 33.30 ms; intervals at the hold / one vsync longer / two or more 299 / 1 / 0; footprint 2076 MiB; brightness 0.30; thermal 2
+[dm] [nvn] power up to frame 3600: CPU energy 0.56 W, 18.8 mJ per frame (30.0 fps); CPU 97% (100 = one core), 62% of it on performance cores; wakeups 1337/s (out of platform idle 1); GPU 0.0 ms/s; thermal 2; top yielders: 0x1031 'PlacementMgr' 745108 times (back-off sleeps 0), 0x1034 'RadarMgr' 470335 times (back-off sleeps 0)
+[dm] [nvn] compute dispatches up to frame 3600: 0 after a barrier of the game's, 0 after a copy's range, 600 in the full order (a binding with no range), 6875 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 3600: commits 120 / 9.8 ms, added 168, 246 MB (line 8110: 91, 113 MB, line 21431: 16, 81 MB, line 3490: 31, 31 MB, line 7729: 13, 21 MB), removed 487, 3991 allocations in the set (1074 MB), named on 4666 command buffers in 4.58 ms, longest 0.11 ms, file-backed buffers wired before their commit 9, 0 MB, 0.1 ms (refused 0); draw-pass entry barriers full 43454 / saved 0; split submits 3750 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 124883, passes ended to land them for a read 600, partly covered blocks read from memory 152684 (cached 152684, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 3000, landed in passes of their own 611; slice-merged passes 960 (layer switches taken in 3900, waits for an amplified pipeline 0); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 0, a dispatch 2717, a read of its writes 0, depth written before it 0, another op 34757); attachments per frame load 465 MB / store 445 MB, load-all store-all passes 116, saved by not storing unwritten attachments 77.2 MB
+[dm] [nvn] same-pass feedback up to frame 3600, per frame: 2.0 snapshots taken, 0.0 draws reused one, 305.0 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 3600, per frame: 59.2 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 3600: 2961 regions, 382.2 MB written into their storage on the GPU (9.87 regions, 1.27 MB per frame)
+[dm] [nvn] threads up to frame 3600: CPU by guest priority ≤44 421 / 45–59 69 / ≥60 0 ms/s; top: 0x1001 'main thread' priority 44 150 ms/s, 0x1008 'Worker' priority 44 102 ms/s, 0x1009 'Worker' priority 44 101 ms/s
+[dm] [nvn] vertex bindings up to frame 3600: per frame address lookups 502 / reused 1474, vertex table writes 5415 / skipped 4860, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 3600: 11825 instructions per draw, submit per frame 49.32 M instructions / CPU 7.459 ms, 4171 draws per frame
+[dm] [nvn] translation detail up to frame 3600: submit per frame 15.33 M cycles (0.31 cycles per instruction), CPU 7.459 ms of which kernel 0.382 ms, wall clock 7.923 ms; mean clock 2.06 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 1.77 ms; main thread yields per frame 15 / 0.007 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 1.77 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 1.17 ms a frame at 2.00 GHz; queue replay thread time-constraint computation 17.05 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 6.44 ms a frame at 2.07 GHz; encode thread time-constraint computation 3.65 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 2.59 ms a frame at 2.09 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 1207, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 15470, edge snapshots 1125 (7938 KB, peak 10057 KB, failed 0 / 0 KB); write-protection faults 12538, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 83
+[dm] [nvn-mtl] display link up to tick 6174: ticks 300, presents 3600, empty ticks 221 (held for the present interval 2353), old frames dropped by merging 0; submission ahead of target display p50 33.064 ms / min 32.672 ms; game enqueue to target display p50 58.028 ms / min 34.241 / max 62.396 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [nvn-mtl] present command buffer GPU time over 600 presents through MetalFX: p50 6.500 ms, p95 6.698 ms, max 8.026 ms
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 3641: 292 textures, 291 MB (252 serial entries with them; 0 kept by a pin), 0 made again; 219 covered now; 123 passes, 106.59 ms in all
+[dm] audio #0 device callbacks 26000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [nvn] the game sets present interval 2 → 3 (from main+0x11267c4, change 64)
+[dm] [nvn-mtl] same-pass feedback sampling: draw #900000 reads its attachments from the tile, 6839 snapshots so far (frame 3683, shader 7636e1d2542c221a_b, attachments 0x8a)
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 28.329 ms) set
+[dm] [nvn-mtl] wide lines up to frame 3755: 6000 draws, 762000 segments drawn as quads
+[dm] [nvn] the game sets present interval 2 → 3 (from main+0x11267c4, change 128)
+[dm] [longframe] frame 3767 (145.31 s) whole frame 58.1 ms, submit+present 6.6 ms, GPU 56.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3768 (145.38 s) whole frame 66.6 ms, submit+present 6.0 ms, GPU 46.4 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [mem] guest file: 1.54 GB allocated on disk, 0.32 GB dirty in memory (107 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.83 GB, 297271 page-ins, logical writes 1.83 GB; footprint 2.05 GB (internal 0.24, compressed 0.82, peak so far 2.31), file pages mapped (external) 0.75 GB; 30.6 GB free on its disk (38.1 with what the system can purge)
+[dm] [longframe] frame 3773 (145.68 s) whole frame 66.9 ms, submit+present 14.1 ms, GPU 82.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 1 first + 0 re-uploads, 0.0 MB / 0.1 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3774 (145.78 s) whole frame 94.3 ms, submit+present 16.0 ms, GPU 64.2 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3775 (145.86 s) whole frame 79.8 ms, submit+present 19.8 ms, GPU 58.3 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3776 (145.93 s) whole frame 71.2 ms, submit+present 15.7 ms, GPU 78.3 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3777 (146.02 s) whole frame 91.3 ms, submit+present 15.1 ms, GPU 77.0 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3778 (146.11 s) whole frame 92.8 ms, submit+present 11.7 ms, GPU 51.0 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3779 (146.17 s) whole frame 62.3 ms, submit+present 13.0 ms, GPU 68.5 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] audren: render time mean 0.08 ms / max 14.18 ms (5 ms budget per frame, last 2000 frames)
+[dm] [nvn-mtl] present: game enqueue to screen p50 59.5 ms, p95 83.8, max 144.2 over 300 frames shown (ticket 3789); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.4 ms (p50) / 0.6 (p95) after the frame reached the screen
+[dm] [longframe] frame 3818 (147.63 s) whole frame 45.2 ms, submit+present 5.8 ms, GPU 60.6 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3819 (147.71 s) whole frame 70.8 ms, submit+present 6.6 ms, GPU 43.1 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3820 (147.76 s) whole frame 55.7 ms, submit+present 7.5 ms, GPU 33.4 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3822 (147.85 s) whole frame 47.0 ms, submit+present 7.5 ms, GPU 41.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3824 (147.95 s) whole frame 43.1 ms, submit+present 9.9 ms, GPU 61.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3825 (148.02 s) whole frame 71.4 ms, submit+present 9.2 ms, GPU 86.7 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3826 (148.11 s) whole frame 97.0 ms, submit+present 12.3 ms, GPU 26.6 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 3829 (148.24 s) whole frame 45.0 ms, submit+present 13.1 ms, GPU 54.6 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 9.865 ms) set
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 18.845 ms) set
+[dm] [longframe] frame 3864 (149.48 s) whole frame 37.0 ms, submit+present 7.2 ms, GPU 37.5 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] audio #0 device callbacks 28000: 240–240 frames each, 4.0 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+[dm] [nvn-mtl] memory up to frame 3900: resident 2266 MB, GPU allocated 1814 MB, deferred-release queue 99, residency set 4163, serial objects 1677, memory pools 3934 (resident 2315; peak 3967 / tracking table capacity 262144; freed but alive 0, 0 MB), shared textures 768 (507 kept by the sharing table alone, 21404 MB, 21404 MB of it drawn into or shader-written, the oldest idle 3613 submissions; evicted with pools 1 (serial entries that went with them 6), on storage takeover 507 in total), texture re-uploads 0 in total, per-frame arena blocks created 26 in total (alive 6, 24 MB; released when idle 20, 80 MB in total), finalized textures still referenced 512 (small table, 44496 put in total), retired but held by a serial 3, recycled texture heaps made 924, reused 236, freed 558, waiting 80 (78 MB), shader library data 17733 (879 MB sliced; failed 0 / 0 KB); headroom to the system memory limit 1829 MB
+[dm] [nvn-mtl] system memory at frame 3900: free 184 MB, wired 2557 MB, compressed 1221 MB, file-backed 1048 MB, purgeable 24 MB, of 5687 MB; residency set 1241 MB; memory pressure events warn 0, critical 0, back to normal 0; trims 0, 0 MB given back; idle uploaded textures freed without pressure 471, 112 MB
+[dm] [nvn-mtl] memory caches: render pipelines 20207, compute pipelines 98, shaders 11599, BC keep decisions 0; unreferenced shared textures 507: 385 over a pool buffer, 122 with own memory (90 MB)
+[dm] [nvn-mtl] memory by texture format: live textures 316 MB: non-BC as is 26 tex 2.9 MB; BC1 ASTC 441 tex 272.6 MB; BC3 ASTC 19 tex 6.7 MB; BC4 decompressed 125 tex 18.5 MB; BC5 decompressed 63 tex 16.0 MB; untagged 0.1 MB
+[dm] [nvn-mtl] texture views by Metal texture (vc_get): 373 textures hold cached views; 85380 views reused, 2163 made in total (5 could not be cached); texture buffers bound as 2D rows for wrapped 1D fetches 0 times, 0 made, 0 failed, 0 copied into aligned rows (0 MB) (tbuf_as_2d); texture type mismatches no view bridges 0 in total (tex_mis_note)
+[dm] [nvn-mtl] raw pool table words at commit: 81317, of them 74 held an older table than the current one and 63 the current one behind the pools
+[dm] [nvn] timing up to frame 3900: frame time p50 37.97 / p95 58.63 / max 96.99 ms (300 frames); frame work p50 37.96 / p95 58.63 / max 96.98 ms (300 frames); NVN submit+present p50 7.28 / p95 14.10 / max 34.53 ms (300 frames); GPU p50 29.30 / p95 46.24 / max 86.72 ms (300 frames);
+[dm] [nvn] present interval up to frame 3900: the game changed it 92 times (141 since the start)
+[dm] [nvn] pipelines up to frame 3900: on the submit thread pipelines 0.0 ms, shader libraries 0.0 ms, predictions 0 / 0.0 ms (builds admitted 0); all threads: archive lookups found 0 / 0.0 ms, found none 0 / 0.0 ms, specializations 0 / 0.0 ms, bases compiled 0 / 0.0 ms; draws with a hybrid pipeline 0 (0 pulling pipelines made, 0 misses with no pulling base ready); background builds kicked 0, done 0, made by the draw 0, in flight 0; base lookups handed to the background 0 (found 0, 0.0 ms); draws that waited:
+[dm] [nvn] frame interval up to frame 3900: >33.3ms 249 / 300 frames, p99 92.78 ms
+[dm] [nvn] on-screen up to frame 3900: 300 frames, dropped 19 (discarded 0), p99 83.21 ms; intervals at the hold / one vsync longer / two or more 191 / 90 / 19; footprint 2267 MiB; brightness 0.30; thermal 2
+[dm] [nvn] power up to frame 3900: CPU energy 0.54 W, 21.8 mJ per frame (24.6 fps); CPU 85% (100 = one core), 56% of it on performance cores; wakeups 1120/s (out of platform idle 1); GPU 0.0 ms/s; thermal 2; top yielders: 0x1031 'PlacementMgr' 745108 times (back-off sleeps 0), 0x1034 'RadarMgr' 565868 times (back-off sleeps 0)
+[dm] [nvn] compute dispatches up to frame 3900: 0 after a barrier of the game's, 0 after a copy's range, 600 in the full order (a binding with no range), 6663 with no barrier (DM_NVN_DISPATCH_BARRIER)
+[dm] [nvn] residency set up to frame 3900: commits 176 / 28.4 ms, added 940, 1133 MB (line 8110: 744, 813 MB, line 21431: 47, 189 MB, line 7729: 106, 100 MB, line 3490: 30, 30 MB), removed 768, 4163 allocations in the set (1241 MB), named on 4723 command buffers in 4.85 ms, longest 0.24 ms, file-backed buffers wired before their commit 7, 0 MB, 0.1 ms (refused 0); draw-pass entry barriers full 42303 / saved 0; split submits 3749 (0 after buffer → texture copies); passes broken by copies / buffer updates 0; in-pass uniform updates deferred 124454, passes ended to land them for a read 600, partly covered blocks read from memory 152682 (cached 152682, refused 0: other GPU writes 0, earlier submission running 0, a report still to land 0, copy or fill queued 0, size 0, unreadable 0); waiting clears taken by a later pass 3000, landed in passes of their own 644; slice-merged passes 960 (layer switches taken in 3900, waits for an amplified pipeline 0); compute dispatches moved ahead of their pass 0 (sampling its depth 0; scans stopped by a draw 0, a dispatch 2535, a read of its writes 0, depth written before it 0, another op 33899); attachments per frame load 347 MB / store 338 MB, load-all store-all passes 113, saved by not storing unwritten attachments 57.2 MB
+[dm] [nvn] same-pass feedback up to frame 3900, per frame: 2.2 snapshots taken, 0.1 draws reused one, 304.9 read the tile (0.0 waited for their pipeline)
+[dm] [nvn] depth bounds up to frame 3900, per frame: 57.5 ops, 0.0 tested draws, 0.0 encoder calls, 0.0 empty skipped
+[dm] [nvn] GPU texture storage up to frame 3900: 2960 regions, 380.4 MB written into their storage on the GPU (9.87 regions, 1.27 MB per frame)
+[dm] [nvn] threads up to frame 3900: CPU by guest priority ≤44 378 / 45–59 60 / ≥60 0 ms/s; top: 0x1001 'main thread' priority 44 125 ms/s, 0x1008 'Worker' priority 44 97 ms/s, 0x1009 'Worker' priority 44 93 ms/s
+[dm] [nvn] vertex bindings up to frame 3900: per frame address lookups 503 / reused 1466, vertex table writes 5401 / skipped 4843, streams not 4-byte aligned copied 0.0 (0.00 MB)
+[dm] [nvn] translation up to frame 3900: 11871 instructions per draw, submit per frame 49.36 M instructions / CPU 7.421 ms, 4158 draws per frame
+[dm] [nvn] translation detail up to frame 3900: submit per frame 17.17 M cycles (0.35 cycles per instruction), CPU 7.421 ms of which kernel 0.432 ms, wall clock 8.275 ms; mean clock 2.31 GHz (cycles / CPU time); this thread's QoS 0; allocator pools 3, GPU waits so far 0; real-time declared computation 3.92 ms; main thread yields per frame 13 / 0.023 ms
+[dm] [nvn] thread policy: acquire thread time-constraint computation 3.92 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 1.24 ms a frame at 2.26 GHz; queue replay thread time-constraint computation 18.84 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 6.36 ms a frame at 2.33 GHz; encode thread time-constraint computation 9.87 ms / period 33.33 ms, priority 97 (base 97, policy 2), demoted in 0 of 300 frames, CPU 2.64 ms a frame at 2.36 GHz; 39 guest worker threads QoS 0x21; present QoS 0x21
+[dm] [nvn] packaged textures' spares: held 0, retired idle or at memory pressure 0, 0 MB
+[dm] [nvn] packaged textures: first uploads 1209, re-uploads on pool content change 0, writes beside a texture only (not re-uploaded) 16995, edge snapshots 924 (6752 KB, peak 10057 KB, failed 0 / 0 KB); write-protection faults 13759, pages unprotected before host writes 276, opened for pool buffers 0 (changed while open 0); missed 0 (cumulative); CPU-written textures alive 83
+[dm] [nvn-mtl] display link up to tick 6905: ticks 300, presents 3900, empty ticks 604 (held for the present interval 2401), old frames dropped by merging 0; submission ahead of target display p50 49.677 ms / min 32.277 ms; game enqueue to target display p50 59.285 ms / min 33.798 / max 87.851 ms; standing frames drained 0 times; late latch took 0 presents, timed out 0 times
+[dm] [nvn] encode thread time-constraint policy (period 33.333 ms, computation 3.779 ms) set
+[dm] [nvn] queue replay thread time-constraint policy (period 33.333 ms, computation 15.848 ms) set
+[dm] [nvn-mtl] render targets drawn over and unused for 3 s, released up to frame 3966: 457 textures, 504 MB (305 serial entries with them; 0 kept by a pin), 0 made again; 188 covered now; 136 passes, 118.90 ms in all
+[dm] [nvn-mtl] same-pass feedback sampling: draw #1000000 reads its attachments from the tile, 7552 snapshots so far (frame 4011, shader 7636e1d2542c221a_b, attachments 0x8a)
+[dm] audren: render time mean 0.08 ms / max 0.25 ms (5 ms budget per frame, last 2000 frames)
+[dm] [mem] guest file: 1.54 GB allocated on disk, 0.33 GB dirty in memory (107 ms to count, every 10 s), 0.00 GB given back as holes; process read 3.83 GB, 297300 page-ins, logical writes 1.83 GB; footprint 2.08 GB (internal 0.21, compressed 0.82, peak so far 2.31), file pages mapped (external) 0.75 GB; 30.7 GB free on its disk (38.1 with what the system can purge)
+[dm] [nvn-mtl] present: game enqueue to screen p50 58.1 ms, p95 77.1, max 124.6 over 300 frames shown (ticket 4089); waits for the screen at acquire (DM_PRESENT_DEPTH 1): 0, 0.00 ms a frame, 0 timed out; presented handlers run 0.4 ms (p50) / 1.4 (p95) after the frame reached the screen
+[dm] oe focus state → 2
+[dm] oe notification popped by the game: 15
+[dm] front end: layout overlay, Custom, hinge 0, divisions (
+), picture {{0, 54.9375}, {786, 442.125}}, controls {{0, 0}, {786, 552}}
+[dm] front end: layout overlay, Custom, hinge 0, divisions (
+), picture {{0, 98.9375}, {786, 442.125}}, controls {{0, 0}, {786, 640}}
+[dm] front end: layout overlay, Custom, hinge 0, divisions (
+), picture {{0, 54.9375}, {786, 442.125}}, controls {{0, 0}, {786, 552}}
+[dm] front end: layout overlay, Custom, hinge 0, divisions (
+), picture {{0, 98.9375}, {786, 442.125}}, controls {{0, 0}, {786, 640}}
+[dm] [longframe] frame 4102 (157.67 s) whole frame 40.7 ms, submit+present 6.6 ms, GPU 82.9 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] [longframe] frame 4103 (157.81 s) whole frame 135.0 ms, submit+present 7.0 ms, GPU 42.8 ms; new pipelines 0 + shader libraries 0, 0.0 ms in all; texture uploads 0 first + 0 re-uploads, 0.0 MB / 0.0 ms; draws with a hybrid pipeline 0
+[dm] front end: layout overlay, Custom, hinge 0, divisions (
+), picture {{0, 54.9375}, {786, 442.125}}, controls {{0, 0}, {786, 552}}
+[dm] oe focus state → 3
+[dm] audio suspended (background / interruption)
+[dm] [nvn] graphics suspended: in-flight GPU work drained
+[dm] [nvn] acquire thread 443807 has not acquired for 276 ms: back to the standard policy until it acquires again
