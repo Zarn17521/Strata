@@ -541,7 +541,7 @@ struct StrataMemorySettings: View {
             donorDiagnosticSummary = "Could not encode the diagnostic report."
             return nil
         }
-        let summary = "Provider: \(providerStatus) · Guest runtime: \(runtimeStatus) · Expected files unavailable: \(missing.count) · Mode: \(deep ? "Deep scan" : "Quick check")"
+        let summary = "Legacy provider record: \(providerStatus) · Library guest runtime: \(runtimeStatus) · Expected files unavailable: \(missing.count) · Mode: \(deep ? "Deep scan" : "Quick check")"
         donorDiagnosticReportText = json
         donorDiagnosticSummary = summary
         var history = donorHistory
