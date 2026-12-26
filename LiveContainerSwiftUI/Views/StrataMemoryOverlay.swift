@@ -236,7 +236,7 @@ struct StrataMemoryOverlayView: View {
                 ? ((value["guestHeapBackingBytes"] as? NSNumber)?.uint64Value ?? (value["mappedBytes"] as? NSNumber)?.uint64Value ?? 0)
                 : ((value["mappedBytes"] as? NSNumber)?.uint64Value ?? (value["guestHeapBackingClaimedBytes"] as? NSNumber)?.uint64Value ?? 0)
             if heapAttached && bytes > 0 {
-                guestHeapStatus = "ATTACHED · " + mb(bytes)
+                guestHeapStatus = "Heap attached · " + mb(bytes)
             } else if value["guestHeapBackingAttached"] is Bool {
                 guestHeapStatus = "NOT ATTACHED"
             } else {
