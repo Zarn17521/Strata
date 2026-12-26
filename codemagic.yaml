@@ -59,6 +59,35 @@ workflows:
           assert '"Auto Adjust Donor Capacity"' in settings_ui, "Auto donor capacity control is missing"
           print("PASS: retired diagnostic controls remain absent; Auto capacity control remains.")
           PY
+
+          echo "=== Stage 1B: Zn's Library Home and Settings UI regression audit ==="
+          python3 - <<'PY'
+          from pathlib import Path
+
+          home = Path("LiveContainerSwiftUI/Views/LiveBoardHomeScreen.swift").read_text()
+          settings = Path("LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift").read_text()
+
+          home_checks = {
+              "Zn's Library heading": 'Text("Zn’s Library")',
+              "Game/App category selector": 'ForEach(["Game", "App"]',
+              "compact add-app icon": 'Image(systemName: "plus.app.fill")',
+              "add-app accessibility identifier": 'home.library.addApp',
+              "shared icon-size preference": 'LiveBoardCustomIconSize',
+          }
+          settings_checks = {
+              "Zn's Library settings section": 'Section("Zn’s Library")',
+              "App icon size label": 'Text("App icon size")',
+              "icon-size slider range": 'in: 48...88, step: 2',
+              "shared icon-size preference": 'LiveBoardCustomIconSize',
+          }
+
+          for label, marker in home_checks.items():
+              assert marker in home, f"FAIL: Home Screen missing {label}: {marker}"
+              print(f"PASS: Home Screen {label}")
+          for label, marker in settings_checks.items():
+              assert marker in settings, f"FAIL: Settings missing {label}: {marker}"
+              print(f"PASS: Settings {label}")
+          PY
           plutil -lint LiveContainer/Info.plist
 
           echo "=== Restore pinned StikJIT idevice FFI archive ==="
@@ -165,6 +194,45 @@ workflows:
             "Zn's Library.ipa" \
             "SideStore+Zn's Library.ipa"
           test -s "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
+
+          echo "=== Stage 9B: Verify requested UI markers inside both packaged IPA executables ==="
+          python3 - <<'PY'
+          import plistlib
+          import zipfile
+          from pathlib import PurePosixPath
+
+          ipas = ("Zn's Library.ipa", "SideStore+Zn's Library.ipa")
+          required = (
+              "Zn’s Library".encode("utf-8"),
+              b"App icon size",
+              b"LiveBoardCustomIconSize",
+              b"home.library.addApp",
+          )
+
+          for ipa in ipas:
+              with zipfile.ZipFile(ipa) as archive:
+                  names = set(archive.namelist())
+                  app_info_paths = [
+                      name for name in names
+                      if name.startswith("Payload/") and name.endswith(".app/Info.plist")
+                  ]
+                  assert app_info_paths, f"FAIL: {ipa} has no Payload/*.app/Info.plist"
+                  checked = False
+                  for info_path in app_info_paths:
+                      info = plistlib.loads(archive.read(info_path))
+                      executable = info.get("CFBundleExecutable")
+                      if not executable:
+                          continue
+                      app_dir = str(PurePosixPath(info_path).parent)
+                      executable_path = f"{app_dir}/{executable}"
+                      assert executable_path in names, f"FAIL: {ipa} missing executable {executable_path}"
+                      binary = archive.read(executable_path)
+                      missing = [marker.decode("utf-8", "replace") for marker in required if marker not in binary]
+                      assert not missing, f"FAIL: {ipa} executable missing UI markers: {missing}"
+                      print(f"PASS: {ipa} contains compiled Zn's Library UI markers in {executable_path}")
+                      checked = True
+                  assert checked, f"FAIL: {ipa} contains no app executable to inspect"
+          PY
 
           echo "=== Create combined IPA ZIP artifact ==="
           command -v zip >/dev/null 2>&1 || { echo "ERROR: zip utility is unavailable"; exit 1; }
