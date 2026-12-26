@@ -390,15 +390,15 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     if (!stageToken.length || !expectedRecord) return;
     NSDictionary *expiredRecord = nil;
     @synchronized (self) {
-        NSDictionary *currentRecord = self.sharedStages[stageToken];
+        NSDictionary *current = self.sharedStages[stageToken];
         // A delayed timeout may only remove the exact generation it scheduled
         // for. Reusing a stage token must never let an old timer tear down the
         // replacement record, even if both records belong to the same peer.
-        BOOL sameGeneration = currentRecord == expectedRecord;
+        BOOL sameGeneration = current == expectedRecord;
         BOOL sameOwner =
-            [currentRecord[@"connectionOwnerID"] isEqualToString:expectedRecord[@"connectionOwnerID"]];
+            [current[@"owner"] isEqualToString:expectedRecord[@"owner"]];
         if (sameGeneration && sameOwner) {
-            expiredRecord = currentRecord;
+            expiredRecord = current;
             [self.sharedStages removeObjectForKey:stageToken];
         }
     }
