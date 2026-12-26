@@ -34,7 +34,16 @@
 // It is not yet the always-on production channel or an NxNative allocator adapter.
 static const NSUInteger ZNDonorGuestBridgeProtocolVersion = 1;
 
+@class ZNDonorShmemEnvelope;
+
 @protocol ZNDonorGuestBridgeV1
+// Diagnostic XPC shmem footprint probe. Not used by the production allocator.
+- (void)prepareShmemProbeVariant:(NSUInteger)variant
+                           reply:(void (^)(ZNDonorShmemEnvelope * _Nullable envelope,
+                                           uint64_t hostFootprintBytes,
+                                           NSString * _Nullable errorMessage))reply;
+- (void)finishShmemProbeWithNonce:(uint64_t)nonce
+                            reply:(void (^)(BOOL sameMemory, uint64_t hostFootprintBytes))reply;
 - (void)ping:(uint64_t)sequence reply:(void (^)(uint64_t echoedSequence, double hostTimestamp))reply;
 - (void)prepareSharedMemoryStage:(NSString *)stageToken
                           sizeMB:(NSUInteger)sizeMB

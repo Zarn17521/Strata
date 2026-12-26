@@ -121,7 +121,7 @@ checks = {
     "Guest HUD installs its Metal render hook only after the HUD is enabled": hud_hooks.index("ZNGuestInstallFrameCounter();") > hud_hooks.index("static void ZNGuestRefreshHUD(") and "ZNGuestInstallFrameCounter();" not in hud_hooks[hud_hooks.index("static void ZNGuestHUDStart(void)"):hud_hooks.index("UIInterfaceOrientation LCOrientationLock")],
     "Guest HUD distinguishes a heap attachment from a map acknowledgement": 'Map ACK only · ' in hud_hooks and 'guestHeapBackingMapAcknowledged' in hud_hooks and 'Heap attached · ' in hud_hooks,
     "Floating memory overlay distinguishes a heap attachment from a map acknowledgement": 'Map ACK only · ' in memory_overlay and 'guestHeapBackingMapAcknowledged' in memory_overlay and 'Heap attached · ' in memory_overlay,
-    "Floating memory overlay default Donor ceiling remains 768 MiB": 'private var donorLimitMiB = 768' in memory_overlay and 'private var donorLimitMiB = 2048' not in memory_overlay,
+    "Floating memory overlay default Donor ceiling matches the Manager's 1024 MiB": 'private var donorLimitMiB = 1024' in memory_overlay and 'private var donorLimitMiB = 2048' not in memory_overlay,
 }
 
 failed = [name for name, passed in checks.items() if not passed]

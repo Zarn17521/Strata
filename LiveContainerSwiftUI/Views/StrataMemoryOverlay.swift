@@ -94,7 +94,7 @@ struct StrataMemoryOverlayView: View {
     @AppStorage("StrataMemoryOverlayOffsetX", store: LCUtils.appGroupUserDefault) private var offsetX = 12.0
     @AppStorage("StrataMemoryOverlayOffsetY", store: LCUtils.appGroupUserDefault) private var offsetY = 54.0
     @AppStorage("ZN_RAM_DONOR_AUTO", store: LCUtils.appGroupUserDefault) private var donorAuto = true
-    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var donorLimitMiB = 768
+    @AppStorage("ZN_RAM_DONOR_MAX_MIB", store: LCUtils.appGroupUserDefault) private var donorLimitMiB = 1024
     @State private var dragOrigin = CGPoint.zero
     @State private var displayOffset = CGPoint(x: 12, y: 54)
     @State private var isDragging = false
@@ -378,8 +378,8 @@ struct StrataHUDSettingsView: View {
                 hudMeasurement("Donor Mode", "AUTO or MANUAL")
                 hudMeasurement("Donor Limit", "Effective region quota; capped by device and available memory")
                 hudMeasurement("Available RAM", "iOS estimated memory headroom; not guaranteed free RAM")
-                hudMeasurement("RAM Used", "Resident memory of the process hosting this HUD")
-                hudMeasurement("Donor Dirty Pages", "mincore modified-page estimate in the Donor window; not allocator live-bytes")
+                hudMeasurement("RAM Used", "Memory footprint of the game process")
+                hudMeasurement("Donor Dirty Pages", "Library-side modified-page estimate (mincore); not allocator live-bytes")
                 hudMeasurement("Memory Pressure", "Estimated from available RAM thresholds")
             }
         }

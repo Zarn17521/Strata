@@ -10,6 +10,7 @@
 #import "StrataGuestMemory.h"
 #import "StrataRAMDonorTest.h"
 #import "ZNDonorBootstrap.h"
+#import "ZNDonorShmemProbe.h"
 #import "../LiveContainer/LCSharedUtils.h"
 #import "../LiveContainer/StrataRuntimePath.h"
 #import <UIKit/UIKit.h>
@@ -298,6 +299,7 @@ int LiveProcessMain(int argc, char *argv[]) {
             dispatch_semaphore_t diagnosticsDone = dispatch_semaphore_create(0);
             dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
                 ZNRunRAMDonorRuntimeTest(endpoint, group, appInfo[@"selected"]);
+                ZNRunDonorShmemProbe(endpoint, group);
                 dispatch_semaphore_signal(diagnosticsDone);
             });
             // Complete the bounded diagnostic before the guest starts allocating.

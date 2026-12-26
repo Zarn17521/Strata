@@ -170,7 +170,8 @@ static void ZNGuestRefreshHUD(UIWindow *window, UILabel *label) {
     BOOL donorUsageFresh = ZNGuestRecordIsFresh(donorUsage, @"sampledAt", 35);
     NSNumber *dirtyBytes = donorUsageFresh && [donorUsage[@"telemetryValid"] boolValue]
         ? donorUsage[@"dirtyBytes"] : nil;
-    NSString *donorDirty = ZNGuestMetricBytes(dirtyBytes);
+    // A measured zero is a real reading, not a missing one.
+    NSString *donorDirty = dirtyBytes ? ZNGuestMB(dirtyBytes.unsignedLongLongValue) : @"Not reported";
 
     NSNumber *availableValue = guestFresh && [guest[@"availableReported"] boolValue]
         ? guest[@"availableBytes"] : nil;

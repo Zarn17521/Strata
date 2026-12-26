@@ -18,6 +18,9 @@
 #import "../LiveProcess/StrataRAMDonorTest.h"
 #import "../SideStoreSupport/XPCServer.h"
 #import "../Shared/ZNDonorRegionLifecycle.h"
+#import "../Shared/ZNDonorShmemEnvelope.h"
+#import <mach/mach.h>
+#import <os/proc.h>
 #import "ZNDonorManager.h"
 #include <unistd.h>
 #include <fcntl.h>
@@ -184,8 +187,49 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     return (uint8_t)((offset * 29u + (offset >> 7) * 11u + 0xA5u) & 0xFFu);
 }
 
+static const size_t ZNShmemProbeBytes = 256u * 1024u * 1024u;
+
+static uint64_t ZNShmemProbeFootprint(void) {
+    task_vm_info_data_t info = {0};
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    return task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) == KERN_SUCCESS
+        ? info.phys_footprint : 0;
+}
+
+// Variants: 0 file-backed (today's backing), 1 anonymous, 2 anonymous touched by
+// the Library first, 3 named memory entry touched by the Library first.
+static void *ZNShmemProbeAllocate(NSUInteger variant) {
+    void *mapping = MAP_FAILED;
+    if (variant == 0) {
+        NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+        int fd = open(path.fileSystemRepresentation, O_RDWR | O_CREAT | O_EXCL, 0600);
+        if (fd < 0) return NULL;
+        unlink(path.fileSystemRepresentation);
+        if (ftruncate(fd, (off_t)ZNShmemProbeBytes) == 0)
+            mapping = mmap(NULL, ZNShmemProbeBytes, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+        close(fd);
+    } else if (variant == 3) {
+        memory_object_size_t size = ZNShmemProbeBytes;
+        mach_port_t entry = MACH_PORT_NULL;
+        if (mach_make_memory_entry_64(mach_task_self(), &size, 0, MAP_MEM_NAMED_CREATE | VM_PROT_DEFAULT,
+                                      &entry, MACH_PORT_NULL) != KERN_SUCCESS) return NULL;
+        vm_address_t address = 0;
+        if (size == ZNShmemProbeBytes &&
+            vm_map(mach_task_self(), &address, ZNShmemProbeBytes, 0, VM_FLAGS_ANYWHERE, entry, 0, FALSE,
+                   VM_PROT_DEFAULT, VM_PROT_DEFAULT, VM_INHERIT_SHARE) == KERN_SUCCESS)
+            mapping = (void *)address;
+        mach_port_deallocate(mach_task_self(), entry);
+    } else {
+        mapping = mmap(NULL, ZNShmemProbeBytes, PROT_READ | PROT_WRITE, MAP_ANON | MAP_SHARED, -1, 0);
+    }
+    if (mapping == MAP_FAILED) return NULL;
+    if (variant >= 2) arc4random_buf(mapping, ZNShmemProbeBytes);
+    return mapping;
+}
+
 @interface ZNRAMDonorHost : NSObject <NSXPCListenerDelegate, ZNDonorGuestBridgeV1>
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *sharedStages;
+@property(nonatomic, strong) NSMutableDictionary<NSString *, NSValue *> *shmemProbes;
 @property(nonatomic, copy) NSString *expectedGuestBundleID;
 @property(nonatomic, copy) NSString *sceneOwnerID;
 @property(nonatomic, copy) NSString *processGenerationID;
@@ -196,6 +240,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 - (void)cleanupRecord:(NSDictionary *)record;
 - (void)cleanupExpiredSharedStage:(NSString *)stageToken expectedRecord:(NSDictionary *)expectedRecord;
 - (void)cleanupDonorResourcesForConnectionKey:(NSString *)connectionKey;
+- (void)releaseShmemProbeForConnectionKey:(NSString *)key;
 @end
 
 @implementation ZNRAMDonorHost
@@ -203,6 +248,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     self = [super init];
     if (self) {
         _sharedStages = [NSMutableDictionary dictionary];
+        _shmemProbes = [NSMutableDictionary dictionary];
         _sceneOwnerID = NSUUID.UUID.UUIDString.lowercaseString;
         _processGenerationID = ZNDonorCurrentProcessGenerationID();
         [[ZNDonorManager sharedManager] configureWithAppGroupID:[LCSharedUtils appGroupID]];
@@ -225,6 +271,41 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
 }
 - (NSString *)currentConnectionKey {
     return ZNHostBridgeConnectionKey([NSXPCConnection currentConnection]);
+}
+- (void)releaseShmemProbeForConnectionKey:(NSString *)key {
+    if (!key.length) return;
+    @synchronized (self.shmemProbes) {
+        void *mapping = self.shmemProbes[key].pointerValue;
+        if (mapping) munmap(mapping, ZNShmemProbeBytes);
+        [self.shmemProbes removeObjectForKey:key];
+    }
+}
+- (void)prepareShmemProbeVariant:(NSUInteger)variant
+                           reply:(void (^)(ZNDonorShmemEnvelope *, uint64_t, NSString *))reply {
+    NSString *owner = [self currentConnectionKey];
+    if (!owner.length || variant > 3) { reply(nil, 0, @"Invalid probe request."); return; }
+    [self releaseShmemProbeForConnectionKey:owner];
+    if (os_proc_available_memory() < 3 * (uint64_t)ZNShmemProbeBytes) {
+        reply(nil, 0, @"Library headroom is too low for the probe."); return;
+    }
+    uint64_t before = ZNShmemProbeFootprint();
+    void *mapping = ZNShmemProbeAllocate(variant);
+    if (!mapping) { reply(nil, before, @"Library could not allocate the probe region."); return; }
+    ZNDonorShmemEnvelope *envelope = [[ZNDonorShmemEnvelope alloc] initWithSharedMapping:mapping length:ZNShmemProbeBytes];
+    if (!envelope) { munmap(mapping, ZNShmemProbeBytes); reply(nil, before, @"xpc_shmem_create failed."); return; }
+    @synchronized (self.shmemProbes) { self.shmemProbes[owner] = [NSValue valueWithPointer:mapping]; }
+    reply(envelope, before, nil);
+}
+- (void)finishShmemProbeWithNonce:(uint64_t)nonce reply:(void (^)(BOOL, uint64_t))reply {
+    NSString *owner = [self currentConnectionKey];
+    BOOL same = NO;
+    uint64_t footprint = ZNShmemProbeFootprint();
+    @synchronized (self.shmemProbes) {
+        const uint64_t *mapping = self.shmemProbes[owner].pointerValue;
+        same = mapping && mapping[0] == nonce;
+    }
+    [self releaseShmemProbeForConnectionKey:owner];
+    reply(same, footprint);
 }
 - (void)cleanupDonorResourcesForConnectionKey:(NSString *)connectionKey {
     if (!connectionKey.length) return;
@@ -253,6 +334,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
                                                sceneOwnerID:self.sceneOwnerID
                                                     guestPID:expectedPID];
     newConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(ZNDonorGuestBridgeV1)];
+    ZNDonorAllowShmemClasses(newConnection.exportedInterface);
     newConnection.exportedObject = self;
     __weak typeof(self) weakSelf = self;
     // Match RPC ownership keys exactly so invalidation cleanup finds only
@@ -261,6 +343,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     newConnection.invalidationHandler = ^{
         // A peer may release only its own diagnostic stages and donor regions.
         [weakSelf cleanupSharedStagesForConnectionKey:connectionKey];
+        [weakSelf releaseShmemProbeForConnectionKey:connectionKey];
         [weakSelf cleanupDonorResourcesForConnectionKey:connectionKey];
     };
     [newConnection resume];

@@ -145,7 +145,7 @@ struct StrataSwitchboard: View {
         let donorUsage = donorDiagnosticRecord("donor-guest-memory.json")
         let donorUsageFresh = donorRecordIsFresh(donorUsage, key: "sampledAt", maxAge: 35)
         let dirty = donorUsageFresh && (donorUsage?["telemetryValid"] as? Bool) == true
-            ? donorMetric(donorUsage?["dirtyBytes"]) : "Not reported"
+            ? "\(((donorUsage?["dirtyBytes"] as? NSNumber)?.uint64Value ?? 0) / (1024 * 1024)) MB" : "Not reported"
         let pressure = availableBytes == 0 ? "UNKNOWN" :
             (availableBytes < 256 * 1024 * 1024 ? "CRITICAL" :
                 (availableBytes < 768 * 1024 * 1024 ? "WARNING" : "NORMAL"))

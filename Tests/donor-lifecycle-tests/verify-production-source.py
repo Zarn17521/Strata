@@ -137,4 +137,13 @@ for needle in ('donor-provider-status.json', 'donor-guest-memory.json', 'REGISTE
                'MINCORE_MODIFIED_OTHER', '__attribute__((constructor))'):
     assert needle in manager_impl, needle
 
+# XPC shmem probe: diagnostic only, runs from the armed one-time test.
+probe = Path("LiveProcess/ZNDonorShmemProbe.m").read_text()
+envelope = Path("Shared/ZNDonorShmemEnvelope.h").read_text()
+assert "xpc_shmem_create" in envelope and "xpc_shmem_map" in envelope
+assert "ZNDonorAllowShmemClasses" in host and "ZNDonorAllowShmemClasses" in probe
+assert "prepareShmemProbeVariant:" in host and "donor-shmem-probe.json" in probe
+assert "ZNRunDonorShmemProbe(endpoint, group)" in Path("LiveProcess/main.m").read_text()
+assert "allocateLocalRegionForSession" not in probe
+
 print("PASS: Donor lifecycle and guest heap telemetry production-source invariants")

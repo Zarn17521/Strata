@@ -201,6 +201,29 @@ struct StrataMemorySettings: View {
     private var guestIdentity: String {
         StrataMemoryRequestPolicy.bundleIdentity(signedID: snapshot["guestSignedID"] as? String ?? "", team: signingTeam, fallback: snapshot["guestID"] as? String ?? "")
     }
+    @State private var shmemProbeSummary = "Shared memory probe: not collected. It runs with the one-time test."
+    private func copyShmemProbeResult() {
+        guard let group = LCSharedUtils.appGroupID(),
+              let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
+              let data = try? Data(contentsOf: root.appendingPathComponent("Library/StrataDiagnostics/donor-shmem-probe.json")),
+              let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let results = report["results"] as? [[String: Any]] else {
+            shmemProbeSummary = "No probe result yet. Arm the one-time test and launch a Donor-enabled game."
+            return
+        }
+        UIPasteboard.general.string = String(data: data, encoding: .utf8)
+        let lines = results.map { result -> String in
+            let name = result["name"] as? String ?? "?"
+            guard result["ok"] as? Bool == true,
+                  let game = (result["guestFootprintDeltaBytes"] as? NSNumber)?.int64Value,
+                  let library = (result["libraryFootprintDeltaBytes"] as? NSNumber)?.int64Value else {
+                return "\(name): failed (\(result["error"] as? String ?? "no verified result"))"
+            }
+            return "\(name): game +\(game / 1_048_576) MiB, Library +\(library / 1_048_576) MiB"
+        }
+        let complete = report["complete"] as? Bool == true
+        shmemProbeSummary = ([complete ? "Probe complete (256 MiB each):" : "Probe INCOMPLETE:"] + lines).joined(separator: "\n")
+    }
     var body: some View {
         Form {
             Section("Floating Memory Overlay") {
@@ -250,7 +273,7 @@ struct StrataMemorySettings: View {
                 Toggle("Auto Adjust Donor Capacity", isOn: $ramDonorAuto)
                 Stepper(value: $ramDonorLimitMiB, in: 128...1024, step: 64) {
                     HStack {
-                        Label("Maximum Auto Ceiling (1024 MiB)", systemImage: "memorychip")
+                        Label("Maximum Auto Ceiling", systemImage: "memorychip")
                         Spacer()
                         Text("\(ramDonorLimitMiB) MiB").monospacedDigit().foregroundStyle(.secondary)
                     }
@@ -258,7 +281,7 @@ struct StrataMemorySettings: View {
                 if ramDonorAuto {
                     Text(systemAvailableMiB > 0
                          ? "Auto is ON. The Library-local Donor Manager rechecks live iOS memory headroom for each new region, keeps a 768 MiB safety reserve, and uses at most half of the remaining headroom. Estimated ceiling: \(effectiveDonorLimitMiB) MiB. Refresh status to update it."
-                         : "Auto is ON. Host checks live iOS memory headroom for every new region and keeps a 768 MiB safety reserve. Refresh status to see the current estimate.")
+                         : "Auto is ON. The Library checks live iOS memory headroom for every new region and keeps a 768 MiB safety reserve. Refresh status to see the current estimate.")
                         .font(.footnote).foregroundStyle(.secondary)
                 } else {
                     Text("Auto is OFF. The selected ceiling is still clamped to one-sixth of this device’s physical RAM. Existing mapped regions are not revoked when the setting changes.")
@@ -315,6 +338,12 @@ struct StrataMemorySettings: View {
                 } label: {
                     Label("Copy Device Runtime Test JSON", systemImage: "doc.on.doc")
                 }
+                Button {
+                    copyShmemProbeResult()
+                } label: {
+                    Label("Copy Shared Memory Probe Result", systemImage: "memorychip")
+                }
+                Text(shmemProbeSummary).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
                 Text(donorRuntimeTestStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
                 Text("Workflow: arm once, launch a Donor-enabled guest app. The bounded transport test runs during guest startup (up to 180 seconds), writes ram-donor-test.json, and clears the one-shot flag. Return here to copy the report. The report proves only its recorded XPC/shared-memory transport and lifecycle checks; it does not prove production game-heap allocation or physical RAM donation. Jetsam must be checked in iOS device diagnostics.")
                     .font(.footnote).foregroundStyle(.secondary)
