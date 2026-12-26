@@ -95,6 +95,23 @@ workflows:
             echo "NOT PRESENT: XPC shmem prototype remains isolated on its research branch; production donor CI does not claim it passed."
           fi
 
+          echo "=== Stage 5: NxNative Donor allocator regression tests ==="
+          nxnative_dir="$CM_BUILD_DIR/.codemagic-tmp/nxnative-donor-tests"
+          nxnative_commit="b31d8f3ac5c437e27b558e047621ac96ac53dff9"
+          git clone --no-checkout https://github.com/Zarn17521/nxnative.git "$nxnative_dir"
+          git -C "$nxnative_dir" checkout --detach "$nxnative_commit"
+          actual_nxnative_commit="$(git -C "$nxnative_dir" rev-parse HEAD)"
+          test "$actual_nxnative_commit" = "$nxnative_commit"
+
+          echo "--- Donor pool: ASan + UBSan, fragmentation, bounds, alignment, concurrency ---"
+          make -C "$nxnative_dir/dm/host/tests" donor-pool
+
+          echo "--- Unreal FMallocBinned3 discovery regression tests ---"
+          python3 -m unittest -v "$nxnative_dir/dm/tools/tests/test_ue_malloc.py"
+
+          echo "PASS: pinned NxNative donor-pool and UE allocator regression tests completed."
+          echo "NxNative test commit: $actual_nxnative_commit"
+
           echo "=== Locate Xcode project/workspace ==="
           file_to_build="$(find . -maxdepth 1 \( -name '*.xcworkspace' -o -name '*.xcodeproj' \) -print | sort | head -n 1)"
           if [ -z "$file_to_build" ]; then
@@ -111,7 +128,7 @@ workflows:
             brew install xcbeautify
           fi
 
-          echo "=== Stage 5: Xcode archive / iOS compile ==="
+          echo "=== Stage 6: Xcode archive / iOS compile ==="
           set -o pipefail
           xcodebuild archive \
             -archivePath "$archive_path" \
@@ -129,11 +146,11 @@ workflows:
           echo "=== Preserve Xcode archive ==="
           tar -cvf "$archive_path.xcarchive.tar" "$archive_path.xcarchive"
 
-          echo "=== Stage 6: Runtime evidence boundary ==="
+          echo "=== Stage 7: Runtime evidence boundary ==="
           echo "NOT VERIFIED: CI cannot prove guest allocator use, physical page residency, or Jetsam stability."
           echo "These require a fresh on-device donor runtime report; build success is not runtime PASS."
 
-          echo "=== Stage 7: IPA packaging ==="
+          echo "=== Stage 8: IPA packaging ==="
           bash .github/build_github.sh
 
           echo "=== Rename both IPA outputs to the requested filenames ==="
@@ -142,7 +159,7 @@ workflows:
           test -s "Zn's Library.ipa"
           test -s "SideStore+Zn's Library.ipa"
 
-          echo "=== Stage 8: Signed entitlement and package integrity audit ==="
+          echo "=== Stage 9: Signed entitlement and package integrity audit ==="
           bash .github/scripts/audit_signed_entitlements.sh \
             "$archive_path.xcarchive/Products/Applications/LiveContainer.app" \
             "Zn's Library.ipa" \
