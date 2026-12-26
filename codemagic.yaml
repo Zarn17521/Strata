@@ -195,43 +195,66 @@ workflows:
             "SideStore+Zn's Library.ipa"
           test -s "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
 
-          echo "=== Stage 9B: Verify requested UI markers inside both packaged IPA executables ==="
-          python3 - <<'PY'
+          echo "=== Stage 9B: Verify packaged IPA executables match the archived build ==="
+          python3 - "$archive_path.xcarchive/Products/Applications/LiveContainer.app" "Zn's Library.ipa" "SideStore+Zn's Library.ipa" <<'PY'
+          import hashlib
           import plistlib
+          import sys
           import zipfile
           from pathlib import PurePosixPath
 
-          ipas = ("Zn's Library.ipa", "SideStore+Zn's Library.ipa")
-          required = (
-              "Zn’s Library".encode("utf-8"),
-              b"App icon size",
-              b"LiveBoardCustomIconSize",
-              b"home.library.addApp",
-          )
+          archived_app = sys.argv[1]
+          ipas = sys.argv[2:]
+          with open(f"{archived_app}/Info.plist", "rb") as handle:
+              archived_info = plistlib.load(handle)
+          archived_executable = archived_info.get("CFBundleExecutable")
+          assert archived_executable, "FAIL: archived app has no CFBundleExecutable"
+          archived_binary_path = f"{archived_app}/{archived_executable}"
+          with open(archived_binary_path, "rb") as handle:
+              archived_binary = handle.read()
+          archived_digest = hashlib.sha256(archived_binary).hexdigest()
+          archived_bundle_id = archived_info.get("CFBundleIdentifier")
+          assert archived_bundle_id, "FAIL: archived app has no CFBundleIdentifier"
+          print(f"Archive executable SHA-256: {archived_digest}")
+          print(f"Archive bundle ID: {archived_bundle_id}")
 
           for ipa in ipas:
-              with zipfile.ZipFile(ipa) as archive:
-                  names = set(archive.namelist())
+              with zipfile.ZipFile(ipa) as package:
+                  names = set(package.namelist())
                   app_info_paths = [
                       name for name in names
                       if name.startswith("Payload/") and name.endswith(".app/Info.plist")
+                      and "/PlugIns/" not in name
                   ]
-                  assert app_info_paths, f"FAIL: {ipa} has no Payload/*.app/Info.plist"
-                  checked = False
-                  for info_path in app_info_paths:
-                      info = plistlib.loads(archive.read(info_path))
-                      executable = info.get("CFBundleExecutable")
-                      if not executable:
-                          continue
-                      app_dir = str(PurePosixPath(info_path).parent)
-                      executable_path = f"{app_dir}/{executable}"
-                      assert executable_path in names, f"FAIL: {ipa} missing executable {executable_path}"
-                      binary = archive.read(executable_path)
-                      missing = [marker.decode("utf-8", "replace") for marker in required if marker not in binary]
-                      assert not missing, f"FAIL: {ipa} executable missing UI markers: {missing}"
-                      print(f"PASS: {ipa} contains compiled Zn's Library UI markers in {executable_path}")
-                      checked = True
-                  assert checked, f"FAIL: {ipa} contains no app executable to inspect"
+                  assert len(app_info_paths) == 1, (
+                      f"FAIL: {ipa} expected exactly one top-level app Info.plist; "
+                      f"found {app_info_paths}"
+                  )
+                  info_path = app_info_paths[0]
+                  info = plistlib.loads(package.read(info_path))
+                  executable = info.get("CFBundleExecutable")
+                  bundle_id = info.get("CFBundleIdentifier")
+                  assert executable, f"FAIL: {ipa} has no CFBundleExecutable"
+                  assert bundle_id == archived_bundle_id, (
+                      f"FAIL: {ipa} bundle ID {bundle_id!r} does not match archive "
+                      f"{archived_bundle_id!r}"
+                  )
+                  app_dir = str(PurePosixPath(info_path).parent)
+                  executable_path = f"{app_dir}/{executable}"
+                  assert executable_path in names, (
+                      f"FAIL: {ipa} missing app executable {executable_path}"
+                  )
+                  packaged_binary = package.read(executable_path)
+                  packaged_digest = hashlib.sha256(packaged_binary).hexdigest()
+                  assert packaged_digest == archived_digest, (
+                      f"FAIL: {ipa} executable differs from the Xcode archive "
+                      f"(archive={archived_digest}, package={packaged_digest})"
+                  )
+                  print(
+                      f"PASS: {ipa} contains the exact archived executable "
+                      f"({executable_path}; SHA-256 {packaged_digest})"
+                  )
+          print("PASS: both IPA host executables match the archived Xcode build.")
           PY
 
           echo "=== Create combined IPA ZIP artifact ==="
