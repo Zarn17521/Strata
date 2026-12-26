@@ -207,8 +207,8 @@ struct StrataMemoryOverlayView: View {
         }
         let now = Date().timeIntervalSince1970
 
-        // Provider heartbeat is refreshed every five seconds by SideStore. A stale
-        // registration must never remain green after SideStore exits or disconnects.
+        // The Library's Donor Manager refreshes this heartbeat every five seconds.
+        // A stale record must never remain green after the Library is suspended.
         let providerFile = root.appendingPathComponent("Library/StrataDiagnostics/donor-provider-status.json")
         if let data = try? Data(contentsOf: providerFile),
            let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

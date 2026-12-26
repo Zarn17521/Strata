@@ -132,4 +132,9 @@ assert "ZNDonorRegionEventDisconnected" in provider_disconnect
 assert 'record[@"providerConnectionInvalidated"] = @YES' in provider_disconnect
 
 
+# The Library-local Provider/Manager publishes the files the HUD reads.
+for needle in ('donor-provider-status.json', 'donor-guest-memory.json', 'REGISTERED_WITH_LIBRARY',
+               'MINCORE_MODIFIED_OTHER', '__attribute__((constructor))'):
+    assert needle in manager_impl, needle
+
 print("PASS: Donor lifecycle and guest heap telemetry production-source invariants")

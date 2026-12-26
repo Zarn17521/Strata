@@ -1,4 +1,5 @@
 #import "ZNDonorManager.h"
+#import "LCSharedUtils.h"
 #import "../Shared/ZNDonorRegionLifecycle.h"
 #import "../Shared/ZNDonorProcessExit.h"
 #import <os/proc.h>
@@ -18,7 +19,16 @@
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSMutableDictionary<NSString *, id> *> *localSessions;
 @property(nonatomic, copy) NSString *appGroupID;
 @property(nonatomic, strong) NSURL *metadataURL;
+@property(nonatomic, strong) dispatch_source_t statusTimer;
 @end
+
+// Publish Provider status as soon as the Library loads, not only after the first
+// Donor-enabled game launch.
+__attribute__((constructor)) static void ZNDonorManagerStartWithLibrary(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [[ZNDonorManager sharedManager] configureWithAppGroupID:[LCSharedUtils appGroupID]];
+    });
+}
 
 @implementation ZNDonorManager
 
@@ -60,7 +70,71 @@
                                                           error:&error]) return;
         self.metadataURL = [directory URLByAppendingPathComponent:@"region-ownership.json"];
         [self loadPersistedRegionsLocked];
+        [self startStatusHeartbeatLocked];
     });
+}
+
+// The Provider and Manager both live in Zn's Library, so this process publishes
+// the status and usage files that the Home, overlay and in-game HUDs read.
+- (void)startStatusHeartbeatLocked {
+    if (self.statusTimer) return;
+    self.statusTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, self.stateQueue);
+    if (!self.statusTimer) return;
+    dispatch_source_set_timer(self.statusTimer, DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC, NSEC_PER_SEC);
+    __weak typeof(self) weakSelf = self;
+    dispatch_source_set_event_handler(self.statusTimer, ^{ [weakSelf publishStatusLocked]; });
+    dispatch_resume(self.statusTimer);
+}
+
+// Modified pages in the Library's own view of each shared region, including
+// pages modified through the Guest's mapping. An estimate, not allocator use.
+- (BOOL)dirtyBytesLocked:(uint64_t *)dirtyBytes {
+    size_t page = (size_t)getpagesize();
+    uint64_t total = 0;
+    BOOL measured = NO;
+    for (NSDictionary *region in self.regions.allValues) {
+        void *mapping = [region[@"mapping"] pointerValue];
+        size_t size = [region[@"size"] unsignedLongLongValue];
+        if (!mapping || !size) continue;
+        size_t count = (size + page - 1) / page;
+        NSMutableData *vector = [NSMutableData dataWithLength:count];
+        char *states = vector.mutableBytes;
+        if (!states || mincore(mapping, size, states) != 0) return NO;
+        for (size_t i = 0; i < count; i++) {
+            if (states[i] & (MINCORE_MODIFIED | MINCORE_MODIFIED_OTHER)) total += page;
+        }
+        measured = YES;
+    }
+    *dirtyBytes = total;
+    return measured;
+}
+
+- (void)publishStatusLocked {
+    NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:self.appGroupID];
+    if (!root) return;
+    NSURL *directory = [root URLByAppendingPathComponent:@"Library/StrataDiagnostics" isDirectory:YES];
+    if (![NSFileManager.defaultManager createDirectoryAtURL:directory
+                                withIntermediateDirectories:YES attributes:nil error:nil]) return;
+    NSTimeInterval now = NSDate.date.timeIntervalSince1970;
+    uint64_t dirtyBytes = 0;
+    BOOL measured = [self dirtyBytesLocked:&dirtyBytes];
+    // Readers expect these status and listener keys. The Provider is in-process,
+    // so it is ready whenever this heartbeat is running.
+    NSDictionary *reports = @{
+        @"donor-provider-status.json": @{@"schemaVersion":@1,
+            @"testName":@"ZN RAM Donor Library Provider", @"timestamp":@(now),
+            @"pid":@(getpid()), @"libraryPID":@(getpid()),
+            @"status":@"REGISTERED_WITH_LIBRARY", @"providerListenerReady":@YES,
+            @"providerLimitBytes":@([self effectiveLocalCapacityLocked])},
+        @"donor-guest-memory.json": @{@"schemaVersion":@1, @"sampledAt":@(now),
+            @"telemetryValid":@(measured), @"dirtyBytes":@(dirtyBytes),
+            @"source":@"library-mincore"}
+    };
+    for (NSString *filename in reports) {
+        NSData *data = [NSJSONSerialization dataWithJSONObject:reports[filename] options:0 error:nil];
+        [data writeToURL:[directory URLByAppendingPathComponent:filename]
+                 options:NSDataWritingAtomic error:nil];
+    }
 }
 
 - (void)loadPersistedRegionsLocked {
