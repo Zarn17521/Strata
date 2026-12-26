@@ -394,9 +394,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         // A delayed timeout may only remove the exact generation it scheduled
         // for. Reusing a stage token must never let an old timer tear down the
         // replacement record, even if both records belong to the same peer.
-        BOOL sameGeneration =
-            currentRecord &&
-            [currentRecord[@"stageRecordID"] isEqualToString:expectedRecord[@"stageRecordID"]];
+        BOOL sameGeneration = currentRecord == expectedRecord;
         BOOL sameOwner =
             [currentRecord[@"connectionOwnerID"] isEqualToString:expectedRecord[@"connectionOwnerID"]];
         if (sameGeneration && sameOwner) {
@@ -413,7 +411,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     @synchronized (self) {
         for (NSString *token in self.sharedStages.allKeys) {
             NSDictionary *record = self.sharedStages[token];
-            if ([record[@"connectionOwnerID"] isEqualToString:connectionKey]) {
+            if ([record[@"owner"] isEqualToString:connectionKey]) {
                 [ownedRecords addObject:record];
                 [self.sharedStages removeObjectForKey:token];
             }
@@ -490,7 +488,8 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
         reply(NO, getpid(), 0, 0, @"Shared-memory stage requires an active Host connection.");
         return;
     }
-    NSDictionary *record = @{@"connectionOwnerID":owner, @"stageRecordID":NSUUID.UUID.UUIDString.lowercaseString,
+    NSDictionary *record = @{@"owner":owner, @"connectionOwnerID":owner,
+                             @"stageRecordID":NSUUID.UUID.UUIDString.lowercaseString,
                              @"path":filePath, @"size":@(size),
                              @"mapping":[NSValue valueWithPointer:mapping], @"fd":@(fd)};
     BOOL managerAccepted = NO;
@@ -531,7 +530,7 @@ static uint8_t ZNGuestPatternByte(size_t offset) {
     @synchronized (self) {
         NSDictionary *record = self.sharedStages[stageToken];
         size_t expectedSize = (size_t)sizeMB * 1024u * 1024u;
-        found = record && owner.length && [record[@"connectionOwnerID"] isEqualToString:owner] &&
+        found = record && owner.length && [record[@"owner"] isEqualToString:owner] &&
                 [record[@"size"] unsignedLongLongValue] == expectedSize;
         if (found) {
             // Hold the manager lock while reading so finish/disconnect cannot unmap concurrently.
