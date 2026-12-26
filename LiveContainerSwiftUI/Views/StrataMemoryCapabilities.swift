@@ -210,58 +210,17 @@ struct StrataMemorySettings: View {
                 Text("Show the floating memory panel only while a game is open in immersive Game Mode. It stays hidden on the Library Home Screen and Settings.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            Section("SideStore Donor Provider") {
-                Label("Built-in SideStore · Donor Provider", systemImage: "externaldrive.connected.to.line.below")
+            Section("ZN Library Donor Provider") {
+                Label("Library-local Donor Provider", systemImage: "externaldrive.connected.to.line.below")
                     .font(.headline)
-                Text("Provider UI lives here in ZN’s Library. The Provider service runs inside the built-in SideStore LiveProcess; it is not a separate SideStore Settings screen.")
+                Text("The Donor session manager and region lifecycle run inside ZN’s Library. SideStore refresh is not required to start this Library-local Provider.")
                     .font(.footnote).foregroundStyle(.secondary)
-                if #available(iOS 17.0, *) {
-                    Button {
-                        Task {
-                            ramDonorStatus = "Starting the built-in SideStore session…"
-                            do {
-                                _ = try await RefreshAllAppsIntent().perform()
-                                snapshot = LCUtils.strataMemoryStatus() as? [String: Any] ?? [:]
-                                _ = runDonorDiagnostics(deep: false)
-                                ramDonorStatus = "Built-in SideStore refresh session finished. Check the Provider status below; this does not by itself prove registration."
-                            } catch {
-                                ramDonorStatus = "SideStore session failed: " + error.localizedDescription
-                            }
-                        }
-                    } label: {
-                        Label("Start Provider via SideStore Refresh", systemImage: "play.circle.fill")
-                    }
-                    Text("This starts the existing Refresh All Apps flow, which launches the built-in SideStore LiveProcess and passes the Donor Provider rendezvous data. It may refresh app signing periods as part of that flow.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                } else {
-                    Text("Starting the built-in Provider from this screen requires iOS 17 or later.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
                 Button {
                     snapshot = LCUtils.strataMemoryStatus() as? [String: Any] ?? [:]
-                    guard let group = LCSharedUtils.appGroupID(),
-                          let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
-                        ramDonorStatus = "Provider status unavailable: App Group container cannot be opened."
-                        return
-                    }
-                    let url = root.appendingPathComponent("Library/StrataDiagnostics/donor-provider-status.json")
-                    guard let data = try? Data(contentsOf: url),
-                          let provider = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                        ramDonorStatus = "Provider status file is not available yet. Start the built-in SideStore Provider first."
-                        return
-                    }
-                    let timestamp = (provider["timestamp"] as? NSNumber)?.doubleValue ?? 0
-                    let age = Date().timeIntervalSince1970 - timestamp
-                    let fresh = timestamp > 0 && age >= 0 && age <= 15
-                    let status = provider["status"] as? String ?? "UNKNOWN"
-                    let ready = provider["providerListenerReady"] as? Bool == true
-                    let limit = (provider["providerLimitBytes"] as? NSNumber)?.uint64Value ?? 0
-                    let limitText = limit > 0 ? "\(limit / 1_048_576) MiB" : "not reported"
-                    ramDonorStatus = fresh && status == "REGISTERED_WITH_LIBRARY" && ready
-                        ? "Provider CONNECTED · Limit: \(limitText) · Fresh status."
-                        : "Provider not confirmed · State: \(status) · Fresh: \(fresh ? "Yes" : "No") · Limit: \(limitText)."
+                    _ = runDonorDiagnostics(deep: false)
+                    ramDonorStatus = "Library diagnostics refreshed. Use Copy Donor Runtime Status JSON to inspect the latest guest mapping and heap-attachment evidence."
                 } label: {
-                    Label("Refresh Provider Status", systemImage: "arrow.clockwise")
+                    Label("Refresh Library Donor Status", systemImage: "arrow.clockwise")
                 }
                 Button {
                     _ = runDonorDiagnostics(deep: false)
@@ -298,7 +257,7 @@ struct StrataMemorySettings: View {
                 }
                 if ramDonorAuto {
                     Text(systemAvailableMiB > 0
-                         ? "Auto is ON. SideStore Provider checks its own live iOS memory headroom from the Provider process for every new region, keeps 768 MiB for iOS, and uses at most half of the remaining headroom. This estimate uses the Library host sample and may differ from the Provider. Estimated ceiling: \(effectiveDonorLimitMiB) MiB. Refresh status to update it."
+                         ? "Auto is ON. The Library-local Donor Manager rechecks live iOS memory headroom for each new region, keeps a 768 MiB safety reserve, and uses at most half of the remaining headroom. Estimated ceiling: \(effectiveDonorLimitMiB) MiB. Refresh status to update it."
                          : "Auto is ON. Host checks live iOS memory headroom for every new region and keeps a 768 MiB safety reserve. Refresh status to see the current estimate.")
                         .font(.footnote).foregroundStyle(.secondary)
                 } else {
@@ -339,7 +298,7 @@ struct StrataMemorySettings: View {
                     .foregroundStyle(donorRuntimeTestArmed ? .orange : .secondary)
                 Button {
                     donorRuntimeTestArmed = true
-                    donorRuntimeTestStatus = "ARMED. Start the built-in SideStore Provider, then launch a Donor-enabled guest app once. The bounded test runs before the guest starts."
+                    donorRuntimeTestStatus = "ARMED. Launch a Donor-enabled guest app once. The bounded test runs before the guest starts."
                 } label: {
                     Label("Arm One-time Device Runtime Test", systemImage: "play.circle.fill")
                 }
@@ -357,7 +316,7 @@ struct StrataMemorySettings: View {
                     Label("Copy Device Runtime Test JSON", systemImage: "doc.on.doc")
                 }
                 Text(donorRuntimeTestStatus).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
-                Text("Workflow: arm once, ensure the built-in SideStore Provider is running, then launch a Donor-enabled guest app. The test runs in LiveProcess before guest startup (up to 180 seconds), writes ram-donor-test.json, and clears the one-shot flag. Return here to copy the report. The report proves only its recorded XPC/shared-memory transport and lifecycle checks; it does not prove production game-heap allocation or physical RAM donation. Jetsam must be checked in iOS device diagnostics.")
+                Text("Workflow: arm once, launch a Donor-enabled guest app. The bounded transport test runs during guest startup (up to 180 seconds), writes ram-donor-test.json, and clears the one-shot flag. Return here to copy the report. The report proves only its recorded XPC/shared-memory transport and lifecycle checks; it does not prove production game-heap allocation or physical RAM donation. Jetsam must be checked in iOS device diagnostics.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Installed memory permissions") {
