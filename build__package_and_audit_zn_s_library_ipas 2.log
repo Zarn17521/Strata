@@ -6,8 +6,11 @@ Xcode 27.2
 Build version 27B52
 Python 3.12.7
 === Initialize submodules ===
+=== Stage 1: Settings and source regression audit ===
+PASS: retired diagnostic controls remain absent; Auto capacity control remains.
+LiveContainer/Info.plist: OK
 === Restore pinned StikJIT idevice FFI archive ===
-=== Entitlement source audit and unit tests ===
+=== Stage 2: Entitlement and signing source audit ===
 test_app_group_exact_mismatch_fails (test_validate_entitlements.ValidatorTests.test_app_group_exact_mismatch_fails) ... ok
 test_each_keychain_group_must_be_authorized (test_validate_entitlements.ValidatorTests.test_each_keychain_group_must_be_authorized) ... ok
 test_expected_groups_are_exact (test_validate_entitlements.ValidatorTests.test_expected_groups_are_exact) ... ok
@@ -28,7 +31,7 @@ test_wildcard_only_at_end (test_validate_entitlements.ValidatorTests.test_wildca
 test_wrong_bundle_identifier_fails (test_validate_entitlements.ValidatorTests.test_wrong_bundle_identifier_fails) ... ok
 
 ----------------------------------------------------------------------
-Ran 18 tests in 0.002s
+Ran 18 tests in 0.001s
 
 OK
 ZN'S LIBRARY — SOURCE ENTITLEMENT AUDIT
@@ -47,7 +50,7 @@ PASS: Widget entitlement generator derives App ID prefix and inherits Host team/
 
 SIGNED PROFILE STATUS: NOT VERIFIED — this job intentionally does not build or sign an IPA.
 DEVICE RUNTIME STATUS: NOT VERIFIED.
-=== Strata regression checks ===
+=== Stage 3: Donor lifecycle and runtime-contract source checks ===
 PASS: Release signing identity matches the new SideStore Team ID, bundle ID and App Group
 PASS: Guest rotation resolves the foreground key window when launch has no window reference
 PASS: Home Screen, LiveBoard and Settings follow the saved Portrait or Landscape mode
@@ -139,73 +142,11 @@ PASS: Floating memory overlay distinguishes a heap attachment from a map acknowl
 PASS: Floating memory overlay default Donor ceiling remains 768 MiB
 PASS: all 89 Nintendo-style home and feature-removal checks.
 PASS: ZN Donor Region Lifecycle contract (8 cases)
-PASS: Donor lifecycle and guest heap telemetry production-source invariants
-PASS: versioned Guest Bridge v1 contract
-PASS: connection-bound Host Donor sessions
-PASS: one atomic Donor session per Guest connection
-PASS: SideStore Provider region size, alignment, and live Auto quota enforcement
-PASS: diagnostic shared-memory stages retain independent 64 MiB proof cap
-PASS: SideStore Provider map acknowledgement and guest-confirmed release
-PASS: Provider map acknowledgement is atomic with session disconnect
-PASS: Guest Bridge shared-region runtime proof
-PASS: selected guest identity passed to bridge test
-PASS: shared XPC protocol
-PASS: 100 sequential XPC requests
-PASS: two-second ping timeout
-PASS: disconnect and reconnect diagnostics
-PASS: 16/32/64 MB shared-memory stages
-PASS: SideStore Provider UUID backing file with exclusive no-follow create
-PASS: SideStore Provider ftruncate and MAP_SHARED
-PASS: Guest safe open and file validation
-PASS: Guest MAP_SHARED mapping
-PASS: bidirectional byte-by-byte patterns
-PASS: Host independently verifies Guest response
-PASS: both sides unmap and backing file cleanup
-PASS: Host cleanup on XPC invalidation is connection-scoped
-PASS: Diagnostic stage records bind to their XPC owner
-PASS: Stage verification cannot race with unmap
-PASS: Host stale-stage timeout cleanup is identity-bound
-PASS: finish size mismatch still attempts cleanup
-PASS: Guest resolves same App Group container
-PASS: Guest opens only the UUID backing file through a no-follow proof-directory FD
-PASS: Guest cleanup failure remains a failed release
-FAIL: Schema v4, lifecycle, and process proof gates
-PASS: five repeated shared-region lifecycle cycles
-PASS: 1024 MiB production Provider ceiling and UI setting
-PASS: global live device-aware Auto SideStore Provider capacity
-PASS: runtime Donor Manager capacity rejection and region cleanup proof
-PASS: Guest disconnect cleanup proof without finish call
-PASS: second XPC peer cannot finish another Guest's stage
-PASS: intruder connection is cleaned on stage prepare failure
-PASS: peer disconnect is observed before primary-stage verification
-PASS: disconnecting second peer leaves primary stage alive
-PASS: multi-peer isolation is a required lifecycle gate
-PASS: Donor session rejects another peer's region request
-PASS: duplicate Donor session is rejected for same XPC peer
-PASS: primary Donor session survives intruder disconnect
-PASS: Host explicit scene teardown releases active mappings
-PASS: helper PID is not fabricated
-PASS: runtime Donor status JSON export UI
-PASS: mapped runtime status heartbeat keeps HUD map state fresh
-PASS: Donor Auto capacity controls UI
-PASS: Host passes App Group ID to LiveProcess
-PASS: host listener endpoint handoff
-PASS: SideStore Provider uses its own versioned XPC protocol
-PASS: SideStore Provider starts only in the built-in SideStore LiveProcess
-PASS: Library and SideStore exchange Provider endpoint over one-shot nonce rendezvous
-PASS: Provider accepts only the rendezvous-bound Library host PID
-PASS: Refresh XPC remains a separate protocol
-PASS: Rendezvous explicitly whitelists NSXPCListenerEndpoint on both peers
-PASS: runtime status reports guest heap backing without allocation claims
-PASS: per-game Donor preference accepts normalized bundle IDs and JSON storage
-PASS: global Auto Donor controls and physical-RAM disclaimer
-PASS: Donor runtime status and physical-memory disclaimer UI
-PASS: LiveProcess test invocation
-PASS: staged 128 MB to 1024 MB sparse virtual mapping probes
-PASS: virtual mapping test clearly does not claim physical RAM donation
-PASS: virtual mapping stages stop after first failure
-PASS: memory UI distinguishes mapped regions from physical allocation
-PASS: jetsam caveat recorded
+Traceback (most recent call last):
+  File "/Users/builder/clone/Tests/donor-lifecycle-tests/verify-production-source.py", line 66, in <module>
+    assert "interruptSceneOwnerID:self.sceneOwnerID" in host
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
 
 
 Build failed :|
