@@ -66,7 +66,7 @@ PASS: Switchboard custom status row has a live clock and charging-aware battery 
 PASS: Custom status bar places compact Donor Status directly under the clock row on the right
 PASS: Long press uses native iOS context menu instead of a custom sheet or floating card
 PASS: Settings is permanently Light Mode with no Dark Mode control
-PASS: Settings uses four groups, removes Interface, and places Home Screen Mode under General
+PASS: Settings uses four groups, removes Interface, places Home Screen Mode under General, and exposes the Library-local Donor Provider
 PASS: Settings uses a full-width landscape dashboard with horizontal category tabs and full-width rows
 PASS: Settings typography uses semibold defaults, bold category and row titles, and high-contrast text
 PASS: Settings dashboard uses shared liquid-glass material, reflective strokes, and translucent category tabs
@@ -90,7 +90,7 @@ PASS: RAM Donor has a separate SideStore Provider rendezvous diagnostic
 PASS: RAM Donor records the Guest bootstrap endpoint handoff separately
 PASS: RAM Donor heap-backing status matches the negotiated on-demand region size
 PASS: RAM Donor guest preference remains connected without a home dock shortcut
-FAIL: RAM Donor Host endpoint, LiveProcess bootstrap, and NxNative v1 XPC contract stay aligned
+PASS: RAM Donor Host endpoint, LiveProcess bootstrap, and NxNative v1 XPC contract stay aligned
 PASS: retired ZN Launcher tile and callback are absent
 PASS: skin settings are removed
 PASS: custom skin and adaptive skin memory settings are removed
@@ -133,12 +133,12 @@ PASS: ZN HUD settings are available without attaching the host overlay to game s
 PASS: Bottom dock stays removed and app options use native Strata context menu
 PASS: Dark app icon variants are removed from both icon catalogs
 PASS: Settings dashboard adapts compact portrait widths with stacked header and horizontally scrollable categories
-PASS: Provider status refresh reads the Provider heartbeat separately from Quick Donor Check
+PASS: Library-local Donor status refresh reads the runtime snapshot separately from Quick Donor Check
 PASS: Per-app Donor settings do not claim lifecycle tests have passed
 PASS: Guest HUD can be enabled after the guest has launched
 PASS: Guest HUD installs its Metal render hook only after the HUD is enabled
 PASS: Guest HUD distinguishes a heap attachment from a map acknowledgement
-PASS: Floating memory overlay distinguishes a heap attachment from a map acknowledgement
+FAIL: Floating memory overlay distinguishes a heap attachment from a map acknowledgement
 PASS: Floating memory overlay default Donor ceiling remains 768 MiB
 1 regression check(s) failed
 
