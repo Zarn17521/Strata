@@ -24,8 +24,8 @@ This tests transport and lifecycle ordering only. It does not test an allocator,
 2. Create a temporary file in the test host's container, `ftruncate` it to exactly 16 MiB, and map it with `PROT_READ | PROT_WRITE, MAP_SHARED`.
 3. Write `ZNSHMEM1` at offset zero, create the XPC shmem object, and construct an envelope with fresh region and generation UUIDs.
 4. Connect the host to the test extension using an anonymous `NSXPCListenerEndpoint`. Set `remoteObjectInterface` to `ZNXPCShmemProbeInterface()`; export `ZNXPCShmemProbeService` from the receiver.
-5. After the reply, require: success=true, mappedLength=16 MiB, exact UUID matches, status=`MAPPED_READ_WRITE_UNMAPPED`, and `ZNACK001` at the final eight bytes of the sender mapping.
-6. Only after all checks pass, unmap/close/unlink the sender's backing file.
+5. Call `ZNRunXPCShmemProbe(endpoint, &error)` from a background thread. It creates the MAP_SHARED file, transfers the envelope, waits up to 20 seconds, validates the receiver reply and checks `ZNACK001` at the final eight bytes of the sender mapping.
+6. The client unlinks the backing file only after an explicit receiver-unmap acknowledgement. On timeout or ambiguous cleanup it leaves the file quarantined for later process-exit reconciliation.
 
 The `NSXPCInterface` class allowlist is deliberately limited to the envelope argument. The envelope itself decodes its UUIDs with `decodeObjectOfClass:` and its shmem object with `decodeXPCObjectOfType:XPC_TYPE_SHMEM`. Do not add broad decoder bypasses or allow arbitrary classes.
 
@@ -41,7 +41,7 @@ The `NSXPCInterface` class allowlist is deliberately limited to the envelope arg
 
 ## Important limitations
 
-- The receiver implementation is a source prototype; it is not yet wired to a real second process.
+- The receiver and sender implementations are source prototypes; they are not yet wired to a real second process.
 - The test target must use the project's supported iOS XPC endpoint mechanism and matching entitlements. A same-process unit test is not an acceptable substitute.
 - Do not infer that `xpc_shmem` creates extra physical RAM or removes the device's global memory-pressure/Jetsam limits.
 - Keep Provider v1 file-backed App Group mmap unchanged until this test passes on the user's iPhone.
