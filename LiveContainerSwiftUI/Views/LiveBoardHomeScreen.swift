@@ -84,6 +84,8 @@ struct LiveBoardHomeScreen: View {
     @State private var wallpaperImportBusy = false
     @State private var expandedCategory: String?
     @State private var categoryInfoApp: LCAppModel?
+    @State private var selectedLibraryCategory = "Game"
+    @AppStorage("LiveBoardCustomIconSize", store: LCUtils.appGroupUserDefault) private var customIconSize = 64.0
     @State private var choosingWallpaper = false
     @State private var wallpaper: UIImage?
     @State private var openFolder: String?
@@ -485,9 +487,11 @@ struct LiveBoardHomeScreen: View {
                     if let widget {
                         homeWidget(widget, cellWidth: cellWidth, pitch: pitch)
                     } else if let key {
-                        homeItem(key, showLabel: !largeIcons)
+                        let iconSize = min(CGFloat(customIconSize), cellWidth - 12, pitch - (largeIcons ? 4 : 18))
+                        homeItem(key, showLabel: !largeIcons, iconSize: iconSize)
                     } else {
-                        Color.clear.frame(width: largeIcons ? 76 : 64, height: largeIcons ? 76 : 80).contentShape(Rectangle()).onLongPressGesture(minimumDuration: 0.6) { editing = true }
+                        let iconSize = min(CGFloat(customIconSize), cellWidth - 12, pitch - 8)
+                        Color.clear.frame(width: iconSize, height: iconSize + (largeIcons ? 0 : 16)).contentShape(Rectangle()).onLongPressGesture(minimumDuration: 0.6) { editing = true }
                     }
                 }
                 .frame(width: widget == nil ? cellWidth : cellWidth * CGFloat(widget!.size.columns),
@@ -550,12 +554,13 @@ struct LiveBoardHomeScreen: View {
             .onDrag { NSItemProvider(object: widget.id as NSString) }
     }
 
-    private func homeItem(_ key: String, showLabel: Bool) -> some View {
+    private func homeItem(_ key: String, showLabel: Bool, iconSize: CGFloat? = nil) -> some View {
+        let resolvedIconSize = iconSize ?? CGFloat(customIconSize)
         Group {
             if let folder = layout.folders.first(where: { $0.id == key }) {
-                folderIcon(folder, showLabel: showLabel)
+                folderIcon(folder, showLabel: showLabel, iconSize: resolvedIconSize)
             } else if let app = appMap[key] {
-                LiveBoardHomeIcon(app: app, title: title(key), size: largeIcons ? 76 : 64,
+                LiveBoardHomeIcon(app: app, title: title(key), size: resolvedIconSize,
                                   showLabel: showLabel, dark: darkIcons, editing: editing,
                                   reduceMotion: reduceMotion, action: {
                     if editing { return }
@@ -692,8 +697,8 @@ struct LiveBoardHomeScreen: View {
 
     private func showHomeFolder(_ id: String) { folderPage = 0; withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) { openFolder = id } }
     private func closeHomeFolder() { withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) { openFolder = nil } }
-    private func folderIcon(_ folder: LiveBoardHomeLayout.Folder, showLabel: Bool) -> some View {
-        let size: CGFloat = largeIcons ? 76 : 64
+    private func folderIcon(_ folder: LiveBoardHomeLayout.Folder, showLabel: Bool, iconSize: CGFloat? = nil) -> some View {
+        let size: CGFloat = iconSize ?? CGFloat(customIconSize)
         return Button {
             showHomeFolder(folder.id)
         } label: {
@@ -1013,23 +1018,100 @@ struct LiveBoardHomeScreen: View {
             categoryInfoApp = nil
         }
     }
+    private var filteredLibraryApps: [LCAppModel] {
+        let assignments = (try? JSONDecoder().decode([String: String].self, from: Data(categories.utf8))) ?? [:]
+        return apps.filter { app in
+            let assigned = assignments[liveBoardAppKey(app)] ?? "App"
+            return assigned.caseInsensitiveCompare(selectedLibraryCategory) == .orderedSame
+        }.sorted { appCustomization.name($0).localizedCaseInsensitiveCompare(appCustomization.name($1)) == .orderedAscending }
+    }
+
     private var appLibrary: some View {
         GeometryReader { geometry in
-            let side = max(120, (geometry.size.width - 48 - 18) / 2)
-            VStack(spacing: 16) {
-                Button { beginSearch() } label: {
-                    Label("App Library", systemImage: "magnifyingglass").font(.system(size: 20))
-                        .frame(maxWidth: .infinity).frame(height: 50).liveBoardGlass(radius: 25)
-                }.buttonStyle(.plain).padding(.horizontal, 20)
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVGrid(columns: [GridItem(.fixed(side), spacing: 18), GridItem(.fixed(side))], alignment: .center, spacing: 20) {
-                        ForEach(libraryGroups, id: \.0) { name, members in
-                            libraryCategory(name, members: members, side: side)
+            let iconSide = min(CGFloat(customIconSize), max(42, (geometry.size.width - 48 - 4 * 14) / 5))
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: 5)
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Zn’s Library")
+                        .font(.system(size: 27, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .accessibilityIdentifier("home.library.title")
+                    HStack(spacing: 9) {
+                        ForEach(["Game", "App"], id: \.self) { category in
+                            Button {
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+                                    selectedLibraryCategory = category
+                                }
+                            } label: {
+                                Text(category)
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 18)
+                                    .padding(.vertical, 8)
+                                    .background(
+                                        Capsule().fill(selectedLibraryCategory == category
+                                            ? Color.white.opacity(0.24) : Color.white.opacity(0.09))
+                                    )
+                                    .overlay(Capsule().stroke(.white.opacity(selectedLibraryCategory == category ? 0.34 : 0.12), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("home.library.filter.\(category)")
+                            .accessibilityAddTraits(selectedLibraryCategory == category ? .isSelected : [])
                         }
-                    }.padding(.horizontal, 24).padding(.bottom, 30)
+                    }
                 }
-            }.padding(.top, 12)
-        }.accessibilityIdentifier("home.appLibrary")
+                .padding(.horizontal, 22)
+                ScrollView(.vertical, showsIndicators: false) {
+                    LazyVGrid(columns: columns, alignment: .center, spacing: 18) {
+                        ForEach(filteredLibraryApps, id: \.self) { app in
+                            libraryAppIcon(app, size: iconSide)
+                        }
+                        if selectedLibraryCategory == "App" {
+                            Button(action: openManagement) {
+                                Image(systemName: "plus.app.fill")
+                                    .font(.system(size: iconSide * 0.76, weight: .regular))
+                                    .symbolRenderingMode(.hierarchical)
+                                    .foregroundStyle(.white)
+                                    .frame(width: iconSide, height: iconSide)
+                                    .background(.white.opacity(0.13), in: RoundedRectangle(cornerRadius: iconSide * 0.23, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: iconSide * 0.23, style: .continuous).stroke(.white.opacity(0.2), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Add app")
+                            .accessibilityIdentifier("home.library.addApp")
+                        }
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 30)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.top, 22)
+        }
+        .accessibilityIdentifier("home.appLibrary")
+    }
+
+    private func libraryAppIcon(_ app: LCAppModel, size: CGFloat) -> some View {
+        Button {
+            gameSettingsApp = app
+            gameSettingsPresented = true
+        } label: {
+            VStack(spacing: 6) {
+                LiveBoardIconImage(app: app, dark: darkIcons)
+                    .frame(width: size, height: size)
+                    .clipShape(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
+                Text(appCustomization.name(app))
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu { appMenu(liveBoardAppKey(app), app: app) }
+        .accessibilityLabel(appCustomization.name(app))
     }
     private func libraryCategory(_ name: String, members: [LCAppModel], side: CGFloat) -> some View {
         let icon = (side - 34) / 2
