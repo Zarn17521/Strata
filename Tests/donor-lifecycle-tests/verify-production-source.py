@@ -107,7 +107,7 @@ assert "activeBytes > limit - size" in manager_impl
 assert "UINT64_MAX - activeBytes" in manager_impl
 assert "ZNDonorRegionEventGuestUnmapAcknowledged" in manager_impl
 assert "if (!ZNDonorRegionMayRelease(next)) return;" in manager_impl
-assert "cleanupLocalRegionRecord:record" in manager_impl
+assert "- (void)cleanupLocalRegionRecord:(NSDictionary *)record" in manager_impl
 assert "if (fdNumber)" in manager_impl
 release_method = manager_impl.split("- (BOOL)releaseLocalRegionForSession:", 1)[1].split("- (BOOL)closeLocalSession:", 1)[0]
 assert release_method.index("[self persistRegionsLocked]") < release_method.index("[self cleanupLocalRegionRecord:candidate]")
