@@ -64,8 +64,11 @@ assert "self.providerConnections" not in host and "self.providerRegions" not in 
 assert "sceneOwnerID" in host and "processGenerationID" in host
 assert "ZNDonorCurrentProcessGenerationID" in host
 assert "interruptSceneOwnerID:self.znRAMDonorHost.sceneOwnerID" in host
-assert "markConnectionDisconnected:connectionKey sceneOwnerID:self.sceneOwnerID" in host
-assert "regionRecordForID:regionID sceneOwnerID:self.sceneOwnerID" in host
+# Objective-C selectors are split across source lines; normalize whitespace
+# before checking the complete selector/argument sequence.
+host_compact = "".join(host.split())
+assert "markConnectionDisconnected:connectionKeysceneOwnerID:self.sceneOwnerID" in host_compact
+assert "regionRecordForID:regionIDsceneOwnerID:self.sceneOwnerID" in host_compact
 assert "dispatch_queue_create(\"com.zn.ramdonor.manager.state\", DISPATCH_QUEUE_SERIAL)" in manager_impl
 assert "ZNDonorRegionEventProviderRestarted" in manager_impl
 assert "recoveredAfterManagerRestart" in manager_impl
