@@ -87,6 +87,7 @@ struct StrataMemoryOverlayView: View {
     @State private var donorConnected = false
     @State private var providerLimitBytes: UInt64?
     @State private var guestMappedStatus: String?
+    @State private var guestHeapStatus = "UNKNOWN"
     @State private var donorUsedBytes: UInt64?
     private let timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
 
@@ -103,17 +104,17 @@ struct StrataMemoryOverlayView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Circle().fill(donorConnected ? Color.green : Color.red).frame(width: 7, height: 7)
-                    Text("Donor Status")
+                    Text("Provider Link")
                     Spacer(minLength: 4)
                     Text(donorConnected ? "CONNECTED" : "DISCONNECTED")
                         .foregroundStyle(donorConnected ? Color.green : Color.red)
                 }
                 metric("Provider Limit", providerLimitBytes.map { mb($0) } ?? "Not reported")
-                metric("Game Mapped", guestMappedStatus ?? "Not mapped")
-                metric("Game RAM Used", primarySample?.footprint.map { mb($0) } ?? "Not reported")
+                metric("Region", guestMappedStatus ?? "Not mapped")
+                metric("Heap", guestHeapStatus)
+                metric("Game Process RAM", primarySample?.footprint.map { mb($0) } ?? "Not reported")
                 metric("Donor Dirty", donorUsedBytes.map { mb($0) } ?? "Not reported")
-                metric("Available RAM", availableBytes > 0 ? gb(availableBytes) : "Waiting…")
-                metric("Memory Pressure", pressureLabel(availableBytes))
+                metric("Available · Pressure", availableBytes > 0 ? gb(availableBytes) + " · " + pressureLabel(availableBytes) : "Waiting…")
             }
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
@@ -200,6 +201,7 @@ struct StrataMemoryOverlayView: View {
             donorConnected = false
             providerLimitBytes = nil
             guestMappedStatus = nil
+            guestHeapStatus = "UNKNOWN"
             donorUsedBytes = nil
             return
         }
@@ -234,7 +236,14 @@ struct StrataMemoryOverlayView: View {
                 ? ((value["guestHeapBackingBytes"] as? NSNumber)?.uint64Value ?? (value["mappedBytes"] as? NSNumber)?.uint64Value ?? 0)
                 : ((value["mappedBytes"] as? NSNumber)?.uint64Value ?? (value["guestHeapBackingClaimedBytes"] as? NSNumber)?.uint64Value ?? 0)
             if heapAttached && bytes > 0 {
-                guestMappedStatus = "Heap attached · " + mb(bytes)
+                guestHeapStatus = "ATTACHED · " + mb(bytes)
+            } else if value["guestHeapBackingAttached"] is Bool {
+                guestHeapStatus = "NOT ATTACHED"
+            } else {
+                guestHeapStatus = "UNKNOWN"
+            }
+            if heapAttached && bytes > 0 {
+                guestMappedStatus = "Mapped · " + mb(bytes)
             } else if mapAcknowledged && bytes > 0 {
                 guestMappedStatus = "Map ACK only · " + mb(bytes)
             } else if regionMapped && bytes > 0 {
@@ -244,6 +253,7 @@ struct StrataMemoryOverlayView: View {
             }
         } else {
             guestMappedStatus = nil
+            guestHeapStatus = "UNKNOWN"
         }
 
         // This field is populated only by verified Guest-side dirty-page telemetry.
