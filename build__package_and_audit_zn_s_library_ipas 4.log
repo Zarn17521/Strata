@@ -1,0 +1,153 @@
+=== Toolchain ===
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+Xcode 27.2
+Build version 27B52
+Python 3.12.7
+=== Initialize submodules ===
+=== Stage 1: Settings and source regression audit ===
+PASS: retired diagnostic controls remain absent; Auto capacity control remains.
+LiveContainer/Info.plist: OK
+=== Restore pinned StikJIT idevice FFI archive ===
+=== Stage 2: Entitlement and signing source audit ===
+test_app_group_exact_mismatch_fails (test_validate_entitlements.ValidatorTests.test_app_group_exact_mismatch_fails) ... ok
+test_each_keychain_group_must_be_authorized (test_validate_entitlements.ValidatorTests.test_each_keychain_group_must_be_authorized) ... ok
+test_expected_groups_are_exact (test_validate_entitlements.ValidatorTests.test_expected_groups_are_exact) ... ok
+test_extension_bundle_id_wildcard (test_validate_entitlements.ValidatorTests.test_extension_bundle_id_wildcard) ... ok
+test_host_extension_group_mismatch_fails (test_validate_entitlements.ValidatorTests.test_host_extension_group_mismatch_fails) ... ok
+test_host_extension_groups_match (test_validate_entitlements.ValidatorTests.test_host_extension_groups_match) ... ok
+test_malformed_keychain_list_fails (test_validate_entitlements.ValidatorTests.test_malformed_keychain_list_fails) ... ok
+test_missing_extension_group_fails (test_validate_entitlements.ValidatorTests.test_missing_extension_group_fails) ... ok
+test_missing_profile_fails_closed (test_validate_entitlements.ValidatorTests.test_missing_profile_fails_closed) ... ok
+test_missing_signed_app_identifier_fails (test_validate_entitlements.ValidatorTests.test_missing_signed_app_identifier_fails) ... ok
+test_missing_signed_team_fails (test_validate_entitlements.ValidatorTests.test_missing_signed_team_fails) ... ok
+test_profile_app_id_mismatch_fails (test_validate_entitlements.ValidatorTests.test_profile_app_id_mismatch_fails) ... ok
+test_profile_does_not_authorize_group (test_validate_entitlements.ValidatorTests.test_profile_does_not_authorize_group) ... ok
+test_team_mismatch_fails (test_validate_entitlements.ValidatorTests.test_team_mismatch_fails) ... ok
+test_unknown_signed_entitlement_fails (test_validate_entitlements.ValidatorTests.test_unknown_signed_entitlement_fails) ... ok
+test_valid_profile_and_signed_entitlements (test_validate_entitlements.ValidatorTests.test_valid_profile_and_signed_entitlements) ... ok
+test_wildcard_only_at_end (test_validate_entitlements.ValidatorTests.test_wildcard_only_at_end) ... ok
+test_wrong_bundle_identifier_fails (test_validate_entitlements.ValidatorTests.test_wrong_bundle_identifier_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.001s
+
+OK
+ZN'S LIBRARY — SOURCE ENTITLEMENT AUDIT
+Mode: source/static only; no archive, signing, IPA or device test.
+PASS: Debug and Release Team IDs both match the configured signing team
+PASS: SideStore App Group has the expected container prefix and Team-ID suffix
+PASS: Release bundle suffix matches the Team ID
+PASS: Host bundle identifier remains parameterized through DEVELOPMENT_TEAM_SUFFIX
+PASS: Host and LiveProcess request the same dynamic App Group
+PASS: LaunchAppExtension and ShareExtension request the same dynamic App Group
+PASS: Host application-identifier uses signing build settings
+PASS: Host team entitlement uses DEVELOPMENT_TEAM
+PASS: Host and LiveProcess request increased-memory-limit
+PASS: Host and LiveProcess keychain groups are identical (128 configured groups)
+PASS: Widget entitlement generator derives App ID prefix and inherits Host team/App Group
+
+SIGNED PROFILE STATUS: NOT VERIFIED — this job intentionally does not build or sign an IPA.
+DEVICE RUNTIME STATUS: NOT VERIFIED.
+=== Stage 3: Donor lifecycle and runtime-contract source checks ===
+PASS: Release signing identity matches the new SideStore Team ID, bundle ID and App Group
+PASS: Guest rotation resolves the foreground key window when launch has no window reference
+PASS: Home Screen, LiveBoard and Settings follow the saved Portrait or Landscape mode
+PASS: Manage Apps remains Landscape-locked while launcher UI is active
+PASS: No Home, Game, or Universal Rotation controls remain
+PASS: About ZN is available from Settings
+PASS: Game and App categories use a full-width segmented selector below the library title
+PASS: Native iOS status bar stays hidden in both orientations at the LiveBoard root and Settings sheet during Multitask handoff
+PASS: Portrait places one compact custom status panel beside the ZN's Library title and native status bar stays hidden in both orientations
+PASS: Nintendo-style horizontal game shelf exists
+PASS: App icons use Strata native context menu on long press while preserving the current Options
+PASS: Switchboard custom status row has a live clock and charging-aware battery icon with external percentage
+PASS: Custom status bar places compact Donor Status directly under the clock row on the right
+PASS: Long press uses native iOS context menu instead of a custom sheet or floating card
+PASS: Settings is permanently Light Mode with no Dark Mode control
+PASS: Settings uses four groups, removes Interface, and places Home Screen Mode under General
+PASS: Settings uses a full-width landscape dashboard with horizontal category tabs and full-width rows
+PASS: Settings typography uses semibold defaults, bold category and row titles, and high-contrast text
+PASS: Settings dashboard uses shared liquid-glass material, reflective strokes, and translucent category tabs
+PASS: App Settings remains available through the native Strata context menu and the bottom dock is removed
+PASS: App artwork uses the iOS rounded-square icon silhouette in the grid and Options sheet
+PASS: Switchboard shelf displays assigned game covers, selects on tap, and opens native Options on long press
+PASS: Selected app border auto-hides after seven seconds and reappears on reselection
+PASS: Landscape app shelf supports swipe-based previous and next app selection with animation
+PASS: Home Screen header uses the ZN Library app icon
+PASS: In-game HUD text scales and truncates within adaptive panel bounds
+PASS: Switchboard shelf adapts icon size and spacing to available display dimensions
+PASS: Portrait grid auto-assigns unclassified apps and hides page indicators
+PASS: Wii U category rail uses a white selected capsule on translucent glass
+PASS: Library header keeps the ZN Library icon; selected App Info contains name, version, and Play
+PASS: Blue Wii U-inspired home theme is permanently Light Mode
+PASS: Frame Generation dock toggle writes the same per-app preference as its settings screen
+PASS: Frame Generation settings expose safe modes and engine honors explicit config
+PASS: SideStore Provider rendezvous is process-owned and survives scene cleanup
+PASS: SideStore LiveProcess receives a nonce-bound Provider rendezvous endpoint from the Library scene
+PASS: RAM Donor has a separate SideStore Provider rendezvous diagnostic
+PASS: RAM Donor records the Guest bootstrap endpoint handoff separately
+PASS: RAM Donor heap-backing status matches the negotiated on-demand region size
+PASS: RAM Donor guest preference remains connected without a home dock shortcut
+PASS: RAM Donor Host endpoint, LiveProcess bootstrap, and NxNative v1 XPC contract stay aligned
+PASS: retired ZN Launcher tile and callback are absent
+PASS: skin settings are removed
+PASS: custom skin and adaptive skin memory settings are removed
+PASS: per-game orientation setting is removed
+PASS: Home UI removes all per-app and universal Game Rotation controls
+PASS: ZN performance HUD controls are removed
+PASS: ZN guest HUD is opt-in and installs only when enabled
+PASS: controller skin runtime is inert
+PASS: ZN game boot intro and its build-time asset generator are fully removed
+PASS: NxNative guest HUD expands seven telemetry rows and collapses to Donor Status plus Available RAM
+PASS: Floating memory overlay is restricted to immersive Game Mode
+PASS: legacy game rotation is reset to native
+PASS: Floating memory overlay is no longer attached to any scene
+PASS: Controller and category settings are grouped under Gaming
+PASS: Category Settings lists installed apps and persists a selected category
+PASS: Option panel no longer contains category assignment controls
+PASS: App tiles cannot be dragged to reorder and selected tile scrolls into view
+PASS: Controller face-button labels follow ABXY or PlayStation layout
+PASS: Bluetooth controller is available for Settings sidebar navigation
+PASS: Controller Y and X/Y swap always dispatch supported library actions
+PASS: Controller mapping detail pane consumes D-pad focus and activation
+PASS: Library follows saved orientation while Multitask guests may rotate with the device
+PASS: Multitask guests allow device rotation and Library restores its saved orientation
+PASS: Virtual Multitask windows attach to the active Library scene host
+PASS: Multitask guest presentation selects the foreground key window instead of an arbitrary connected scene
+PASS: Native Multitask openWindow action is registered by the foreground Library view, not a static Environment wrapper
+PASS: Info.plist and runtime orientation policy support Portrait and Landscape
+PASS: artwork thumbnail decoding remains bounded
+PASS: SteamGridDB returns all cover artwork instead of truncating after twenty
+PASS: Choose Cover Artwork dismisses its picker and has a data fallback
+PASS: Game and App stay protected while custom categories can be added and renamed; All is absent
+PASS: Switchboard app tap selects with spring and haptic feedback
+PASS: Launcher buttons use restrained iOS press feedback
+PASS: Settings screen enters with a reduced-motion-aware fade and lift
+PASS: Switchboard uses haptic feedback for app icon selection
+PASS: Selected App Info removes the separate Option button and keeps white Play
+PASS: Home Screen app icons hide names; selected App Info shows app name, version, and Play
+PASS: Native Strata context menu preserves the current six app options and Move App Icon
+PASS: ZN HUD settings are available without attaching the host overlay to game scenes
+PASS: Bottom dock stays removed and app options use native Strata context menu
+PASS: Dark app icon variants are removed from both icon catalogs
+PASS: Settings dashboard adapts compact portrait widths with stacked header and horizontally scrollable categories
+PASS: Provider status refresh reads the Provider heartbeat separately from Quick Donor Check
+PASS: Per-app Donor settings do not claim lifecycle tests have passed
+PASS: Guest HUD can be enabled after the guest has launched
+PASS: Guest HUD installs its Metal render hook only after the HUD is enabled
+PASS: Guest HUD distinguishes a heap attachment from a map acknowledgement
+PASS: Floating memory overlay distinguishes a heap attachment from a map acknowledgement
+PASS: Floating memory overlay default Donor ceiling remains 768 MiB
+PASS: all 89 Nintendo-style home and feature-removal checks.
+PASS: ZN Donor Region Lifecycle contract (8 cases)
+Traceback (most recent call last):
+  File "/Users/builder/clone/Tests/donor-lifecycle-tests/verify-production-source.py", line 66, in <module>
+    assert "interruptSceneOwnerID:self.sceneOwnerID" in host
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+
+Build failed :|
+Step 2 script `Build, package and audit ZN's Library IPAs` exited with status code 1
