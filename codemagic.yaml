@@ -95,6 +95,7 @@ workflows:
               assert marker in settings, f"FAIL: Settings missing {label}: {marker}"
               print(f"PASS: Settings {label}")
           plutil -lint LiveContainer/Info.plist
+          PY
 
           echo "=== Restore pinned StikJIT idevice FFI archive ==="
           ffi_archive="Vendor/StikJIT/idevice/libidevice_ffi.a"
