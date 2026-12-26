@@ -228,7 +228,7 @@ struct LiveBoardHomeScreen: View {
                                 Button("Add widget", systemImage: "plus.square") { addingWidget = true }
                                 Button("Manage pages", systemImage: "square.on.square") { managingPages = true }
                                 Button("Add page", systemImage: "plus") { addPage() }
-                                Button("App library", systemImage: "square.grid.2x2") { page = layout.pages.count + 1 }
+                                Button("App library", systemImage: "square.grid.2x2") { page = 1 }
                             } label: { Text("Edit").font(.system(size: 16, weight: .semibold)).padding(.horizontal, 18).padding(.vertical, 8) }
                             .liveBoardGlass(radius: 18)
                             Spacer()
@@ -391,7 +391,7 @@ struct LiveBoardHomeScreen: View {
         } message: { Text(wallpaperError ?? "") }
     }
 
-    private var controllerPageIndex: Int { min(max(0, page - 1), max(0, layout.pages.count - 1)) }
+    private var controllerPageIndex: Int { min(max(0, page - 2), max(0, layout.pages.count - 1)) }
     private var controllerFocusedKey: String? {
         guard layout.pages.indices.contains(controllerPageIndex) else { return nil }
         return layout.occupyingKey(page: controllerPageIndex, slot: controllerFocusSlot)
@@ -431,10 +431,10 @@ struct LiveBoardHomeScreen: View {
                 controllerFocusSlot = next.slot
             }
         case .previousSection:
-            page = max(1, page - 1)
+            page = max(0, page - 1)
             controllerFocusSlot = 0
         case .nextSection:
-            page = min(layout.pages.count, page + 1)
+            page = min(layout.pages.count + 1, page + 1)
             controllerFocusSlot = 0
         case .confirm:
             guard let key = controllerFocusedKey else { return }
@@ -536,7 +536,7 @@ struct LiveBoardHomeScreen: View {
                 }
                 Menu("Move to Page") {
                     ForEach(layout.pages.indices, id: \.self) { target in
-                        Button("Page \(target + 1)") { layout.place(widget.id, on: target); page = target + 1 }
+                        Button("Page \(target + 1)") { layout.place(widget.id, on: target); page = target + 2 }
                     }
                 }
         Button("Edit Home Screen", systemImage: "square.grid.3x3") { editing = true }
@@ -610,7 +610,7 @@ struct LiveBoardHomeScreen: View {
             if let data = try? JSONEncoder().encode(values), let string = String(data: data, encoding: .utf8) { favorites = string }
         }
         if layout.dock.contains(key) {
-            Button("Remove from Dock", systemImage: "rectangle.bottomthird.inset.filled") { layout.place(key, on: max(0, page - 1)); reconcile() }
+            Button("Remove from Dock", systemImage: "rectangle.bottomthird.inset.filled") { layout.place(key, on: max(0, page - 2)); reconcile() }
         } else if layout.dock.count < 4 {
             Button("Add to Dock", systemImage: "rectangle.bottomthird.inset.filled") { layout.putInDock(key); reconcile() }
         }
@@ -618,7 +618,7 @@ struct LiveBoardHomeScreen: View {
             ForEach(layout.pages.indices, id: \.self) { index in
                 Button("Page \(index + 1)") { layout.place(key, on: index); reconcile() }
             }
-            Button("New Page") { let target = layout.pages.count; layout.place(key, on: target); page = target + 1; reconcile() }
+            Button("New Page") { let target = layout.pages.count; layout.place(key, on: target); page = target + 2; reconcile() }
         }
         Menu("Folder", systemImage: "folder") {
             Button("New Folder") { newFolderApp = key; folderName = "Apps" }
@@ -626,7 +626,7 @@ struct LiveBoardHomeScreen: View {
                 Button(folder.name) { layout.put(key, in: folder.id); reconcile() }
             }
             if layout.folders.contains(where: { $0.apps.contains(key) }) {
-                Button("Move out of Folder") { layout.place(key, on: max(0, page - 1)); reconcile() }
+                Button("Move out of Folder") { layout.place(key, on: max(0, page - 2)); reconcile() }
             }
         }
         Menu("Category", systemImage: "tag") {
@@ -672,9 +672,9 @@ struct LiveBoardHomeScreen: View {
     }
 
     private func pagerPages(width: CGFloat, height: CGFloat) -> [AnyView] {
-        [AnyView(controls)] + layout.pages.indices.map { index in
+        [AnyView(controls), AnyView(appLibrary)] + layout.pages.indices.map { index in
             AnyView(homePage(index, width: width, height: max(400, height - 126)))
-        } + [AnyView(appLibrary)]
+        }
     }
     private var pageControl: some View {
         HStack(spacing: 5) {
@@ -735,7 +735,7 @@ struct LiveBoardHomeScreen: View {
                 .onDrop(of: [UTType.text], isTargeted: nil) { providers in
                     acceptDrop(providers) { key in
                         guard appMap[key] != nil else { return }
-                        layout.place(key, on: min(max(0, page - 1), layout.pages.count - 1)); reconcile(); closeHomeFolder(); editing = true
+                        layout.place(key, on: min(max(0, page - 2), layout.pages.count - 1)); reconcile(); closeHomeFolder(); editing = true
                     }
                 }
             VStack(spacing: 28) {
@@ -880,7 +880,7 @@ struct LiveBoardHomeScreen: View {
     }
     @ViewBuilder private func searchMenu(_ key: String, app: LCAppModel) -> some View {
         if layout.hidden.contains(key) {
-            Button("Add to Home Screen", systemImage: "plus") { layout.place(key, on: max(0, page - 1)); reconcile() }
+            Button("Add to Home Screen", systemImage: "plus") { layout.place(key, on: max(0, page - 2)); reconcile() }
         }
         appMenu(key, app: app)
     }
@@ -968,7 +968,7 @@ struct LiveBoardHomeScreen: View {
                     Button("Add Widget") { pendingHomeSheet = "widgets"; customizing = false }
                     Button("Manage Pages") { pendingHomeSheet = "pages"; customizing = false }
                     Button("Add Page") { addPage(); customizing = false; editing = true }
-                    Button("App Library") { customizing = false; page = layout.pages.count + 1 }
+                    Button("App Library") { customizing = false; page = 1 }
                     Button("App Management") { customizing = false; openManagement() }
                     Button("Interface Options") { customizing = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { openInterface() } }
                 }
@@ -1028,36 +1028,38 @@ struct LiveBoardHomeScreen: View {
 
     private var appLibrary: some View {
         GeometryReader { geometry in
-            let iconSide = min(CGFloat(customIconSize), max(42, (geometry.size.width - 48 - 4 * 14) / 5))
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: 5)
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 12) {
+            let desiredSize = CGFloat(customIconSize)
+            let columnCount = min(5, max(3, Int((geometry.size.width - 48 + 14) / (desiredSize + 14))))
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: columnCount)
+            let iconSide = min(desiredSize, (geometry.size.width - 48 - CGFloat(columnCount - 1) * 14) / CGFloat(columnCount))
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("Zn’s Library")
                         .font(.system(size: 27, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                         .accessibilityIdentifier("home.library.title")
-                    HStack(spacing: 9) {
-                        ForEach(["Game", "App"], id: \.self) { category in
-                            Button {
-                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
-                                    selectedLibraryCategory = category
-                                }
-                            } label: {
-                                Text(category)
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 18)
-                                    .padding(.vertical, 8)
-                                    .background(
-                                        Capsule().fill(selectedLibraryCategory == category
-                                            ? Color.white.opacity(0.24) : Color.white.opacity(0.09))
-                                    )
-                                    .overlay(Capsule().stroke(.white.opacity(selectedLibraryCategory == category ? 0.34 : 0.12), lineWidth: 1))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("home.library.filter.\(category)")
-                            .accessibilityAddTraits(selectedLibraryCategory == category ? .isSelected : [])
+                    HStack(spacing: 10) {
+                        Button {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { selectedLibraryCategory = "Game" }
+                        } label: {
+                            Text("Game")
+                                .font(.system(size: 13, weight: selectedLibraryCategory == "Game" ? .semibold : .regular))
+                                .foregroundStyle(selectedLibraryCategory == "Game" ? .white : .white.opacity(0.58))
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("home.library.filter.Game")
+                        .accessibilityAddTraits(selectedLibraryCategory == "Game" ? .isSelected : [])
+                        Text("|").font(.system(size: 13, weight: .regular)).foregroundStyle(.white.opacity(0.42))
+                        Button {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { selectedLibraryCategory = "App" }
+                        } label: {
+                            Text("App")
+                                .font(.system(size: 13, weight: selectedLibraryCategory == "App" ? .semibold : .regular))
+                                .foregroundStyle(selectedLibraryCategory == "App" ? .white : .white.opacity(0.58))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("home.library.filter.App")
+                        .accessibilityAddTraits(selectedLibraryCategory == "App" ? .isSelected : [])
                     }
                 }
                 .padding(.horizontal, 22)
@@ -1068,9 +1070,8 @@ struct LiveBoardHomeScreen: View {
                         }
                         if selectedLibraryCategory == "App" {
                             Button(action: openManagement) {
-                                Image(systemName: "plus.app.fill")
-                                    .font(.system(size: iconSide * 0.76, weight: .regular))
-                                    .symbolRenderingMode(.hierarchical)
+                                Image(systemName: "plus")
+                                    .font(.system(size: iconSide * 0.40, weight: .medium))
                                     .foregroundStyle(.white)
                                     .frame(width: iconSide, height: iconSide)
                                     .background(.white.opacity(0.13), in: RoundedRectangle(cornerRadius: iconSide * 0.23, style: .continuous))
@@ -1268,7 +1269,7 @@ struct LiveBoardHomeScreen: View {
                                 Text("\(layout.pages[index].compactMap { $0 }.count) items").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Button { page = index + 1; managingPages = false } label: { Image(systemName: page == index + 1 ? "checkmark.circle.fill" : "circle") }
+                            Button { page = index + 2; managingPages = false } label: { Image(systemName: page == index + 2 ? "checkmark.circle.fill" : "circle") }
                                 .accessibilityLabel("Show page \(index + 1)")
                             Button(role: .destructive) { removingPage = index; showingRemovePage = true } label: { Image(systemName: "minus.circle.fill").padding(6) }
                                 .disabled(layout.pages.count <= 1)
@@ -1286,7 +1287,7 @@ struct LiveBoardHomeScreen: View {
                     let removed = updated.removePage(at: index)
                     layout = updated
                     for widget in removed { widgetPhotos.remove(widget.photo) }
-                    page = min(max(1, page), layout.pages.count)
+                    page = min(max(1, page), layout.pages.count + 1)
                     removingPage = nil
                 }
                 Button("Cancel", role: .cancel) { removingPage = nil }
@@ -1308,7 +1309,7 @@ struct LiveBoardHomeScreen: View {
                             Text("Dark Gradient").tag(LiveBoardHomeLayout.Widget.Appearance.gradient)
                             Text("Liquid Glass").tag(LiveBoardHomeLayout.Widget.Appearance.glass)
                         }.pickerStyle(.segmented).accessibilityIdentifier("home.widget.background")
-                        Picker("Page", selection: Binding(get: { layout.pages.firstIndex { $0.contains(id) } ?? 0 }, set: { layout.place(id, on: $0); page = $0 + 1 })) {
+                        Picker("Page", selection: Binding(get: { layout.pages.firstIndex { $0.contains(id) } ?? 0 }, set: { layout.place(id, on: $0); page = $0 + 2 })) {
                             ForEach(layout.pages.indices, id: \.self) { index in Text("Page \(index + 1)").tag(index) }
                         }
                         if widget.kind == .photo {
@@ -1358,9 +1359,9 @@ struct LiveBoardHomeScreen: View {
     }
     private func addHomeWidget(_ kind: LiveBoardHomeLayout.Widget.Kind, photo: String? = nil) {
         let widget = LiveBoardHomeLayout.Widget(kind: kind, size: widgetSize, photo: photo, appearance: widgetAppearance)
-        let target = max(0, page - 1)
+        let target = max(0, page - 2)
         layout.addWidget(widget, on: target)
-        page = (layout.pages.firstIndex { $0.contains(widget.id) } ?? target) + 1
+        page = (layout.pages.firstIndex { $0.contains(widget.id) } ?? target) + 2
         editing = true
     }
     private func removeHomeWidget(_ id: String) {
@@ -1369,7 +1370,7 @@ struct LiveBoardHomeScreen: View {
     }
     private func reconcile() { appMap = Dictionary(apps.map { (liveBoardAppKey($0), $0) }, uniquingKeysWith: { first, _ in first }); layout.reconcile(appKeys, favorites: favoriteKeys) }
     private func title(_ key: String) -> String { appMap[key].map { appCustomization.name($0) } ?? "App" }
-    private func addPage() { layout.pages.append(Array(repeating: nil, count: LiveBoardHomeLayout.capacity)); page = layout.pages.count }
+    private func addPage() { layout.pages.append(Array(repeating: nil, count: LiveBoardHomeLayout.capacity)); page = layout.pages.count + 1 }
     private func setCategory(_ value: String?, key: String) {
         var map = (try? JSONDecoder().decode([String: String].self, from: Data(categories.utf8))) ?? [:]
         map[key] = value
