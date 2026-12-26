@@ -1,3 +1,4 @@
+#import "ZNXPCShmemProbeClient.h"
 #import "ZNXPCShmemProbeProtocol.h"
 #import <fcntl.h>
 #import <sys/mman.h>
@@ -31,13 +32,13 @@ BOOL ZNRunXPCShmemProbe(NSXPCListenerEndpoint *endpoint, NSError **error) {
     xpc_object_t shmem = NULL;
     ZNXPCShmemEnvelope *envelope = nil;
     NSXPCConnection *connection = nil;
-    BOOL receiverUnmapped = NO;
-    BOOL receivedReply = NO;
-    BOOL replySuccess = NO;
-    uint64_t receiverLength = 0;
-    NSString *replyRegionID = @"";
-    NSString *replyGenerationID = @"";
-    NSString *replyStatus = @"NO_REPLY";
+    __block BOOL receiverUnmapped = NO;
+    __block BOOL receivedReply = NO;
+    __block BOOL replySuccess = NO;
+    __block uint64_t receiverLength = 0;
+    __block NSString *replyRegionID = @"";
+    __block NSString *replyGenerationID = @"";
+    __block NSString *replyStatus = @"NO_REPLY";
 
     NSUUID *regionID = NSUUID.UUID;
     NSUUID *generationID = NSUUID.UUID;
