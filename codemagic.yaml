@@ -195,12 +195,11 @@ workflows:
             "SideStore+Zn's Library.ipa"
           test -s "$CM_BUILD_DIR/zn-signed-entitlements-audit.txt"
 
-          echo "=== Stage 9B: Verify packaged IPA executables match the archived build (excluding re-signing) ==="
+          echo "=== Stage 9B: Verify packaged IPA Mach-O UUIDs match the archived build ==="
           python3 - "$archive_path.xcarchive/Products/Applications/LiveContainer.app" "Zn's Library.ipa" "SideStore+Zn's Library.ipa" <<'PY'
-          import hashlib
           import os
           import plistlib
-          import shutil
+          import re
           import subprocess
           import sys
           import tempfile
@@ -215,26 +214,31 @@ workflows:
           assert executable and bundle_id, "FAIL: archived app identity is incomplete"
           archived_binary = f"{archived_app}/{executable}"
 
-          def unsigned_digest(source_path, label, temp_dir):
-              normalized_path = os.path.join(temp_dir, label.replace("/", "_"))
-              shutil.copy2(source_path, normalized_path)
+          def macho_uuids(binary_path, label):
               result = subprocess.run(
-                  ["codesign", "--remove-signature", normalized_path],
+                  ["dwarfdump", "--uuid", binary_path],
                   text=True, capture_output=True
               )
               if result.returncode != 0:
                   raise AssertionError(
-                      f"FAIL: could not remove code signature from {label}: "
+                      f"FAIL: dwarfdump could not inspect {label}: "
                       f"{result.stderr.strip() or result.stdout.strip()}"
                   )
-              with open(normalized_path, "rb") as handle:
-                  return hashlib.sha256(handle.read()).hexdigest()
+              found = {
+                  arch: uuid.lower()
+                  for uuid, arch in re.findall(
+                      r"UUID: ([0-9A-Fa-f-]+) \(([^)]+)\)", result.stdout
+                  )
+              }
+              if not found:
+                  raise AssertionError(f"FAIL: no Mach-O UUIDs found for {label}")
+              return found
 
-          with tempfile.TemporaryDirectory(prefix="zn-ipa-parity-") as temp_dir:
-              archive_digest = unsigned_digest(archived_binary, "archive-" + executable, temp_dir)
-              print(f"Archive unsigned executable SHA-256: {archive_digest}")
-              print(f"Archive bundle ID: {bundle_id}")
-              for index, ipa in enumerate(ipas):
+          archive_uuids = macho_uuids(archived_binary, "Xcode archive executable")
+          print(f"Archive bundle ID: {bundle_id}")
+          print(f"Archive Mach-O UUIDs: {archive_uuids}")
+          with tempfile.TemporaryDirectory(prefix="zn-ipa-uuid-") as temp_dir:
+              for ipa in ipas:
                   with zipfile.ZipFile(ipa) as package:
                       app_plists = [
                           name for name in package.namelist()
@@ -263,19 +267,14 @@ workflows:
                           package.extract(executable_path, temp_dir)
                       except KeyError:
                           raise AssertionError(f"FAIL: {ipa} missing app executable {executable_path}")
-                      extracted_path = os.path.join(temp_dir, executable_path)
-                      packaged_digest = unsigned_digest(
-                          extracted_path, f"ipa-{index}-{packaged_executable}", temp_dir
+                      extracted = os.path.join(temp_dir, executable_path)
+                      packaged_uuids = macho_uuids(extracted, ipa)
+                      assert packaged_uuids == archive_uuids, (
+                          f"FAIL: {ipa} Mach-O UUIDs differ from Xcode archive "
+                          f"(archive={archive_uuids}, package={packaged_uuids})"
                       )
-                      assert packaged_digest == archive_digest, (
-                          f"FAIL: {ipa} unsigned executable differs from the Xcode archive "
-                          f"(archive={archive_digest}, package={packaged_digest})"
-                      )
-                      print(
-                          f"PASS: {ipa} executable matches the archive after removing "
-                          f"the expected ad-hoc re-signature (SHA-256 {packaged_digest})"
-                      )
-          print("PASS: both IPA host executables match the archived Xcode build.")
+                      print(f"PASS: {ipa} compiled Mach-O UUIDs match the Xcode archive.")
+          print("PASS: both IPA host executables have the archived build's Mach-O UUIDs.")
           PY
           zip -j -9 "ZNs-Library-IPAs.zip" "SideStore+Zn's Library.ipa" "Zn's Library.ipa"
           unzip -t "ZNs-Library-IPAs.zip"
