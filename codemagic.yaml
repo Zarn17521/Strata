@@ -60,24 +60,46 @@ workflows:
           print("PASS: retired diagnostic controls remain absent; Auto capacity control remains.")
           PY
 
-          echo "=== Stage 1B: Zn's Library Home and Settings UI regression audit ==="
+          echo "=== Stage 1B: Active Zn's Library Switchboard and Settings UI regression audit ==="
           python3 - <<'PY'
           from pathlib import Path
 
-          home = Path("LiveContainerSwiftUI/Views/LiveBoardHomeScreen.swift").read_text()
+          switchboard = Path("LiveContainerSwiftUI/Views/StrataSwitchboard.swift").read_text()
           settings = Path("LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift").read_text()
+          root = Path("LiveContainerSwiftUI/Views/LiveBoard.swift").read_text()
+          app_list = Path("LiveContainerSwiftUI/Views/AppList/LCAppListView.swift").read_text()
 
-          home_checks = {
-              "Zn's Library heading": 'Text("Zn’s Library")',
-              "compact Game/App text selector": 'Text("|")',
-              "Game category selector": 'home.library.filter.Game',
-              "App category selector": 'home.library.filter.App',
-              "iOS-style plus-only add icon": 'Image(systemName: "plus")',
-              "add-app accessibility identifier": 'home.library.addApp',
-              "shared icon-size preference": 'LiveBoardCustomIconSize',
-              "library placed immediately after Controls": '[AnyView(controls), AnyView(appLibrary)]',
-              "library icon size follows shared setting": 'let desiredSize = CGFloat(customIconSize)',
+          assert "LCAppListView(" in root, "FAIL: LiveBoardRootView no longer routes through LCAppListView"
+          assert "StrataSwitchboard(" in app_list, "FAIL: LCAppListView no longer renders StrataSwitchboard"
+          assert "LiveBoardHomeScreen(" not in app_list, "FAIL: retired HomeScreen route unexpectedly became active"
+
+          header_start = switchboard.index("private var libraryBrand")
+          header_end = switchboard.index("@ViewBuilder private func libraryHeader", header_start)
+          brand = switchboard[header_start:header_end]
+          category_start = switchboard.index("private var categoryStrip")
+          category_end = switchboard.index("private func toggleBuiltInJIT", category_start)
+          selector = switchboard[category_start:category_end]
+          add_start = switchboard.index("private func addGameTile")
+          add_end = switchboard.index("/// Portrait and landscape share", add_start)
+          add_tile = switchboard[add_start:add_end]
+          content_start = switchboard.index("@ViewBuilder private func libraryContent")
+          content_end = switchboard.index("private func selectedAppInfoPanel", content_start)
+          content = switchboard[content_start:content_end]
+
+          checks = {
+              "active Zn's Library heading": 'Text("Zn’s Library")' in brand,
+              "compact Game/App selector beneath heading": "categoryStrip" in brand and 'switchboard.categorySelector' in selector,
+              "compact selector text styling": '.font(.system(size: 11' in selector and 'frame(height: 42)' not in selector,
+              "plus-only add icon": 'Image(systemName: "plus")' in add_tile and 'Text("Add")' not in add_tile,
+              "add-app accessibility identifier": 'switchboard.addApp' in add_tile,
+              "shared icon-size preference": 'LiveBoardCustomIconSize' in switchboard,
+              "active app tiles follow Settings slider": 'CGFloat(liveBoardCustomIconSize)' in content,
+              "existing active Switchboard retained": 'libraryContent(items: items' in switchboard,
           }
+          for label, passed in checks.items():
+              assert passed, f"FAIL: active Switchboard {label}"
+              print(f"PASS: active Switchboard {label}")
+
           settings_checks = {
               "Zn's Library settings section": 'Section("Zn’s Library")',
               "App icon size label": 'Text("App icon size")',
@@ -85,15 +107,11 @@ workflows:
               "shared icon-size preference": 'LiveBoardCustomIconSize',
               "slider live accessible value": '.accessibilityValue("\\(Int(liveBoardCustomIconSize)) points")',
           }
-
-          for label, marker in home_checks.items():
-              assert marker in home, f"FAIL: Home Screen missing {label}: {marker}"
-              print(f"PASS: Home Screen {label}")
-          assert 'ForEach(["Game", "App"]' not in home, "FAIL: legacy large category selector returned"
-          assert 'plus.app.fill' not in home, "FAIL: legacy oversized add icon returned"
           for label, marker in settings_checks.items():
               assert marker in settings, f"FAIL: Settings missing {label}: {marker}"
               print(f"PASS: Settings {label}")
+
+          print("PASS: active app route and Zn's Library UI regression audit.")
           PY
           plutil -lint LiveContainer/Info.plist
 
