@@ -63,7 +63,7 @@ assert '#import "ZNDonorManager.h"' in host
 assert "self.providerConnections" not in host and "self.providerRegions" not in host
 assert "sceneOwnerID" in host and "processGenerationID" in host
 assert "ZNDonorCurrentProcessGenerationID" in host
-assert "interruptSceneOwnerID:self.sceneOwnerID" in host
+assert "interruptSceneOwnerID:self.znRAMDonorHost.sceneOwnerID" in host
 assert "markConnectionDisconnected:connectionKey sceneOwnerID:self.sceneOwnerID" in host
 assert "regionRecordForID:regionID sceneOwnerID:self.sceneOwnerID" in host
 assert "dispatch_queue_create(\"com.zn.ramdonor.manager.state\", DISPATCH_QUEUE_SERIAL)" in manager_impl
